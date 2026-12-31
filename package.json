@@ -1,0 +1,22 @@
+{
+  "name": "tipitooo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Twenty paper-cut minigames for kids aged 4 and up",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check-game.mjs",
+    "test": "node scripts/check-all.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fredoka": "^5.2.10"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.0.0"
+  }
+}

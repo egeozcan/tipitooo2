@@ -1,0 +1,18 @@
+import order from './games/order.json'
+import type { GameStart } from './kit/game'
+import type { GameMeta } from './kit/types'
+
+/** Every folder in `src/games` with a `meta.ts` is in the menu. `order.json` only sets the sequence. */
+const metas = import.meta.glob<GameMeta>('./games/*/meta.ts', { eager: true, import: 'default' })
+const starts = import.meta.glob<GameStart>('./games/*/index.ts', { import: 'default' })
+const sounds = import.meta.glob<Record<string, { like?: string }>>('./games/*/sounds.json', { eager: true, import: 'default' })
+
+const rank = (id: string) => { const i = (order as string[]).indexOf(id); return i < 0 ? 999 : i }
+const dev = new URLSearchParams(location.search).has('dev')
+export const games: GameMeta[] = Object.values(metas).filter(m => dev || !m.id.startsWith('_')).sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id))
+export const findGame = (id: string): GameMeta | undefined => games.find(g => g.id === id)
+export const loadStart = (id: string): Promise<GameStart> => {
+  const f = starts[`./games/${id}/index.ts`]
+  return f ? f() : Promise.reject(new Error(`no game ${id}`))
+}
+export const soundsOf = (id: string): Record<string, { like?: string }> => sounds[`./games/${id}/sounds.json`] ?? {}

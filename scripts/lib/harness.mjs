@@ -1,0 +1,191 @@
+// Opens one game in a real browser and plays it. Used by check-game.mjs and by hand-written scripts:
+//
+//   import { open } from '/abs/path/scripts/lib/harness.mjs'
+//   const t = await open('my-game', { view: 'tablet', seed: 3 })
+//   await t.advance(1500)            // 1.5 s of game time pass, then the game stands still
+//   await t.do(await t.move())       // perform what nextMove() suggests
+//   await t.tap(500, 300)            // stage units
+//   await t.drag([{x: 200, y: 300}, {x: 640, y: 420}])
+//   await t.shot('after-drag')       // .shots/my-game/after-drag.png
+//   console.log(await t.state(), t.errors); await t.close()
+import { mkdirSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { join, resolve } from 'node:path'
+
+const require = createRequire(import.meta.url)
+export const ROOT = resolve(import.meta.dirname, '../..')
+export const VIEWS = {
+  tablet: { width: 1024, height: 768 },
+  'tablet-portrait': { width: 768, height: 1024 },
+  phone: { width: 780, height: 360 },
+  'phone-portrait': { width: 390, height: 744 },
+  desktop: { width: 1440, height: 860 },
+}
+let server, browser, url
+async function boot() {
+  if (server) return
+  const { createServer } = await import('vite')
+  const cacheDir = join(ROOT, `.vite-${process.pid}`)
+  server = await createServer({
+    root: ROOT, configFile: join(ROOT, 'vite.config.ts'), logLevel: 'error', cacheDir,
+    server: { port: 20000 + (process.pid % 20000), strictPort: false, hmr: false, watch: null, host: '127.0.0.1' },
+  })
+  await server.listen()
+  url = server.resolvedUrls.local[0]
+  const { chromium } = require('playwright')
+  browser = await chromium.launch({ args: ['--disable-gpu-vsync', '--mute-audio'] })
+  process.once('exit', () => rmSync(cacheDir, { recursive: true, force: true }))
+}
+export async function shutdown() {
+  await browser?.close(); await server?.close()
+  browser = server = undefined
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+export async function openMenu({ view = 'tablet', dev = true, touch = true, dpr = 1 } = {}) {
+  await boot()
+  const ctx = await browser.newContext({ viewport: VIEWS[view] ?? view, hasTouch: touch, deviceScaleFactor: dpr, locale: 'tr-TR' })
+  const page = await ctx.newPage(), errors = []
+  page.on('pageerror', e => errors.push('pageerror: ' + (e.stack ?? e.message).split('\n').slice(0, 4).join(' | ')))
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
+  await page.goto(`${url}${dev ? '?dev' : ''}`)
+  return { page, ctx, errors, url, close: () => ctx.close() }
+}
+
+export async function open(id, { view = 'tablet', seed = 1, clock = 'manual', speed = 1, touch = clock === 'real', dpr = 1 } = {}) {
+  await boot()
+  const ctx = await browser.newContext({ viewport: VIEWS[view] ?? view, hasTouch: true, deviceScaleFactor: dpr, locale: 'tr-TR' })
+  const page = await ctx.newPage(), errors = []
+  page.on('pageerror', e => errors.push('pageerror: ' + (e.stack ?? e.message).split('\n').slice(0, 4).join(' | ')))
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
+  await page.goto(`${url}?dev&clock=${clock}&seed=${seed}&speed=${speed}#${id}`)
+  await page.waitForFunction(() => window.__tipi, null, { timeout: 15000 }).catch(() => { throw new Error(`game "${id}" did not start: ${errors.join('\n') || 'unknown id?'}`) })
+  const cdp = touch ? await ctx.newCDPSession(page) : null
+  const manual = clock === 'manual'
+  const t = {
+    page, errors, id, view, manual,
+    advance: ms => (manual ? page.evaluate(ms => window.__tipi?.advance(ms), ms) : sleep(ms / speed)),
+    state: () => page.evaluate(() => { const s = window.__tipi?.state; return s ? JSON.parse(JSON.stringify(s)) : null }),
+    move: () => page.evaluate(() => window.__tipi?.move() ?? null),
+    client: p => page.evaluate(p => window.__tipi.g.toClient(p.x, p.y), p),
+    async shot(name, o = {}) {
+      const dir = o.dir ?? join(ROOT, '.shots', id); mkdirSync(dir, { recursive: true })
+      const path = join(dir, `${name}.png`); await page.screenshot({ path }); return path
+    },
+    /** One finger along points in client pixels. `pace` = game ms between two samples. */
+    async finger(points, { pace = 33, holdMs = 0, cancel = false } = {}) {
+      if (cdp) {
+        const send = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y, id: 1 }] : [] })
+        await send('touchStart', points[0]); await t.advance(pace)
+        if (holdMs) await t.advance(holdMs)
+        for (const p of points.slice(1)) { await send('touchMove', p); await t.advance(pace) }
+        await send(cancel ? 'touchCancel' : 'touchEnd'); await t.advance(pace)
+        return
+      }
+      await page.evaluate(async ({ points, pace, holdMs, cancel, manual }) => {
+        const T = window.__tipi, root = document.querySelector('.stage')
+        if (!T || !root) return
+        const pid = 7000 + Math.floor(performance.now() % 1000)
+        const wait = ms => (manual ? T.advance(ms) : new Promise(r => setTimeout(r, ms)))
+        const ev = (type, p, target) => target.dispatchEvent(new PointerEvent(type, { pointerId: pid, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1 }))
+        const hit = document.elementFromPoint(points[0].x, points[0].y)
+        if (!hit) return
+        // Buttons of the shell need a click, everything else hears pointer events.
+        const b = hit.closest('button')
+        if (b) { b.click(); await wait(pace); return }
+        ev('pointerdown', points[0], hit); await wait(pace)
+        if (holdMs) await wait(holdMs)
+        for (const p of points.slice(1)) { ev('pointermove', p, root); await wait(pace) }
+        ev(cancel ? 'pointercancel' : 'pointerup', points[points.length - 1], root); await wait(pace)
+      }, { points, pace, holdMs, cancel, manual })
+    },
+    async tap(x, y, o) { await t.finger([await t.client({ x, y })], o) },
+    async hold(x, y, ms) { await t.finger([await t.client({ x, y })], { holdMs: ms }) },
+    /** Drag along points in stage units. */
+    async drag(points, o = {}) {
+      const c = []
+      for (const p of points) c.push(await t.client(p))
+      await t.finger(densify(c, o.step), o)
+    },
+    /** Perform a move as returned by move(). */
+    async do(m, o = {}) {
+      if (!m) return
+      if (m.kind === 'tap') return t.finger([m.points[0]], o)
+      if (m.kind === 'hold') return t.finger([m.points[0]], { ...o, holdMs: m.sec * 1000 })
+      return t.finger(densify(m.points, m.kind === 'path' ? 16 : 40), { pace: m.kind === 'path' ? 20 : 33, ...o })
+    },
+    close: () => ctx.close(),
+  }
+  return t
+}
+export function densify(pts, step = 40) {
+  const out = [pts[0]]
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step))
+    for (let k = 1; k <= n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })
+  }
+  if (out.length > 1) out.push(out[out.length - 1])
+  return out
+}
+
+/** Things that can be checked on any frame: covered corners, tiny targets, heavy scenes. */
+export const inspect = page => page.evaluate(() => {
+  const T = window.__tipi, stage = document.querySelector('.stage')
+  if (!T || !stage) return null
+  const u = T.g.toClient(1, 0).x - T.g.toClient(0, 0).x, small = []
+  for (const [e, r] of T.g.input.regs) {
+    if (!(r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled) || !e.isConnected) continue
+    const b = e.getBoundingClientRect()
+    if (b.width / u < 100 || b.height / u < 100) small.push(`${Math.round(b.width / u)}×${Math.round(b.height / u)}`)
+  }
+  return { nodes: stage.querySelectorAll('*').length, small }
+})
+
+/** Lets the robot play to the end. Returns a report; never throws for a stuck game. */
+export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, rnd = Math.random } = {}) {
+  const report = { finished: false, moves: 0, gameSec: 0, longestWait: 0, waits: [], problems: new Set(), stuck: null, kinds: {} }
+  let same = 0, lastKey = '', waited = 0, s = await t.state()
+  const begin = s.now
+  while (true) {
+    await t.advance(250)
+    s = await t.state()
+    if (!s) { report.stuck = 'the game closed itself'; break }
+    if (s.finished) { report.finished = true; break }
+    report.gameSec = s.now - begin
+    if (report.gameSec > maxSec) { report.stuck = `not finished after ${maxSec} s of game time`; break }
+    const m = await t.move()
+    if (!m) {
+      waited += 0.25
+      if (waited > maxIdle) { report.stuck = `nextMove() returned nothing for ${maxIdle} s (at ${report.gameSec.toFixed(0)} s, last said: ${s.said.at(-1)})`; break }
+      continue
+    }
+    if (waited > report.longestWait) report.longestWait = waited
+    if (waited > 4) report.waits.push(`${waited.toFixed(1)} s without anything to do before ${m.kind} at ${report.gameSec.toFixed(0)} s`)
+    waited = 0
+    const far = m.raw.filter(p => p.x < 0 || p.y < 0 || p.x > s.W || p.y > s.H)
+    for (const p of m.raw) {
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) report.problems.add(`nextMove gives a broken point: ${JSON.stringify(m.raw)}`)
+    }
+    if (far.length) report.problems.add(`${m.kind} leaves the ${s.W}×${s.H} safe area, e.g. (${far[0].x.toFixed(0)}, ${far[0].y.toFixed(0)})`)
+    const a = m.raw[0]
+    if (a && a.y < 125 && (a.x < 125 || a.x > s.W - 125)) report.problems.add(`${m.kind} at (${a.x.toFixed(0)}, ${a.y.toFixed(0)}) lies in a corner reserved for the home button or Tipi`)
+    const look = await inspect(t.page)
+    if (look?.small.length) report.problems.add(`touch targets under 100 units: ${[...new Set(look.small)].slice(0, 5).join(', ')}`)
+    if (look && look.nodes > 3000) report.problems.add(`heavy scene: ${look.nodes} SVG nodes`)
+    await onStep?.(m, s, report)
+    if (before) await before(m, s)
+    const now = before ? await t.move() : m
+    if (now) await t.do(now)
+    report.moves++; report.kinds[m.kind] = (report.kinds[m.kind] ?? 0) + 1
+    const key = JSON.stringify([m.kind, m.raw.map(p => [Math.round(p.x / 8), Math.round(p.y / 8)]), s.said.length, s.progress.length, s.cheers])
+    same = key === lastKey ? same + 1 : 0
+    lastKey = key
+    if (same > 14) { report.stuck = `the same ${m.kind} was done ${same} times without effect: ${JSON.stringify(m.raw.slice(0, 3))}`; break }
+  }
+  report.problems = [...report.problems]
+  const end = await t.state()
+  report.said = end?.said ?? []; report.progress = end?.progress ?? []; report.sfx = [...new Set(end?.sfx ?? [])]
+  return report
+}
+/** Small seeded random source for the clumsy tests. */
+export function dice(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647 } }
