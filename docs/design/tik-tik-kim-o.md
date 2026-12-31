@@ -69,7 +69,7 @@ The child is now *inside* the top flat. **One knock means "yes, open"; two or mo
    | Guest was | One knock | Two or more |
    |---|---|---|
    | Right | Dances in | "E, ben de öyle çaldım ya!", dances in |
-   | Wrong | Marches in dancing the muddle; all freeze and stare for a bar; falls into step | *Cık!* Guest repeats exactly the child's knock, "Haa, böyleymiş!", dances in |
+   | Wrong | Marches in dancing the muddle; all freeze and stare for a bar; falls into step | *Cık!* Guest repeats exactly the child's knock, "Haa, demek böyleymiş!", dances in |
 
    After a *cık* the gold bumps pulse and wait; after a nod the door opens itself in 2 s.
 3. **Find.** Hush. The secret again, tiny: *tik*. The door opens on nobody. It is the **egg**, wobbling in its basket or under the doormat. One tap (or 8 s): *çıt*, a chick who takes after a guest.
@@ -86,11 +86,11 @@ The child is now *inside* the top flat. **One knock means "yes, open"; two or mo
 | Door, child's turn | Knock on touch-down, up to 40 units outside; release is irrelevant |
 | Second contact within 90 ms | Same knock |
 | Door, neighbour's turn | Soft, uncounted; eye, ear or flap twitches. Demos wait for 0.5 s of quiet (3 s at most) |
-| Mashing | Free: knock 8 brings "Dur dur, geliyorum!" instead of "Kim o?". Copy: basket. Party: knock 6 ends listening |
+| Mashing | Free: knock 8 brings "Dur dur, geldim geldim!" instead of "Kim o?". Copy: basket. Party: knock 6 ends listening |
 | Drag on door | One knock, then a papery rub |
-| Blue ball | Tap: *tınk*. Released before halfway: rolls back, *vııız*. Door unopened: moves 40 units, rolls back, door hops |
+| Blue ball | Tap: *tınk*. Released before halfway: rolls back, *vınn*. Door unopened: moves 40 units, rolls back, door hops |
 | Neighbour | Own noise, bigger pose |
-| Slipper; basket; bell; hatch | Flips, *pat*; egg *tik tik*; sad *cırrk*, dangles; Kâmil peeps out |
+| Slipper; basket; bell; hatch | Flips, *pat*; egg *tik tik*; sad *cızırt*, dangles; Kâmil peeps out |
 | Wall, mat, floor | *Tık*, hop, *güm*; never a knock |
 
 ## 5. Layout
@@ -133,10 +133,10 @@ Bumps: radius 32; centres 62 apart for S, 140 for L; rows shrink to fit 400 (par
 
 | | Drawn as | Poses; flourish | Noise |
 |---|---|---|---|
-| **Köpük Kâmil** | Pear body, striped towel that never slips, shower cap | Hips left, right; bubbles fly | *şlap* |
+| **Köpük Kâmil** | Pear body, striped towel that never slips, shower cap | Hips left, right; bubbles fly | *şap* |
 | **Halterci Hacer Teyze** | Round body, tracksuit, curlers | Barbell low, overhead; twirl | *güm* |
-| **Ciddi İkizler** | Two navy rectangles, flat mouths | Knees left, right; eyebrows jump | claps |
-| **Tahsin Usta** | Apron, moustache, frying-pan hat | Spoon out, spoon on pan; pan spins | *tonk* |
+| **Ciddi İkizler** | Two navy rectangles, flat mouths | Knees left, right; eyebrows jump | *şak* (clap) |
+| **Tavacı Tahsin Usta** | Apron, moustache, frying-pan hat | Spoon out, spoon on pan; pan spins | *dan* |
 | **Boyacı Belma** | Dungarees, bun, splotches | Brush high, low; wall splat | *şıp* |
 | **Uzun Orhan** | Long legs jointed like a carpenter's rule | Left knee, right knee; folds in half | *tok* |
 
@@ -149,38 +149,38 @@ Orhan unfolds knee, knee, elbow, elbow, head off stage, then bends to look in. *
 **Tipi**
 
 - "Kapıyı çal bakalım!" [Go on, knock!]
-- "Topu yukarı it, üst kata çıkalım!" [Ball up, let's climb!]
-- "Önce dinle, sonra aynısını çal!" [Listen, then knock the same!]
-- "Arada azıcık bekle!" [Wait a teeny bit!] (slower demo)
-- "Gizli bir tık tık uydur bakalım!" [Invent a secret knock!]
-- "Böyle kalsın dersen bir kere çal!" [To keep it, knock once!]
+- "Topu yukarı it, çıkalım üst kata!" [Push the ball up, let's go upstairs!]
+- "Önce bir dinle, sonra aynısını çal!" [Have a listen, then knock the same!]
+- "Acele yok, arada azıcık bekle!" [No rush, wait a teeny bit in between!] (slower demo)
+- "Bize gizli bir tık tık uydur!" [Invent us a secret knock!]
+- "Beğendin mi? Bir kere çal, kalsın!" [Like it? Knock once and it stays!]
 - "Geldiler! Bir kere çal, açılsın!" [They're here! One knock opens it!]
-- "Dinle bakalım, bizim tık tık mı?" [Listen, is that our knock?]
-- "Hadi, sen göster!" [You show them!] (after *cık*)
-- "Kapıda kimse yok! Kim çalıyor?" [Nobody's there! Who's knocking?]
-- "Aaa, civciv! Kime benziyor bu?" [A chick! Who does it look like?]
-- "Bütün apartman senin tık tıkınla hopladı!" [Your knock bounced the building!]
+- "Dinle bakalım, bu bizim tık tık mı?" [Listen, is that our knock?]
+- "Hadi, sen çal da öğrensin!" [Go on, you knock it so they learn!] (after *cık*)
+- "Kimse yok! E, kim çaldı kapıyı?" [Nobody! So who knocked?]
+- "Aaa, civciv çıktı! Kime benziyor bu?" [Ooh, a chick popped out! Who does it look like?]
+- "Tık tık çaldın, bütün apartmanı hoplattın!" [Knock knock you went, and bounced the whole building!]
 
 **Any neighbour**
 
 - "Kim o?" [Who is it?]
-- "Dur dur, geliyorum!" [Wait, I'm coming!]
-- "Başka türlü çal bakalım!" [Now knock differently!] (after the first dance)
-- "Aynısını çaldın!" [You knocked the same!] (after a copied dance)
+- "Dur dur, geldim geldim!" [Wait, wait, I'm coming, I'm coming!]
+- "Hadi, bir de başka türlü çal!" [Go on, now knock a different way!] (after the first dance)
+- "Tıpkısının aynısını çaldın!" [You knocked the very spit of it!] (after a copied dance)
 - "Bir tane fazla kaçtı, olsun!" [One too many, never mind!]
-- "Parti mi var? Hemen geliyorum!" [A party? Coming!] (climbing)
-- "Zil bozuk, kapıyı çal!" [Bell's broken, knock!]
-- "Terlik ister misin?" [Want a slipper?]
+- "Parti mi var? Ben de geliyorum!" [A party? I'm coming too!] (climbing)
+- "Zil bozuk, sen kapıyı çal!" [Bell's broken, you just knock!]
+- "Terlik vereyim mi?" [Shall I give you slippers?]
 - "Aaa, bizim gizli tık tık!" [Our secret knock!]
 - "E, ben de öyle çaldım ya!" [But I knocked that!]
-- "Haa, böyleymiş!" [Ahh, so that's how!]
+- "Haa, demek böyleymiş!" [Ahh, so that's how!]
 
 **Catchphrases,** first opening only
 
 - Kâmil: "Duştaydım, kusura bakma!" [Sorry, I was showering!]; at the hatch "Buyurun?" [Can I help you?]
 - Hacer: "Elim dolu, ayağımla açtım!" [Hands full, used my foot!]
 - Twins: "Biz çok ciddiyiz, hiç gülmeyiz." [We're very serious, we never laugh.]
-- Tahsin: "Kafamdaki tava mı? Şapkam o!" [The pan? My hat!]
+- Tahsin: "Ne tavası? Şapkam o benim!" [What pan? That's my hat!]
 - Belma: "Kapıyı boyuyordum, kendimi boyamışım!" [Was painting the door, painted myself!]
 - Orhan: "Dur, daha bitmedim!" [Wait, there's more of me!]
 
@@ -213,7 +213,7 @@ Party door: the fist shows one knock after 4 s, or, after a *cık*, knocks the g
 
 ## 11. Tile icon
 
-A huge mustard door, ajar, on terracotta; Köpük Kâmil leans round it, foam on his nose, wide-eyed at a cream fist caught mid-knock. Spoken on tap: "Tık tık, kim o? Hadi kapıyı çal!" [Knock knock, who's there? Come on, knock!]
+A huge mustard door, ajar, on terracotta; Köpük Kâmil leans round it, foam on his nose, wide-eyed at a cream fist caught mid-knock. Spoken on tap: "Tık tık, kim o? Hadi, çal kapıyı!" [Knock knock, who's there? Come on, knock!]
 
 ## 12. Edge cases and scope cuts
 
