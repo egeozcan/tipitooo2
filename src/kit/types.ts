@@ -17,3 +17,8 @@ export interface GameMeta {
 
 export interface Pt { x: number; y: number }
 export interface Rect { x: number; y: number; w: number; h: number }
+
+/** The voices a game can cast. `tipi` is the host; everybody else is somebody in the game. */
+export type VoiceName = 'tipi' | 'child' | 'woman' | 'man' | 'granny' | 'grandpa' | 'tiny' | 'giant'
+/** Who speaks the lines under the key of the same name in `L`. `style` is an English acting note for the recording. */
+export type Cast = Record<string, { voice: VoiceName; style: string }>

@@ -1,10 +1,11 @@
 import order from './games/order.json'
 import type { GameStart } from './kit/game'
-import type { GameMeta } from './kit/types'
+import type { Cast, GameMeta, VoiceName } from './kit/types'
 
 /** Every folder in `src/games` with a `meta.ts` is in the menu. `order.json` only sets the sequence. */
 const metas = import.meta.glob<GameMeta>('./games/*/meta.ts', { eager: true, import: 'default' })
 const starts = import.meta.glob<GameStart>('./games/*/index.ts', { import: 'default' })
+const lines = import.meta.glob<{ L: unknown; CAST?: Cast }>('./games/*/lines.ts')
 const sounds = import.meta.glob<Record<string, { like?: string }>>('./games/*/sounds.json', { eager: true, import: 'default' })
 
 const rank = (id: string) => { const i = (order as string[]).indexOf(id); return i < 0 ? 999 : i }
@@ -16,3 +17,17 @@ export const loadStart = (id: string): Promise<GameStart> => {
   return f ? f() : Promise.reject(new Error(`no game ${id}`))
 }
 export const soundsOf = (id: string): Record<string, { like?: string }> => sounds[`./games/${id}/sounds.json`] ?? {}
+
+/** Which character speaks which line of a game. */
+export async function rolesOf(id: string): Promise<Map<string, VoiceName>> {
+  const map = new Map<string, VoiceName>(), mod = await lines[`./games/${id}/lines.ts`]?.()
+  const walk = (v: unknown, voice: VoiceName) => {
+    if (typeof v === 'string') map.set(v, voice)
+    else if (v && typeof v === 'object') Object.values(v).forEach(x => walk(x, voice))
+  }
+  for (const [who, part] of Object.entries((mod?.L ?? {}) as Record<string, unknown>)) {
+    const c = mod?.CAST?.[who]
+    if (c) walk(part, c.voice)
+  }
+  return map
+}

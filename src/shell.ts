@@ -4,7 +4,7 @@ import { Game, type GameStart } from './kit/game'
 import { onSettings, settings, stickers } from './kit/store'
 import { cut } from './kit/svg'
 import { C } from './kit/color'
-import type { GameMeta } from './kit/types'
+import type { GameMeta, VoiceName } from './kit/types'
 import { icons } from './icons'
 import { soundsOf } from './registry'
 
@@ -33,7 +33,7 @@ const WIN = ['Tipi-tuuu! Bu çıkartma senin!', 'Tipi-tuuu! Yeni bir çıkartma!
 
 export interface Room { close: () => void }
 /** Runs one game full screen: stage, home button, Tipi, caption, progress beads and the finale. */
-export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, onHome: () => void): Room {
+export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, roles: Map<string, VoiceName>, onHome: () => void): Room {
   const box = h('div', 'room')
   box.style.setProperty('--tile', meta.color)
   const stage = h('div', 'stage')
@@ -48,9 +48,9 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, on
 
   let game: Game | null = null, session = 0, closed = false, pose: TipiPose = 'idle'
   const setPose = (p: TipiPose) => { if (p !== pose) { pose = p; helper.innerHTML = svgTipi(p) } }
-  const showCaption = (t: string | null) => {
+  const showCaption = (t: string | null, who: VoiceName = 'tipi') => {
     const on = !!t && (settings.captions || !settings.voice || !settings.sound)
-    if (on) caption.textContent = t
+    if (on) { caption.textContent = t; caption.classList.toggle('other', who !== 'tipi') }
     caption.classList.toggle('show', on)
   }
   const leave = () => {
@@ -66,7 +66,7 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, on
     finale.className = 'finale'; finale.replaceChildren()
     beads.replaceChildren(); showCaption(null); setPose('idle')
     const g: Game = (game = new Game(stage, {
-      id: meta.id, sounds: soundsOf(meta.id), round: session++,
+      id: meta.id, sounds: soundsOf(meta.id), roles, round: session++,
       seed: params.has('seed') ? Number(params.get('seed')) + session - 1 : undefined,
       onProgress: (done, total) => {
         while (beads.children.length > total) beads.lastChild!.remove()

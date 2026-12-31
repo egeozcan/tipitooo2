@@ -6,7 +6,7 @@ TypeScript, SVG, canvas and WebAudio. No framework, no runtime dependencies, no 
 src/games/<id>/
   meta.ts      menu entry: title, tile picture, sticker        (default export: GameMeta)
   index.ts     export default defineGame(async g => { … })
-  lines.ts     export const L = { … }   every Turkish line the game can say, whole sentences, nothing else
+  lines.ts     export const L = { tipi: {…}, <character>: {…} }  every Turkish line, whole sentences;  export const CAST  who speaks them
   sounds.json  up to 10 recorded sound effects this game wants (may be {})
   art.ts, …    more modules if useful
 ```
@@ -111,11 +111,14 @@ Never leave the child without something to do for more than about 3 s.
 
 ## Voice and sound
 
-- `g.instruct(L.x)`: say it and make it what Tipi repeats when tapped. Call it whenever the task changes. `g.say(L.x)`: just say it.
+- `g.instruct(L.tipi.x)`: say it and make it what Tipi repeats when tapped. Call it whenever the task changes. `g.say(L.dede.x)`: just say it.
   Both cut off the previous line unless `{ queue: true }`, show a caption, and return a promise. **Never make the child wait for a voice.**
   After `await g.cheer()` use `{ queue: true }`, or the praise is cut.
-- Lines are recorded later from `lines.ts` by a native Turkish voice, so say only constants (or items of arrays) from `L`, never a string glued together.
-  The voice can't sing or make pure noises well: noises are sounds, not lines. Keep a session's distinct lines under about 35.
+- `lines.ts` groups lines by speaker. Lines under `L.tipi` are Tipi's; every other key of `L` is a character and needs an entry in
+  `export const CAST: Cast = { dede: { voice: 'grandpa', style: 'slow, deadpan, a bit deaf' } }`. Voices: `child woman man granny grandpa tiny giant` (and `tipi`).
+  `style` is an English acting note. A line may stand in the file only once. Arrays are fine for variants (`g.rnd.pick(L.dede.oh)`).
+- Lines are recorded later from `lines.ts` by native Turkish voices, so say only constants from `L`, never a string glued together. The voices can't sing or
+  make pure noises well: noises are sounds, not lines. About 20–45 lines per game.
 - `g.sfx(name, { pitch, vol })`. Kit sounds: `tap pop grab drop snap click whoosh swish boing slideUp slideDown squish squeak splash drip bubble crunch munch thud knock
   bell ding sparkle good yay hmm giggle chirp toot zip rustle creak drumroll magic toy`. Vary `pitch` for repeated sounds.
 - `sounds.json`: `{ "horlama": { "prompt": "funny gentle old lady snore, cartoon, single", "sec": 1.4, "like": "slideDown" } }`. English prompt for a sound generator, length up to 4 s,

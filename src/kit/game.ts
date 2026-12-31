@@ -7,7 +7,7 @@ import { Input, type DragControl, type DragOpts, type HoldOpts, type Control, ty
 import { Rnd } from './random'
 import { store } from './store'
 import { el, fromMarkup, setMarkup, Sprite, type SpriteOpts } from './svg'
-import type { Pt, Rect } from './types'
+import type { Pt, Rect, VoiceName } from './types'
 import * as voice from './voice'
 
 export type Thing = Pt | Sprite
@@ -35,10 +35,12 @@ export interface Paper {
 export interface GameHost {
   id: string
   sounds: Record<string, { like?: string }>
+  /** Who speaks which line; everything else is Tipi. */
+  roles: Map<string, VoiceName>
   /** Called once when the game is over: shows the sticker, "again" and "home". */
   onFinish: (g: Game) => void
   onProgress: (done: number, total: number) => void
-  onCaption: (text: string | null) => void
+  onCaption: (text: string | null, who: VoiceName) => void
   onTipi: (pose: art.TipiPose) => void
   seed?: number
   /** Which session this is since the game was opened, starting at 0. */
@@ -310,24 +312,26 @@ export class Game {
   // ------------------------------------------------------------------ voice and sound
 
   /**
-   * Tipi says a line, with a caption. Cuts off the previous line unless `queue`.
+   * Somebody says a line, with a caption: Tipi, or the character it belongs to in `lines.ts`.
+   * Cuts off the previous line unless `queue`.
    * The promise resolves when it is over (or was cut). Do not make the child wait for it.
    */
   say(text: string, o: { queue?: boolean } = {}): Promise<void> {
     if (this.disposed) return new Promise(() => {})
     this.log.said.push(text)
+    const who = this.host.roles.get(text) ?? 'tipi'
     const run = () => new Promise<void>(res => {
       if (this.disposed) return
       this.talking = voice.seconds(this.id, text)
-      this.host.onCaption(text); this.host.onTipi('talk')
+      this.host.onCaption(text, who); this.host.onTipi(who === 'tipi' ? 'talk' : 'idle')
       const over = () => {
         if (this.disposed) return
         res()
-        if (this.lastLine === mine) { this.talking = 0; this.host.onCaption(null); this.host.onTipi(this.finished ? 'joy' : 'idle') }
+        if (this.lastLine === mine) { this.talking = 0; this.host.onCaption(null, who); this.host.onTipi(this.finished ? 'joy' : 'idle') }
       }
       const mine = ++this.lastLine
       if (audio.audioOff) this.after(this.talking, over)
-      else voice.speak(audio.hasLine(this.id, text) ? this.id : 'shared', text, over)
+      else voice.speak(audio.hasLine(this.id, text) ? this.id : 'shared', text, over, who)
     })
     const q = o.queue && this.talking > 0 ? this.sayQueue.then(run) : run()
     this.sayQueue = q

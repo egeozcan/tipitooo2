@@ -42,8 +42,15 @@ export function staticCheck() {
 }
 async function lines() {
   const mod = await import(join(dir, 'lines.ts')), all = new Set()
-  const walk = v => { if (typeof v === 'string') all.add(v); else if (v && typeof v === 'object') Object.values(v).forEach(walk) }
+  const walk = v => { if (typeof v === 'string') { if (all.has(v)) bad.push(`lines.ts: "${v}" stands there twice; say one constant from both places`); all.add(v) } else if (v && typeof v === 'object') Object.values(v).forEach(walk) }
   walk(mod.L)
+  const voices = ['tipi', 'child', 'woman', 'man', 'granny', 'grandpa', 'tiny', 'giant']
+  for (const [k, c] of Object.entries(mod.CAST ?? {})) {
+    if (!mod.L?.[k]) bad.push(`lines.ts: CAST.${k} has no lines in L.${k}`)
+    if (!voices.includes(c.voice) || !c.style) bad.push(`lines.ts: CAST.${k} needs voice (${voices.join(' ')}) and style`)
+  }
+  for (const k of Object.keys(mod.L ?? {})) if (k !== 'tipi' && !mod.CAST?.[k]) bad.push(`lines.ts: L.${k} needs an entry in CAST (only "tipi" does not)`)
+  if (all.size > 60) warn.push(`lines.ts has ${all.size} lines; about 45 are plenty`)
   if (!all.size) bad.push('lines.ts must export `L` with every spoken line')
   for (const l of all) if (l.split(/\s+/).length > 9) warn.push(`long line (${l.split(/\s+/).length} words): ${l}`)
   return all

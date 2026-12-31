@@ -6,7 +6,7 @@ import { store } from './kit/store'
 import type { GameMeta } from './kit/types'
 import { hush, speak } from './kit/voice'
 import { buildMenu } from './menu'
-import { findGame, loadStart } from './registry'
+import { findGame, loadStart, rolesOf } from './registry'
 import { DEV, h, openRoom, type Room } from './shell'
 
 const app = document.getElementById('app')!
@@ -50,14 +50,14 @@ async function route(): Promise<void> {
     return
   }
   try {
-    const job = m === bookMeta ? Promise.resolve(book) : loadStart(m.id)
+    const job = Promise.all([m === bookMeta ? book : loadStart(m.id), rolesOf(m.id)])
     await cover(m.color)
-    const start = await job
+    const [start, roles] = await job
     if (mine !== opening) return
     room?.close()
     if (m !== bookMeta) store.set('last', m.id)
     menu.el.classList.add('away')
-    room = openRoom(app, m, start, () => go(''))
+    room = openRoom(app, m, start, roles, () => go(''))
     requestAnimationFrame(uncover)
   } catch (e) {
     reportError(e)

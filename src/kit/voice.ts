@@ -1,5 +1,6 @@
 import { audioOff, duck, hasLine, lineSeconds, playLine } from './audio'
 import { settings } from './store'
+import type { VoiceName } from './types'
 
 /** Tipi's voice: a recorded clip when there is one, else the device's Turkish voice, else just the caption. */
 const synth: SpeechSynthesis | null = typeof speechSynthesis === 'undefined' ? null : speechSynthesis
@@ -11,6 +12,10 @@ function choose(): void {
 }
 if (synth) { choose(); synth.addEventListener?.('voiceschanged', choose) }
 
+/** Pitch and speed of the device voice for each role, for lines that have not been recorded. */
+const ROLE: Record<VoiceName, [number, number]> = {
+  tipi: [1.2, 0.95], child: [1.6, 1], woman: [1.05, 0.95], man: [0.75, 0.95], granny: [0.95, 0.8], grandpa: [0.6, 0.8], tiny: [2, 1.1], giant: [0.4, 0.75],
+}
 let turn = 0
 let stopNow: (() => void) | null = null
 
@@ -24,7 +29,7 @@ export function hush(): void {
 }
 
 /** Speak one line, cutting off the one before. `done` is called once, when the line is over or was cut. */
-export function speak(pack: string, text: string, done: () => void): void {
+export function speak(pack: string, text: string, done: () => void, role: VoiceName = 'tipi'): void {
   hush()
   const mine = turn
   let finished = false
@@ -37,7 +42,8 @@ export function speak(pack: string, text: string, done: () => void): void {
     if (mine !== turn) return end()
     if (!synth || !voice) { setTimeout(end, seconds(pack, text) * 1000); return }
     const u = new SpeechSynthesisUtterance(text)
-    u.voice = voice; u.lang = 'tr-TR'; u.rate = 0.95; u.pitch = 1.2
+    u.voice = voice; u.lang = 'tr-TR'
+    ;[u.pitch, u.rate] = ROLE[role]
     u.onend = u.onerror = end
     duck(seconds(pack, text) + 0.4)
     try { synth.speak(u) } catch { end() }
