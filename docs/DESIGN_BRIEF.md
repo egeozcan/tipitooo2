@@ -97,3 +97,17 @@ things at a time**. The top-left 130 × 130 corner belongs to the home button an
 
 One skilled developer builds each game in a day or so, drawing all art in code. Plans must be buildable at a high
 finish within that: a small idea executed with charm beats a big idea executed thinly.
+
+## Traps that plans keep falling into
+
+- **The exit glows.** To this age, whatever glows, pulses or wiggles means "touch me". If open play ends with a shining button, a friendly character or "one more push",
+  most children end it by accident within seconds. Give the exit its own calm place, make it a different gesture from the play, and never let looking away for five seconds end the fun.
+- **Free play is rationed.** This age wants the favourite thing twenty times. Don't cap the toy at three goes; let the child decide when it is over.
+- **Growth stops at session three.** A six-year-old on the tenth visit needs something that still asks for a thought: combinations drawn from a larger space, a chance to plan ahead or to beat
+  the obvious way, a rule that turns around. New pictures on the same puzzle don't count, and neither do four collectables that are full after a week.
+- **The puzzle solves itself.** Check that a child who sweeps, mashes or repeats round 1's trick does not pass round 4 by accident, and that the help comes after a try, not during it.
+- **The best trick is hidden.** If the core joke or the open-ended part depends on a gesture nobody is shown, most children never meet it. The first or second round must make it happen.
+- **A row is missing.** For each round, ask what a child does who has just learned the previous round too well, and what happens when they touch the biggest thing on the screen first. Say it in the touch table.
+- **Two things at once.** Add up the seconds of speech, applause and leaving. If they are longer than the moment they belong to, cut. No passive stretch over about four seconds.
+- **It only works with sound.** Right and wrong, whose turn it is and what is wanted must all be visible in posture, props or light, too.
+- **Too many props.** One developer builds this at a high finish. Fewer things with better reactions beat a long list.
