@@ -52,6 +52,11 @@ document.addEventListener('visibilitychange', () => {
   else void ctx.resume().catch(() => {})
 })
 const running = () => ctx?.state === 'running'
+/** Waking up takes a moment on the first touch, so a line waits for it instead of giving up. */
+async function awake(): Promise<boolean> {
+  if (!running()) await Promise.race([ctx?.resume().catch(() => {}), new Promise(r => setTimeout(r, 800))])
+  return running()
+}
 
 /** Start loading a recorded pack. Resolves to null when there is none. */
 export function loadPack(id: string): Promise<AudioBuffer | null> {
@@ -77,7 +82,7 @@ export async function playLine(id: string, text: string): Promise<{ stop: () => 
   const cut = manifest[id]?.lines[text]
   if (!cut || !ensure()) return null
   const buf = ready.get(id) ?? (await Promise.race([loadPack(id), new Promise<null>(r => setTimeout(r, 1500, null))]))
-  if (!buf || !running()) return null
+  if (!buf || !(await awake())) return null
   const s = ctx!.createBufferSource()
   s.buffer = buf
   s.connect(voiceBus)
