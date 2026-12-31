@@ -4,211 +4,244 @@
 
 ## 1. Pitch
 
-A night train waits, see-through coloured blinds over each lit window. The room obeys the light: blue fills it with sea; blue slid over yellow grows a jungle under your finger. Then the whole train crosses a bridge, glowing and singing as you left it.
+A night train waits, see-through coloured blinds over its lit windows. Rooms obey the light: blue is the sea; blue over yellow grows a jungle under your finger. Then the train crosses a bridge, singing and glowing as you left it.
 
-**Core verb:** pull a blind down (and send it flying up again).
+**Core verb:** pull a blind down (and send it flying up).
 
 ## 2. First 10 seconds
 
-- **0 s** One huge lit window, crickets. Nuri Bey, in pyjamas and slippers, stands beside a drooping pot plant. A yellow and a blue tassel sway above.
-- **1 s** The yellow blind dips 60 units and springs back, *boing*. "Perdeyi tut, aşağı çek!" A ghost hand drags down.
-- **3 s** The child pulls; cloth follows, *tırtırtır*. Behind its edge Nuri Bey grows feelers, wings, a stripy bottom. Sliding that edge up and down is the toy.
-- **6 s** Beehive, *vızzz*. The blue tassel jiggles.
-- **9 s** Blue slides over yellow. Green appears under the finger, with a yellow strip left and a blue strip right. A monkey drops in; the plant shoots up.
+- **0 s** One huge lit window: Nuri Bey in pyjamas, a drooping plant on a shelf outside, two fat tassels, yellow and blue.
+- **1 s** The yellow blind dips, *boing*. "Perdeyi tut, aşağı çek!" A ghost hand drags down.
+- **3 s** The child pulls, *tırtırtır*. Behind the cloth he grows feelers and a stripy bottom.
+- **6 s** Beehive, *vızzz*. He lends the bee his slippers. The plant half-rises.
+- **9 s** Blue slides over yellow: green, pure strips left and right. A monkey drops in; the plant stands.
 
 ## 3. Core loop and rounds
 
-Four windows, then the bridge: about three minutes. A **wish prop**, never tinted, shows the colour it wants.
+Four windows, then the bridge: 3–4 minutes. A **wish prop** wants one light, said on arrival. A, B, C are red, yellow, blue, shuffled.
 
-| Round | Opens with | Wish |
+| Window | Step 1 | Step 2 |
 |---|---|---|
-| 1 | only the two needed blinds, up | mix P1 (pulling everything is right) |
-| 2 | three blinds, up | mix P2 |
-| 3A | mix P3 already down | one colour of P3: send the other up |
-| 3B | the blind *not* in P3 down | mix P3, via the dark |
-| 3C (twins) | three blinds, up | lower bunk one colour of P3, upper bunk P3 |
-| 4 | three blinds, up | none; the child decides |
+| 1 | Only A, B, both up. Wish A+B: pull both | All up. Wish a mix: which two? |
+| 2 | Only C and one other, both down. Wish C: send one up | All down, dark. Wish a mix or single: who must go? |
+| 3 | All up. Wish another mix: choose | Wrong mix down. Wish another: swap one |
+| 4, twins | One at half, two up. No wish: a room per bunk | All up. Ece wishes a mix, Efe one of its colours: one half, one full |
 
-P1–P3 are green, purple and orange, shuffled. Four of the five passengers appear, shuffled, never starting with last session's first. Session one is fixed: Nuri Bey first; green, purple, 3A. From session 2, round 3 is 3A or 3B at random; from session 3 the twins, if drawn, always take it as 3C.
+**Step 3:** step 2's starts, but props become grey silhouettes of any of the seven *guests* not already there. Which light does it live in? What makes that?
 
-**Wish granted:** no finger down, blinds settled 0.4 s, and the *fully lowered* blinds are exactly the wished set. Half-lowered blinds don't reach the prop. (3C's upper prop counts blinds at half or full.) Granted stays granted.
+**Step 4:** every window has the half-stop and wants two guests, one upstairs, one downstairs. Blinds start at random stops, 2–3 moves away. Which colour do both share (floor), which is only the upper guest's (half), which must go? Twelve pairs, four per session. Passengers wear both rooms: leaf crown above, flippers below.
 
-**Moving on:** a granted wish raises Mübeccel Hanım's flag. So do four different rooms without it, either twin's wish, or any settled blind in round 4. Play never advances until the child taps Mübeccel; the window is stored as left.
+**Climbing:** a wish granted before any lean or ghost hand (section 8) is *unaided*; step 1's window 1 doesn't count. Two or more: next session is a step higher. One: same. None: one lower.
+
+First session: green, red (from purple), orange, with Nuri Bey, Müjgân Teyze, Fikret Abi. Later both shuffle, without repeats.
+
+**Granted:** finger off, every blind at its wished stop for 0.6 s. It stays granted.
+
+**Moving on:** at a granted wish, after 8 blind moves, or after any move in a wishless window, conductor Mübeccel Hanım raises her flag and stands still. Nothing glows; play goes on until the child **pushes the train sideways**. The window stays as left.
 
 ## 4. Touch → response
 
-A blind rests **up**, **half** (at the passenger's belt) or **full**. Pull is a fraction of glass height.
+Under 30 units is a tap; at 30 the drag locks. **Vertical is the blind:** a drag anywhere in a tassel's column (split midway), even on a character, moves its blind; within 45 units of a half-stopped hem, that blind. **Sideways** (1.5 × more than vertical) **is the train**, either way.
 
-| Touch | Response |
+**Stops:** up and full; a released blind finishes the way it last moved (0.6 s). Twins and step 4 add **half**, at a brass rail: blinds from top or bottom stop there, unless released beyond y 355 (down) or 130 (up), or flung above 1400 units/s.
+
+| In a window | Response |
 |---|---|
-| Drag a tassel, or >30 units vertically on the glass | That column's (or the nearest) blind follows, keeping the finger offset |
-| Release below 0.20 | Rolls up; tassel boings |
-| Release 0.20–0.62 | Settles at half, *tık*: two rooms at once |
-| Release above 0.62, or faster than 900 units/s downward | Falls to full, *tok* |
-| Round 1 | No half stop: above 0.25 falls to full |
-| Tap a lowered tassel (<14 units' movement), or tug a full blind further down | FIRRR! Up in 0.35 s, tassel whirling |
-| First pull runs past the bottom | Stretches 45 units, springs back, stays down |
-| Tap a raised tassel | Dips 120 units, bounces back; the third tap in 4 s brings it fully down |
-| Unwished colour | That room's full party; prop stays hopeful |
-| All blinds up again | Passenger blinks, puzzled, the last guest sitting tiny on their head for 1.5 s; *pıt*, gone |
-| Tap passenger | Their own noise plus the room's big trick |
-| Tap wish prop | Hops; its blinds jiggle; wish spoken |
-| Tap Mübeccel, flag down | Tiny *fıt*; she points at the prop |
-| Tap Mübeccel, flag up | Whistle; the train rolls on one window in 1.4 s, *tıkıdık* |
-| Tap clock / wagon | Hands spin, *tik tak* / *dong* |
-| Mashing / extra fingers / lost pointer | Reactions restart / ignored / counts as release |
+| Pull released under 60 | Rolls up, *boing* |
+| Tap tassel | Next stop: up → (half) → full → up |
+| Push full blind up ≥30 | FIRRR! Up in 0.35 s (or to rail) |
+| Tug full blind's tassel down ≥30 | Stretches, FIRRR! All the way up, tassel whirling |
+| Same within 1 s of landing; pull on glass over a full blind | Stretches 45, stays; raised tassels jiggle |
+| Wrong room settles | Its full party |
+| All blinds up again | Guest gone, *pıt*; passenger puzzled |
+| Push train | Flag up: released past 180, next window (1.4 s); sooner, rolls back. Flag down: 60 units, *gıcır*, springs back |
+| Tap prop | Hops, wish spoken |
+| Tap guest / passenger | The trick; tassels jiggle |
+| Tap Mübeccel | *Fıt!* Flag up: train creaks 200 units and back |
+| Tap glass / cloth / wagon | *Tın*, nearest tassel jiggles / *pof*, ripple / *dong* |
+| Mashing / lost pointer | Reactions restart / counts as release |
 
-A finger can always catch a moving blind.
+**Last round's habit.** Window 2, pulling again: the tugged blind flies up, the new idea. Window 3, pulling everything: dark, cat. Window 4, pulling to the floor: *tık* past the rail, whole room.
+
+| On the bridge | Response |
+|---|---|
+| Sideways drag ≥60 on train, guest or giant | **Shuffle** that way (section 9) |
+| Tap or pull a window or the guest above | **Giant** |
+| Tap giant | Stomps, *GÜM*; stays 4 s more |
+| Tap locomotive / last wagon | *Düüüt*, everyone jumps / whistle |
+| Flag up: drag *starting on the last wagon*, released ≥300 towards the locomotive | Train departs. Shorter: shuffle |
+
+Moving blinds can be caught. Hit order: tassel, prop, guest, passenger, Mübeccel, glass.
 
 ## 5. Layout
 
-The window is one group, 600 × 450 local units, origin at the glass's top left.
+Window: 600 × 450 local units, origin top left of the glass, 760 apart.
 
 | Local item | Position |
 |---|---|
 | Roller box | y −44 to 0 |
-| Blinds, 540 wide | red x 0–540, yellow 30–570, blue 60–600 (leaving pure-colour edge strips) |
-| Tassels, hit 130 × 130 | x 110 red, 300 yellow, 490 blue; hang 95 below the hem |
-| Belt line / half stop | y 215 |
-| Passenger, hit 170 × 330 | centre x 350, y 75–425 |
-| Rack / table | x 40–190, y 195 / y 330 |
-| Wish prop, 110 × 110 | on the table; 3C's upper prop on the rack |
-| Seat, suitcase | x 450–590, y 300–430 |
+| Blinds | red x 0–520, yellow 40–560, blue 80–600 |
+| Tassels, 64 × 80, hit 120 × 120 | x 100 red, 300 yellow, 500 blue; 55 below hem |
+| Prop, 110 × 110, outside shelf | (200, 385); upper (200, 185) |
+| Passenger, hit 130 × 320 | centre (400, 280) |
+| Guest, 130 × 130 | (265, 175) |
+| Rail | y 260 |
+| With rail: 65-unit guests, half-size twins | x 290, x 400; y 185 and 385 |
+| With rail: body-plus-guest hits, 210 × 130 | (360, 185), (360, 385) |
 
 | Stage item | Landscape 1000 × 700 | Portrait 700 × 1000 |
 |---|---|---|
-| Window | scale 1, origin (200, 80) | scale 1.1, origin (20, 190) |
-| Platform | y 645–700 | y 810–1000 |
-| Mübeccel | (900, 565), hit 160 × 260 | (570, 900), hit 170 × 180 |
-| Clock, r 58 | (95, 300) | (350, 72) |
-| Bridge: locomotive | x 20–210 | x 10–130 |
-| Bridge: windows | x 300, 480, 660, 840; y 260; scale 0.25; hit 170 × 150 | x 200, 335, 470, 605; y 430; scale 0.21; hit 132 × 150 |
-| River | y 480–700 | y 650–1000 |
+| Window | scale 1, origin (200, 100) | scale 1.1, origin (20, 180) |
+| Platform | y 640–700 | y 815–1000 |
+| Mübeccel | (905, 560), hit 150 × 250 | (575, 905), hit 170 × 170 |
+| Bridge: last wagon | x 15–170, hit 150 high | x 0–112, hit 150 high |
+| Windows | x 255, 420, 585, 750; y 380; scale 0.25 | x 171, 290, 409, 528; y 545; scale 0.19 |
+| Window-plus-guest hit | 165 × 240 | 119 × 210 |
+| Locomotive | x 835–985 | x 588–700 |
+| Roof; giant height | y 310; 230 | y 490; 300, kept on stage |
+| River | y 520–700 | y 700–1000 |
 
-Both top corners (130 × 130) stay empty.
+Top corners (130 × 130) stay empty.
 
 ## 6. Art
 
-Muted outside: sky `#0B1030`, wagon `#1B2350`, cream stripe `#F6E7C4`, platform `#2A2F5E`, brass `#E0B15A`. Window light spills onto the platform at 35%.
+Sky `#0B1030`, wagon `#1B2350`, stripe `#F6E7C4`, platform `#2A2F5E`, brass `#E0B15A`.
 
-| Blinds | Light / silhouette | Room | Above belt · below belt | Guest | Big trick |
+| Blinds | Light, decor, figure | Hanging, standing shape | Head, lower outfit | Pose | Guest, lamplight colour |
 |---|---|---|---|---|---|
-| none | `#FFF1CF` / full colour | lamplit compartment | own clothes | – | shrug |
-| red | `#E9282D` / `#6E0A1C` | floor is lava | fire helmet · steaming feet | flame | three hot hops |
-| yellow | `#FFD21F` / `#7A4E00` | beehive | feelers, wings · stripes | bee | loop-the-loop |
-| blue | `#2A78F0` / `#0A2A75` | underwater | snorkel · flippers | fish | swims past the rack |
-| red + yellow | `#FF7F1E` / `#7C2D00` | desert | knotted hanky · bare feet | camel in the corridor | wilts, pops up |
-| yellow + blue | `#22A94E` / `#06472A` | jungle | leaf crown · leaf skirt | monkey | swings on a vine |
-| red + blue | `#8A35CC` / `#2F0E57` | disco | star glasses · huge shoes | mirror ball with a face | spin and pose |
-| all | `#1D1B40` / `#0D0C22` | dark | asleep upright | cat: two blinking eyes on the rack | snore bubble pops |
+| none | `#FFF1CF`, full colour | rack, seat | own clothes | stand | – |
+| red | `#E9282D` `#B5141F` `#3A0410` | lava drips, bubbles | fire helmet, steaming feet | hop | flame `#FF7A2F` |
+| yellow | `#FFD21F` `#F0A81B` `#5A3300` | honeycomb, honey pool | feelers, stripy bottom | float | bee `#FFC928` |
+| blue | `#2A78F0` `#1B57BE` `#071C4D` | waterline, seaweed | snorkel, flippers | float | fish `#FF6F61` |
+| red + yellow | `#FF7F1E` `#DB5A0E` `#4F1802` | sun, dunes | knotted hanky, bare feet | droop | camel `#D9A35B` |
+| yellow + blue | `#22A94E` `#157F3A` `#042A15` | vines, ferns | leaf crown, leaf skirt | float | monkey `#8A5A3C` |
+| red + blue | `#8A35CC` `#6A1FA6` `#210540` | light rays, chequers | star glasses, huge shoes | hop | mirror ball `#C9D3E6` |
+| all | `#1D1B40` `#2A2858` `#0B0A1E` | – | snore bubble | droop | cat `#2B2540`, only eyes `#FFF1CF` |
 
-**Rendering.** Draw eight room groups (none, singles, pairs, all, in that order), each clipped to the *intersection rectangle* of its blinds (height of the shortest). Use these colours, **not** multiply blending, which makes red + yellow red and red + blue mud. Hems are 10-unit pure-colour bars. Decor stays within x 70–530, keeping edge strips clean.
+**Readability.** Bodies and guests are silhouettes with a 5-unit light-coloured rim; faces and lent things are pale (light mixed 75% with white). Eyes follow the hem.
 
-**Passengers** share one jointed paper doll (round head, bean body, four limbs) plus a signature object. Each room outfit is drawn once and attaches at head, back, hips and feet. In coloured light the doll becomes a silhouette with pale dot eyes and mid-tone cheeks. Idle motion stays within ±14 units so half-and-half bodies join at the belt; there, big tricks become a squash.
+**Rendering.** Eight room groups, each clipped to its blinds' *intersection rectangle*, in these colours, **not** multiply blending (red × yellow gives red). Hems are 10-unit pure bars; decor stays within x 90–510. All groups share **one passenger pose**, set by the room over the face, so bodies join at the hem. With a rail, each half has its own room and guest.
 
-- **Nuri Bey:** striped pyjamas, moustache; slippers go *şap şap*.
-- **Fikret Abi:** enormous tuba; it blows out tiny guests.
-- **Müjgân Teyze:** bun, never smiles; irons the room's guest flat.
-- **Ece and Efe:** half-size, one bunk above the belt line, one below.
-- **Defne:** baby in a cot, rattle; Dede asleep under a newspaper. In the dark she giggles.
+**Passengers** share one paper doll: round head, bean body, four limbs. A trick (under 1.5 s) works on *any* guest, on arrival and every tap. No guest: noise and a shrug.
 
-**Mübeccel Hanım:** tall navy bell shape, brass buttons, whistle, cream flag. **Tassels** differ in shape: red ball, yellow bell, blue drop.
+| Passenger | Trick | Bridge mark |
+|---|---|---|
+| Nuri Bey: striped pyjamas, moustache | lends slippers, *şap şap* | slippers |
+| Müjgân Teyze: bun, ironing board, never smiles | irons guest flat, *fısss*, shakes it out | flat, creased |
+| Fikret Abi: round, inside an enormous tuba | *PUMP!* Three tiny copies stack on the guest | the stack |
+| Ece and Efe: twins | swap bunks, changing costume at the rail | upside down |
 
-**Wish props:** green plant droops → flowers; purple shoes twitch → dance; orange toy camel shivers → trots; blue paper boat on its side → floats; red teapot frosted → whistles; yellow honey jar empty → fills.
+**Mübeccel Hanım:** navy bell shape, brass buttons, cream flag. **Tassels:** red ball, yellow bell, blue drop.
+
+**Wish props:** untinted, cream-bordered, one drawing each, moving *sad*, *halfway* or *happy*. Green plant droops → stands; purple shoes twitch → dance; orange toy camel shivers → trots; blue paper boat tips → bobs; red teapot cold → steams; yellow honey jar lies → hops; silhouettes slump → jump.
 
 ## 7. Sound and spoken lines
 
-**Effects:** ratcheting pull (falling pitch), FIRRR (rising flutter), *boing* (one pitch per blind), *çıt* for the dark, whistle, brakes.
+**Effects:** ratcheting pull, FIRRR (rising flutter), one *boing* pitch per blind, *tık* (rail), *çıt* (dark), whistle.
 
-**Music:** one 16-step loop, 100 BPM, C pentatonic. Each room plays one part, crossfading in 0.2 s; half rooms alternate parts by bar. Lamplight: soft vibraphone. Lava: low drum, bubble pops. Hive: buzzy reed. Sea: rising marimba. Desert: lazy plucked string. Jungle: woodblocks, chirps. Disco: octave bass, hi-hat. Dark: snore in, whistle out. The bridge adds *tı-kı-dık* wheels.
+**Music:** one 16-step loop, 100 BPM, C pentatonic, one part per room; two-room windows alternate by bar. Lamplight vibraphone, lava drum, hive buzzy reed, sea marimba, desert plucks, jungle woodblocks, disco bass, dark snore-and-whistle. Bridge adds *tıkıdık* wheels.
 
-**Lines** play singly, 3 s apart; clashes drop the less important (order: success, instruction, wish, room, passenger). A mix line plays when a mix first appears or is granted; its room line waits for the next appearance.
-
-*Selector*
-- "Çek Perdeyi! İçeride neler oluyor?" [What's going on in there?]
+**Lines** play singly, 3 s apart, never blocking touch; priority: success, instruction, wish, room, passenger. A mix's first appearance gets its mix line, later the room line. Tipi speaks unless named.
 
 *Instructions*
-- "Perdeyi tut, aşağı çek!" [Grab the blind, pull down!]
-- "Bir perde daha çek bakalım!" [Pull one more, let's see!]
-- "Püsküle dokun, perde fırlasın!" [Tap the tassel, let it fly!]
-- "Bu pencere senin, istediğini yap!" [Your window, do as you like!]
-- "Hazırsan Mübeccel Hanım'a dokun!" [Ready? Tap Mübeccel Hanım!]
+- "Çek Perdeyi! İçeride neler oluyor?" [What's going on inside?] (selector)
+- "Perdeyi tut, aşağı çek!" [Grab it, pull!]
+- "Püsküle dokun, perde fırlasın!" [Tap the tassel, it'll fly!]
+- "Yarıya kadar çek, bırak bakalım!" [Pull halfway, let go!]
+- "Kimi yarıya, kimi sonuna kadar!" [Some halfway, some all the way!]
+- "Bu pencere senin, istediğini yap!" [Your window, your way!]
+- "Treni it bakalım, sıradaki pencere gelsin!" [Push: next window!]
 
 *Wishes*
-- "Çiçeğin boynu bükük, yeşil ışık istiyor!" [The flower's drooping: green light!]
-- "Pabuçlar kıpır kıpır, mor ışık istiyor!" [The shoes are fidgety: purple!]
-- "Deve üşümüş, turuncu ışık istiyor!" [The camel's cold: orange!]
-- "Gemi karaya oturmuş, mavi ışık istiyor!" [The boat's aground: blue!]
-- "Çay soğumuş, kırmızı ışık istiyor!" [The tea's gone cold: red!]
-- "Bal bitmiş, sarı ışık istiyor!" [The honey's run out: yellow!]
-- "Ece'yle Efe iki ayrı ışık istiyor!" [They want two different lights!]
+- "Çiçeğin boynu bükük, yeşil ışık istiyor!" [Drooping: green!]
+- "Pabuçlar kıpır kıpır, mor ışık istiyor!" [Fidgety: purple!]
+- "Deve üşümüş, turuncu ışık istiyor!" [Chilly: orange!]
+- "Gemi karaya oturmuş, mavi ışık istiyor!" [Aground: blue!]
+- "Çay soğumuş, kırmızı ışık istiyor!" [Cold: red!]
+- "Bal bitmiş, sarı ışık istiyor!" [Honey's gone: yellow!]
+- "Ece başka ışık istiyor, Efe başka!" [Each wants another light!]
+- "Misafir bekliyor! Hangi ışıkta gelir acaba?" [A guest! Which light?]
+- "İki misafir birden! Hangi perde nereye?" [Two guests! Which blind where?]
 
-*Success*
-- "Sarıyla mavi karıştı, yeşil oldu!" [Yellow and blue mixed: green!]
-- "Kırmızıyla sarı karıştı, turuncu oldu!" [Red and yellow: orange!]
-- "Kırmızıyla mavi karıştı, mor oldu!" [Red and blue: purple!]
-- "Tam istediği ışık buydu!" [Exactly the light it wanted!]
+*Success and mixing*
+- "Sarıyla mavi karıştı, yeşil oldu!" [Green!]
+- "Kırmızıyla sarı karıştı, turuncu oldu!" [Orange!]
+- "Kırmızıyla mavi karıştı, mor oldu!" [Purple!]
+- "Üç perde birden indi, karanlık oldu!" [All three: dark!]
+- "Tam istediği ışık buydu!" [The very light!]
+- "Yukarısı başka, aşağısı başka!" [Upstairs and downstairs differ!]
 
 *Rooms*
-- "Eyvah, yerler lav oldu!" [Uh-oh, the floor's lava!]
-- "Vızır vızır, her yer arı!" [Buzz buzz, bees everywhere!]
-- "Aaa, vagona deniz dolmuş!" [The carriage is full of sea!]
+- "Eyvah, yerler lav oldu!" [The floor's lava!]
+- "Vızır vızır, her yer arı!" [Bees everywhere!]
+- "Aaa, vagona deniz dolmuş!" [The carriage's flooded!]
 - "Koridorda deve var, deve!" [Camel in the corridor!]
-- "Orman olmuş burası, maymuna bak!" [It's a jungle, see the monkey!]
+- "Orman olmuş burası, maymuna bak!" [Jungle! See the monkey!]
 - "Işıklar mor, haydi dansa!" [Purple lights, let's dance!]
-- "Şşt, karanlıkta kim göz kırptı?" [Shh, who winked in the dark?]
-- "Üstü başka, altı başka!" [One thing on top, another below!]
-- "Ne oldu şimdi, rüya mıydı?" [Was that a dream?] (all blinds up)
+- "Şşt, karanlıkta kim göz kırptı?" [Who winked?]
+- "Ne oldu şimdi, rüya mıydı?" [A dream?] (all up)
 
 *Passengers, first tap*
-- "Nuri Bey terliksiz yola çıkmaz!" [Never travels without slippers!]
-- "Fikret Abi tubasız adım atmaz!" [Not a step without his tuba!]
-- "Müjgân Teyze gece gündüz ütü yapar!" [She irons day and night!]
-- "Ece'yle Efe yine yatak değiştirmiş!" [They've swapped beds again!]
-- "Defne bebeğin hiç uykusu yok!" [Baby Defne isn't sleepy!]
+- Nuri Bey: "Terliksiz yola çıkmam ben!" [Never without slippers!]
+- Fikret Abi: "Tubam nereye, ben oraya!" [Where tuba goes, I go!]
+- Müjgân Teyze: "Ben kırışık sevmem, kırışık!" [I can't abide creases!]
+- Ece: "Ben alta geçtim, sen üste!" [I'm down, you're up!]
 
 *Bridge*
-- "Tren kalkıyor, sıkı tutunun!" [Train's leaving, hold tight!]
-- "Bak, bütün ışıkları sen yaktın!" [You lit all those lights!]
-- "Pencerelere dokun, şarkı söylesinler!" [Touch the windows, they'll sing!]
-- "Bak, geçen seferki trenin de geliyor!" [Your last train's coming too!]
-- "Kaçak yolcu bulundu: bir kedi!" [Stowaway found: a cat!]
-- "İyi yolculuklar!" [Have a good journey!]
+- "Bak, bütün ışıkları sen yaktın!" [You lit all those!]
+- "Treni it, misafirler komşuya kaysın!" [Push: guests slide next door!]
+- "Şimdi pencereye dokun, bak ne olacak!" [Now tap a window!]
+- "Amanın, kocaman oldu! Tren sallanıyor!" [Enormous!]
+- Mübeccel: "Son vagonu it, yola çıkalım!" [Push the last wagon!]
+- Mübeccel: "İyi yolculuklar!" [Good journey!]
 
 ## 8. Hints
 
-The next useful move: (1) flag up → tap Mübeccel; (2) unwanted full blind → tap its tassel; (3) wanted blind not full → drag it down (3C's second colour: to the belt); (4) round 4 → drag any blind.
+A room is *wrong* only if a blind hangs **lower than wished**. A right blind awaiting its partner lifts the prop *halfway*.
 
-- **6 s idle:** the target jiggles and its line plays (twice per window at most).
-- **12 s idle:** ghost hand, every 12 s.
-- **Tipi tapped:** both at once.
+1. **Lean.** The prop leans to a misplaced blind's tassel; its hem twitches 20 units, twice, the way it should go. The unhappy twin does this by hand, tugging down or shoving up.
+2. **Ghost hand.** It moves that blind to its stop: drags to the floor or rail (*tık*, lifts), taps the tassel for up. Too-low blinds first.
+
+| When | Steps 1–2 | Steps 3–4 |
+|---|---|---|
+| Lean | step 1: first wrong room; step 2: second; or 7 s idle | second wrong room, or 12 s idle |
+| Ghost hand | 12 s idle | 24 s idle |
+
+Lines join at most twice. **Tapping Tipi** brings line and ghost hand at once.
+
+- Wishless twins, 7 s idle: the hand pulls a raised blind to the rail.
+- Flag up, 6 s idle: it pushes the train, which creaks 200 units to show the next window.
+- Bridge, 6 s idle: it pushes the train, then taps a window, skipping what's done. After both, at 20 s: it pushes the last wagon.
 
 ## 9. Payoffs
 
-**Round:** the prop turns happy, the passenger does the big trick, the flag snaps up. Two seconds, blinds never locked. Both twins at once: encore.
+**Round:** the wished light (the upper, if two) washes the station for 1.5 s; the prop leaps to double size; brass chord, passenger's trick. Without a wish, the twins' first half earns it. Touch stays live.
 
-**Session:** at round 4's whistle the camera pulls back and the train rolls left onto a high moonlit bridge. Windows light up one by one, each adding its part until the train is one tune. Guests lean out: camel chewing, monkey dangling, fish leaping to the river and back. Reflections are swaying blocks of light; smoke takes each window's colour in turn. Tap a window: big trick and solo. Locomotive: *düüüt*. River: *cup*. It ends 6 s after the last tap (20–45 s in all), the train curving away into coloured dots, then the shared celebration.
+**Session, on the bridge:**
+1. The camera pulls back (1.5 s) to a high moonlit bridge. Windows light one by one (0.4 s each), adding their parts to one tune and swaying colour to the river. Each window's guest (the upstairs one, if two) climbs onto the roof above.
+2. **Shuffle.** Pushing still means "more": the train lurches, every guest slides one window along and gets *that* passenger's trick, 0.15 s apart, a drum roll. The end guest ducks in and pops out at the other end. Marks **pile up**: a camel in slippers, ironed, wearing three tuba players. Meeting a passenger again takes that mark off.
+3. **Giant.** Tap a window: the guest above, dressed as it is, grows and lands, *GÜM*; the train sags. All windows take its light and play its part in unison. After 4 s, *pıt*: the child's own lights return.
+4. Both go on as long as wanted. After the first giant, Mübeccel, on the last wagon, raises her flag and stands still. Only the long push from her wagon ends it: the train shrinks away to coloured dots. Untouched for 45 s, it leaves by itself.
 
 **Sticker:** the camel looking out of an orange train window.
 
 ## 10. Replay, secrets, saving
 
-- **Half-and-half rooms:** 19 combinations, like a disco head on flippers.
-- **The stowaway** cat shows only in the dark. Leave a window dark and she rides the roof, purring in time.
-- **Your last train** passes on a far viaduct, lit as you left it (from session 2).
+- What will *this* passenger do to the camel? How to dress the giant?
+- Step 4 draws pairs and starts afresh.
+- **Secret:** a window left lamplit sends nobody to the roof. Tap a window with nobody above: its *passenger* is the giant, a colossal Müjgân Teyze, still ironing.
 
-**Saved:** session count, first passenger, last train (four passengers, three blind positions each).
+**Saved:** step; last first passenger (never first twice running).
 
 ## 11. Tile icon
 
-A big train window on midnight blue: yellow cloth left, blue right, green where they cross, a monkey silhouette swinging in it. Two fat tassels below.
+A big train window on midnight blue: yellow cloth left, blue right, a monkey silhouette swinging in the green between. Two fat tassels.
 
 ## 12. Edge cases and scope cuts
 
-- Rotating the device moves the window group, keeps state, releases a held blind.
-- No voice: prop colour, jiggles and ghost hand suffice.
-- Disco dots glide; no strobing. The dark is comic, never silent.
-- Hide empty room groups; cap particles at 40; reuse the renderer on the bridge.
-- Repeated rooms on the bridge play two steps apart, as a round.
-- **Leave out:** extra colours or shades, per-passenger outfits, quizzes, score, discovery album, drawing on glass, a bedtime ending.
-- **If time is short, cut in order:** last train, 3C, tuba guests.
+- Rotating keeps state and releases a held blind. Touches while the train rolls toot.
+- Props, leaning, flag and ghost hand carry everything without voice. No strobing.
+- Bridge windows are still drawings, recoloured only for the giant. A trick there is just a hop, its sound and the mark: four on/off layers on the guest, scaled up for the giant.
+- **Leave out:** extra colours or passengers, score, move counter, album, a bedtime ending.
+
+**If time is short, cut in order:** river reflections; passengers' first-tap lines; standing decor (costumes still tell halves apart); separate music for lava, hive and dark. **Never cut:** the four steps, the costume change at the hem, shuffle, giant.

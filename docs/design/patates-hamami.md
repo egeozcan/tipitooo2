@@ -1,172 +1,209 @@
 # Patates Hamamı [The Potato Bathhouse]
 
-id: `patates-hamami` · sorting and categorising · 5 rounds, about 3 minutes
+id: `patates-hamami` · sorting and categorising · 3 puzzle rounds, then a playground with the big finale inside it
 
 ## 1. Pitch
 
-Potatoes, some muddy, some clean in towels, stand on trapdoors above a foamy pool. Pull the hat rope and **every** potato in a hat gulps, looks down and drops, LÖP LÖP LÖP. To wash the muddy ones, the child finds what they have in common.
+Potatoes stand on trapdoors above a foamy pool. Pull the hat rope and **every** potato in a hat gulps, looks down and drops, LÖP LÖP LÖP. To wash the muddy ones, find what they share.
 
-**Core verb:** pull a picture rope; the whole group obeys. The one rule: `rope.needs ⊆ potato.wears`. The golden rope needs nothing, so it takes everybody.
+**Core verb:** pull a picture rope; the whole group obeys. The golden rope means everybody.
 
 ## 2. First 10 seconds
 
-- **0 s** – Input is live. Two muddy potatoes in hats, two clean in glasses. *Şıp… şıp…* "Çamurlu patatesleri yıkayalım!"
-- **2.5 s** – A ghost hand tugs the hat rope; both hats bob. "Hadi, çek ipi!"
-- **4 s** – The child pulls. *Çat!* Both hats look down, *gluk*, wiggle. "Şapkalılar, hop!"
-- **5 s** – LÖP LÖP. Mud bursts into bubbles; two gleaming potatoes bob up, *tınn*.
-- **8 s** – The clean pair exchange a look: "Biz de geliyoruz!" LÖP LÖP.
+- **0 s** – Input is live. Muddy, clean, muddy, clean: hat, glasses, hat, glasses. "Çamurlu patatesleri yıkayalım!"
+- **2.5 s** – If untouched, a ghost hand tugs the hat rope: "Hadi, çek ipi!"
+- **4 s** – The child pulls it. Both hats light up. *Gluk*, eyes down, wiggle: "Şapkalılar, hop!"
+- **5.5 s** – LÖP LÖP. Mud bursts into bubbles, a star of light opens on the foam, the two somersault: "Tek iple hepsi indi!"
+- **8 s** – The clean pair bounce: "Biz de isteriz!" The child pulls the glasses rope. LÖP LÖP.
 
 ## 3. Core loop and rounds
 
-Pull → latch → **1.0 s gulp and wiggle** → doors open left to right, 140 ms apart → 0.55 s fall → 0.5 s under → surface.
+Pull → **1.0 s gulp and wiggle** → doors open left to right, 140 ms apart → 0.55 s fall → surface.
 
-- **Muddy** potatoes surface gleaming and stay in.
-- **Clean** ones surface with a foam beard, shout "Bir daha!" and climb a rope ladder (2.2 s) back to their own trapdoor.
-- **Round complete:** no muddy potato left above.
+- **Muddy** ones surface gleaming in towels and stay in.
+- **Clean** ones surface with foam beards, shout "Bir daha!" and climb back up (2.2 s). Ropes stay live.
+- **Once no muddy potato is left above,** the clean ones beg to come too, and whoever drops now stays in: extra pulls, no wrong choice. **The round ends when the plank is empty;** after 4 s without a touch, or if no rope can move them, the rest jump by themselves.
 
-Accessories, one per body slot, shape and colour fixed: **şapka** (hat), **gözlük** (glasses), **bıyık** (moustache), **papyon** (bow tie), **çiçek** (flower, side of head). At most two each at the start. Towels are identical.
+**The star.** Each round has its own star window in the dome, under a sliding lid. During a drop the lid opens a step for each muddy potato and closes a step for each clean one; a star of light on the foam grows and shrinks with it. If one pull takes **all the round's muddy ones and no clean one**, the lid stays open all session. Otherwise it slides shut and the round simply goes on.
 
-| Round | On the plank | Ropes | New idea |
+**One machine.** Ropes hang from a brass arm piped to every trapdoor; a spark in the pipe shows who belongs to which rope.
+
+**Accessories:** şapka (hat), gözlük (glasses), bıyık (moustache), papyon (bow tie), çiçek (flower). A potato wears at most two; a third knocks his oldest into the foam.
+
+**Rope kinds.** Plain `P`: wears it. Pair `P+Q`: wears both. Crossed out `−P`: does **not** wear it.
+
+| Round | Potatoes | Level 1 | New idea |
 |---|---|---|---|
-| 1 | 4 (slots 2–5): 2 muddy wear P, 2 clean wear Q | P, Q | Rope moves a group |
-| 2 | 6: 3 muddy wear P, one also Q, another also R; 3 clean wear Q or R (both used) | P, Q, R | Decoys |
-| 3 | 6: 4 muddy (2 wear P, 2 wear Q, one of these also R); 2 clean wear R | P, Q, R | Two pulls |
-| 4 | 5 (slots 1–5): 3 muddy (2 wear P, 1 bare); 2 clean wear Q | P, Q, plus tray of spare P and Q | Help someone belong |
-| 5 | 6 muddy: five different accessories, one bare | Golden | "Everybody" is a group |
+| 1 | 4 on doors 2–5; 2 muddy | Ropes P, Q. Muddy wear P, clean Q | A rope moves a group |
+| 2 | 6; 3 muddy | Ropes P, Q, R. All muddy, no clean wear P; Q and R mixed | Find what they share |
+| 3 | 6; 3 muddy | Ropes P, Q, **spares** P, Q. Muddy P, P, **bare**; clean all Q | Help someone belong. Dress first: one pull. Pull first: two |
+| Playground | The six, clean, and Tellak | 3 plain ropes, 3 spares, **golden rope** | Invent the groups |
 
-**Generator.** Randomise P, Q, R, positions and rope order; P changes every round and the best rope never hangs in one place twice running. The table guarantees a solution: P in rounds 1, 2 and 4 (bare potato dressed), P and Q in 3. The first session opens with P = şapka, Q = gözlük.
+**Higher levels change the rule, not just the pictures:**
 
-**Round 4.** The bare potato pats his head: "Ya ben? Bende hiçbir şey yok!" The child gives him P or Q, before or after pulling; that gang cheers "Artık sen de bizdensin!" The tray refills forever and any potato accepts a spare.
+| Level | Round 1 introduces | Round 2 ropes | Round 3: 3 ropes, 3 spares |
+|---|---|---|---|
+| 2 | P+Q against R; muddy wear P and Q, clean P and R | Plain and pair | One muddy potato is bare and obeys no rope |
+| 3 | −P against P; muddy are those without | Plain and crossed out | The star rope is crossed out: **give a clean potato a hat and he stays up** |
+| 4 | Any of these | Any two or more kinds; 3 or 4 muddy | Either trick |
 
-**Round 5.** No ropes for 1.5 s; everyone looks up. The fat golden rope descends with all their faces on it.
+**Generator.** Draw outfits (1–2 accessories from three pictures) and ropes until one set passes; tens of draws.
+- **Round 2:** exactly one rope earns the star. Each other rope moves two or more potatoes, at least one clean; at least one of them also takes a muddy one.
+- **Round 3, levels 2–4:** no rope earns the star yet, but one or two gifts make one that does, with nothing knocked off. At least one rope is not crossed out and every picture has a spare, so any mess a child makes stays solvable.
+- **Always:** every clean potato obeys some rope; the muddy ones never stand in one unbroken block; the star rope changes picture and hook every round.
 
-**From the third session,** round 2 has a **two-picture rope**: 3 muddy wear P and Q, 3 clean wear only P or only Q (both used); ropes P, Q, P+Q.
+**Level,** from the next session: **up** if rounds 2 and 3 both earned stars before the hand showed the answer; **down** after two sessions running with neither.
+
+**The playground.** All six climb back up as dressed; the golden rope rolls down. "Hadi, istediğini istediğine tak!" Ropes and spares keep round 3's pictures, filled up to three, and **never change**: a home-made gang can be dropped twenty times. Pull a picture nobody wears and its spare leaps onto the nearest potato, who drops alone.
+
+**The golden rope is a toy, not the exit:** after its finale (section 9) everybody climbs back up and play goes on. **The exit** is a plain wooden door away from the ropes, shut until the first finale, then ajar. It never glows or moves by itself. One touch swings it open and all wave; a second, at least 0.8 s later, leaves. Any other action, or 6 s, resets it.
+
+**Tellak is the last muddy one.** Each round's first muddy wiggle flicks a blob at him, *şlap*. He never blinks. Only the rope for everybody can wash him.
 
 ## 4. Touch → response
 
 | Touch | Response |
 |---|---|
-| Finger down on rope | Creak; its members wobble (free preview) |
-| Pull down | Medallion follows, maximum 100 units. **Commits at 80, or on release at 45+** |
-| Tap under 400 ms | Counts as a full pull |
-| Early release (under 45, held longer), sideways swing | Rope springs back; members sigh "Oh be!" |
-| Right rope | Muddy ones land as a chord and leap together |
-| Rope with clean members | They drop too, happily |
-| Rope with members in the pool or climbing | They duck, *gluk* / let go, LÖP |
+| Finger down on rope | Creak; medallion sags 20 units; spark runs to each member's door, what he wears glows, he wobbles |
+| **Release, after any press or pull** | A full pull |
+| Drag down | Medallion follows, maximum 100 units; pulls at 80 without release |
+| Slide 120+ units sideways, or above the plank | Rope springs back; members sigh "Oh be!" |
+| Rope whose members are climbing | They let go, LÖP |
+| Rope with nobody left standing | Empty doors clap, *tak tak* |
 | Mashing ropes | One pull runs, one waits; the rest jingle |
-| Tap potato | Giggles, accessory bobs, **every rope with that picture sways** |
-| Drag potato | Leans 25 units, springs back; its rope sways: "Beni değil, ipi çek!" |
-| Tap spare | Hops onto the bare potato, or just bounces |
-| Drag spare | Snaps to nearest standing potato within 140 units, else floats back; duplicates are tossed back |
-| Tap Tellak | *Şap şap*. Third tap: a bubble pops on his nose; he does not blink |
-| Pool potato / foam / skylight | Ducks / *fıs* / twinkles, *tınn* |
+| **Round 2, round 1's hook or picture again** | A mixed gang falls, a beard or two, the lid slides shut |
+| **Round 3, pulling every rope** | Levels 1–2: the bare potato stays, patting his head: "Ya ben? Bende hiçbir şey yok!" Level 3+: may finish, but no star |
+| Tap potato | Giggles; a spark runs to **every rope he obeys**, which sways |
+| Drag potato | The same, leaning 25 units: "Beni değil, ipi çek!" |
+| Tap spare | Hops onto the bare potato, else the nearest standing one without it |
+| Drag spare | Snaps to the nearest standing potato within 140 units; elsewhere, or a duplicate, floats back. Spares refill |
+| Tap Tellak / give him a spare | *Şap şap* / hands it back. No blink |
+| Golden rope in rounds 1–3 | Still wound up; swings, *tınn*; Tellak wags his mitt |
+| **Golden rope first in the playground** | Full finale, then back to dressing: nothing is lost |
+| Any touch in the finale's silence | Tellak drops at once |
+| Door before the first finale | *Tık tık*; steam puffs out |
+| Pool potato / foam / star window | Ducks / *fıs* / *tınn* |
 
 ## 5. Layout
 
-Ropes hang midway between trapdoors, in front of falling potatoes. Potatoes: 100 × 118, touch area 114 × 150; hats add 40.
+Potatoes: 100 × 118, touch 114 × 150; hats add 40. Climbers rise below their own door, **behind** medallions; fallers pass in front. Moving potatoes take no touches.
 
 | Element | Landscape 1000 × 700 | Portrait 700 × 1000 |
 |---|---|---|
-| Plank top | y 290, x 20–990 | y 350, full width |
-| Trapdoors 1–6 | x 200, 320, 440, 560, 680, 800 | x 65, 179, 293, 407, 521, 635 |
-| Two ropes | x 380, 620 | x 236, 464 |
-| Three ropes | x 260, 500, 740 | x 122, 350, 578 |
-| Medallion (130 across) | centre y 410 | centre y 520 |
-| Rope touch area | 150 wide, y 320–490 | 150 wide, y 380–600 |
-| Golden medallion (190) | (500, 420) | (350, 530) |
-| Tellak on stool (touch 112 × 145) | (930, 215) on plank | (190, 90) on shelf, y 165, x 130–565 |
-| Spares (touch 120 × 120) | (815, 430), (940, 430) on ledge | (345, 100), (480, 100) on shelf |
-| Foam line / pool potatoes | y 540 / centre y 615 | y 760 / centre y 855 |
+| Star windows (radius 40) | x 330, 500, 670, y 62 | x 230, 350, 470, y 70 |
+| Plank top | y 270, x 140–990 | y 450, full width |
+| Trapdoors 1–6 | x 205, 325, 445, 565, 685, 805 | x 65, 179, 293, 407, 521, 635 |
+| Brass arm | y 312, x 230–780 | y 492, x 70–630 |
+| Rope hooks (two ropes use 1 and 3) | x 245, 410, 575 | x 90, 260, 430 |
+| Medallion (130 across) | centre y 415 | centre y 600 |
+| Rope touch area | 150 wide, y 310–500 | 150 wide, y 490–695 |
+| Golden medallion (150, touch 160 wide) | (760, 420) | (610, 605) |
+| Tellak on stool (touch 112 × 130) | (930, 200) on plank | (490, 195) on shelf, y 262 |
+| Spares in marble niches (touch 120 × 120) | x 75; y 205, 335, 465 | x 65, 195, 325; y 195 |
+| Door (touch 120 × 140) | (925, 435) in the wall | (625, 200) at the shelf's end |
+| Foam line / pool potatoes | y 540 / centre y 615 | y 790 / centre y 870 |
 
-At most nine targets matter at once. Both top 130 × 130 corners stay empty. Rotation keeps all state.
+Both top 130 × 130 corners stay empty. Rotation keeps all state.
 
 ## 6. Art
 
-**Palette.** Marble `#DDF3E8` `#B5E0CF` `#7CC0AB`; dome `#2F7F79`; skylight `#FFE9A8`; foam `#FFFFFF` `#DCEEF2`; mud `#6F4526` `#8C5C36`; potato `#EBC37E` `#D6A45C`; cheeks `#F59A9A`; brass `#D9A441`; carrot `#F28A3A`, leaves `#5FA653`; towel `#3A8FA0` `#FFF6E6`.
+**Palette.** Marble `#DDF3E8` `#B5E0CF` `#7CC0AB`; dome `#2F7F79`; starlight and spark `#FFE9A8`; foam `#FFFFFF` `#DCEEF2`; mud `#6F4526` `#8C5C36`; potato `#EBC37E` `#D6A45C`; cheeks `#F59A9A`; brass `#D9A441`; gold `#FFC93C`; carrot `#F28A3A`, leaves `#5FA653`; towel `#3A8FA0` `#FFF6E6`.
 
-**Accessories.** Bobble hat `#E0453A`; glasses `#2F5FD0`, two thick rings; moustache `#4B2447`, two commas; bow tie `#1F9D63`; flower `#F7669E`, five petals. All have a 4-unit cream edge. Medallions reuse them at 1.6× on brass-rimmed cream discs; two pictures sit side by side.
+**Accessories.** Bobble hat `#E0453A`; glasses `#2F5FD0`, two thick rings; moustache `#4B2447`, two commas; bow tie `#1F9D63`; flower `#F7669E`, five petals, side of the head. All have a 4-unit cream edge.
 
-**Room.** Dome arc, three star skylights with light beams, marble slabs, wooden plank, brass bowls.
+**Medallions.** Brass-rimmed cream discs, pictures at 1.6×, pairs side by side. Crossed out: the picture at 40% strength under a fat slanting bar `#B3261E`. Golden: six potato faces around a carrot's.
 
-**Potatoes.** Five lumpy outlines, stub arms and feet. Mud: one dripping shape, five splats, face clear. Clean: towel, white shine mark. Foam beard: seven circles.
+**Potatoes.** Five lumpy outlines, stub arms and feet. Mud: dripping shape, five splats, face clear. Clean: identical striped towels, shine mark. Foam beard: seven circles.
 
-**Tellak Havuç,** the carrot attendant. Long rounded triangle, three leaves, heavy eyelids, towel, oversized mitt. His face barely moves.
+**Tellak Havuç,** the carrot attendant. Long rounded triangle, three leaves, heavy eyelids, towel, oversized mitt; one splat each for mitt, towel, cheek.
 
-**Animations.** Gulp: squash to 0.9, eyes 1.5×, pupils down, three wiggles. Fall: stretch to 1.15, arms up, accessory lagging above. Landing: low ring of foam blobs. Between rounds: steam crosses in 0.8 s.
+**Animations.** Gulp: squash 0.9, eyes 1.5×, pupils down, three wiggles. Spark: 0.3 s to the farthest door. Fall: stretch 1.15, arms up, accessory lagging above. Landing: low ring of foam. Between rounds: steam crosses in 0.8 s.
 
 ## 7. Sound and spoken lines
 
-**Effects,** softly echoing: drips, creak, *çat*, *gluk*, *löp*, *fıs*, *şap*, *tınn*. Trapdoors 1–6 land on C D E G A C: every group plays its own tune.
+**Effects,** echoing: drips, creak, *çat*, *gluk*, *löp*, *fıs*, *şap*, *şlap*, *tınn*. Doors 1–6 land on C D E G A C: every gang plays its own tune.
 
-**Music.** Sleepy 84 bpm marimba and plucks in C pentatonic; bass alone during gulps. Finale: bouncy 9/8 with claps and brass bowls.
+**Music.** Sleepy 84 bpm marimba in C pentatonic; bass alone during gulps. Finale: bouncy 9/8 with claps and brass bowls.
 
-**Spoken lines** (complete). One at a time; rope calls interrupt.
+**Line budget.** One line at a time; rope calls interrupt. A round ends with two only: Tipi's when the last muddy one is washed, Tellak's when the plank is empty.
 
 *Tipi*
 - "Çamurlu patatesleri yıkayalım!" [Let's wash the muddy potatoes!]
+- "Eski hamam, yeni patates!" [Old bathhouse, new potatoes! Replays]
 - "Hadi, çek ipi!" [Go on, pull the rope!]
-- "Eski hamam, yeni patates!" [Old bathhouse, new potatoes! Opens later sessions]
 - "Çamurluların hepsinde ne var?" [What do all the muddy ones have? Round 2]
-- "Bu sefer tek ip yetmez!" [One rope won't do this time! Round 3]
-- "Ona da bir şey takalım!" [Let's put something on him too! Round 4]
-- "Aaa, bu ipte herkes var!" [Ooh, everybody's on this rope! Round 5]
-- "Bu ipte iki resim var!" [This rope has two pictures!]
-- "Tek iple hepsi indi!" [One rope got them all down!]
-- "İkisi de tertemiz!", "Üçü de tertemiz!", "Dördü de tertemiz!" [Both / three / four squeaky clean!]
-- "Bak, çamurluların hepsi şapkalı!" [Look, all the muddy ones have hats!]; four more whole sentences end "gözlüklü!", "bıyıklı!", "papyonlu!", "çiçekli!"
-- "Köpüğü sil bakalım, kimler çıkacak?" [Wipe the foam, who'll pop out?]
+- "İkisini de takanları bul!" [Find those wearing both! Round 1 with a pair rope]
+- "Bak, üstü çizili! Takmayanlar iner." [Look, crossed out! Those without it go down. Round 1 with a crossed-out rope]
+- "Ona da bir şey takalım!" [Let's dress him too! Round 3, level 1]
+- "Acaba tek iple olur mu?" [Could one rope do it? Round 3, bare potato, level 2 up]
+- "Temizleri hiç düşürmesek, olur mu?" [What if no clean one falls? Round 3, crossed-out star rope]
+- "Tek iple hepsi indi!" [One rope got them all! Star]
+- "Üçü de tertemiz!", "Dördü de tertemiz!" [All three / four squeaky clean! No star]
+- "Hadi, istediğini istediğine tak!" [Anything on anyone!]
+- "Peki, şimdi kim çamurlu kaldı?" [So who's still muddy now?]
+- "Köpüğü sil bakalım, kimler çıkacak?" [Wipe! Who'll pop out?]
+- "Oynamaya doyunca kapıya dokun!" [When you've played your fill, touch the door!]
 
 *Tellak Havuç*
 - "Şapkalılar, hop!", "Gözlüklüler, hop!", "Bıyıklılar, hop!", "Papyonlular, hop!", "Çiçekliler, hop!" [Hats, hop!…]
+- "Şapkasızlar, hop!", "Gözlüksüzler, hop!", "Bıyıksızlar, hop!", "Papyonsuzlar, hop!", "Çiçeksizler, hop!" [No-hats, hop!…]
 - "İkisi de olanlar, hop!" [Those with both, hop!]
 - "Hepiniz, hop!" [All of you, hop!]
-- "Sıhhatler olsun!" [said to anyone fresh from a bath]
+- "Sıhhatler olsun!" [after-bath good wishes]
 - "Bana da sıhhatler olsun!" [And the same to me!]
+- "Güle güle, yine bekleriz!" [Bye-bye, do come again!]
 
 *Potatoes*
 - "Bir daha!" [Again!]
-- "Biz de geliyoruz!" [We're coming too!]
+- "Biz de isteriz!" [We want to, too! Round 1; later just squeaks]
 - "Oh be!" [Phew!]
-- "Çok kaşınıyorum!" [So itchy! Muddy, tapped]
-- "Ben zaten temizim!" [I'm already clean! Clean, tapped]
+- "Çok kaşınıyorum!" [So itchy! Tapped muddy]
+- "Ben zaten temizim!" [I'm already clean! Tapped clean]
 - "Beni değil, ipi çek!" [Not me, pull the rope!]
-- "Ya ben? Bende hiçbir şey yok!" [And me? I've got nothing!]
-- "Artık sen de bizdensin!" [You're one of us now!]
+- "Ya ben? Bende hiçbir şey yok!" [And me? I've got nothing! Bare potato]
+- "Artık sen de bizdensin!" [You're one of us now! He first obeys a rope]
 - "Herkes aynı takımda!" [Everyone's on the same team!]
 - "Oh, mis gibi olduk!" [Ahh, we smell lovely!]
 
 ## 8. Hints
 
-The **best rope** takes the most remaining muddy potatoes, then the fewest clean.
+The idle clock starts when the spoken line **ends**. Help asks first, answers later:
 
-- **6 s idle:** muddy potatoes scratch; the best rope's accessory bobs on them.
-- **12 s idle, repeating:** a ghost hand half-pulls the best rope; the round's opening line repeats.
-- **Tipi, first tap:** opening line plus the 6 s hint. **Later taps:** ghost hand plus "Bak, çamurluların hepsi…" if true, the two-picture line if that rope is best, else the opening line.
-- **Round 4, potato still bare:** the ghost hand carries spare P to him.
+- **3.5 s:** the muddy ones scratch together. In round 3 the spares hop too.
+- **6.5 s:** the ghost hand taps a muddy potato, one wearing two things if possible; his spark runs to all his ropes, which shows how to find out. (Round 1: it pulls the rope. Round 3, level 1: it gives the bare potato a spare.)
+- **After a try, or from 12 s:** its next visit shows the answer. What the muddy ones share twinkles and the hand pulls the star rope; in round 3 it first gives the spare that is needed. With the star gone, it takes the rope that washes most.
+- **Two different ropes running that wash nobody** bring that visit at once.
+
+**Playground:** the hand gives a spare, then pulls that gang, then, with "Peki, şimdi kim çamurlu kaldı?", the golden rope. After a finale it mimes dressing, and the door only after six more gifts or pulls. Waiting never ends anything.
+
+**Tipi tapped:** repeats the line and shows the current step.
 
 ## 9. Payoffs
 
-**End of round (4 s).** Tipi counts ("Üçü de tertemiz!") or, if one pull did it in rounds 2 or 4, says "Tek iple hepsi indi!" The clean ones jump in and all do one swimming move: spin, leap, wave; in round 4 the once-bare potato rides on their heads. Tellak, gravely: "Sıhhatler olsun!"
+**End of round.** With a star, the washed ones surface arm in arm on one fat chord and **somersault together**; round 1's obvious pull earns one, so every child meets it. The child sends the clean ones in. Tellak, gravely: "Sıhhatler olsun!"
 
-**End of session**
-1. "Hepiniz, hop!" The gulp passes along the row; all six drop.
-2. Tellak is still there. Silence. One *şıp*. He looks at his stool, at the child. *Gluk.* A hatch opens under him (in portrait, above open trapdoor 2) and he drops, stool and all. Deep LÖP.
-3. Foam swells quietly up (1.4 s) over everything but the home button and Tipi.
-4. The child wipes. Foam is 70 puffs (radius 100, spacing 110); any centred within 85 units of the finger slides off, *fıs*. Once 60% of the puffs within 120 units of a character are gone, it is revealed, *tınn*.
-5. Seven wait at 1.3× size: Tellak centre back between two potatoes, four in front. Landscape rows y 340 and 570, spacing 270 and 240; portrait y 410 and 710, spacing 200 and 170.
-6. The last foam slides away for a synchronised pose, one of three: pyramid, arms-up fan, or upside down with only feet showing. "Oh, mis gibi olduk!" Tellak, in an absurd foam hairdo: "Bana da sıhhatler olsun!"
+**The finale (golden rope)**
+1. "Hepiniz, hop!" One joint *gluk*; all six drop (2.3 s).
+2. Tellak is still there. Silence. One *şıp*. He looks at his stool, at the child. **Any touch, or 2 s,** sets him off: *gluk*, and he drops, stool and all (portrait: through door 5). Deep LÖP. No blink.
+3. Foam swells over everything but the home button and Tipi (1 s): puffs of radius 100, 110 apart, bleeding past the edges. **Seven stubby arms wave through it,** showing where to wipe.
+4. The child wipes or taps. Puffs centred within 85 units of the finger slide off, *fıs*. A character is revealed, *tınn*, once 60% of the puffs within 120 units of it are gone.
+5. All seven are 1.3× size, dressed as the child left them: Tellak centre back between two potatoes, four in front. Landscape rows y 340 and 570, spacing 270 and 240; portrait y 410 and 710, spacing 200 and 170.
+6. Synchronised pose: pyramid, arms-up fan, or upside down with only feet showing. **With all three star windows open:** the seven float as one big star, heads together. "Oh, mis gibi olduk!" Tellak, spotless: "Bana da sıhhatler olsun!"
+7. After 2.5 s or a touch they climb back up, Tellak with the stool on his head.
 
-Idle: ghost hand at 5 s; from 12 s a character appears every 3 s.
+Later golden pulls skip step 2; Tellak goes seventh. If wiping stops, the ghost hand returns every 5 s; from 12 s a character appears every 3 s.
+
+**End of session.** Through the door: everyone waves, "Güle güle, yine bekleriz!" (1.2 s), then the shared celebration.
 
 **Sticker:** a smiling potato in a red hat with a big foam beard.
 
 ## 10. Replay, secrets and saving
 
-- **Foam fashion:** drop one clean potato repeatedly: beard, curly wig, then a foam ball with two eyes.
-- **Make your own golden rope:** in round 4, give everyone the same spare: "Herkes aynı takımda!"
-- **Tellak's hairdos:** beard, curls, moustache, swan, heart, tower; a new one each session, kept as picture tiles on the pool's edge.
+- **The floating star** needs all three stars; from level 2 that takes planning every time.
+- **Tellak copies the last gang.** After each playground drop he shapes its picture in foam on his mitt, and at the next golden rope he comes up **wearing** it. No gang yet: a foam beard.
+- **Make your own golden rope:** give all six one picture: "Herkes aynı takımda!" Its medallion is gold while that is true.
 
-**Saved:** sessions finished, hairdos seen. Leaving mid-session restarts at round 1.
+**Saved:** level, sessions running without either star, last playground pictures and pose (to avoid repeats). Leaving early restarts at round 1.
 
 ## 11. Tile icon
 
@@ -174,9 +211,11 @@ A muddy potato in a red hat, mid-fall, eyes huge, arms up, above white foam on m
 
 ## 12. Edge cases and scope cuts
 
-- Pointer cancelled or off stage: release.
-- On round completion, pulls only jingle, climbers let go, a held spare floats home.
+- Cancelled touch: rope springs back, spare floats home.
 - A potato dressed during a gulp joins the next pull.
-- No voice: medallion and matching accessories pulse together at every pull.
+- Clean climbers let go and stay in when the last muddy one is washed.
+- Washing only some of the muddy ones uses up the star, without comment; washing nobody does not.
+- Progress beads: three rounds and the first finale.
+- Without a voice, spark, glow, scratching, head-patting and star lid carry the meaning.
 
-**Leave out:** removing accessories; dragging potatoes into the pool; sorting by towel, colour or size; plug, taps, water level; tall splashes, water simulation; scores.
+**Leave out:** undressing; changing playground pictures; dragging potatoes; sorting by towel, colour or size; plug, taps, water level; tall splashes; collections; scores.

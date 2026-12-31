@@ -1,199 +1,226 @@
 # Tık Tık, Kim O? [Knock Knock, Who's There?]
 
-id `tik-tik-kim-o` · rhythm, call and response · about 3 minutes · Turkish only
+id `tik-tik-kim-o` · about 3½ minutes plus free knocking
 
 ## 1. Pitch and core verb
 
-Knock on a big closed door any way you like: somebody knocks it back, calls "Kim o?" and bursts out dancing to your rhythm. Climb the crooked block calling neighbours to a party, then invent the secret knock that gets them in.
+Knock on a big closed door any way you like: somebody knocks it back, calls "Kim o?" and bursts out dancing your rhythm. Then invent the secret knock that lets the neighbours into the party.
 
-**Core verb: knock.** One tap is one knock.
+**Core verb: knock.** One tap, one knock.
 
 ## 2. First 10 seconds
 
-- **0 s** A mustard wooden door fills the stage, peephole glowing. Taps already count.
-- **1 s** A cream paper fist knocks *tok tok* and fades. Tipi: "Kapıyı çal bakalım!"
-- **2–5 s** The child knocks. Each tap: instant TOK, a paper fist there, door shake, doormat hop.
-- **0.4 s after the last knock** slippers shuffle; **at 1.1 s** the knock comes back in the child's own timing, each beat pushing a bump out of the door.
-- "Kim o?", then 0.9 s of quiet for the child to shout "Ben!". The door flies open: Köpük Kâmil, in towel and shower cap, dancing to that rhythm.
+- **0 s** A mustard wooden door fills the stage, an eye blinking in its peephole. Taps count already.
+- **1 s** A cream paper fist knocks *tok tok*. Tipi: "Kapıyı çal bakalım!"
+- **2–5 s** The child knocks: instant TOK, door shake, doormat hop.
+- **1 s after the last knock** it comes back in the child's timing, each beat pushing out a bump.
+- **"Kim o?"** The letterbox flap moves like a mouth; a paper ear pokes out for a shouted "Ben!". Out bursts Köpük Kâmil in towel and shower cap, dancing that rhythm.
 
 ## 3. Core loop and rounds
 
-**Rhythm model.** A knock is a count plus short (S) or long (L) gaps; patterns list the gaps, so SL is three knocks. Speed never matters.
+**Whose turn?** *Neighbour's:* door 5% smaller, 15% darker, peephole empty. *Child's:* it hops forward, bright, an eye following the hand.
 
-- *Free knock:* with one gap, or longest ÷ shortest < 1.6, all gaps are S. Otherwise gaps above √(shortest × longest) are L.
-- *Echo:* the child's raw gaps, clamped to 0.12–0.9 s.
-- *Dance grid:* step 0.28 s, bar 8 steps; S = 1 step, L = 3. Gaps totalling over 7 steps loop over two bars; over 15, L = 2.
-- *Neighbour's demo:* S 0.28 s, L 0.84 s.
+### Round 1: free door
 
-**Listening.** Knocks count only while the peephole glows; in copy rounds it lights on the demo's last bump. Input ends after 1.1 s of silence (2 s while the count is too low).
+The child knocks 1–8 times; 1.0 s of silence ends it. The echo keeps the raw gaps (clamped to 0.12–0.9 s), sped up evenly to fit 1.8 s. "Kim o?" overlaps its last knock; the ear waits 0.9 s the first time, then 0.4 s. Last knock to open door: about 4 s at most.
 
-**Bumps are the notation.** The neighbour's knocks leave a row of bumps, touching for S, well apart for L. Each knock by the child, anywhere on the door, pops the next bump flat (*pıt*). Children who press the bumps travel further over a long gap, so the hand finds the rhythm.
+**The dance is the child's drum solo:** two 8-step bars looping the knock, plus one for each bar with a tap, up to four. Every tap sounds and snaps the neighbour into a new pose. Then they duck in and the door listens again, **without limit**, with a new entrance each time: from below, sideways, spinning, backwards.
 
-| Round | Who starts | Patterns | Opens when |
+**Climbing is the child's decision.** A dull blue ball sits low on the banister, never glowing. Pushed up the rail, it scrolls the stairwell with the finger; past halfway the next landing snaps in. It works once the door has opened, even mid-dance.
+
+### Rounds 2–4: copy, then free
+
+The neighbour knocks first, leaving **bumps**: touching for a short gap (S, 0.28 s), far apart for a long one (L, 0.84 s). SL is three knocks. Each knock, anywhere on the door, pops the next bump (*pıt*). Once opened, the door is free, as in round 1.
+
+| Step | Gaps | Waits swell for | Bumps |
 |---|---|---|---|
-| 1 Free, twice | Child | own, 1–8 knocks | always |
-| 2 How many | Neighbour | S; SS (first session: S) | count matches |
-| 3 One wait | Neighbour | SL; LS | count, and L ≥ 1.25 × S |
-| 4 Longer | Neighbour | SLS; SSL; LSS | count, and mean L ≥ 1.25 × mean S |
-| 5 Party | Child | own, 1–8 knocks | always |
+| 1 | S (first session), SS, SSS | – | stay |
+| 2 | SL, SSL | demo, child | stay |
+| 3 | SLS, SSLS, SLSS | demo, child | stay |
+| 4 | SLSL, SSLSL, SLSSL | demo | stay |
+| 5–8 | step − 1 gaps: S first, 1–2 L, never LL | demo | sink; knocks leave rings |
 
-After two sessions running without a miss, round 2 uses SS or SSS and round 4 SSLS or SLSS; two with an assisted opening undo this. No all-long patterns: they equal all-short ones.
+**The step moves at every door:** clean first try, up one; one extra knock or a second try, stay; rescued, down one. Sessions start where the last ended.
 
-**Opening:** "Kim o?", 0.9 s pause, door flung open, the neighbour's own line, three bars of dancing (6.7 s) to what the child *really* knocked, "Parti mi var? Hemen geliyorum!", door shuts: round complete. The next landing slides in (2.5 s). In round 1 the first dance ends with "Başka türlü çal bakalım!" and a second free knock.
+**A wait is a growing bump:** before an L knock the next bump ducks to 40% and swells back, creaking (*gıırç*). The child's L must last 1.25× the average of this try's short gaps, at least 0.4 s; steps 2–3 never ask for over 0.8 s. A visible swelling peaks a fifth later. Slow is fine; from step 4, all-even is not. Too early sounds muffled (*pıf*) and leaves the bump **crooked**.
 
-**A different knock opens something else,** by a rule older children can exploit:
+**After the last bump pops, the door waits for 0.45 s of quiet.** Then:
 
-- **Too few → letterbox:** a slipper, or a blow-out party horn (*düüüt*).
-- **Too many → basket on a rope** with one egg, which goes *tik*.
-- **Right count, wrong gaps → tiny hatch:** Kâmil, "Buyurun?", foamier on every landing; from his second visit, "Yine ben!".
+- **None crooked:** the row twinkles (*tırınn*), "Kim o?", the door opens.
+- **One extra, none crooked:** a roped basket dips in, its egg goes *tik*, the door opens anyway.
+- **Otherwise one gag,** the first that fits:
+  1. **Two extras:** the basket drops with its egg.
+  2. **Bumps left after 2.5 s:** the letterbox offers a slipper.
+  3. **Crooked:** a tiny hatch opens. Kâmil, foamier each time: "Buyurun?"
 
-The door first echoes the child's version, for comparison; then the gag (2.2 s); then a 1.4× slower demo. After miss 2 the paper fist knocks along and **any knock opens the door**.
+After a gag (2.2 s) comes a 1.4× slower demo, bumps and swelling restored. **Second miss:** the door is rescued: the fist knocks along and any knock opens it.
 
-**Round 5.** The child is now *inside* the top flat.
+### Round 5: party
 
-1. They knock; it echoes from outside and becomes the secret knock.
-2. Today's four neighbours come up one by one and knock it, bumps bulging inwards at their own height. The child taps the door to let them in (it opens itself after 4 s). They dance on their own spot, adding a sound layer.
-3. Hush. A very small knock, but nobody is at the door. It is the **egg**, in its basket at the window. Tap it (or wait 8 s): *çıt*, a chick, "Cik!"
+The child is now *inside* the top flat. **One knock means "yes, open"; two or more mean "like this!".** A lone knock dips the big handle for 1.0 s; a second snaps it back.
+
+1. **Invent.** The child knocks 2–6 times; the stairwell knocks it back. Two or more replace it, as often as the child likes; one (or 10 s of quiet) keeps it, in gold bumps over the door. A lone first knock is echoed, and the fist shows three.
+2. **Three arrivals.** First a random pair, who always know it. Then two loners in random order: one grossly wrong (one lonely knock, or nine in a flurry), one right or muddled, 50:50. Knocks bulge inwards under the gold row, aligned left, same scale. By the last door's step:
+   - *1–2:* the room judges at once: a nod, or raised eyebrows and a clicked *cık*, the Turkish "no".
+   - *3 up:* **the child judges.** Blank faces, eyes on the child; the room answers only after 4 quiet seconds.
+   - *4 up:* the 50:50 muddle is a **near miss** of the child's own secret: a knock missing (from three knocks), one too many, or the wait moved.
+   - *5 up:* the gold row also sinks while guests knock.
+
+   | Guest was | One knock | Two or more |
+   |---|---|---|
+   | Right | Dances in | "E, ben de öyle çaldım ya!", dances in |
+   | Wrong | Marches in dancing the muddle; all freeze and stare for a bar; falls into step | *Cık!* Guest repeats exactly the child's knock, "Haa, böyleymiş!", dances in |
+
+   After a *cık* the gold bumps pulse and wait; after a nod the door opens itself in 2 s.
+3. **Find.** Hush. The secret again, tiny: *tik*. The door opens on nobody. It is the **egg**, wobbling in its basket or under the doormat. One tap (or 8 s): *çıt*, a chick who takes after a guest.
 4. Full groove, then the tilt (section 9).
 
-**Randomised:** four of six neighbours (shuffle bag), their order, door colours, wallpaper, doormats, patterns. Orhan always has the tiny door, never in round 1; the others share wood, metal and glass. First session: Kâmil and wood in round 1, Orhan in round 4.
+**Reading a free knock.** One gap, or longest ÷ shortest under 1.6: all S. Otherwise gaps above √(shortest×longest) are L. Dance steps: S 1, L 3 (2 if the loop exceeds 15), each the median S gap within 0.20–0.38 s.
+
+**Randomised:** four of six neighbours (shuffle bag), doors, wallpaper, patterns, muddles. Kâmil, if drawn, is first; Orhan always has the tiny door, round 2 or 3. First session: Kâmil, Orhan, Hacer, Tahsin; egg in the basket.
 
 ## 4. Touch → response
 
 | Touch | Response |
 |---|---|
-| Door, peephole glowing | Knock on touch-down; early release is irrelevant. Taps up to 40 units outside it count (tiny door: 60) |
+| Door, child's turn | Knock on touch-down, up to 40 units outside; release is irrelevant |
 | Second contact within 90 ms | Same knock |
-| Door during demo, echo or gag | Softer knock; not counted, interrupts nothing |
-| Right knock | Bumps all flat, peephole blinks, opening; "Aynısını çaldın!" after the dance |
-| Different knock | Letterbox, basket or hatch |
-| Mashing | Free: at knock 8, "Dur dur, geliyorum!" and the echo. Copy: at target + 3, the basket (third try: door opens). Extra taps still sound |
-| Drag | One knock, then a papery rub |
-| Slipper, horn, basket | Slipper drops *pat* onto the mat; horn toots; egg goes *tik tik* |
-| Doorbell | Sad *cırrk*, dangles on its wire, "Zil bozuk, kapıyı çal!" (voice every 10 s at most) |
-| Closed hatch | Kâmil peeps out for 1 s; not a miss. Only foam if he is at the door |
-| Dancing neighbour | Bigger move, own noise |
-| Wall, mat, floor | Tile *tık*, mat hop, floor *güm* |
+| Door, neighbour's turn | Soft, uncounted; eye, ear or flap twitches. Demos wait for 0.5 s of quiet (3 s at most) |
+| Mashing | Free: knock 8 brings "Dur dur, geliyorum!" instead of "Kim o?". Copy: basket. Party: knock 6 ends listening |
+| Drag on door | One knock, then a papery rub |
+| Blue ball | Tap: *tınk*. Released before halfway: rolls back, *vııız*. Door unopened: moves 40 units, rolls back, door hops |
+| Neighbour | Own noise, bigger pose |
+| Slipper; basket; bell; hatch | Flips, *pat*; egg *tik tik*; sad *cırrk*, dangles; Kâmil peeps out |
+| Wall, mat, floor | *Tık*, hop, *güm*; never a knock |
 
 ## 5. Layout
 
-Sizes and centres. Both 130×130 top corners stay empty. Scenery bleeds 80 units for the tilt.
+Size @ centre. Both 130×130 top corners stay empty; scenery bleeds 80 units.
 
-| | Landscape 1000×700 | Portrait 700×1000 |
+| Landing | Landscape 1000×700 | Portrait 700×1000 |
 |---|---|---|
-| Big door | 440×580 at (500,350) | 450×720 at (350,540) |
-| Tiny door | 300×270 at (500,505) | 300×270 at (350,765) |
-| Bump row y (tiny) | 300 (490) | 480 (750) |
-| Letterbox 200×50 (tiny: on wall) | (500,530); (500,310) | (350,780); (350,570) |
-| Hatch | 150×150 at (850,330) | 160×120 at (350,95), above door |
-| Doorbell, touch 120×120 | (190,400) | (637,540) |
-| Basket 150×130 drops to | (150,250) | (95,420) |
-| Doormat 360×50 | (500,668) | (350,945) |
+| Big door | 440×580 @500,350 | 450×720 @350,540 |
+| – peephole 90; bump row | 500,150; y265 | 350,300; y440 |
+| – fist; letterbox 200×50 | 560,420; 500,540 | 410,640; 350,790 |
+| Tiny door 300×270 | 500,505 | 350,765 |
+| – peephole 70; letterbox 160×45 | 500,430; 500,550 | 350,690; 350,810 |
+| – bump row on wall; touch area | y300; 420×400 @500,450 | y560; 420×420 @350,700 |
+| Ball, touch 120 | 805,610 → 920,480 | 637,860 → 637,700 |
+| Hatch (rounds 2–4) | 150×150 @850,330 | 160×120 @350,95 |
+| Doorbell, touch 120 | 190,400 | 637,540 |
+| Basket 140×120 | 205,250 | 200,300 |
+| Doormat 360×50; dancer height | 500,668; 430 | 350,945; 560 |
 
-Doorbell, hatch and basket beat the door's tolerance zone. Bumps: radius 32; centres 62 apart for S, 140 for L; tiny door × 0.8; rows over 390 wide shrink.
+Bumps: radius 32; centres 62 apart for S, 140 for L; rows shrink to fit 400 (party 320). Ball, bell, hatch and basket beat the door. The slipper lands on the mat, touch 120×110.
 
-**Party room.** Basket on the window sill. Landscape: door 300×440 at (500,330); window 170×190 at (170,260); feet at (130,610), (290,670), (710,670), (870,610). Portrait: door 300×430 at (350,405); window at (100,330); feet at (100,780), (265,940), (435,940), (600,780). Neighbours 200 tall, touch area 130×180. At most eight touchables.
+| Party room | Landscape | Portrait |
+|---|---|---|
+| Door, handle at right edge | 320×400 @500,370 | 300×400 @350,430 |
+| Gold row; guest's row | y125; y235 | y185; y295 |
+| Window 170×190; basket, touch 130×120 | 190,270; 190,330 | 105,330; 105,390 |
+| Doormat, touch 300×110 | 500,640 | 350,700 |
+| Neighbours' feet (200 tall, touch 130×180) | 120,640; 270,670; 730,670; 880,640 | 100,800; 265,950; 435,950; 600,800 |
 
 ## 6. Art
 
-**Palette.** Terracotta `#C8643C`, brick `#A8452F`, shadow `#7E3526`, cream tile `#F7E8CF`, grout `#E6CFA9`, peephole `#FFE38A`, secret gold `#FFC93C`. Doors: mustard `#F2B134`, teal `#1F8A7D`, cobalt `#2F5DA8`, raspberry `#D23C6B`, leaf `#6BA33A`, plum `#6B3F83`. Skin `#F2C29B`, `#D9A074`, `#A96F47`. Foam `#FFFFFF`, `#DDF1F5`.
+**Palette.** Terracotta `#C8643C`, brick `#A8452F`, shadow `#7E3526`, cream tile `#F7E8CF`, peephole `#3B2430`, ball `#7C93A6`; gold `#FFC93C` for the secret only. Doors: mustard `#F2B134`, teal `#1F8A7D`, cobalt `#2F5DA8`, raspberry `#D23C6B`, leaf `#6BA33A`, plum `#6B3F83`. Skin `#F2C29B`, `#D9A074`, `#A96F47`. Foam `#DDF1F5`.
 
-**Landing.** Brick, wallpaper panel (stripes, dots, leaves, lemons), tile skirting, banister, all leaning 3°.
+**Landing.** Brick, wallpaper panel, tile skirting, banister, all leaning 3°. **Doors:** wood has inset panels; metal, rivets; glass, opaque diamond panes; the tiny one is an arch. No faces on doors.
 
-**Doors.** Wood: inset panels. Metal: rivets, wide handle. Glass: opaque diamond panes that flash. Tiny: an arch narrower than its doormat. No faces on doors.
+**Bump.** Circle 12% lighter than its surface, crescent highlight, shadow; springs 0→1.2→1 in 0.15 s. Popped: faint ring. Crooked: tilted, half-squashed.
 
-**Bump.** Circle 12% lighter than the door, crescent highlight, soft shadow; springs 0 → 1.2 → 1 in 0.15 s.
+**Neighbours** share one rig: knocks snap between two poses, bars end on the flourish.
 
-**Neighbours** share one rig: every knock snaps between poses A and B, every step adds a small bounce.
+| | Drawn as | Poses; flourish | Noise |
+|---|---|---|---|
+| **Köpük Kâmil** | Pear body, striped towel that never slips, shower cap | Hips left, right; bubbles fly | *şlap* |
+| **Halterci Hacer Teyze** | Round body, tracksuit, curlers | Barbell low, overhead; twirl | *güm* |
+| **Ciddi İkizler** | Two navy rectangles, flat mouths | Knees left, right; eyebrows jump | claps |
+| **Tahsin Usta** | Apron, moustache, frying-pan hat | Spoon out, spoon on pan; pan spins | *tonk* |
+| **Boyacı Belma** | Dungarees, bun, splotches | Brush high, low; wall splat | *şıp* |
+| **Uzun Orhan** | Long legs jointed like a carpenter's rule | Left knee, right knee; folds in half | *tok* |
 
-- **Köpük Kâmil:** pear body, striped towel that never slips, dotted shower cap, foam. Hip swing, flying bubbles.
-- **Halterci Hacer Teyze:** round body, headscarf, flowery cardigan. Presses her barbell on every knock.
-- **Ciddi İkizler:** two navy rectangles with fringes and flat mouths. Only knees and eyebrows move, in unison.
-- **Tahsin Usta:** apron, moustache, frying pan as a hat, hit with a spoon.
-- **Boyacı Belma:** dungarees, bun, splotches. Each knock flicks a splat that stays on the wall.
-- **Uzun Orhan:** very long straight legs. Comes out knee, knee, elbow, elbow, unfolds like a carpenter's rule until his head is off stage, then bends at the waist to look in. Folds, never stretches.
+Orhan unfolds knee, knee, elbow, elbow, head off stage, then bends to look in. **Chick:** yellow circle and beak plus a guest's tiny shower cap, barbell, pan, splotches or folding legs; for the twins, two.
 
 ## 7. Sound and spoken lines
 
-**Doors:** wood *tok* (woodblock and thump), metal *bonng* (0.8 s ring), glass *tınn* (high bell), tiny *tik* (dry click).
-
-**Party layers:** Kâmil wet *şlap*, Hacer *güm*, twins paired claps, Tahsin *tonk*, Belma *şıp*, Orhan heel *tok*, chick *cik*.
-
-**Music.** Landings: quiet stairwell hum. Dances: plucked saz-like riff accented 3+3+2, bass, stomps, and the child's rhythm loudest, on the door's own drum. Voices duck music by half.
+**Doors:** wood *tok* (woodblock), metal *bonng* (0.8 s ring), glass *tınn* (bell), tiny *tik* (click). **"Kim o?"** is always also a reedy synth call: D4, then a glide F4→B♭4. **Music:** quiet stairwell hum; dances add a saz-like riff accented 3+3+2, bass and stomps, the child's rhythm loudest. Each guest adds a layer.
 
 **Tipi**
 
 - "Kapıyı çal bakalım!" [Go on, knock!]
-- "Önce dinle, sonra aynısını çal!" [Listen first, then knock the same!]
-- "Arada azıcık bekle!" [Wait a teeny bit in between!]
-- "Bir kat daha, hop hop!" [One more floor!]
-- "Geldik! Burası bizim ev!" [Here we are! Our place!]
-- "Gizli bir tık tık uydur bakalım!" [Go on, invent a secret knock!]
-- "Duydunuz mu, komşular?" [Hear that, neighbours?]
-- "Biri geldi! Kapıyı aç!" [Somebody's here! Open up!]
+- "Topu yukarı it, üst kata çıkalım!" [Ball up, let's climb!]
+- "Önce dinle, sonra aynısını çal!" [Listen, then knock the same!]
+- "Arada azıcık bekle!" [Wait a teeny bit!] (slower demo)
+- "Gizli bir tık tık uydur bakalım!" [Invent a secret knock!]
+- "Böyle kalsın dersen bir kere çal!" [To keep it, knock once!]
+- "Geldiler! Bir kere çal, açılsın!" [They're here! One knock opens it!]
+- "Dinle bakalım, bizim tık tık mı?" [Listen, is that our knock?]
+- "Hadi, sen göster!" [You show them!] (after *cık*)
 - "Kapıda kimse yok! Kim çalıyor?" [Nobody's there! Who's knocking?]
-- "Aaa, civcivmiş!" [Oh, it was a chick!]
-- "Hop! Ev öbür tarafa yattı!" [Whoops! The house flopped over!]
-- "Bütün apartman senin tık tıkla hopladı!" [Your knock bounced the whole building!]
+- "Aaa, civciv! Kime benziyor bu?" [A chick! Who does it look like?]
+- "Bütün apartman senin tık tıkınla hopladı!" [Your knock bounced the building!]
 
 **Any neighbour**
 
 - "Kim o?" [Who is it?]
-- "Dur dur, geliyorum!" [Wait, wait, I'm coming!]
-- "Başka türlü çal bakalım!" [Now knock a different way!]
-- "Sen de böyle çal!" [You knock like this too!]
-- "Aynısını çaldın!" [You knocked the same!]
-- "Orada mısın?" [Are you there?]
+- "Dur dur, geliyorum!" [Wait, I'm coming!]
+- "Başka türlü çal bakalım!" [Now knock differently!] (after the first dance)
+- "Aynısını çaldın!" [You knocked the same!] (after a copied dance)
+- "Bir tane fazla kaçtı, olsun!" [One too many, never mind!]
+- "Parti mi var? Hemen geliyorum!" [A party? Coming!] (climbing)
 - "Zil bozuk, kapıyı çal!" [Bell's broken, knock!]
-- "Terlik ister misin?" [Would you like a slipper?]
-- "Parti mi var? Hemen geliyorum!" [A party? Coming right away!]
-- "Aaa, bizim gizli tık tık!" [Oh, our secret knock!]
-- "Ben geldim!" [It's me!] (party arrival)
+- "Terlik ister misin?" [Want a slipper?]
+- "Aaa, bizim gizli tık tık!" [Our secret knock!]
+- "E, ben de öyle çaldım ya!" [But I knocked that!]
+- "Haa, böyleymiş!" [Ahh, so that's how!]
 
-**Own lines**
+**Catchphrases,** first opening only
 
-- Kâmil: "Duştaydım, kusura bakma!" [Sorry, I was showering!] · "Buyurun?" [Can I help you?] · "Yine ben!" [Me again!]
+- Kâmil: "Duştaydım, kusura bakma!" [Sorry, I was showering!]; at the hatch "Buyurun?" [Can I help you?]
 - Hacer: "Elim dolu, ayağımla açtım!" [Hands full, used my foot!]
-- Twins: "Biz çok ciddiyiz." [We are very serious.] · "Biz geldik." [We're here.]
-- Tahsin: "Kafamdaki tava mı? Şapkam o!" [The pan on my head? My hat!]
-- Belma: "Dikkat, daha kurumadım!" [Careful, I'm not dry yet!]
+- Twins: "Biz çok ciddiyiz, hiç gülmeyiz." [We're very serious, we never laugh.]
+- Tahsin: "Kafamdaki tava mı? Şapkam o!" [The pan? My hat!]
+- Belma: "Kapıyı boyuyordum, kendimi boyamışım!" [Was painting the door, painted myself!]
 - Orhan: "Dur, daha bitmedim!" [Wait, there's more of me!]
 
 ## 8. Hints
 
-| Idle | Free or secret knock | Copy round |
-|---|---|---|
-| 5 s | Paper fist knocks twice | Neighbour repeats the demo |
-| 11 s | Tipi's line | Fist knocks the pattern on the bumps |
-| 20 s | "Orada mısın?" | "Orada mısın?" |
+| Idle | Free door, secret | Copy | Opened door |
+|---|---|---|---|
+| 5 s | Fist knocks twice | Demo again | Paper hand pushes the ball a third up; it rolls back; Tipi's line |
+| 11 s | Tipi's line | Fist knocks the pattern | Again |
+| 25 s | SL is knocked for them | Rescued, opens itself | Landing climbs |
 
-Then every 15 s, three times at most. At the party, the fist points at door or egg after 2 s.
+Party door: the fist shows one knock after 4 s, or, after a *cık*, knocks the gold bumps itself after 6 s. Egg: it points after 2 s.
 
-**Tipi tapped:** current line plus the 5 s hint, at once. After a hatch miss the line is "Arada azıcık bekle!" and the wide space pulses gold. Without a voice, glow, bumps and fist carry everything.
+**Tipi tapped:** current line plus first hint. Without a voice, bumps, eyebrows and fist carry everything.
 
 ## 9. Payoffs
 
-- **Round:** a neighbour bursts out dancing to the child's own rhythm.
-- **Dinner-table surprise:** the last guest knocks from inside the egg. The chick dances in the slipper if it came out today, otherwise on the basket rim.
-- **Session:** eight bars of full groove (18 s), up to 40 s while the child keeps playing: tap a neighbour for a one-bar solo, door or floor to drum along. Then stomps tip the leaning room: 3°, 2°, 1°, level. Everybody holds their breath, and it flops 3° *the other way*: lamp swings, neighbours slide 30 units, "Cik!". Tipi's "Bütün apartman…" leads into the shared celebration.
+- **Round:** a neighbour bursts out dancing the child's rhythm.
+- **Dinner-table surprise:** the last guest knocks from inside the egg, and has Uzun Orhan's legs.
+- **Session:** four bars of full groove at the secret's tempo, then more for as long as the child drums. After 8 s without a tap, stomps tip the leaning room: 3°, 2°, 1°, level. Everybody holds their breath, and it flops 3° *the other way*; all slide 30 units, *cik!* Then the shared celebration.
 - **Sticker:** a red letterbox with one checked slipper poking out.
 
 ## 10. Replay, secrets and saving
 
-- **The block remembers.** Next session, the first door greets the child with their secret knock in gold bumps.
-- **Master key.** The saved knock (three or more knocks, same S/L gaps) opens any door: gold frame, "Aaa, bizim gizli tık tık!" The mashing limit is never below its length.
-- **Twins.** Five taps at the party and one giggles; the other elbows him.
+- **The block remembers.** Next session the first door shows the secret in gold bumps. Knocking its S/L pattern turns the frame gold: "Aaa, bizim gizli tık tık!" Anything else is a free knock.
+- **Growth.** Longer secrets breed trickier near misses; copying climbs to eight knocks from memory.
+- **Chick.** A new look every session; the first has Orhan's legs.
 
-**Saved:** latest secret knock (raw gaps), lean direction (flips every session), neighbour bag, difficulty level and streaks.
+**Saved:** secret (raw gaps), step, neighbour bag, last chick, lean direction (flips every session).
 
 ## 11. Tile icon
 
-A huge mustard door, ajar, on terracotta `#C8643C`; Köpük Kâmil's head leans round it in a dotted shower cap, foam on his nose, wide-eyed at a small cream fist caught mid-knock. Spoken on tap: "Tık tık, kim o? Hadi kapıyı çal!" [Knock knock, who's there? Come on, knock!]
+A huge mustard door, ajar, on terracotta; Köpük Kâmil leans round it, foam on his nose, wide-eyed at a cream fist caught mid-knock. Spoken on tap: "Tık tık, kim o? Hadi kapıyı çal!" [Knock knock, who's there? Come on, knock!]
 
 ## 12. Edge cases and scope cuts
 
-- **No secret knock after 30 s idle:** the child's last round 1 knock is used.
-- **Hidden or rotated mid-knock:** discard it and repeat the demo; not a miss.
-- **Timing:** animation follows the audio clock; a knock sounds within 30 ms of touch-down.
-- **Leaving early** keeps the secret knock, without a sticker.
-- **Leave out:** melody, tempo control, scores, accuracy feedback, exterior view, neighbours on the stairs, light switches, guessing who is behind a door, several saved knocks.
+- **Hidden or rotated mid-knock:** discard it, repeat the demo.
+- **Timing:** animation follows the audio clock; knocks sound within 30 ms.
+- **Leaving early** keeps secret and step, without a sticker.
+
+**Build first,** as a complete game: steps 1–4; wood, metal and tiny doors; the first-session neighbours; gross muddles. **Then:** near misses, steps 5–8, twins, Belma, glass door.
+
+**Leave out:** melody, tempo sliders, scores, exterior view, guessing who is inside, several saved knocks.
