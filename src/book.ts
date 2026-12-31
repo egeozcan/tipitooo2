@@ -6,6 +6,7 @@ import { cut, type Sprite } from './kit/svg'
 import { stickers, store } from './kit/store'
 import type { GameMeta } from './kit/types'
 import { games } from './registry'
+import { SHARED } from './shared-lines'
 import { stickerArt } from './shell'
 
 export const bookMeta: GameMeta = { id: 'defter', title: 'Çıkartma Defteri', say: 'Çıkartma defterin!', skill: '', color: C.grape, icon: '', sticker: '' }
@@ -56,6 +57,6 @@ export const book = defineGame(g => {
     games.forEach((m, i) => { const e = all.find(a => a.id === m.id); if (e) { const p = place(m.id, i); e.s.at(p.x, p.y) } })
   })
   g.nextMove(() => (all[0] ? { drag: [all[0].s, { x: g.W / 2, y: g.H * 0.55 }] } : null))
-  void g.instruct(all.length ? 'Çıkartmalarını istediğin yere yapıştır!' : 'Oyna, çıkartmaları topla!')
+  void g.instruct(all.length ? SHARED.book : SHARED.emptyBook)
 })
 void cut

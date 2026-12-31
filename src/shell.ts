@@ -7,6 +7,7 @@ import { C } from './kit/color'
 import type { GameMeta, VoiceName } from './kit/types'
 import { icons } from './icons'
 import { soundsOf } from './registry'
+import { SHARED } from './shared-lines'
 
 const params = new URLSearchParams(location.search)
 export const DEV = params.has('dev')
@@ -29,7 +30,6 @@ export const stickerSvg = (m: Pick<GameMeta, 'sticker' | 'color'>, cls = 'sticke
 export const stickerArt = (m: Pick<GameMeta, 'sticker' | 'color'>): string =>
   `${cut.circle(100, 100, 92, C.snow, { sh: 5 })}<circle cx="100" cy="100" r="80" fill="${m.color}"/><g transform="translate(16 16) scale(.84)">${m.sticker}</g>`
 
-const WIN = ['Tipi-tuuu! Bu çıkartma senin!', 'Tipi-tuuu! Yeni bir çıkartma!', 'Tipi-tuuu! Çok güzel oynadın!'] as const
 
 export interface Room { close: () => void }
 /** Runs one game full screen: stage, home button, Tipi, caption, progress beads and the finale. */
@@ -92,7 +92,7 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
     setPose('joy')
     g.sfx('yay'); g.confetti()
     g.after(0.7, () => {
-      void g.say(g.rnd.pick(WIN))
+      void g.say(g.rnd.pick(SHARED.win))
       const again = button('big again', icons.again, 'Bir daha oyna')
       const out = button('big out', icons.homeBig, 'Oyunlara dön')
       const st = h('div', 'prize', stickerSvg(meta))

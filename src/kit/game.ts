@@ -9,6 +9,7 @@ import { store } from './store'
 import { el, fromMarkup, setMarkup, Sprite, type SpriteOpts } from './svg'
 import type { Pt, Rect, VoiceName } from './types'
 import * as voice from './voice'
+import { SHARED } from '../shared-lines'
 
 export type Thing = Pt | Sprite
 /** What a child could do right now. */
@@ -47,7 +48,6 @@ export interface GameHost {
   round: number
 }
 
-const PRAISE = ['Başardın!', 'Yaşasın!', 'Oldu işte!', 'Süper oldu!', 'Harika!', 'İşte bu!', 'Bravo!'] as const
 const IDLE = 6.5
 
 /** Everything a game can use. One instance lives as long as one session of one game. */
@@ -369,7 +369,7 @@ export class Game {
     this.host.onTipi('joy')
     const v = this.view
     for (const x of [0.2, 0.8]) this.fx.burst(v.x + v.w * x, v.y + v.h * 0.25, { n: 16, shape: ['star', 'paper'], power: 380 })
-    void this.say(text ?? this.rnd.pick(PRAISE))
+    void this.say(text ?? this.rnd.pick(SHARED.praise))
     await this.wait(1.1)
   }
   burst(x: number, y: number, o?: BurstOpts): void { this.fx.burst(x, y, o) }
@@ -399,4 +399,3 @@ export class Game {
     this.layoutFns.clear()
   }
 }
-export { PRAISE }

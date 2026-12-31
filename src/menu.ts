@@ -8,6 +8,7 @@ import { hush, speak } from './kit/voice'
 import { hasLine } from './kit/audio'
 import { icons } from './icons'
 import { games } from './registry'
+import { SHARED } from './shared-lines'
 import { button, h, stickerSvg } from './shell'
 
 export interface MenuHost { play: (m: GameMeta, from: { x: number; y: number }) => void; book: () => void }
@@ -32,7 +33,7 @@ export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => voi
   const host0 = button('host', `<svg viewBox="-125 -135 260 260" aria-hidden="true">${tipi('idle')}</svg>`, 'Tukan Tipi')
   head.append(h('h1', '', `<span aria-label="Tipitooo 2">${letters}<i>2</i></span>`), host0)
   host0.addEventListener('click', () => {
-    unlock(); sfx('toot'); say('Tipi-tuuu! Bir oyun seç, oynayalım!')
+    unlock(); sfx('toot'); say(SHARED.hello)
     host0.innerHTML = `<svg viewBox="-125 -135 260 260" aria-hidden="true" class="hop">${tipi('joy')}</svg>`
     setTimeout(() => { host0.innerHTML = `<svg viewBox="-125 -135 260 260" aria-hidden="true">${tipi('idle')}</svg>` }, 1400)
   })

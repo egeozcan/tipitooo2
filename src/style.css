@@ -96,4 +96,5 @@ svg { display: block; overflow: visible; }
 .iris { position: fixed; inset: 0; z-index: 9; pointer-events: none; background: var(--marigold); clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); transition: clip-path .42s cubic-bezier(.6, 0, .3, 1); }
 .iris.on { clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%)); pointer-events: auto; }
 .dev *, .dev *::before, .dev *::after { animation: none !important; transition: none !important; }
+@media (max-width: 560px) { .head { top: calc(env(safe-area-inset-top) + 30px); } }
 @media (prefers-reduced-motion: reduce) { .tile.chosen .card, .host .hop { animation: none; } .iris { transition-duration: .01s; } }

@@ -86,7 +86,7 @@ export const tree = (h = 260, leaf: string = C.grass, trunk: string = C.cocoa, s
 export const flower = (h = 90, petal: string = C.pink, petals = 6): string => {
   let p = ''
   for (let i = 0; i < petals; i++) p += `<ellipse cx="0" cy="${-h * 0.2}" rx="${h * 0.12}" ry="${h * 0.17}" fill="${petal}" transform="rotate(${(360 / petals) * i})"/>`
-  return `<path d="M0 0Q${h * 0.08} ${-h * 0.4} 0 ${-h * 0.75}" fill="none" stroke="${darken(C.grass, 0.1)}" stroke-width="${h * 0.07}" stroke-linecap="round"/><path d="M0 ${-h * 0.25}Q${h * 0.25} ${-h * 0.45} ${h * 0.3} ${-h * 0.2}Q${h * 0.12} ${-h * 0.12} 0 ${-h * 0.25}Z" fill="${C.grass}"/><g transform="translate(0 ${-h * 0.75})">${p}<circle r="${h * 0.12}" fill="${C.marigold}"/></g>`
+  return `<path d="M0 0Q${h * 0.08} ${-h * 0.4} 0 ${-h * 0.75}" fill="none" stroke="${darken(C.grass, 0.38)}" stroke-width="${h * 0.07}" stroke-linecap="round"/><path d="M0 ${-h * 0.25}Q${h * 0.25} ${-h * 0.45} ${h * 0.3} ${-h * 0.2}Q${h * 0.12} ${-h * 0.12} 0 ${-h * 0.25}Z" fill="${darken(C.grass, 0.38)}"/><g transform="translate(0 ${-h * 0.75})">${p}<circle r="${h * 0.12}" fill="${C.marigold}"/></g>`
 }
 /** Rolling hill band that fills everything below its edge. For backgrounds. */
 export const hills = (x: number, w: number, y: number, amp: number, waves: number, depth: number, fill: string, phase = 0): string => {

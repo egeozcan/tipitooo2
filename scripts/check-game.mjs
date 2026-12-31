@@ -55,7 +55,8 @@ async function lines() {
   for (const l of all) if (l.split(/\s+/).length > 9) warn.push(`long line (${l.split(/\s+/).length} words): ${l}`)
   return all
 }
-const KIT_LINES = ['Başardın!', 'Yaşasın!', 'Oldu işte!', 'Süper oldu!', 'Harika!', 'İşte bu!', 'Bravo!', 'Tipi-tuuu! Bu çıkartma senin!', 'Tipi-tuuu! Yeni bir çıkartma!', 'Tipi-tuuu! Çok güzel oynadın!']
+const { SHARED } = await import(join(ROOT, 'src/shared-lines.ts'))
+const KIT_LINES = Object.values(SHARED).flat()
 
 // ---------------------------------------------------------------- runs
 const summary = (name, r, t) => {
