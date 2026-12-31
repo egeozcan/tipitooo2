@@ -81,7 +81,8 @@ On a phone 110 units are about 8 mm: that is the minimum size of anything toucha
 
 All of these return `{ enabled, off() }`.
 
-- `g.tap(sprite, fn)`: fires on touch-down.
+- `g.tap(sprite, fn)`: fires on touch-down, for every finger that lands (the same sprite at most every 0.12 s). If the sprite also has a `drag`, the tap fires
+  when the finger lifts, because only then it is clear that it was a tap: for something rhythmic use `onGrab` of the drag, or `hold`'s `onStart`.
 - `g.drag(sprite, { targets, onDrop, onGrab, onMove, onMiss, onEnd, home, limit, lift, keep, quiet, front })`:
   `targets: () => [{ x, y, r, …yours }]` in stage units, generous `r` (≥ 90). `onDrop(target)` returns `true` to accept: you place the sprite,
   and the drag switches off unless `keep`. Anything else glides it home. `home`: where it returns to (default: where it was grabbed; update
@@ -107,7 +108,7 @@ row, so **guard state changes with a flag that you set synchronously, before the
 
 It drives the **ghost hand** (after 6.5 s without a touch, after two `g.miss()` in a row, or when Tipi is tapped) and the **test robot**, which plays your
 game with exactly these moves. For open-ended play return a sensible move until the round can end.
-Never leave the child without something to do for more than about 3 s.
+While `fn` returns `null` the hand disappears and the waiting time starts again. Never leave the child without something to do for more than about 3 s.
 
 - `g.miss(sprite?)`: a try that did not work. Soft sound, small shake, counts towards the ghost hand. Add the funny reaction yourself. `g.hit()` resets the count.
 - `g.showHint()` shows the hand now. `g.hintAfter = 12` changes how long the kit waits (seconds, default 6.5; `Infinity` = never).

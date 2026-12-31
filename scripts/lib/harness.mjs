@@ -136,6 +136,7 @@ export const inspect = page => page.evaluate(() => {
   for (const [e, r] of T.g.input.regs) {
     if (!(r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled) || !e.isConnected) continue
     const b = e.getBoundingClientRect()
+    if (b.width < 1 || b.height < 1) continue // hidden or scaled away: nobody can touch it
     if (b.width / u < 100 || b.height / u < 100) small.push(`${Math.round(b.width / u)}×${Math.round(b.height / u)}`)
   }
   return { nodes: stage.querySelectorAll('*').length, small }
