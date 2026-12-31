@@ -84,6 +84,7 @@ svg { display: block; overflow: visible; }
 .caption { position: absolute; top: calc(env(safe-area-inset-top) + 14px + clamp(0px, 2vmin, 14px)); right: calc(env(safe-area-inset-right) + 18px + clamp(54px, 11vmin, 92px)); max-width: min(42vw, 380px); background: var(--snow); border-radius: 22px 22px 6px 22px; padding: 7px 15px 9px; font-weight: 600; font-size: clamp(14px, 2.6vmin, 22px); line-height: 1.2; z-index: 3; opacity: 0; transform: scale(.8); transform-origin: 100% 50%; transition: opacity .15s, transform .25s cubic-bezier(.3, 1.8, .5, 1); pointer-events: none; box-shadow: 2px 5px 0 rgb(43 38 87 / .18); }
 .caption.other { background: #ffe9a8; border-radius: 22px; }
 .caption.show { opacity: 1; transform: none; }
+@media (max-aspect-ratio: 1/1) { .beads { top: calc(env(safe-area-inset-top) + 9px); } .caption { top: calc(env(safe-area-inset-top) + 18px + 2.4vmin + 6px); } }
 .finale { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; gap: min(4vh, 30px); background: rgb(43 38 87 / .32); }
 .finale.show { display: flex; animation: fade .3s; }
 .finale .prize { width: min(46vh, 58vw, 340px); animation: prize .9s cubic-bezier(.3, 1.6, .5, 1) both; }
