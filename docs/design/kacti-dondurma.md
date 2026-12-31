@@ -1,205 +1,185 @@
 # Kaçtı Dondurma! [The Ice Cream Got Away!]
 
-`kacti-dondurma` · tracing and pre-writing hand control · 2–3 minutes
+`kacti-dondurma`, tracing and pre-writing hand control, 3 minutes
 
 ## 1. Pitch
 
-The child is the teasing ice-cream seller. Steer the cone along a belled ribbon over, under and round the customers; they chase it, always a moment late, and pinch their own noses. The last trick is the child's own.
+The child is the teasing ice-cream seller, steering the cone along belled ribbons past customers who chase it, always a moment late, and pinch their own noses. The last trick is the child's own.
 
 **Core verb:** steer (one drag).
 
 ## 2. First 10 seconds
 
-- **0 s** Tak tak! A cone wobbles at the left; a ribbon runs under a customer's chin to a big brass bell. Input is live.
-- **1 s** "Hadi, dondurmayı çana kadar kaçır!" First session: a ghost hand shows how, until any touch.
-- **2–7 s** The child drags; bells ting; the customer grabs air: "aaa!" DANNN: they pinch their own nose, bip!
+- **0 s** Tak tak! A cone wobbles; a straight ribbon runs under a customer's chin to a big brass bell. Live input.
+- **1 s** "Hadi, kaçır dondurmayı, doğru çana!" First session: ghost hand.
+- **2–7 s** Bells ting; the customer grabs air: "aaa!" DANNN: own nose!
 
 ## 3. Core loop and rounds
 
-| Round | Sessions 1–2 | From session 3 |
+1. **The cone comes with the finger**, scoop 60 above it. Within 60 of the ribbon it runs on it; up to 110 it leans out and still counts; beyond, it flies to the finger (900 units/s) and the ribbon waits.
+2. **The ribbon rolls up behind the cone; only a fully rolled ribbon rings the bell.** Its curl follows the ribbon point nearest the finger, searched 200 behind to 140 ahead, at most 420 units/s, a whole ribbon never under 1.6 s; the last 60 finish alone. Let go on the ribbon: the cone waits there. Off it: zıp, back to the curl.
+3. **A mouth needs 0.7 s to bite.** Off the ribbon, scoop within 90 of the nearest face: mouth gapes, eyes cross, the customer leans in. Whisked away: "hap!" on air, pinches own nose, düt! Still there, or let go there: löp, eaten. On the ribbon it is safe; hands never catch (90 away). Each hap in a row makes that customer's next bite 0.1 s quicker, down to 0.4.
+
+|Round|Sessions 1–2|From session 3|
 |---|---|---|
-| 1 | Under; slide (session 2: newest own trick) | newest own trick; an older one, else slide |
-| 2 | Couple: arch; Over + Over | couple: two different strokes, random |
-| 3 | Zigzag | three singles: Over, Under, Round, shuffled |
-| 4 | Round | zigzag or Round; **fool the master** |
-| 5 | Free | free |
+|1|Under (session 2: own trick); Nose|newest own trick; an older one|
+|2|Couple: Arch; Over + Over|couple, twice: two different strokes, random (not Zigzag)|
+|3|Zigzag|Zigzag|
+|4|Round|fool the master|
 
-**Ribbons** fill the path area (u left–right, v top–bottom) and end at the big bell, bottom right. Each head gets one stroke and an equal share of width:
+**Ribbons** cross the path area (u left–right, v top–bottom) to the bell; in a couple each head has half.
 
-- **Under:** along v 1. **Over:** half-oval, v 1 up to v 0 and back, as wide as its share (trio 180, portrait 152).
-- **Round:** along v 1 to mid-share, an oval round the head up to v 0, then on. Half-width: single 165, couple 135, trio 78 (portrait 195, 115, 68).
-- **Arch:** one Over across both heads. **Slide:** curve (0,0)(.22,.72)(.5,1)(1,1). **Zigzag:** (0,1)(.1,0)(.5,1)(.9,0)(1,1).
+- **Under:** along v 1.
+- **Nose:** Under, but mid-way up to v .65 and down, feet 55 either side. The tip always sets off a hap.
+- **Over:** half-oval, v 1 to v 0 and back. **Arch:** one across both heads.
+- **Round:** Under, with an oval round the head up to v 0, half-width 165, couple 135 (portrait 195, 115). Either way round works: the finger's climb decides; dashes go anticlockwise. The rest unrolls at half an oval.
+- **Zigzag:** (0,1)(.1,0)(.5,1)(.9,0)(1,1).
 
-Beyond an oval the ribbon stays rolled up until half of it is done. **Either way round works:** within 200 of its foot, the side the finger climbs sets the direction. Dashes and ghost hand show anticlockwise, as in handwriting.
+**After each bell:** miss; 0.6 s pinch, one spoken line; 1.6 s the customer strolls off with a cone; 2.2 s next ribbon, live, its stroke named.
 
-**Following.** The finger's *place* is its nearest ribbon point, searched only 200 behind to 140 ahead of the last one, in steps of 20. The cone rolls there at most 420 units/s, and never finishes a ribbon in under 1.6 s, so even a swipe gives a chase and a tune. After lifting it coasts there and waits. Within 60 of the end it finishes alone.
+**Fool the master** (Under). Kâmil Usta, the cart's owner, plays the customer, his palm on the ribbon; the curl cannot pass until his mood's trick lifts it:
 
-**After each bell:** 0 s DANNN, the customer's miss → 0.6 s nose pinch, bip, **one** spoken line; Ponçik sucks her dummy once → 1.6 s a leaving customer gets a cone and strolls off licking → 2.2 s next ribbon, input live. Then Tipi names a new stroke, unless the cone is already moving.
+- **Greedy** (tongue out): a hap. Only this mood bites.
+- **Giddy** (eyes circling): lead the finger 300° round his head.
+- **Sleepy** (yawning): keep the cone still (within 40) for 2 s, held or not.
 
-**Fool the master** (Under ribbon). Kâmil Usta plays the customer. He does not chase: his hand lies on the ribbon at u .7 and pats any cone within 90 (and the finger's place) back by 150. His posture, alternating by visit, shows how to tempt him:
+It stays off for 4 s from the cone's next movement: slip past! The palm lies at u .55; from session 5 also at .75, from session 8 at .35 too, each with a different random mood. After 6 s stuck: ghost hand; after 15 s he laughs and lifts.
 
-- **Greedy** (leaning in, licking his lips): drag back 120; he lunges after it, leaving the ribbon free for 2.2 s.
-- **Sleepy** (yawning, drooping lids): keep still for 2 s, held or not; he nods off for 3 s.
+**Round 5: tease the queue as long as you like.** No ribbon; a let-go cone waits where it is. All six customers queue behind Ponçik Bebek's pram, heads following in a wave, 80 ms apart. One hap at a time, pale noses first, becomes a full miss (1.2 s): leap, gag, pinch, nose stays red.
 
-After two pats the ghost hand demonstrates; after four he laughs and lifts the hand for 3 s. Once passed, he snatches his own moustache.
+**The child's trick.** Each stroke offers its 500–900 units with the most turning, smoothed; they may cross but not run within 60 alongside themselves. If they turn no less than the trick so far, they replace it: a chime, and a rainbow ribbon unrolls there, behind the queue. Only this one shows, so the child sees what is kept and can beat it.
 
-**Round 5: tease the queue for as long as you like.** No ribbon. Six grown-ups queue behind Bebek Ponçik's pram; heads follow the cone in a wave, 80 ms apart.
+**The end.** Once every nose is red or creamy, or after 40 s, Kâmil sets a wooden cone stand on the counter and points once. It never glows or moves. Only a cone let go there ends the round.
 
-- **Pass within 130 of a face** and that grown-up snaps at air: "aaa!" 2.5 s after the last pinch it becomes a leap, miss and nose pinch; the nose stays cherry red. After 4 s of moving without one, the nearest pale nose leaps anyway.
-- **Every stroke leaves a rainbow ribbon** (its last 1200 units), which stays after lifting and rolls up once a new stroke has run 300. The newest over 300 is the child's trick, exactly as seen, saved on lifting (one per session).
-- After the sixth nose Kâmil Usta quietly sets a wooden **cone stand** on the counter. It neither glows nor moves, and teasing goes on. Only letting go of the cone in it ends the round, never time. That drag is a trick only if it ran 700 before the counter; with no trick at all, a big oval flies instead.
-
-**The tune** is "Daha dün annemizin": CCGGAAG FFEEDDC GGFFEED GGFFEED CCGGAAG FFEEDD·C (C4–A4). Each ribbon's seven evenly spaced bells play one phrase; round 1's two share the first (4 + 3). Round 5's pinches play the last, over and over, withholding its final C.
-
-**Also random:** singles, scoop colour, pram side.
+**The tune** is "Daha dün annemizin": CCGGAAG FFEEDDC GGFFEED GGFFEED CCGGAAG FFEEDD·C. Each ribbon's seven bells play one phrase; round 1's two share the first (4 + 3). Full misses loop the last, withholding its final C.
 
 ## 4. Touch → response
 
-| Touch | Response |
+|Touch|Response|
 |---|---|
-| Finger lands within 110 of the cone, or slides within 90 | Picked up without a jump, scoop above the finger |
-| Within 60 of the ribbon | Always safe: cone runs on it, bells ting, the hand stays 90 away |
-| 60–120 off | Still follows, leaning up to 40 towards the finger |
-| Over 120 off, not at a face | Boing! The cone springs back and waits; the customer lunges after the finger and gets air. Resumes within 90 |
-| Over 60 off **and** within 75 of a customer's face, 0.2 s | **Fed!** Şlap: one enormous lick, a beaming face. New customer (couple, trio stay), fresh cone, same ribbon. Second time: next ribbon |
-| Last round's move on a new ribbon (straight under an arch or oval, one arch over two heads) | Boing where the ribbon turns off; dashes light. Second time: ghost hand |
-| Dragging backwards | Customer whips round, bells ring in reverse |
-| Stopping or lifting | Cone waits, wobbling; after 2 s the customer tiptoes up and snaps at air |
-| Ribbon or big bell first | Ting / DANNN; the cone hops: "over here" |
-| Tap on cone, customer, Ponçik, Kâmil Usta, churn | Jumps, cup! / nose bip / dummy squeaks / moustache wiggles / küt küt |
-| Round 5: cone within 110 of Ponçik's mouth | Bumps her dummy, cik! She giggles cross-eyed, the queue gasps, the dummy hangs looser |
-| Round 5: cone on a grown-up's face | It hops 40 aside as the mouth shuts on air |
-| Round 5: cone within 150 of Kâmil Usta | He snatches his own moustache |
-| Mashing | Every tap answers; one sound per 0.12 s |
+|Finger lands within 110 of the cone, or slides within 90|Picked up without a jump|
+|Backwards|Customer whips round, bells ring in reverse|
+|Off the ribbon|Customer lunges; dashes run from the waiting curl|
+|Cone eaten|Enormous lick, creamy nose, grin; Kâmil's moustache droops, the bell sighs "tın". Fresh cone at the curl (round 5: start point); same customer|
+|Every second one on a ribbon|Ghost hand leads a pale cone to the bell, nose pinch included (master: his mood's trick), until touched|
+|Bell reached too early (straight under an arch)|"Tın"; the curl jingles. Second time: ghost hand|
+|Cone waiting 2 s|Customer tiptoes up, snaps at air|
+|Master's palm, wrong trick|Pat pat, "cık cık", moustache wags|
+|Ribbon or bell first|Ting; the cone hops: "over here"|
+|Tap on cone, customer, Ponçik, Kâmil|Şap!, nose düt, dummy squeaks, moustache wiggles|
+|Round 5: scoop within 110 of Ponçik|Bumps her dummy, cıyk! Giggles; the queue gasps. She never bites|
+|Mashing|Every tap answers; one sound per 0.12 s|
 
-Hands never catch; only a face does. The cone wins overlapping touches; scenery releases its touch at once, so a resting palm never blocks steering.
+The cone wins overlapping touches; a resting palm never blocks steering.
 
 ## 5. Layout
 
-Positions are centres. The 130×130 top corners stay free. Heads take touches within at least 55; the nearest wins.
+Centres; the 130×130 top corners stay free.
 
-| | Landscape 1000×700 | Portrait 700×1000 |
+||Landscape 1000×700|Portrait 700×1000|
 |---|---|---|
-| Awning, hanging bells | y 0–70 | y 0–100 |
-| Path area | x 205–795, y 180–505 | x 100–600, y 230–650 |
-| Single: head radius 66, body 210 | (500, 330) | (350, 440) |
-| Couple: 56, 150 | x 352, 648 | x 225, 475 |
-| Trio: 44, 120 | x 303, 500, 697 | x 183, 350, 517 |
-| Big bell, 120×130 | (795, 505) | (600, 650) |
-| Kâmil Usta | (85, 420), 150×330 | (90, 870), 160×240 |
-| – as customer | (640, 330) | (450, 440) |
-| Pram, 130×130 | (915, 330) | (225, 765) |
-| – round 5, 200×170 | (370 or 630, 540) | (230 or 470, 710) |
-| Counter | y 590–700 | y 800–1000 |
-| Churn, 130×120 | (690, 630) | (590, 880) |
-| Cone stand, drop radius 100 | (420, 645) | (370, 905) |
-| Queue heads, radius 50 | x 250–750 every 100, y 360/410 | y 430: x 150, 310, 470; y 540: x 230, 390, 550 |
-| Round 5 cone start | (500, 235) | (350, 300) |
+|Path area|x 205–795, y 180–505|x 100–600, y 230–650|
+|Single, master: head radius 66, body 210|(500,330)|(350,440)|
+|Couple: 56, 150|x 352, 648|x 225, 475|
+|Bell, 120×130|(795,505)|(600,650)|
+|Kâmil|(85,420), 150×330|(90,870), 160×240|
+|Pram, 130×130|(915,330)|(225,765)|
+|– round 5, 200×170|(640,540)|(470,710)|
+|Counter|y 590–700|y 800–1000|
+|Cone stand: drop radius 100, counter height only|(260,645)|(270,905)|
+|Queue heads, radius 50, touch 55|x 250–750 every 100, y 360/410|y 430: x 150, 310, 470; y 540: x 230, 390, 550|
+|Round 5 start point|(500,235)|(350,300)|
 
-**Back to front:** street, body, ribbon, head, hands, bell, pram, paddle, cone, counter, Kâmil Usta. Ribbons pass *behind* heads.
+Ribbons pass behind heads, the cone in front.
 
 ## 6. Art
 
-**Palette:** lemon `#FFE14A`, vanilla `#FFF6DC`, hot white `#FFFDF4`, pavement `#F3DDA8`, shade `#E0B85C`, cherry `#D7263D`, brass `#C9962E`. Clothes: navy `#3F4A7A`, orange `#E4572E`, turquoise `#2AA6A1`, charcoal `#3B3A40`; varied skin tones.
+**Palette:** lemon `#FFE14A`, vanilla `#FFF6DC`, cherry `#D7263D`, brass `#C9962E`, navy `#3F4A7A`, orange `#E4572E`, turquoise `#2AA6A1`.
 
-- **Background**, from behind the counter: white-hot street, vanilla housefronts.
-- **Cone (90×130; trio 80%):** waffle triangle, one round scoop; tilts with the path, upside down in ovals, never drips. **Paddle:** long wooden rod from below the frame.
-- **Ribbon (50 wide; trio 32):** vanilla, cherry edges, cherry dashes pointing forwards; rolls up behind the cone. The child's own has **rainbow edges**.
-- **Customer rig:** rounded-trapezoid body, circle head, moving pupils, round nose, arms of **fixed length** (105+95), mitten hands. To reach, the body slides up to 90 (trio 30), leans 18°, hops 60; in ovals it spins on the spot. Delays behind the cone: eyes 0, head 0.15 s, hand 0.35 s, body 0.5 s.
-- **Couple:** inner hands held; at the bell they pinch each *other's* nose.
-- **Kâmil Usta:** same rig, cherry waistcoat, huge drooping moustache of two tapered curves.
-- **Bebek Ponçik:** big round head, one curl, dummy, lemon pram. She watches from round 1 and never reaches.
+- **Background:** white-hot street, vanilla housefronts, striped awning on top.
+- **Cone (90×130):** waffle, one round scoop, random colour, on a long wooden paddle; tilts with the path, never drips.
+- **Ribbon (50 wide):** vanilla, cherry edges, dashes pointing forwards; the child's own has rainbow edges.
+- **Customers:** trapezoid body, round head and nose, moving pupils, arms of **fixed length** (105+95), mittens. The body slides up to 90, leans 18°, hops 60; in ovals it spins. Delays: eyes 0, head 0.15 s, hand 0.35 s, body 0.5 s.
+- **Kâmil:** the same, cherry waistcoat, huge drooping moustache.
+- **Ponçik Bebek:** big round head, one curl, dummy, lemon pram. Always watches, never reaches.
 
-| Customer | Miss |
+|Customer|Miss|
 |---|---|
-| Nezaket Öğretmen (navy, bun) | Pretends not to care; glasses slip |
-| İtfaiyeci Alev Abla ("Alev" means flame) | Springs up; helmet drops over her eyes |
-| Pazu Necati (turquoise vest, tiny head) | Hugs himself |
-| Şükran Teyze (orange, sun hat) | Her fan snaps shut on her nose |
-| Karpuzlu Amca (watermelon under one arm) | Licks his own watermelon |
-| Gelin ile Damat (white, charcoal) | Veil and bow tie fly |
-
-The queue is the couple and four singles.
+|Nezaket Öğretmen (navy, bun)|Pretends not to care; glasses slip|
+|İtfaiyeci Alev Abla (orange)|Springs up; helmet drops over her eyes|
+|Pazu Necati (turquoise vest, tiny head)|Hugs himself|
+|Karpuzlu Amca (watermelon under one arm)|Licks his own watermelon|
+|Gelin ile Damat (hand in hand)|Pinch each *other's* nose; veil and bow tie fly|
+|Kâmil|Grabs his own moustache|
 
 ## 7. Sound and spoken lines
 
-**Effects:** tuned brass bells, paddle knocks, ribbon fırrr, bip, şlap, boing, spinning whistle, falling "aaa" at each customer's own pitch. **Music:** churn beat (küt küt) and a sleepy plucked string, 92 bpm, ducking while the cone moves.
+**Effects:** tuned bells, ribbon fırrr, "aaa" at each customer's own pitch. **Music:** churn beat (küt küt), sleepy plucked string, 92 bpm, quieter while steering.
 
 **Tipi**
-- "Hadi, dondurmayı çana kadar kaçır!" [Go on, whisk the ice cream off to the bell!]
-- "Bak, bunu sen uydurmuştun!" [Look, you made this one up!]
-- "Şimdi kafalarının üstünden geçir!" [Now over their heads! (arch)]
+- "Hadi, kaçır dondurmayı, doğru çana!" [Whisk the ice cream off to the bell!]
+- "Bak, bunu sen uydurmuştun!" [Look, you made this up!]
+- "Burnunun dibine uzat… Hop, kaçır!" [Right up to the nose… and away! (Nose, greedy)]
+- "Hop! Kafalarının üstünden uçur!" [Whee, fly it over their heads!]
+- "İki kişiye iki ayrı numara!" [Two people, two tricks!]
 - "Bir yukarı, bir aşağı, zikzak!" [Up, down, zigzag!]
-- "Çevir çevir, başı dönsün!" [Round and round, make them dizzy!]
-- "Üstünden, altından, etrafından!" [Over, under, around! (trio)]
-- "Şimdi istediğin gibi kaçır!" [Now tease them your own way!]
-- "Bitirmek istersen külahı yuvasına koy." [To finish, put the cone in its holder. (once)]
-- "Hadi, şimdi herkese dağıt!" [Now hand them out!]
-- "Külahı tut, kurdeleyi takip et." [Hold the cone, follow the ribbon. (hint)]
+- "Çevir çevir, başı dönsün!" [Round and round! (Round, giddy)]
+- "Şşş, kıpırdama… Uyusun da büyüsün!" [Shh, keep still… Sleep tight and grow! (the lullaby)]
+- "Şimdi istediğin gibi kaçır!" [Now tease them your way!]
+- "Herkese dondurma! Hadi, dağıt!" [Ice cream for everyone! Hand it out!]
 
-**Kâmil Usta**, at the bell
-- "Tam burnunun dibinden geçirdin!" [Right under their nose! (slide)]
-- "Kafalarının üstünden uçurdun!" [You flew it over their heads! (Over + Over)]
-- "Sağ el boş, sol el boş!" [Right hand empty, left hand empty! (zigzag)]
-- "Fırıl fırıl döndürdün!" [You set them spinning! (Round)]
-- "Üçünü birden şaşırttın!" [You fooled all three!]
-- "Senin numaran hâlâ işe yarıyor!" [Your trick still works! (newest)]
-- "Aman! Kendi bıyığımı yakaladım!" [I caught my own moustache!] / "Vay! Çırak ustasını geçti!" [The apprentice has outdone the master! (alternating)]
-
-**Kâmil Usta**, elsewhere
-- "Kaptırma çırağım, kaptırma!" [Don't let them snatch it, apprentice! (first waiting cone)]
-- "Afiyet olsun! Sıradaki gelsin!" [Enjoy! Next please! (fed)]
+**Kâmil**
+- "Vay, ikisini de kandırdın!" [Wow, you fooled both! (couple, second)]
+- "Sağ el boş, sol el bomboş!" [Right hand empty, left hand emptier! (Zigzag)]
 - "Hadi, ustanı da kandır bakalım!" [Let's see you fool your master!]
-- "Ooo, bu senin numaran!" [Ooh, your very own trick! (first rainbow ribbon)]
-- "Eyvah, külahlar karıştı!" [The külahs got mixed up! (both cone and pointy hat)]
+- "Yakaladım! Aman, kendi bıyığımmış!" [Got it! Oh no, it's my own moustache!]
+- "Tüh, kaptırdık! Afiyet olsun!" [Drat, they got it! Enjoy! (every third)]
+- "Ooo, bu senin numaran!" [Ooh, your own trick! (first rainbow)]
+- "Bitsin istersen külahı buraya koy." [If you want to finish, put the cone here. (once)]
+- "Eyvah, külahlar karıştı!" [The külahs got mixed up! (cone and pointy hat)]
 - "Aaa, senin numaranı yapıyor!" [Oh, it's doing your trick!]
-- "Dondurma, hop, ağzıma düş!" [Ice cream, fall into my mouth! (after "armut piş, ağzıma düş")]
+- "Dondurma piş, ağzıma düş!" [Cook, ice cream, fall into my mouth! (after "armut piş, ağzıma düş")]
 
-**Customers:** singles after Under or an older trick; those still unheard, at their round 5 pinch
+**Customers** (singles: after every ribbon but Zigzag)
 - "Tuttum, tuttum… Tutamadım!" [Got it, got it… didn't! (Alev)]
-- "Öhöm! Ben zaten istemiyordum." [Ahem! I didn't want it anyway. (Nezaket)]
-- "Aa, kendime sarılmışım!" [Oh, I've hugged myself! (Necati)]
-- "Ay, yelpazem burnumu ısırdı!" [Ooh, my fan bit my nose! (Şükran)]
-- "Hımm! Dondurma karpuzluymuş!" [Mmm! It's watermelon flavour! (Karpuzlu)]
-- "Canım, o benim burnum!" [Darling, that's my nose! (Damat: arch, mixed)]
-- "Dünya mı dönüyor, biz mi?" [Is the world spinning, or are we? (Gelin: mixed with Round)]
+- "Öhöm! Ben zaten istemiyordum ki!" [Ahem! I never wanted it anyway! (Nezaket)]
+- "Aaa, kendime sarılmışım!" [Oh, I've hugged myself! (Necati)]
+- "Hımm! Dondurma karpuzluymuş!" [Mmm! Watermelon flavour! (Karpuzlu)]
+- "Canım, o benim burnum!" [Darling, that's my nose! (Damat: couple, first)]
+- "Dünya mı dönüyor, biz mi?" [Is the world spinning, or us? (Gelin: couple with Round)]
 - "Ama Ponçik hiç uzanmadı ki!" [But Ponçik never even reached! (Gelin)]
 
-**Tile:** "Kaçtı Dondurma! Hadi, kaptırma!" [It got away! Don't let them grab it!]
+**Tile:** "Kaçtı Dondurma! Sakın kaptırma!" [The ice cream got away! Don't you let them grab it!]
 
 ## 8. Hints
 
-- **5 s idle:** the next 250 units of dashes light up; the cone hops.
-- **6.5 s, then every 10 s:** ghost hand traces the next 300, with the hint line. In round 5 it swirls past a pale nose; after six, to the stand.
-- **Tipi tapped:** ghost hand at once, with the current instruction.
+- **5 s idle:** dashes light up; the cone hops.
+- **6.5 s, then every 10 s, or Tipi tapped:** ghost hand traces the next 300, with the current instruction. In round 5 it swirls past a pale nose; every second time to the stand, once out.
 
 ## 9. Payoffs
 
-**Trick:** bell, nose pinch, line. **Round:** Kâmil Usta's moustache curls one more turn with a rising squeak.
+**Round:** Kâmil's moustache curls one more turn, squeaking.
 
-**Finale (dinner-table moment):**
-1. Into the stand: tok. Everyone breathes out; show over. Then the cone hops out by itself and flies **the child's own trick** along its ribbon in 1.8 s, playing FFEEDD, every head following. "Aaa, senin numaranı yapıyor!"
+**Finale:**
+1. Tak. Everyone breathes out. Then the cone hops out and flies **the child's own trick** (none: a big oval) in 1.8 s to FFEEDD, every head following. "Aaa, senin numaranı yapıyor!"
 2. All freeze for 0.6 s. Ponçik's dummy drops: pıt. She just opens her mouth.
-3. Hop! Straight in, on the withheld C. All the grown-ups pinch their own noses: "Ama Ponçik hiç uzanmadı ki!"
-4. Input is live from the hop. "Hadi, şimdi herkese dağıt!" The child steers a fresh cone to each face, and now every hand closes on it: şlap!
-5. All served, they lick in time to the last phrase (3 s). "Dondurma, hop, ağzıma düş!" Then the shared celebration.
+3. Hop! Straight in, on the withheld C. The grown-ups pinch their own noses: "Ama Ponçik hiç uzanmadı ki!"
+4. Live again: "Herkese dondurma! Hadi, dağıt!" All six hold out open palms, mouths wide; a fresh cone waits at the start point. Passing within 110 of a face serves it at once, löp; the next cone springs up under the finger, so one sweep can serve all. 5 s idle: ghost hand; 10 s: Kâmil serves the rest.
+5. All lick in time to the last phrase. "Dondurma piş, ağzıma düş!" Shared celebration.
 
-**Sticker:** an ice-cream cone wearing Kâmil Usta's curled moustache.
+**Sticker:** a cone wearing Kâmil's moustache.
 
 ## 10. Replay and secrets
 
-- **Own tricks:** the last three are kept, scaled evenly (at most 1.5×) into the path area, with a smooth last stretch to the bell. When one comes up, the cone draws it in rainbow in 1 s, hops back and waits.
-- **Mixed-up hats:** two full circles within 3 s in round 5 send every hat onto the wrong head, veil on Pazu Necati.
-
-**Saved:** finished sessions, the master's last posture, three own tricks.
+- **Own tricks:** the last three are saved, scaled evenly (at most 1.5×) into the path area and led on to the bell. The cone draws one in 1 s, hops back and waits. If missing: Under, Nose.
+- **Mixed-up hats:** in round 5, two circles within 3 s put every hat on the wrong head.
 
 ## 11. Tile icon
 
-On lemon yellow, one huge cross-eyed face pinching its own nose, an upside-down cherry cone swooping just above.
+On lemon, one huge cross-eyed face pinching its own nose, a cherry cone swooping above.
 
 ## 12. Edge cases and scope cuts
 
-- Rotation: keep the progress fraction, rebuild the path (recentre round 5's), end the drag. Lost pointer: same as lifting. App hidden: pause.
-- No voice: ribbons, postures, red noses and ghost hand carry everything.
-- **Leave out:** accuracy ratings, timers, orders, flavour choice, scoop stacking, stretching arms, letter shapes, a trick gallery.
-- **Cut first:** mixed-up hats, the sleepy master. **Never cut:** the delayed chase, the own trick, open-ended round 5, the baby finale.
+- Rotation: keep the progress fraction, rebuild the path. Lost pointer: the cone waits, uneaten. No voice: posture, ribbons and ghost hand suffice.
+- **Leave out:** ratings, timers, scoop stacking, stretching arms, letter shapes.
+- **Cut first:** mixed-up hats, giddy. **Never:** late chase, bite, own trick, uncapped round 5, baby finale.

@@ -1,230 +1,191 @@
 # Cumburlop! [Kersplash!]
 
-`cumburlop` · first coding: plan the steps, watch them run · three dives and a show, about 4 minutes
+`cumburlop` · first coding: plan the steps, watch them run · 3–5 minutes
 
 ## 1. Pitch
 
-The child hangs pictures of poses on a preposterous diving tower and pokes Şimşek Nine off the board; gravity reads the plan top to bottom through holes in paper sheets: fıt, fıt, CUMBURLOP! A wrong pose never stops her: she bursts through, leaves a Nine-shaped hole and bows in a torn-paper tutu.
+The child hangs pictures of poses on a preposterous diving tower, then pokes Şimşek Nine [Granny Lightning] off. Gravity reads the plan top to bottom through holes in paper sheets: fıt, fıt, CUMBURLOP! A wrong pose never stops her: she bursts through, leaves a Nine-shaped hole and bows in a torn-paper tutu.
 
-**Core verb:** hang the plan, then poke.
+**Verb:** hang, then poke.
 
 ## 2. First 10 seconds
 
-- **0 s** Nine rocks on her toes. One sheet with a star hole, a bare hook swaying beside it, faces in the pool. Two pictures wait: star, ball. Input is live.
-- **1 s** "Resmi as, sonra Nine'yi dürt!" A ghost hand carries the star to the hook.
-- **3 s** *Çıt*, it hangs. Nine strikes a star, *tınn*.
-- **5 s** Poke! *Fiiiyuuu…* Crowd: "Aaaa…" *Fıt!* Silence. **CUMBURLOP!**
+- **0 s** A star hole in a sheet, a bare hook swaying beside it. Two pictures wait: star, ball. Input is live.
+- **1 s** "Resmi as, sonra dürt Nine'yi!" A ghost hand carries the star over.
+- **3 s** *Çıt!* Nine strikes a star, *tınn*.
+- **5 s** Poke! *Fiiiyuuu…* "Aaaa…" *Fıt!* Silence. **CUMBURLOP!**
 
-Any plan can be poked, even an empty one: a falling pencil jams in the star hole, looks at us, CIRRRT.
+Even an empty plan can be poked: a pencil jams in the star hole, CIRRRT!
 
 ## 3. Core loop and rounds
 
-**The rule.** Her state is `pose` + `upside-down?`, starting pencil, upright. At each sheet she reads its hook: a pose changes the pose, Takla [somersault] turns her over, a bare hook changes nothing.
+**The rule.** The diver starts as an upright pencil. At each sheet she reads its hook: a pose picture changes her pose, Takla [somersault] turns her over, a bare hook changes nothing. Every hung picture shows her exactly as she will be in that row: **upside down** from a Takla until the next one. Nine, Halit and Topaç take turns, one puzzle each.
 
-**The tower shows the plan.** Each row pictures her state there, beside its hole; comparing them is the child's job. Behind bare hooks a **streamer** unrolls, printed with the pose she is holding. Below a Takla everything **hangs upside down** until the next one. Takla's own picture: two figures joined by a curved arrow, pale before, solid after.
+**A session** is three puzzles, then the show. Saved `step` picks each puzzle:
 
-**A session** is three dives, then the show. One saved number, `step`, picks each puzzle:
-
-| Step | Sheets | New thought | Holes (↓ = upside down) | Rack |
+|Step|Sheets|New thought|Holes (↓ upside down)|Rack|
 |---|---|---|---|---|
-| 1 | 1 | hang, poke | star | star, ball |
-| 2 | 2 | top to bottom | two different | + pencil |
-| 3 | 3 | longer plan | three different, one teapot | + teapot |
-| 4 | 2 | Takla | teapot, teapot↓; the first already hangs | teapot, pencil, Takla |
-| 5 | 3 | bare hook = carry on | A B B | exact |
-| 6 | 3 | she *stays* upside down | A, A↓, B↓; A is star or teapot | star, teapot, pencil, Takla |
-| 7 | 3 | *which* hook stays bare? | one bare, above a picture: A A B; pencil A B | exact |
-| 8 | 4 | longer | 1–2 bare, one above a picture | exact |
-| 9 | 4 | everything | as 8, plus 1–2 Taklas; no ball | exact |
+|1|1|hang, poke|star|star, ball|
+|2|2|top to bottom|two different|+ pencil|
+|3|3|longer plan|three different|+ teapot|
+|4|2|Takla|teapot (already hung), teapot↓|teapot, pencil, Takla|
+|5|3|bare hook: carry on|A B B|exact|
+|6|3|she *stays* upside down|A, A↓, B↓|star, teapot, pencil, Takla|
+|7|3|*which* hook stays bare?|A A B, or pencil A B|exact|
+|8|4|everything|1–2 bare hooks, one above a picture; 1–2 Taklas|exact|
+|9|4|find the muddle|as 8, already hung, two hooks wrongly swapped|–|
+|10|4|**look ahead**|one sheet blank|exact|
 
-*Exact:* single pictures, just those needed. Other racks are bottomless; their first hole is never an upright pencil.
+*Exact:* only the pictures needed; other racks are bottomless. No pencil hole first in 1–6; no ball in 6, 8–10.
 
-**Generator (5, 7–9):** draw random hooks in which every picture changes her state; `simulate()` turns them into holes. Each puzzle has one solution; from step 7, filling from the top always fails. Step 8 has 126 puzzles, step 9 has 79. **At step 9 the last dive arrives already hung, two hooks swapped:** find the muddle.
+**Step 10.** Anything punches cleanly through the blank, but the hole below differs from her state above in pose *and* way up: two pictures, and a hook holds one. The change must start at the blank! At most one bare hook, above a picture.
 
-**Moving on.** Session 1 starts at step 1. Passing with `help` below 2 (section 8) adds a step at once; two helped passes running take one off, never below 2. From session 2, dive 1 is a warm-up at `step − 1` that changes nothing.
+**Generator (7–10):** random hooks, each picture changing her state, run through `simulate()`: 79 puzzles at step 8, 78 at 10. Whatever fits is right.
 
-**Divers:** Nine, Nine, Halit; later Nine first, then shuffled. Holes and pictures have the diver's shape.
+**Moving on.** A clean dive adds a step, unless `help` (section 8) reached 2. At 10, puzzles come from 8–10.
 
-**Complete:** every sheet passed cleanly. Changeover 1.5 s.
+**The child's own puzzle.** After any earlier show, puzzle 1 is the three holes last punched there, pictures back in the rack; `step` stays. "Again" is this puzzle, then the show.
 
-### The run
+**The run.** Gaps between sheets spring from 200 to 340. Each sheet takes 1 s (0.8 s when there are four). Her row flashes, she poses. **Fits:** *fıt*, one note higher each time. **Doesn't:** jams 0.6 s, both shapes in view, looks at us, slides 155 sideways, CIRRRT, leaves her own hole beside it and falls on.
 
-Gaps between sheets spring from 200 to 340 in 0.4 s; the camera closes in. A sheet takes 1.1 / 1.0 / 0.9 / 0.8 s in dives of one / two / three / four. Her row flashes, *tık*, she poses in front of the paper, then:
+A miss ends in one *şıp*. She bows in her tutu, one layer per burst (1.5 s), and rides the lift up, *çın*. The plan still hangs, changeable at once; poking patches the paper.
 
-- **Fits:** fills the hole for 0.3 s, *fıt*, one note higher each time, and slips out below.
-- **Doesn't fit:** jams, both shapes in view, slides 155 sideways, CIRRRT, leaves her shape beside the hole and falls on (0.6 s extra).
+**The show: as often as you like.** Three blank sheets, all five pictures, bare hooks. Every pose punches out a paper doll for the **garland** overhead. Splash and drop follow, under 6 s from poke to poke. The plan stays, to repeat or change.
 
-**A miss** ends in one *şıp*, on a bather's nose. She climbs out in her tutu, one layer per burst, bows (1.5 s, repeats 0.7) and takes the lift up, *ding*. The plan still hangs, changeable at once. The next poke patches the paper and rushes the sheets above the first tear at 0.5 s each.
+Each dive sends one drenched bather to queue at the lift. After the third comes the **everybody-dive** (section 9); then the show goes on, unlimited.
 
-### The show: as often as you like
-
-Three blank sheets, all five pictures, bare hooks. Nothing can miss: every pose punches out clean, and each cut-out flies up as a paper doll, joining hands on the **garland**. The splash slaps straight back down, fresh sheets roll in, *fırrr*, the next diver (Nine, Halit, Topaç) is up: 5 s from poke to poke. The pictures stay, to repeat or change. No limit.
-
-Three dives fill the garland. Then the bathers line up behind a **rope** on the deck, dripping and quite still. Only pulling it ends the show.
+**The way out** is a parasol, standing still and apart, its ring stuck until the first everybody-dive. Slide it down: the canopy folds, evening falls. Let go before 140 and it springs open, *pof*, daylight. At 140 the pool closes.
 
 ## 4. Touch → response
 
-| Touch | Response |
+|Touch|Response|
 |---|---|
-| Drag a picture to a row | Snaps from 40 left of the tower to 40 past the pole; nearest row. *Çıt*; the diver acts it out, 1 s |
-| Drop on a full hook | They swap; from the rack, the old one goes home |
-| Early release, or off the tower | Glides to the rack, *vın* |
-| Tap a rack picture | The diver tries it, with its sound. If only one hook is bare (or exists) it flies there; otherwise it stands up, bare hooks sway, and the next row tapped gets it |
-| Tap a row or sheet, nothing standing up | The diver acts out that row |
-| Drop a picture on the diver | She strikes it; it glides home |
-| Poke or drag the diver | Off she goes; ignored for 0.4 s after the *ding* |
-| Last step learned too well: second teapot in step 4, filling from the top in step 7 | The comedy hole, at that very row |
-| Bathers / scenery | Squeak and duck / creak, puff, twirl |
-| During the run / bow | "Aaaa" swells, she winks / skips to the lift |
-| Tap the rope, or let go within 90 | *Dınn*, it springs back |
-| Drag the rope 90 or more | Unhooks, *şak*: finale |
-| Mashing | Every tap answers, one sound per 0.1 s, nothing queues |
+|Drag a picture anywhere between tower and pole (±40)|Snaps to the nearest row, *çıt*; a full hook swaps. The diver acts it out|
+|Drop it elsewhere|Glides to the rack, *vın*|
+|Tap a rack picture|Flies to the only (bare) hook; otherwise stands up, hooks sway, the next row tapped gets it|
+|Tap a row, sheet or tear|The diver acts out that row; its hook wobbles|
+|Poke or drag the diver|Off she goes; ignored for 0.4 s after the *çın*|
+|Last trick repeated: teapot in 4, second Takla in 6, filling from the top in 7, blank ignored in 10|Comedy hole at that very row|
+|Bathers; scenery; ring|Duck, squeaking; creak; canopy shivers|
+|During run; bow|She winks; skips to the lift|
+|Mashing|One sound per 0.1 s, no queue|
 
 ## 5. Layout
 
-One **world column**, scaled as a group. World units, fall line x 0, board y 0: tower x −390…−240, hooks −315, pole +250; diver 160 tall; sheets 480 × 180, centred at y 100, 300, 500, 700; pool surface at 200 × sheets, basin 200 deep.
+One **world column**, scaled as a group. Fall line x 0, board y 0: tower x −390…−240, hooks −315, pole +250; diver 160 tall; sheets 480×180, centred at y 100, 300, 500, 700; water at 200 per sheet, basin 200 deep.
 
-| | Landscape 1000 × 700 | Portrait 700 × 1000 |
+||Landscape 1000×700|Portrait 700×1000|
 |---|---|---|
-| Fall line x | 400 | 415 |
-| Scale, 1 / 2 / 3 / 4 sheets | 1 / .91 / .71 / .585 | 1 / 1 / .83 / .68 |
-| Board y | 370 / 218 / 182 / 156 | 520 / 320 / 244 / 218 |
-| Show: scale, board y | .66, 190 | .68, 330 |
-| Rope and bathers | x 10–235, y 590–700 | x 10–250, y 745–855 |
-| Rack | 2 × 3 cells of 125 × 180, x 735–985, y 150–690 | 5 cells of 130 × 130, x 25–675, y 860–990 |
+|Fall line x|400|415|
+|Scale, 1–4 sheets|1, .91, .71, .585|1, 1, .83, .68|
+|Board y|370, 218, 182, 156|520, 320, 244, 218|
+|Show: fall line, scale, board|450, .66, 190|380, .68, 330|
+|Parasol ring, 110×110|(65,330) to y 470|(640,400) to y 540|
+|Bathers on deck|x 10–235, y 590–700|x 10–250, y 745–855|
+|Rack|2×3 cells, 125×180, from (735,150)|5 cells, 130×130, from (25,860)|
 
-- **Touch zones:** pictures 120 in the rack, 113–130 on hooks; rows at least 116 high; diver 120 × 120; bathers one zone 110 high. Corners stay clear.
-- **Run camera:** scale 1.15 (portrait 1.1), diver at 45% of stage height, rack slid away; still in the show.
-- **Garland:** small, pale and untouchable across the sky; full size in the finale.
+**Touch zones:** pictures 120 in the rack, 113–130 on hooks; rows 116 high; diver 120×120. The ring lies 65 clear of all pictures and hooks; only a pull starting on it counts. Top corners stay clear.
+
+**Run camera:** scale 1.15 (portrait 1.1), diver at 45% height, rack slid away (not in the show).
 
 ## 6. Art
 
-**Palette:** aqua `#3CC9CF`, deep water `#0E7F99`, sky `#CFF3F2`, coral `#FF6F5E`, cream `#FFF6E6`, sun `#FFD23F`, navy `#23395B`, magenta `#D9437F`.
+**Palette:** aqua `#3CC9CF`, deep `#0E7F99`, sky `#CFF3F2`, coral `#FF6F5E`, cream `#FFF6E6`, sun `#FFD23F`, navy `#23395B`, magenta `#D9437F`.
 
-**One jointed rig** (circle head, round torso, capsule limbs, big flat feet) draws divers, bathers, pictures, streamers, dolls and holes. Poses are joint angles within 150 × 160, plainly top- or bottom-heavy:
+**One jointed rig** (circle head, round torso, capsule limbs, big flat feet) draws everybody, pictures, dolls, holes. Poses fit 150×160: **star**, arms in a narrow V, legs flung wide; **ball**, knees hugged; **pencil**, hands pointed overhead, feet out; **teapot**, hand on hip, other arm a spout.
 
-- **star:** short arms in a narrow V, long legs flung wide
-- **ball:** knees hugged
-- **pencil:** hands in a point overhead, feet turned out, 90 wide
-- **teapot:** one hand on hip, the other arm a spout
-- **sitting:** for puddles
-
-| Diver | Head r | Torso | Limb width | Arm / leg | Look |
+|Diver|Head r|Torso|Limb width|Arm, leg|Look|
 |---|---|---|---|---|---|
-| Şimşek Nine | 24 | 46 × 56 | 18 | 42 / 60 | Navy suit, scalloped yellow flowery cap, huge goggles |
-| Leylek Halit | 18 | 30 × 38 | 12 | 50 / 86 | Orange trunks up to his armpits, pointed cap |
-| Topaç Teyze | 22 | circle, r 48 | 20 | 36 / 34 | Magenta suit, cream spiral, bobble cap; spins as she falls |
+|Şimşek Nine|24|46×56|18|42, 60|Navy suit, flowery yellow cap, goggles|
+|Leylek Halit|18|30×38|12|50, 86|Orange trunks up to his armpits, pointed cap|
+|Topaç Teyze|22|96×96|20|36, 34|Magenta suit and cap, cream spiral; spins falling|
 
-- **Holes:** the same drawing, cap included, strokes 8 wider, one SVG mask per sheet. On the dark card behind, **pale goggles and a grin** show where the face goes: upside down reads at once.
-- **Pictures:** round boards, one colour per pose, streamers to match.
-- **Setting:** striped coral-and-cream tower, cut-open basin, parasols.
-- **Bathers** (rig at 80%): Gazeteli Amca with newspaper, small Defne with ice lolly, a lady in a straw hat.
-- **Splash:** three wavy paper columns, 40 drops, 0.3 s stage shake.
+**Pictures:** round boards, one figure, one colour per pose. **Takla** has an arrow round its rim; in the rack its figure slowly somersaults.
+
+**Holes:** the diver's own shape, 8 wider. On the dark card behind, **pale goggles and a grin** show the face.
+
+**Bathers** (80%): Gazeteli Amca with newspaper, small Defne with lolly, a lady in a straw hat.
 
 ## 7. Sound and spoken lines
 
-**Music:** sunny plucks and shaker; the poke stops it, leaving one falling slide whistle.
+**Music:** sunny plucks; the poke leaves only a falling slide whistle.
 
-**Effects:** each picture has its sound, hung and performed: star *tınn*, ball *boing*, pencil *fiyt*, teapot *fısss*, Takla *vırrr*; a bare hook repeats the last. Every plan is a tune. The splash says its own name: deep thud (*cum*), rolling gurgle (*bur*), fat pop (*lop*).
+**Effects:** star *tınn*, ball *zıp*, pencil *fiyt*, teapot *fısss*, Takla *fırrr*, hung and performed; a bare hook repeats the last. Every plan is a tune. The splash says its own name: thud (*cum*), gurgle (*bur*), fat pop (*lop*).
 
-**Tipi** (step in brackets)
-- "Resmi as, sonra Nine'yi dürt!" [1: Hang the picture, then poke Nine!]
-- "İki delik var, iki resim as!" [2: Two holes, hang two pictures!]
-- "Bu sefer üç tane! Yukarıdan başla!" [3: Three this time! Start at the top!]
-- "Bu delik tepetaklak! Takla resmini as!" [4: Topsy-turvy hole! Hang the somersault!]
-- "Resim az, delik çok! Ne yapsak?" [5, 8, 9: Few pictures, many holes! Now what?]
-- "Resim yoksa hep öyle kalır!" [5, once both hang: No picture? She stays like that!]
-- "Bir takla attı, tepetaklak kaldı!" [6, once Takla hangs: One somersault, and topsy-turvy she stayed!]
-- "Bir yer boş kalacak. Neresi acaba?" [7: One spot stays empty. Which, I wonder?]
-- "Halit astı bunları, biraz karıştırmış!" [9, already hung: Halit hung these, a bit muddled!]
-- "Bak, burası yırtıldı! Düzelt, yine dürt!" [First miss: Look, it tore here! Fix it, poke again!]
-- "Ne astıysan onu yaptı!" [She did just what you hung!]
-- "Koca damla asılı kaldı! Dürt, düşsün!" [The big drop's stuck! Poke it down!]
-- "Kâğıtlar bomboş! Ne istersen onu as!" [Blank papers! Hang what you like!]
-- "Oynamaya doyunca ipi çek, herkes atlasın!" [Played your fill? Pull the rope, everyone jumps!]
-- "Herkes sırada! Hadi, hepsini dürt!" [Everyone's queuing! Poke them all!]
+|Who, when|Line|Meaning|
+|---|---|---|
+|**Tipi**, step 1|"Resmi as, sonra dürt Nine'yi!"|[Hang the picture, then poke Nine!]|
+|2, 3|"Her deliğe bir resim, hadi bakalım!"|[A picture for every hole, off you go!]|
+|4, 6|"Bu delik tepetaklak! As bakalım bir takla!"|[Topsy-turvy hole! Go on, hang a somersault!]|
+|5, 8|"Resim az, delik çok! Ne yapsak?"|[Few pictures, many holes! Now what?]|
+|5, both hung, pose held|"Bak, resim yoksa öylece kalıyor!"|[Look, no picture, and she stays like that!]|
+|7|"Bir kanca boş kalacak ama hangisi?"|[One hook stays empty, but which?]|
+|9|"Bunları Halit asmış, azıcık karıştırmış!"|[Halit hung these, and muddled them a teeny bit!]|
+|10|"Bu kâğıt bomboş! Ne işe yarar acaba?"|[This sheet's all blank! What's it good for?]|
+|own puzzle|"Bu delikleri sen açmıştın, hatırladın mı?"|[You made these holes, remember?]|
+|first miss|"Aaa, sığmadı! Değiştir resmi, bir daha dürt!"|[Oh, didn't fit! Change the picture, poke again!]|
+|first drop|"Koca damla havada kaldı! Dürt de düşsün!"|[The big drop's stuck in mid-air! Poke it down!]|
+|show|"Kâğıtlar bomboş! Canın ne isterse onu as!"|[Blank papers! Hang whatever you fancy!]|
+|**Şimşek Nine** (granny, brisk): lolly|"Kim koydu bu dondurmayı kafama?"|[Who put this lolly on my head?]|
+|bow|"Nasıl, bale eteğim yakışmış mı?"|[Well, does my ballet skirt suit me?]|
+|**Leylek Halit** (man, slow)|"Ayaklarım geldi, ben hâlâ yoldayım!"|[My feet are here, I'm still coming!]|
+|**Topaç Teyze** (woman, jolly)|"Ben dönmüyorum ki, siz dönüyorsunuz!"|[I'm not spinning, you are!]|
+|**Gazeteli Amca** (man, grumbling): drenched|"Gazetem çorbaya döndü yahu!"|[My paper's turned to soup!]|
+|gag 3|"Yağmur mağmur yok, kapatın şunları!"|[Rain, schmain! Close those things!]|
+|queue full|"Zaten sırılsıklam olduk, biz de atlayalım bari!"|[We're sopping anyway, we might as well jump too!]|
+|after the first everybody-dive|"Şemsiyeyi kapatırsan havuz da kapanır!"|[Close the parasol and the pool closes too!]|
+|tea|"Havuz çay olmuş! Hani bunun şekeri?"|[The pool's turned to tea! So where's the sugar?]|
+|**Defne** (child)|"Şey… o dondurma benimdi."|[Um… that lolly was mine.]|
+|**Tile**|"Cumburlop! Kim atlıyor, kim ıslanıyor?"|[Who's jumping, who's getting wet?]|
 
-**Şimşek Nine** (granny, brisk, fearless)
-- "Tepetaklak dünya daha güzel!" [The world's nicer upside down!]
-- "Bale eteğim nasıl olmuş?" [How's my ballet skirt?]
-- "Kim bu dondurmayı kafama koydu?" [Who put this lolly on my head?]
-- "Buna cumburlop derler işte!" [Now *that's* a cumburlop!]
-
-**Leylek Halit** (man, slow, courtly)
-- "Dizlerimi nereye koysam ki?" [Ball: Where do my knees go?]
-- "Ayaklarım geldi, ben hâlâ yoldayım!" [My feet are here, I'm still coming!]
-
-**Topaç Teyze** (woman, breathless, jolly)
-- "Top mu? O benim işim!" [A ball? My speciality!]
-
-**Gazeteli Amca** (man, grumbling)
-- "Gazetem çorba oldu yahu!" [My paper's turned to soup!]
-- "Yağmadı işte, kapatın!" [See, no rain! Close them!]
-- "Zaten sırılsıklamız! Biz de atlayalım!" [We're sopping anyway! Let's jump too!]
-- "Gazetemi kim aldı? Bari haberleri söyle!" [Who took my paper? At least tell us the news!]
-
-**Defne** (small child)
-- "Şey… o dondurma benimdi." [Um… that lolly was mine.]
-
-**Tile:** "Cumburlop! Kim atlıyor, kim ıslanıyor?" [Who's jumping, who's getting wet?]
-
-Nobody speaks between poke and splash. One line per splash; the session's first adds Defne's, during the changeover.
+Nobody speaks between poke and splash; then one line, plus Defne's.
 
 ## 8. Hints
 
-One counter, `help`, rises with each miss (up to 2) and resets every dive. It decides what the ghost hand shows after 6.5 s idle, or when Tipi is tapped (and repeats the line):
+`help` counts misses per puzzle, up to 2. Its signal shows at once, the ghost hand after 6.5 s idle or when Tipi is tapped:
 
-| `help` | On stage | Ghost hand |
+|`help`|Signal|Ghost hand|
 |---|---|---|
-| 0 | Steps 1–4: topmost bare hook sways. 5–9: diver bounces | Steps 1–2: carries the picture, then pokes. **From 3: only pokes the diver:** "try it", never the answer |
-| 1 | First torn sheet flutters: *where*, not *what* | Pats that row, then the diver |
-| 2 | The needed picture leans out; tapped, it flies to its hook | Carries it there |
+|0|Steps 1–4: top bare hook sways. Later: diver bounces|Steps 1–2: carries the picture, then pokes. **From 3: only pokes**|
+|1|First torn sheet, its hook and picture wobble together|Pats that hook, then the diver|
+|2|The needed picture leans out; tapped, it flies to its hook|Carries it there|
 
-- **Needed picture:** the first hook, from the top, that differs from the solution wants its picture. If it should be bare, its picture belongs on the next hook lacking it.
-- Count misses in the game, not with `g.miss()`: its automatic hand would give the answer away.
-- **Show:** the hand hangs a picture (first a Takla, so everyone meets the flip), then pokes. Once the garland is full it mimes pulling the rope.
+**Needed picture:** take the fitting plan closest to what hangs; the topmost hook lacking its picture wants it. Avoid `g.miss()`: its hand gives the answer away.
+
+**Show:** the hand hangs a different picture (first a Takla), then pokes. It pulls the freed parasol only on every third hint without a touch between, or after four everybody-dives (test robot).
 
 ## 9. Payoffs
 
 **A clean dive**
-1. Not a ripple. Silence, 0.5 s.
-2. CUMBURLOP! The whole pool leaves by the top of the stage.
-3. The diver sits blinking in a puddle in the empty basin. *Löp*: Defne's lolly lands on her cap.
-4. The water hangs overhead as one giant trembling drop (240 wide, touch radius 130), pokeable 0.8 s after the splash. The bathers slowly look up. **The child pokes it:** FOŞŞŞ, pool full, bathers drenched. (By itself after 3.5 s.)
+1. Silence, 0.5 s.
+2. CUMBURLOP! The whole pool leaves in three wavy paper columns.
+3. She sits blinking in a puddle. *Löp*: Defne's lolly lands on her cap.
+4. The water hangs overhead as one giant trembling drop (240 wide, centred at y 250; in the show 150 below the board), pokeable at once. Bathers, washed onto the deck, slowly look up. **The child pokes it:** FOŞŞŞ, everyone drenched. By itself after 3.5 s, in the show 1.2 s.
 
-**The bathers get wise,** one gag per dive; shuffled from session 3:
+**The bathers get wise,** one gag per puzzle, later shuffled: (1) The newspaper melts. (2) Umbrellas! One has a hole shaped like the last pose. (3) "Yağmur mağmur yok, kapatın şunları!" They close, *then* it falls. In the show they give up, arms out.
 
-1. Suspect nothing. The newspaper melts.
-2. Umbrellas! Two dry and smug; the third has a hole in the shape of the last pose.
-3. Umbrellas again. "Yağmadı işte, kapatın!" They close, *then* it falls. (Poked early, half falls; the rest waits until they close.)
+**The everybody-dive.** The three bathers and three divers ride the lift. **Every touch anywhere pokes off the next** (or one every 2.5 s). Each falls 1.2 s doing *the child's plan* at their own pitch, three abreast at x −150, 0, +150: a musical round. Silence. The biggest CUMBURLOP of all. They sit in the empty pool in each other's hats. *Şıp.* They laugh.
 
-**The finale,** once the rope is pulled
-1. Three bathers and three divers ride the lift, one on the board at a time.
-2. **Every touch anywhere pokes off the next** (or one every 2.5 s). Each falls 1.2 s doing *the child's plan* at their own pitch, up to three at once, in columns at −150, 0, +150: a musical round that turns the sheets to lace.
-3. Silence. The biggest CUMBURLOP of all. All six sit in the empty pool, wearing each other's hats, newspaper and lolly, under the garland. *Şıp.* They laugh.
-4. Tapping the garland plays it as a tune, again and again. Poking the drop (or 8 s without a touch) brings water, confetti and the shared celebration.
+The garland drops down, full size; tapped, it plays as a tune. Poking the drop (or 8 s untouched) refills the pool; next diver.
 
-**Sticker:** Nine's head in flowery cap and goggles, an ice lolly stuck on top.
+**Closing time.** Amca, dry at last, opens his paper; water slides off the canopy: CUMBURLOP! Shared celebration.
+
+**Sticker:** Nine's head in cap and goggles, a lolly on top.
 
 ## 10. Replay and secrets
 
-- **Garland:** the last nine cut-outs, kept between visits; older ones drop off, *şıp*. The rope counts this visit's dives.
-- **Three bursts in one dive:** the bow becomes a pirouette.
-- **Show, no pictures at all:** the diver reads Amca's newspaper, a page per sheet.
+**Garland:** the last nine cut-outs, kept between visits.
 
-**Saved:** `step`, helped passes running, sessions finished, garland (diver + state).
+**Three alike in the show.** Teapots: the pool turns to tea, bathers hold out glasses. Balls: she bounces back up. No pictures: she reads Amca's newspaper on the way.
+
+**Saved:** `step`, garland, last show plan.
 
 ## 11. Tile icon
 
-Şimşek Nine as a star, bursting straight at us through torn coral paper, enormous grin; aqua behind.
+Şimşek Nine as a star, bursting through coral paper.
 
 ## 12. Edge cases and scope cuts
 
-- **Screen turned:** rebuild from dive, holes, hooks and run position; a held picture goes home.
-- **Rope pulled mid-fall:** the diver finishes first. **Bare hooks at the finale:** six pencils, still funny.
+**Screen turned:** rebuild from state; a held picture goes home. **Parasol pulled mid-fall:** the diver finishes first.
 
-**Build in this order; stop when time runs out:** (1) Nine: tower, run, miss, splash, drop; (2) show, garland, rope, finale; (3) steps 4–9; (4) Halit; (5) umbrellas; (6) Topaç; (7) swapped hats, secrets.
-
-**Leave out:** scores, steering in the air, loops, spare pictures in exact racks, collision physics (tween it), more bathers, jokes about size.
-
-**Never cut:** the silence, the Nine-shaped hole, the tutu, the lolly, the rope that waits.
+**Build last:** Halit, umbrellas, Topaç, secrets. **Leave out:** scores, steering mid-air, size jokes.

@@ -1,0 +1,14 @@
+# iki-burunlu-kamyon: to settle on the running game
+
+- Weights of the draw at levels 6–8: nap + door is about 32% of all rounds, and about 65% of rounds right after a fire-engine-tail win. Its answer is always the lorry's bottom at any k under 0.75. Toss for a gap about 7 times in 10, or add gap + door or door + cats, and aim for no set above about 20%.
+- Arrival length at levels 6–8: with a random k, about 40% of rounds can be solved with tyres and crank alone, never pushing the mirror. Prefer an arrival k at which no half is already right, so the core verb is nearly always needed.
+- A 4½-year-old at level 6: a round solved by following the ghost hand leaves her there, and only the third miss lowers the level. Test whether she lives on 'two misses, then follow the hand'. If so, let hand-led solves lower the level too, and below 6 draw freely from levels 3–5 instead of repeating the same 'one cat' round.
+- After the sixth bell every second idle hint in the garage points at the drum cart. In session 1 that can end the visit before the gap or the nap has been met. Alternate cart and customer, or prefer the customer until level 3 has been seen.
+- 'Zile bas, gerçek olsun!' fires on every release until the first ring. Hop the bell each time but speak at most about every 6 s, and check the clash with 'İki burnu var…' on the same drag.
+- First bell: 'Aaa! İkizim!', 'Bu yana!', 'O yana!', 'Yan yan!', Gülbahar's closing line and the crank line fall within about 4–5 s. Settle which survive, and hold the crank line until the crank has landed.
+- Two-tap wake-up: test how long the customer stays awake, whether its posture invites the second tap, and how often a fast double tap under 0.6 s leaves a child thinking it is broken.
+- The gap window in portrait is about 50 of 700 units, roughly 4–5 mm on a small phone. Test it with a child's finger, and try k ±0.12 after a first miss and under the dust sheet.
+- Let a drag begun during a test drive cut the drive short. Ten to fifteen drives of nearly 4 s are the main passive time in a session.
+- The level 2 tractor arrives at k 0.40 with no Rüstem at all, because he sits at 0.65. Check that a child who rings at once reads 'too short' and not 'no driver', and that the skid gag works without him.
+- Lampposts stand still while ladders move with the fold. Check at short and long k, on all three vehicles, that the cats' slide onto the right number of ladders reads clearly. The leaning 'exactly one' ladder must look like one ladder before the bell too.
+- Far parked car, bell and Gülbahar crowd the right edge for gaps from about k 0.80 to 1.0 in landscape (car from x 794 rightwards, bell from x 872). Check that the end of the chalk box stays readable, and that the parade shutter handle wins over the vehicle beneath it as it is dragged down 150.

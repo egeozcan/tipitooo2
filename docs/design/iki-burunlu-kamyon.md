@@ -1,233 +1,203 @@
 # İki Burunlu Kamyon [The Two-Nosed Truck]
 
-`iki-burunlu-kamyon`: symmetry and spatial thinking, 3–4 minutes plus free building
+`iki-burunlu-kamyon`: symmetry and spatial thinking, 3–4 minutes
 
 ## 1. Pitch
 
-Push a giant mirror along a lorry and it changes under your hand: six wheels a side, or two noses, no middle. Ring the bell and it turns **real**. One driver pulls "Bu yana!", his twin "O yana!", so off it goes, "Yan yan!", like a crab.
+Push a giant mirror along a lorry: six wheels a side, or two noses, no middle. Ring the bell and it turns **real**. One driver pulls "Bu yana!", his twin "O yana!", so it leaves like a crab: "Yan yan!"
 
-**Core verb: push the mirror.** Every position makes a proper vehicle.
+**Core verb: push the mirror.**
 
 ## 2. First 10 seconds
 
 - **0 s:** Input live. A red lorry stands tail to tail with its reflection, a striped mirror between.
-- **1 s:** A ghost hand pushes the yellow grip. "Aynayı it, bak neler oluyor!"
-- **2–6 s:** A slide whistle falls, wheels vanish in pairs, painted flowers fold anew.
-- **First release:** the bell hops once. "Zile bas, gerçek olsun!"
+- **1 s:** A ghost hand pushes the grip. "Aynayı it, bak neler oluyor!"
+- **2–6 s:** A slide whistle falls, wheels vanish in pairs.
+- **Every release,** until the first ring ever: the bell hops. "Zile bas, gerçek olsun!"
 - **8 s:** ÇANG, POF! The twin stops copying and winks.
-
-Later sessions open on the newest favourite, mirror where the child left it: "Bak, seni beklemiş!"
 
 ## 3. Core loop and rounds
 
-**Geometry.** A vehicle is L long; *f* is the fold's place on it (0 nose, 1 tail).
-- **N (nose mode)** keeps nose to fold, nose fixed at the left; *f* 0.27–1.
-- **T (tail mode,** mirror spun) keeps fold to tail, tail fixed at the right; *f* 0–0.73.
-- Kept part (*k*·L) plus flipped copy is the vehicle. The fold follows the finger 1:1, the far end twice as fast.
+**Slide = how long; crank = which end; tyres = which vehicle.** The vehicle's outer end stands left; *k*, 0.27–1, is the share of its length L left of the mirror; a flipped copy completes it. The mirror follows the finger 1:1, the far end twice as fast. The crank whirls both round: same length, other end. Nose half: two noses. Tail half: two bottoms.
 
-**Loop:** roll in → slide → bell → test drive → gag → shutter down, 0.8 s.
+**Nothing countable is ever cut.** A wheel, Rüstem or ladder within half its width of the fold leans over to ride exactly on it: one. Beyond, *boing*: two or none.
 
-| Session | Rounds 2 and 3 | Round 4 |
-|---|---|---|
-| 1 | long gap (tractor), low door (fire engine) | sleepy Rüstem (lorry); the crank arrives |
-| 2 | short gap, two cats | sleepy + low door |
-| 3 | one cat, tea | sleepy + two cats |
-| 4 on | two of: long gap, short gap, one cat, tea | any pair |
-| 5 on | round 3 under the **dust sheet** | from session 8, sheet too |
+**The garage is home.** Every drive leads back here, mirror unmoved, without limit. New things arrive, for good:
+- after the first bell ever, a blue crank drops onto the mirror, *çang*;
+- after the second, a customer coasts down the hill outside and dozes off; others follow;
+- the first customer leaves its vehicle and a tyre stack: a tap swaps vehicles, same *k* and end, in rounds too.
 
-**Round 1 is always free building,** without limit or timer. Any bell is right; the plain vehicle returns, mirror unmoved. Only the child ends it: a customer dozes on the hill road outside, never glowing. One tap wakes it (sleepy toot), the next rolls it in; moving the mirror sends it back to sleep. In session 1 it just snores until the first bell. From session 2, two doze there and the child picks the first; tapping the tyres swaps the garage vehicle for the next one met.
+After any visit's sixth bell, the cats' drum cart parks beside, asleep. Sleepers never glow or call. One tap wakes, another, 0.6+ s later, fetches; touching the mirror sends them back to sleep.
 
-**Needs.** The picture asks; Tipi says it aloud in sessions 1–3.
+**Customers** roll in with trouble:
 
-| Need | What is seen | Rung too early |
-|---|---|---|
-| **Gap,** *k* 0.78–0.90 or 0.35–0.46 | Two small cars with faces park, empty chalk box between; the vehicle rolls in behind | Long: lands on bumpers, alarms wail. Short: skids like soap |
-| **Low door,** 0 ladders | Shutter stuck half down | TONK! Ladder bends, *boing* |
-| **Two cats,** 2 ladders | Cats on two lampposts | One: dashes between them, dizzy. None: horn and cats howl together |
-| **One cat,** 1 ladder | Central lamppost | Two bang heads. None: as above |
-| **Sleepy,** 0 drivers | Rüstem yawns at an empty hammock | Falls asleep on the horn, *düüüt*; it rolls back |
-| **Tea,** 1 driver | One glass on Gülbahar's head-tray | Two tug it, *şlop*. None: she drinks it |
+|Trouble|Seen|Wrong try|Right|
+|---|---|---|---|
+|**Door:** no ladder|Shutter stuck half down, ladder poking above|DANK! It bends, *boing*|Ducks under; shutter shoots up|
+|**Cats:** a ladder each|One or two cats on lampposts, paws feeling for rungs|Too few: it dashes about, dizzy, or all howl. Too many: they clonk|Cats slide down, ride along|
+|**Nap:** no driver|Baggy-eyed at the wheel, Rüstem yawns at an empty hammock|Nods onto the horn, *düüüt*, jolts up, hair on end|He snores in the hammock, smiling; Gülbahar pushes with one finger|
+|**Gap:** that long, *k* ±0.08|Two small cars wave wipers at the chalk between them|Long: lands on bumpers, alarms wail. Short: skids like soap|POF squeezes it in; three horns, one chord|
 
-**Try first, help after.** On the first try nothing judges, though an overlong end does shove the far car, cheeks squashed. After each miss the vehicle returns, mirror unmoved:
-- **One miss:** the world answers *while* sliding. No: cats cover their eyes, ladder rattles, chalk stays bare, Rüstem yawns, hands fight for the glass. Yes: paws out, cars smile, Rüstem flops into the hammock, *tınk*.
-- **Two:** the ghost hand slides to the answer.
-- **Three:** Gülbahar steps forward, finger raised. Tap her and it fixes the world (moves a car, lifts shutter, cat or Rüstem, pours tea): "Olur, gider."
+**Every round defeats the last one's trick.** Fixed arrivals are nose halves.
 
-**Solved on the first bell:** Gülbahar lifts one eyebrow and the vehicle wears a red flag, also in the parade.
+|Level|Trouble|Arrives|Answer|
+|---|---|---|---|
+|1|Door|Fire engine, *k* 0.85|Slide left|
+|2|Gap of 0.85|Tractor, 0.40|Slide right|
+|3|Nap|Lorry, 0.60|Crank|
+|4|Two cats|Lorry, 0.85|Tyres|
+|5|One cat|Fire engine, 0.85|Fold on the ladder|
+|6|Nap with door, one cat or two; gap with nap, one cat or two|Drawn|Drawn|
+|7|Also gap, nap and cats|Drawn|Drawn|
+|8|Same, every second one under a dust sheet|Drawn|Drawn|
 
-**Single needs** start in N, *f* 0.40 if the answer is longer, 0.95 if shorter. Ladder needs use the fire engine or a lorry with a ladder ("ladder" below); tea, tractor or digger; gaps, any. In session 1's round 4 the crank drops onto the mirror, *çang*, and stays; there, any spin solves it.
+**The draw.** Three vehicles, two ends: six halves. Toss for gap or none; pick a set, never the last one. Draw a half and *k* that solve it, 0.05 clear of any change in Rüstems or ladders; that *k* sizes the gap. **If the half that won last could solve this at any *k*, redraw everything. Arrive, at a random *k*, on another that cannot.** So neither sliding alone nor habit helps: tyres, crank, or both? `can(half, troubles)`, scanning *k* by 0.01, serves draw and ghost hand.
 
-**Pairs** never yield to one action; the same trouble can need the opposite half on another vehicle:
+First-bell solutions earn a raised eyebrow and a red flag, worn into the parade. Every solve lifts the level; from 6, only flags do. Gülbahar's help lowers it.
 
-| Pair | Vehicle | Start → answer |
-|---|---|---|
-| Sleepy + low door | ladder | N 0.40 → T 0.70–0.73 |
-| Sleepy + two cats | ladder | N 0.85 → T 0.25–0.54 |
-| Sleepy + one cat | ladder | N 0.40 → T 0.62 |
-| Sleepy + short gap | lorry | N 0.40 → T 0.54–0.65 |
-| Sleepy + short gap | tractor, digger | T 0.10 → N 0.39–0.46 |
-| Low door + short gap | ladder | T 0.10 → N 0.39–0.46 |
-| Two cats + short gap | ladder | N 0.95 → T 0.54 |
-| One cat + short gap | ladder | N 0.95 → T 0.62 |
-| Tea + two cats | ladder | N 0.40 → T 0.17 |
-| Tea + long gap | lorry | N 0.40 → T 0.17 |
-| Tea + short gap | tractor, digger | N 0.95 → T 0.62 |
+**Dust sheet:** a paint-spotted cloth, mirror to right edge, hiding the reflection, not the trouble. The bell whips it off for good.
 
-A pair's gap is drawn to fit its answer; a miss plays only the first unmet need's gag.
+**Help follows a try.** A miss plays the first unmet trouble's gag (table order); the vehicle returns.
+- **One miss:** troubles answer live: a shiver, or a hop and *tınk* once suited.
+- **Two:** the ghost hand shows each next step: tyres if the vehicle cannot, crank if the end cannot, slide, bell.
+- **Three:** Gülbahar lifts the trouble away one-handed: "Olur, gider."
 
-**Dust sheet:** a flat, paint-spotted cloth hides the reflected side; cars, chalk and cats stay in front, unmoved. The whistle's pitch is a clue; POF reveals all. A miss pulls it off.
-
-**Test drive,** under 4 s, by drivers aboard:
-- **Two:** lean left 5°, "Bu yana!"; lean right, "O yana!"; "Yan yan!" Wheels turn edge-on (sx 0.35) and it hops out sideways, tilting ±3°, shrinking to 0.68 by the threshold.
+**Test drive,** under 4 s:
+- **Two drivers:** lean left 5°, "Bu yana!"; right, "O yana!"; "Yan yan!" Wheels edge-on (sx 0.35), it hops out sideways, shrinking to 0.68. After two such drives, honks (0.35 s) replace the words.
 - **One:** looks left, right, shrugs, crabs.
-- **None:** "Şoför yok!…" Rüstem and Gülbahar push from opposite ends, stuck, then together.
+- **None:** Rüstem and Gülbahar push against each other, then together.
+- **Gap:** crabs *forward* into the box instead.
 
-In gap rounds every exit goes *forward* into the box instead. Leans last as long as their line (at most 1 s; voiceless, 0.6 s). After two such drives, brass honks (0.35 s) replace them.
-
-**Size shapes the exit.** *k* under 0.45: ten frantic hops, 0.11 s, horn an octave up. Middle: seven, 0.17 s. Over 0.78: five, 0.26 s, halves alternating, last wheel late, horn an octave down.
+Short vehicles take ten frantic 0.11 s hops, long ones five of 0.26 s, last wheel late.
 
 ## 4. Touch → response
 
-| Touch | Response |
+|Touch|Response|
 |---|---|
-| **Drag** grip, vehicle, reflection or sheet | Moves the fold, relative; vertical ignored. Each wheel, driver, cargo crossed: *tık*, next marimba note. Ends give 25 units, *dınk* |
-| **Release**, early or not | Stays. A cut face or ladder (each ±0.08 L) glides in 0.15 s to the nearest clean spot: before, middle or after; always the middle if one is needed |
-| **Gap tolerance** | Total length within 28 units (45 after a miss) fits; POF squeezes it in |
-| **Tap grip** (moved under 14) | Mirror rolls 40 units inwards |
-| **Crank** | Mirror whirls, *fırr*, 0.5 s; the other half is kept: two bottoms. *f* is clamped. Again: back |
-| **Bell** | Always live, once per try; never pulses |
-| **Last round's trick again** (sweep, spin) | A proper vehicle, the wrong gag |
-| **Rüstem / wheel / cargo** | Horn / spin / its sound. The reflection answers in time; the real twin, half a beat late |
-| **Cat / car / hammock / tyres / vehicle on test drive** | *Miyav* / toot / swings / *boing* / extra hop |
-| **Gülbahar** | Need unmet: a slow look at it, tray clinks, no words. Otherwise "Olur, gider." She never blinks |
-| **Elsewhere; mashing** | Kit ring; reactions restart, never stack |
+|**Drag** from grip or drag band|Moves the mirror, relative; vertical ignored. Each part passed: *tık*, next marimba note. Ends give 25 units, *dınk*|
+|**Release,** early or not|Mirror stays there|
+|**Tap grip**|Rolls 40 inwards|
+|**Crank; tyres:** tap or any drag|One whirl, *fırr*; one *boing*, next vehicle met. 0.5 s; deaf until 0.4 s after landing|
+|**Bell**|ÇANG, POF, once per try; never pulses. Parade: all honk a chord and jump|
+|**Last round's trick again**|Proper vehicle, wrong gag|
+|**Customer; drum cart**|Toot; *güm*. Again: comes|
+|**Rüstem; wheel; load**|Horn; spin; its sound. Reflection in time, real twin half a beat late|
+|**Cat; car; hammock; shutter**|*Miyav*; toot; swing; rattle|
+|**Gülbahar**|Slow look at trouble or bell. Never blinks|
+|**Elsewhere; mashing**|Kit ring; reactions restart, never stack|
 
 ## 5. Layout
 
-Values are x, y unless marked.
+Centres (x, y) unless marked. Back to front: Gülbahar, vehicle, sheet, mirror, gap cars, bell. Crank, grip and bell win overlaps.
 
-| | Landscape 1000×700 | Portrait 700×1000 |
+||Landscape 1000×700|Portrait 700×1000|
 |---|---|---|
-| Vehicle, L × height; roof under a ladder | 420×260; 170 | 315×195; 127 |
-| Nose (N); tail (T), x | 80; 920 | 35; 665 |
-| Ground in garage; threshold, y | 560; 450 | 690; 610 |
-| Doorway | 170–830, 80–470 | 120–580, 150–630 |
-| Hill road, y | 205 | 380 |
-| Customers (scale 0.4), zones | 330 and 670, 148; 190×115 | 230 and 470, 322; 150×115 |
-| Stuck shutter's edge, y | 325 | 512 |
-| Chalk box, y | 565–610 | 695–735 |
-| Cars; wheels, y | 130×85; 595 | 98×64; 722 |
-| Mirror post, 44 wide, y | 275–590 | 480–725 |
-| Grip on fold, 120×110, y | 625 | 770 |
-| Crank on fold, r 56, y | 255 | 445 |
-| Drag band, full width, y | 300–600 | 490–725 |
-| Bell | 930, 640, r 58 | 590, 905, r 70 |
-| Tyres, 115×120 | 72, 640 | 90, 905 |
-| Hook: chain or hammock | 20–135, 140–290 | 5–120, 140–330 |
-| Gülbahar, 110×300, feet; tray, y | 890, 520; 180 | 642, 640; 300 |
-| Cats, zone 110 (one: centre) | 330 and 670, 160 | 230 and 470, 330 |
-| Parade places, 300×150 | x 180, 500, 820; y 270, 450 | x 185, 515; y 300, 480, 660 |
+|Vehicle, L × height; roof under ladder|420×260; 170|315×195; 127|
+|Outer end, x; ground, y|80; 560|35; 690|
+|Doorway|170–830, 80–450|120–580, 150–610|
+|Stuck shutter's edge, y|325|512|
+|Customer, 150×115|590, 148|230, 322|
+|Drum cart, 120×115|760, 148|470, 322|
+|Cats, 110 (one: centre)|330 and 670, 150|230 and 470, 330|
+|Chalk box, y|565–610|695–735|
+|Parked cars; wheels, y|130×85; 595|98×64; 722|
+|Mirror post, 44 wide, y|275–590|480–725|
+|Crank on it, r 56, y|265|445|
+|Grip on it, 120×110, y|625|770|
+|Drag band, full width, y|320–570|500–715|
+|Bell|930, 640, r 58|590, 905, r 70|
+|Tyres, 115×120|72, 640|90, 905|
+|Hammock or chain, 115×150|78, 215|63, 235|
+|Gülbahar, 110×300, feet|890, 520|642, 640|
+|Parade places, 300×150|x 180, 500, 820; y 270, 450|x 185, 515; y 300, 480, 660|
+|Parade's shutter handle, 130×110|500, 130|350, 130|
 
-One car stands at the vehicle's fixed end, cropped by the stage edge, one at the chalk's far end; a spin swings all across. The shutter hangs behind the vehicle: ladders cross its edge, roofs clear it. Need rounds empty the hill. Grip and crank win overlaps, then the bell. Top corners stay empty.
+Chalk starts at the outer end, one cropped car before it, one after. Customers empty the hill. Top corners stay empty.
 
 ## 6. Art
 
-**Palette:** lorry `#E1301E`, shade `#B3221A`, concrete `#B8BDBB`, floor `#8F9694`, tyre `#2B2D31`, turquoise `#1FA7A0`, yellow `#FFC629`, cream `#FFF4E0`, leaf `#3E9B4F`, glass `#BFE3EA`, sky `#9ED8E6`, sunset (sleepy rounds) `#F2A65A`, overalls `#2F6DA8`.
+**Palette:** lorry `#E1301E`, tractor `#3E9B4F`, grip `#FFC629`, crank `#2B7BE4`, sunset (naps) `#F2A65A`, overalls `#1FA7A0`.
 
-**Mirror:** red post, cream bands, castors, yellow grip and crank, 25% glass tint. **Shutter:** grey, red edge.
+**Vehicles:** side views, decorated end to end. Centres in L; Rüstem and ladder 0.16 wide.
 
-**Vehicles:** side views, decorated end to end so *every* fold makes a fresh pattern. Positions in L:
-
-| | Rüstem | Wheels | Features | When real |
+||Rüstem|Ladder|Wheels|Features; when real|
 |---|---|---|---|---|
-| **Lorry** | 0.17, cap | 0.16, 0.66, 0.86 | flower panels 0.33–1; melons, double bass or ladder 0.62 | cargo performs |
-| **Fire engine** | 0.17, helmet | 0.16, 0.50, 0.86 | hose 0.45, ladder 0.62 | sirens in harmony |
-| **Tractor** | 0.62, straw hat | small 0.14, giant 0.74 | chimney 0.20 | smoke rings |
-| **Digger** | 0.62, hard hat | track 0.30–0.95 | arm, bucket 0–0.45 | buckets high-five, *şak!* |
+|**Lorry**|0.17, cap|none|0.16, 0.66, 0.86|Flower panels; load at 0.58, melons or double bass, performs|
+|**Fire engine**|0.17, helmet|0.65|0.16, 0.50, 0.86|Hose; sirens in harmony|
+|**Tractor**|0.65, straw hat|0.17, fruit-picker's|small 0.14, giant 0.74|Chimney 0.36; smoke rings|
 
 **Rüstem:** round frontal face, thick eyebrows, gap tooth, a red carnation behind **one** ear; his twin's behind the other. **Gülbahar Usta:** tall capsule, rolled-up overalls, yellow bandana, level gaze.
 
-**Build:** one vehicle group, a clip at the fold, one flipped `<use>`. On POF the vehicle jumps 40, paper puffs, the mirror flies up and drivers become independent sprites. Ladders telescope; cats slide down and ride along.
+**Build:** one vehicle group, a clip at the fold, one flipped `<use>`. On POF the vehicle jumps 40, the mirror flies up, drivers become separate sprites.
 
 ## 7. Sound and spoken lines
 
-**Effects:** slide whistle, 330 Hz (shortest) to 1320 Hz (longest), silent at rest; castor squeak; shutter *takır takır*; woodblock crab steps. **Horns:** one brass note; once real, two in thirds. **Music:** swaggering plucks and darbuka, C major, 104 bpm; drums only while the mirror moves.
+**Effects:** slide whistle, 330 Hz (shortest) to 1320 Hz, silent at rest; castor squeak; woodblock steps. **Horns:** one brass note; once real, two in thirds. **Music:** plucks, darbuka, 104 bpm.
 
-**One voice at a time; nothing queues.** Priority: Tipi, drivers, Gülbahar. A drive ends with one line: failed, the need's again; parked, one of Gülbahar's two parking lines; else "Olur, gider."
+**One voice at a time; nothing queues.** Tipi speaks when the thing named arrives, and in hints. Each bell ends with one line: a miss, the trouble's; otherwise Gülbahar's.
 
 *Tipi*
 - "Aynayı it, bak neler oluyor!" [Push the mirror, look!]
-- "Zile bas, gerçek olsun!" [Ring the bell, make it real!]
-- "Bak, seni beklemiş!" [Look, it waited for you!]
-- "Lastiklere dokun, araba değişsin!" [Tyres change the vehicle!]
-- "Kapıda müşteri uyukluyor, dokun da gelsin!" [Customer dozing, tap!]
-- "İki burnu var, hiç ortası yok!" [Two noses, no middle!] (N under 0.4)
-- "Önü de popo, arkası da popo!" [Bottom front, bottom back!] (first spin)
-- "Park yeri uzun, uzat bakalım!" [Long space, stretch it!]
-- "Park yeri küçücük, kısalt bakalım!" [Tiny space, shorten it!]
-- "Kapı takıldı, merdivensiz geçelim!" [Door's stuck, no ladders!]
-- "İki kediye iki merdiven lazım!" [Two cats need two ladders!]
-- "Kedi ortada, merdiven de ortada olsun!" [Cat in the middle, ladder too!]
-- "Rüstem'in uykusu geldi, insin de uyusun!" [Rüstem's sleepy, let him out!]
-- "Sarı kolu çevir, ayna dönsün!" [Turn the yellow crank!]
-- "Tek çay var, tek Rüstem lazım!" [One tea, one Rüstem!]
-- "Bu sefer iki iş birden var!" [Two jobs this time!]
-- "Örtünün altında ne var, bil bakalım!" [Guess what's under the sheet!]
-- "Gülbahar Usta'ya dokun, hemen halletsin!" [Tap her, she'll fix it!]
-- "Geçit töreni başlasın! Hepsini sen yaptın!" [Parade time! All yours!]
-- "Hangisi kapının önünde kalsın?" [Which stays out front?]
+- "Zile bas, gerçek olsun!" [Ring, it turns real!]
+- "Bak, seni beklemiş!" [It waited for you!] (favourite)
+- "Mavi kolu çevir, öbür yarısı gelsin!" [Blue crank: other half!]
+- "Lastiklere dokun, başka araba gelsin!" [Tap tyres: another vehicle!]
+- "Müşteri uyuyakalmış, dokun da gelsin!" [Customer's nodded off, tap!]
+- "İki burnu var, göbeği yok!" [Two noses, no tummy!] (first under *k* 0.40)
+- "Önü de popo, arkası da popo!" [Bottom front and back!] (first spin)
+- "Kapı sıkıştı, merdivensiz geçelim!" [Door's jammed, no ladders!]
+- "İki kediye iki merdiven lazım!" [Two cats, two ladders!]
+- "Tek kediye tek merdiven yeter!" [One cat, one ladder!]
+- "Rüstem'in uykusu gelmiş, insin de uyusun!" [He's sleepy, let him out!]
+- "Şu araya tam sığdır bakalım!" [Make it fit in between!]
+- "Bunun derdi çok, bak bakalım!" [Many troubles, look!]
+- "Örtünün altında ne var, bil bakalım!" [Guess what's underneath!]
+- "Davula vur, şenlik başlasın!" [Bang the drum, party time!]
+- "Hepsini sen yaptın! Hangisi bizde kalsın?" [All yours! Which stays?]
+- "Dükkânı kapatalım mı? İndir kepengi!" [Closing time? Pull the shutter!]
 
 *Gülbahar Usta* (woman, bone-dry)
 - "Olur, gider." [It'll do, it goes.] Also split: "Olur." "Gider."
-- "Gel gel gel! Topla, topla!" [Come on back! Straighten up!]
-- "Milimi milimine sığdı!" [Fits to the millimetre!]
-- "Şoför yok! Hadi, hep beraber itelim!" [No driver! Let's all push!]
+- "Gel gel gel! Topla, topla!" [Back, back! Straighten up!] (gap, no shouts)
+- "Milimi milimine sığdı!" [Fits to the millimetre!] (gap met)
+- "Ses etmeyin, şoför uyuyor!" [Not a peep, driver asleep!] (nap met)
+- "Şoför yok! Hadi, hep beraber itelim!" [No driver! Everybody push!]
 - "Kaç tane Rüstem oldu böyle?" [How many Rüstems now?]
 
 *Rüstem and twin* (man, delighted)
-- "Aaa! İkizim!" [My twin!] (session's first POF)
+- "Aaa! İkizim varmış!" [I've got a twin!] (visit's first POF)
 - "Bu yana!" "O yana!" "Yan yan!" [This way! That way! Sideways!]
-- "Benim çayım!" "Yok, benim!" [My tea! No, mine!]
-- "Ohh, mis gibi!" [Ahh, lovely!]
-- "Güya uyuyacaktım, şu halime bak!" [So much for my nap!] (sleepy push)
+- "Uyumuyorum, uyumuyorum!" [I'm not asleep!] (nap missed)
 
 *Selector tile:* "İki Burunlu Kamyon! Aynayı it bakalım!"
 
 ## 8. Hints
 
-| Idle 8 s, or Tipi tapped | Help |
-|---|---|
-| Free building | Hand rocks the grip; from the third bell, every second time, it points at a customer. Session 2: the tyres, once |
-| Need, mirror untouched | Its line; chalk, shutter, cat, hammock or tea wobbles |
-| Mirror moved before a first miss, or live "yes" | Hand taps the bell; before a miss, right or not |
-| Tipi tapped during a need | The unmet need's line; live answers on, sheet off |
-| After misses, still "no" | That miss's help again |
-| Parade; finale | Hand taps a vehicle, then the bell; pushes the mirror ("Aynayı it…") |
+Idle, or Tipi tapped, the ghost hand does the first that applies, with its line:
+1. New crank or tyres: taps them.
+2. Garage, every second time: taps the customer or, once parked, the drum cart.
+3. Mirror untouched since the vehicle came: pushes it. Moved: presses the bell.
 
-**First crank round:** a miss or the slide's end makes the crank jiggle; the hand touches it.
+With a customer, the unmet trouble wobbles and Tipi says its line; after a miss, the hand shows the next step instead. Parade: a vehicle; after three taps, the shutter.
 
 ## 9. Payoffs
 
-**Round:** three horns, snug in the gap, make a chord; cats ride off; the freed shutter shoots up; or a lone Rüstem sips tea.
+1. **Parade.** The last six vehicles rung, failed tries included, crab-hop **towards us**, one every 0.6 s, and dance. Tap any: chord, trick, confetti, and it gets the garland. Only dragging the red shutter handle down 150 ends it; less springs back, rattling. The garland's wearer (else the newest) is kept.
+2. **Finale.** Gülbahar, large, at 35% width: "Kaç tane Rüstem oldu böyle?" The mirror waits at 75%. Push it, or tap anywhere and it rolls, *gıcır gıcır*: a second Gülbahar slides out. ÇANG, POF! Silence. Nose to nose, both blink: *tık, tık*. "Olur." "Gider." Shared celebration.
 
-**Session**
-1. Today's newest 6 vehicles, failed tries included, crab-hop **towards us** on the beat, one every 0.9 s, and line up dancing. Any tap: horn chord, trick, confetti, and the garland jumps to that vehicle. No time limit. The bell sends them off, caps up; the garland's wearer (or the newest) is kept.
-2. Gülbahar, large, at 35% of the width: "Kaç tane Rüstem oldu böyle?" The mirror waits at 75%. Drag it, or tap anywhere and it rolls itself, *gıcır gıcır*: a second Gülbahar slides out to meet her. ÇANG, POF! Silence. Nose to nose, they blink: *tık, tık*. "Olur." "Gider." Shared celebration.
-
-**Sticker:** a red lorry, two noses, no middle, two grinning Rüstems.
+**Sticker:** the title lorry, no middle, two grinning Rüstems.
 
 ## 10. Replay and secrets
 
-- **Favourites:** the newest opens the next session; the two newest, at car height, replace the gap's small cars.
-- **Ceiling mirror,** free building only: tap the hoist chain and a flat mirror comes down to 0.7 of vehicle height: wheels below *and* on top, Rüstems head to head, exit by somersault. Tap again: up.
-- **Saved:** parades reached (the session count), vehicles met, two favourites (vehicle, *f*, mode, ceiling, cargo).
+- **Favourites:** the newest opens the next visit; the last two, car-sized, park at the gap.
+- **Ceiling mirror,** garage only: tap the hoist chain; a flat mirror sinks to 0.7 of vehicle height: wheels on top too, exit by somersault. Again: up.
+- **Saved:** level, things met, last winning half, two favourites.
 
 ## 11. Tile icon
 
-On pale concrete `#C9D3D6`, one huge red lorry, two noses, two Rüstems pointing opposite ways.
+A huge red two-nosed lorry on pale concrete, two Rüstems pointing opposite ways.
 
 ## 12. Edge cases and scope cuts
 
-- **Rotation, resize, lost finger:** counts as release; redraw from *f* and mode.
-- **Leave out:** slanted mirrors, drawing the hidden half, physics, buses, silhouettes.
-- **Cut first:** digger, ceiling mirror.
+- **Rotation, resize, lost finger:** release; redraw from *k* and half.
+- **Build order:** lorry, slide, crank, bell, drives; other vehicles, customers; parade, finale, sheet; ceiling mirror (droppable).
