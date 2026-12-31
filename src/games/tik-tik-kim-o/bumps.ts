@@ -8,11 +8,12 @@ const RADIUS = 32
 const APART: Record<Gap, number> = { S: 62, L: 140 }
 
 type State = 'hidden' | 'up' | 'popped' | 'crooked'
+interface Bump { sprite: Sprite; state: State; moves: number }
 
 /** Knocks as a picture: a row of bumps pushed through a surface. */
 export class BumpRow {
   readonly root: Sprite
-  private bumps: { sprite: Sprite; state: State }[] = []
+  private bumps: Bump[] = []
   private gaps: readonly Gap[] = []
   private pulsing = false
   private off: () => void
@@ -37,17 +38,18 @@ export class BumpRow {
   }
   /**
    * Lay out a new row. `shown`: all bumps are out already. A row that has to match another one takes over
-   * its scale and left edge (`like`), so that a child can compare them.
+   * its scale and left edge (`like`), so that a child can compare them. `spare`: leave room for so many more bumps
+   * at the end, for a match that may be longer.
    */
-  set(gaps: readonly Gap[], shown = false, like?: BumpRow): void {
+  set(gaps: readonly Gap[], shown = false, like?: BumpRow, spare = 0): void {
     this.clear()
     this.gaps = gaps
-    const spans = gaps.map(x => APART[x]), total = spans.reduce((a, b) => a + b, 0)
-    this.fit = Math.min(like?.fit ?? 1, this.o.width / (total + RADIUS * 2))
-    let x = like ? like.leftEdge() : (-total / 2) * this.fit
+    const spans = gaps.map(x => APART[x]), total = spans.reduce((a, b) => a + b, 0), room = total + spare * APART.S
+    this.fit = Math.min(like?.fit ?? 1, this.o.width / (room + RADIUS * 2))
+    let x = like ? like.leftEdge() : (-room / 2) * this.fit
     if (like) x = Math.min(x, this.o.width / 2 - (total + RADIUS) * this.fit)
     for (let i = 0; i <= gaps.length; i++) {
-      this.bumps.push({ sprite: this.g.add(this.art('up'), { parent: this.root, x, scale: shown ? this.fit : 0, inert: true }), state: shown ? 'up' : 'hidden' })
+      this.bumps.push({ sprite: this.g.add(this.art('up'), { parent: this.root, x, scale: shown ? this.fit : 0, inert: true }), state: shown ? 'up' : 'hidden', moves: 0 })
       if (i < gaps.length) x += spans[i] * this.fit
     }
   }
@@ -59,19 +61,25 @@ export class BumpRow {
     const b = this.bumps[i]
     if (!b) return
     b.state = 'up'
-    void b.sprite.to({ scale: this.fit * 1.25 }, { d: 0.06 }).then(() => b.sprite.to({ scale: this.fit }, { d: 0.12 }))
+    this.inTwo(b, 1.25, 0.06, () => b.sprite.to({ scale: this.fit }, { d: 0.12 }))
+  }
+  /** Two movements in a row; whatever happens to the bump meanwhile cancels the second. */
+  private inTwo(b: Bump, scale: number, d: number, then: () => void): void {
+    const mine = ++b.moves
+    void b.sprite.to({ scale: this.fit * scale }, { d }).then(() => { if (mine === b.moves) then() })
   }
   /** The wait before bump `i`: it ducks and swells back until the moment to knock. */
   swell(i: number, sec: number, quiet = false): void {
     const b = this.bumps[i]
     if (!b) return
     if (!quiet) swellSound(this.g, sec)
-    void b.sprite.to({ scale: this.fit * 0.4 }, { d: Math.min(0.1, sec * 0.25) }).then(() => b.sprite.to({ scale: this.fit * 1.14 }, { d: sec * 0.85, ease: 'inOut' }))
+    this.inTwo(b, 0.4, Math.min(0.1, sec * 0.25), () => b.sprite.to({ scale: this.fit * 1.14 }, { d: sec * 0.85, ease: 'inOut' }))
   }
   pop(i: number): void {
     const b = this.bumps[i]
     if (!b || b.state === 'popped') return
     b.state = 'popped'
+    b.moves++
     b.sprite.draw(this.art('popped'))
     b.sprite.stop(); b.sprite.scale = this.fit * 1.5
     void b.sprite.to({ scale: this.fit }, { d: 0.25, ease: 'back' })
@@ -82,6 +90,7 @@ export class BumpRow {
     const b = this.bumps[i]
     if (!b) return
     b.state = 'crooked'
+    b.moves++
     b.sprite.stop()
     void b.sprite.to({ sx: this.fit * 1.12, sy: this.fit * 0.55, rot: i % 2 ? 24 : -20, y: 9 * this.fit }, { d: 0.12 })
     void b.sprite.wobble(14)
@@ -89,12 +98,18 @@ export class BumpRow {
   /** Straight, fresh and out again. */
   restore(): void {
     this.bumps.forEach((b, i) => {
-      b.sprite.draw(this.art('up')); b.state = 'up'
+      b.sprite.draw(this.art('up')); b.state = 'up'; b.moves++
       void b.sprite.to({ sx: this.fit, sy: this.fit, rot: 0, y: 0 }, { d: 0.3, delay: i * 0.03, ease: 'back' })
     })
   }
-  /** From memory: they slide back into the door until they are knocked. */
-  sink(): void { this.bumps.forEach((b, i) => { void b.sprite.to({ scale: 0 }, { d: 0.25, delay: i * 0.04 }) }) }
+  /** From memory: they slide back into the door until they are knocked. What has been knocked already stays. */
+  sink(): void {
+    this.bumps.forEach((b, i) => {
+      if (b.state !== 'up') return
+      b.moves++
+      void b.sprite.to({ scale: 0 }, { d: 0.25, delay: i * 0.04 })
+    })
+  }
   /** Gold bumps that want to be knocked. */
   pulse(on: boolean): void {
     if (this.pulsing === on) return

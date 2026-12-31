@@ -229,11 +229,12 @@ const belma: Role = {
 
 // ------------------------------------------------------------------ Uzun Orhan: folds up like a carpenter's rule
 
-const waistcoat = P.plum, ruler = '#F4C542'
+/** His shoes have to stand out from the green mat as well as from the raspberry rug upstairs. */
+const waistcoat = P.plum, ruler = '#F4C542', orhanShoe = P.teal
 const orhan: Role = {
   faceSize: 1.02, skin: P.tan, spark: { shape: 'paper', colors: [ruler, '#fff', P.plum] },
   spec: {
-    art: limb('legL') + limb('legR') + joint('footL', shoe(P.raspberry, -1)) + joint('footR', shoe(P.raspberry, 1)) +
+    art: limb('legL') + limb('legR') + joint('footL', shoe(orhanShoe, -1)) + joint('footR', shoe(orhanShoe, 1)) +
       joint('body', cut.path('M-36 -92H36Q48 -92 50 -78L54 8Q0 22 -54 8L-50 -78Q-48 -92 -36 -92Z', waistcoat) + cut.path('M-20 -92H20L0 -44Z', C.snow, { sh: 0 }) + fill('M-46 -76L-28 -88L-18 -20L-48 -6Z', lighten(waistcoat, 0.16)) +
         dot(0, -28, 5, P.brass) + dot(0, -8, 5, P.brass) + cut.path('M0 -86L-20 -96V-76ZM0 -86L20 -96V-76Z', C.marigold, { sh: 3 }) +
         joint('head', put(0, -56, cut.circle(-43, 10, 13, darken(P.tan, 0.1), { sh: 0 }) + cut.circle(43, 10, 13, darken(P.tan, 0.1), { sh: 0 }) + cut.rect(-44, -64, 88, 124, 42, P.tan) + `<ellipse cx="-18" cy="-40" rx="16" ry="9" fill="${lighten(P.tan, 0.28)}" transform="rotate(-28 -18 -40)"/>` +
@@ -273,7 +274,7 @@ export function chick(who: Who): PuppetSpec {
   const long = who === 'orhan', up = who === 'hacer', y = long ? -92 : -16
   const wing = (side: 1 | -1) => put(0, 0, cut.path('M0 -10C22 -14 36 4 30 22C14 24 0 14 0 -10Z', darken(CHICK, 0.1), { sh: 3 }), `scale(${side} 1)`)
   return {
-    art: limb('legL') + limb('legR') + joint('footL', long ? put(0, 0, shoe(P.raspberry, -1), 'scale(.6)') : chickFoot(-1)) + joint('footR', long ? put(0, 0, shoe(P.raspberry, 1), 'scale(.6)') : chickFoot(1)) +
+    art: limb('legL') + limb('legR') + joint('footL', long ? put(0, 0, shoe(orhanShoe, -1), 'scale(.6)') : chickFoot(-1)) + joint('footR', long ? put(0, 0, shoe(orhanShoe, 1), 'scale(.6)') : chickFoot(1)) +
       joint('body', cut.path('M0 -96C34 -96 52 -70 52 -42C52 -8 30 6 0 6C-30 6 -52 -8 -52 -42C-52 -70 -34 -96 0 -96Z', CHICK) + `<ellipse cx="0" cy="-16" rx="30" ry="18" fill="${lighten(CHICK, 0.45)}"/>` +
         line('M-4 -94Q-8 -110 -18 -110M2 -95Q6 -112 16 -110', CHICK, 7) + put(0, -52, face) + cut.path('M-12 -46Q0 -54 12 -46L0 -32Z', C.marigold, { sh: 2 }) +
         joint('wingL', wing(-1)) + joint('wingR', wing(1)) + small[who]),

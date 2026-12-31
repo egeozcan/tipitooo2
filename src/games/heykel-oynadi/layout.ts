@@ -1,0 +1,42 @@
+import type { Game, Pt } from '../../kit'
+
+export interface Spot extends Pt { s: number }
+/** Where everything stands, in stage units. For figures and booths the feet, for everything else the middle. */
+export interface Places {
+  /** Edge between wall and floor. */
+  floor: number
+  /** The painted part of the wall behind the statues. */
+  bay: [left: number, right: number]
+  one: Spot; two: [Spot, Spot]
+  frame: (i: number) => Pt
+  tassel: Pt; tied: Pt
+  booth: Pt; bed: Pt; check: Pt; guard: number
+  window: Pt
+  loose: [Pt, Pt]
+  leader: Spot; band: [Spot, Spot, Spot]
+  /** The i-th of n pictures on the floor. */
+  picture: (i: number, n: number) => Pt
+  /** Morning: the guard in the middle, the statues beside him. */
+  hero: Spot; wings: [Spot, Spot, Spot, Spot]
+}
+const LANDSCAPE: Places = {
+  floor: 560, bay: [158, 806],
+  one: { x: 482, y: 600, s: 0.9 }, two: [{ x: 320, y: 600, s: 0.74 }, { x: 628, y: 600, s: 0.74 }],
+  frame: i => ({ x: 217 + i * 106, y: 138 }),
+  tassel: { x: 78, y: 350 }, tied: { x: 78, y: 280 },
+  booth: { x: 898, y: 612 }, bed: { x: 894, y: 606 }, check: { x: 822, y: 622 }, guard: 0.55,
+  window: { x: 902, y: 212 }, loose: [{ x: 240, y: 606 }, { x: 706, y: 612 }],
+  leader: { x: 412, y: 556, s: 0.8 }, band: [{ x: 192, y: 474, s: 0.42 }, { x: 628, y: 462, s: 0.42 }, { x: 728, y: 552, s: 0.42 }],
+  picture: (i, n) => ({ x: 412 + (i - (n - 1) / 2) * 131, y: 634 }), hero: { x: 482, y: 604, s: 0.92 }, wings: [{ x: 214, y: 596, s: 0.46 }, { x: 318, y: 560, s: 0.42 }, { x: 652, y: 560, s: 0.42 }, { x: 742, y: 596, s: 0.46 }],
+}
+const PORTRAIT: Places = {
+  floor: 772, bay: [-900, 1600],
+  one: { x: 330, y: 806, s: 1.05 }, two: [{ x: 180, y: 750, s: 0.78 }, { x: 466, y: 750, s: 0.78 }],
+  frame: i => ({ x: 154 + i * 97, y: 190 }),
+  tassel: { x: 76, y: 360 }, tied: { x: 76, y: 305 },
+  booth: { x: 606, y: 978 }, bed: { x: 603, y: 972 }, check: { x: 545, y: 984 }, guard: 0.55,
+  window: { x: 612, y: 372 }, loose: [{ x: 88, y: 920 }, { x: 236, y: 936 }],
+  leader: { x: 345, y: 752, s: 0.8 }, band: [{ x: 90, y: 690, s: 0.42 }, { x: 235, y: 430, s: 0.42 }, { x: 436, y: 412, s: 0.42 }],
+  picture: i => ({ x: 88 + (i % 3) * 142, y: i < 3 ? 824 : 941 }), hero: { x: 348, y: 872, s: 1 }, wings: [{ x: 82, y: 938, s: 0.5 }, { x: 74, y: 796, s: 0.42 }, { x: 200, y: 786, s: 0.42 }, { x: 476, y: 786, s: 0.42 }],
+}
+export const places = (g: Game): Places => (g.portrait ? PORTRAIT : LANDSCAPE)

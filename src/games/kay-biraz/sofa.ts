@@ -1,5 +1,5 @@
-import { cut, el, type Game, type Pt, type Sprite } from '../../kit'
-import { cushion, fixedArm, lamp, LACE_DARK, numeral, pouf, pullArm, laceFlower, sofaSize } from './art'
+import { C, cut, el, type Game, type Pt, type Sprite } from '../../kit'
+import { cushion, fixedArm, lamp, LACE_DARK, numeral, pouf, pullArm, laceFlower, RUG, sofaSize } from './art'
 import { LAMP_W, POUF_W, type Lay } from './layout'
 import type { Sound } from './sound'
 
@@ -68,7 +68,7 @@ export class Sofa {
     this.clearMarks()
     // The first cushion lies on top, so that every fold overlaps the next panel.
     this.units = Array.from({ length: l.max }, (_, i) => this.g.add(cushion(size), { parent: this.gUnits, inert: true, back: true, x: l.left + i * l.P, y: l.feet }))
-    this.numbers.forEach((n, i) => { if (n) this.number(i, n) })
+    this.numbers.forEach((n, i) => { if (n != null) this.number(i, n) })
     this.fixed.draw(fixedArm(l.left - l.armLeft0 + 4, l.arm.h - 16)).at(l.left + 2, l.feet).toFront()
     this.arm.draw(pullArm(l.arm.w, l.arm.h))
     this.pouf.draw(pouf(POUF_W, 60)); this.lamp.draw(lamp(l.portrait ? 200 : 188))
@@ -234,13 +234,13 @@ export class Sofa {
     void this.g.tween(t, { v: 0 }, { d: 0.6, ease: 'elastic', onUpdate: () => d.setAttribute('transform', `translate(${x} ${y}) rotate(${(t.v * 9).toFixed(2)}) scale(1 ${(1 + t.v * 0.25).toFixed(3)})`) })
   }
   bounceCushion(i: number): void { void this.units[i]?.squash(0.1); this.flutter(i) }
-  /** Replace the lace flower on the front of cushion `i` by a numeral, or bring it back. */
+  /** Replace the lace flower on the front of cushion `i` by a numeral, or bring it back. 0 = lit up, about to be counted. */
   number(i: number, n: number | null): void {
     const f = this.units[i]?.$('.flower')
     this.numbers[i] = n
     if (!f) return
     const r = Math.min(this.lay.P * 0.27, (this.lay.feet - this.lay.seat) * 0.26)
-    f.innerHTML = n === null ? laceFlower(r) : `<circle r="${r * 1.12}" fill="#C4513A"/>${numeral(n, Math.min(r * 1.75, this.lay.P * 0.52), '#FFF8EC', LACE_DARK)}`
+    f.innerHTML = n === null ? laceFlower(r) : n === 0 ? laceFlower(r, RUG, C.lemon) : `<circle r="${r * 1.12}" fill="${RUG}"/>${numeral(n, Math.min(r * 1.75, this.lay.P * 0.52), '#FFF8EC', LACE_DARK)}`
   }
   /** Show how many cushions are missing: a glow on free ones, a dotted outline beside the arm for the rest. */
   mark(i: number, k: number): void {

@@ -1,5 +1,5 @@
 import type { Kind } from './people'
-import { cushionsFor, type House } from './house'
+import { cushionsFor, type House, type Step } from './house'
 import { L } from './lines'
 
 /** `lone`: one guest on one cushion, which was no work and counts for nothing. */
@@ -18,6 +18,8 @@ export interface Turn {
   turned?: boolean
   /** Said with the first ding. */
   hello?: string
+  /** Enişte and Komşu may introduce themselves. Not when Babaanne calls everybody away right after this round. */
+  meet?: boolean
 }
 
 /** Büyük Yenge rings once per puff of her skirt. */
@@ -29,7 +31,7 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
   const { g, room, sofa, voice } = h, slowChild = h.level === 1
   let ringing = t.coming.length > 0, heard = 0, wantsIn = false, done = false
   let lastDing = g.clock.now, handover = !t.bell, invited = false, nosed = !!t.bell
-  let jammed = !!t.turned, beckoned = 0, listenHint = false
+  let jammed = !!t.turned, beckoned = 0
 
   // --- dings that come by themselves
   const dings = dingsOf(t.coming)
@@ -37,7 +39,7 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
     h.snd.hushed = true
     for (const [i, d] of dings.entries()) {
       while (h.reading) await g.wait(0.1)
-      if (done) return
+      if (done) { h.snd.hushed = false; return }
       room.ring()
       if (t.lace) { if (again) { room.light(i, false); await g.wait(0.02) } room.bump(i) }
       else if (!again && !d.again) room.arrive(d.kind)
@@ -46,7 +48,7 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
       if (!again) {
         if (!d.again) h.outside.push(d.kind)
         heard++
-        if (heard === 1 && t.hello) voice.line(t.hello)
+        if (heard === 1 && t.hello) h.begin(t.hello)
         if (d.again) voice.line(L.tipi.yenge, { queue: true })
         lastDing = g.clock.now
       }
@@ -54,17 +56,25 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
     }
     h.snd.hushed = false
   }
-  let replaying = false
+  /** Dings are being heard again; they have been; Tipi has just invited to touch the lace. */
+  let replaying = false, replayed = false, invitedToLace = false, listenHint = false
+  let litUntil = Infinity
   const replay = async () => {
     if (replaying || ringing || done || h.airborne) return
-    replaying = true
+    replaying = true; replayed = true; invitedToLace = false
     if (t.lace) room.lightsOut()
     await play(true)
-    if (t.lace) { const at = g.clock.now; litUntil = at + (slowChild ? 999 : 3) }
+    if (t.lace) litUntil = g.clock.now + (slowChild ? 999 : 3)
     replaying = false
   }
-  let litUntil = Infinity
-  if (ringing) void play(false).then(() => { ringing = false; if (t.lace) litUntil = g.clock.now + (slowChild ? 999 : 1) })
+  /** Tipi shows how to touch the lace; when he has finished, the dings answer, unless the child has been faster. */
+  const demonstrate = async () => {
+    invitedToLace = true
+    do await g.wait(0.1); while (voice.talking)
+    if (invitedToLace) void replay()
+  }
+  // The time to think, and the wait for the hand, start with the last ding.
+  if (ringing) void play(false).then(() => { ringing = false; h.touched(); if (t.lace) litUntil = g.clock.now + (slowChild ? 999 : 1) })
 
   // --- the child rings
   const ringOne = () => {
@@ -72,13 +82,14 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
     const callers = t.bell ?? t.extra
     if (!callers) { room.ring(); void replay(); return }
     const kind = h.needed < callers.upTo ? callers.next() : null
-    if (!kind) { room.bellTik(); giveOver(); return }
+    if (!kind) { room.bellTik(); full = true; return }
     room.ring(); room.glintBell(false)
     h.outside.push(kind); room.arrive(kind)
     lastDing = g.clock.now; heard++
-    if (slowChild) voice.count(h.needed)
+    if (slowChild) voice.count(h.needed, { each: true })
     if (kind === 'yenge') room.puff(h.outside.length - 1, true)
   }
+  let full = false
   /** From the bell to the arm: noses on the glass, hands that point down at the sofa. */
   const giveOver = () => {
     if (handover || done) return
@@ -86,11 +97,24 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
     room.glintBell(false)
     room.pressAll(true)
     // The jog always means "this way", so it is left out when there are cushions enough.
-    if (sofa.n < h.needed && !t.turned) { g.after(0.5, () => sofa.jog(1)); voice.task(L.tipi.handover) }
+    if (sofa.n < h.needed && !t.turned) { g.after(0.5, () => sofa.jog(1)); voice.line(L.tipi.handover) }
     g.after(1.2, () => { if (!done) room.glint(true) })
   }
 
-  if (!t.bell) voice.task(t.lace ? L.tipi.listen : L.tipi.handover, { silent: true })
+  /** The best thing to do now, and the words for it. */
+  const next = (): Step | null => {
+    if (done || h.airborne || replaying) return null
+    const need = h.needed
+    if (t.bell && !handover && need < t.bell.wish) return h.tapOn('bell', t.turned ? L.tipi.turned : L.tipi.ring)
+    if (ringing && need === h.taken) return null
+    if (!jammed && sofa.n !== need && (!ringing || sofa.n < need)) {
+      // Nobody can know how many cushions are missing when the flowers are out: first the dings, then the arm.
+      if (t.lace && !ringing && (invitedToLace || (!replayed && g.clock.now > litUntil))) return h.tapOn('glass', L.tipi.listen)
+      return sofa.n < need ? h.armStep(1, L.tipi.handover) : h.armStep(-1, L.tipi.push)
+    }
+    return ringing ? null : h.tapOn('handle', L.tipi.ready)
+  }
+  let ringAgain = !!t.bell && !t.turned
   await new Promise<void>(resolve => {
     h.scene = {
       jammed: () => jammed,
@@ -102,23 +126,20 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
         void h.emptyDoormat().then(() => { if (t.bell) room.glintBell(true) })
       },
       rested: () => {
-        if (!done && !ringing && h.outside.length) {
-          room.glint(true)
-          if (t.bell && !invited) { invited = true; g.after(1.2, () => { if (!done && sofa.rest && !voice.talking) voice.task(L.tipi.ready) }) }
-        }
+        if (!done && !ringing && h.outside.length) room.glint(true)
       },
+      clicked: () => { invitedToLace = false },
       hintAfter: () => (slowChild ? 6.5 : 12),
-      move: () => {
-        if (done || h.airborne || h.reading) return null
-        const need = h.needed
-        if (t.bell && !handover && need < t.bell.wish) return h.tapOn('bell')
-        if (ringing && need === h.taken) return null
-        if (!jammed && sofa.n !== need && (!ringing || sofa.n < need)) return h.armMove(sofa.n < need ? 1 : -1)
-        return ringing ? null : h.tapOn('handle')
-      },
+      next,
+      // Whoever has pulled the arm at once has never heard whose turn it is.
+      hinted: () => { if (ringAgain && next()?.say === L.tipi.ring) { ringAgain = false; voice.line(L.tipi.ring) } },
       // Noses press on the glass one by one, and each lights a cushion that is still to be filled.
       tipi: () => {
-        if (t.lace) { void replay(); return }
+        if (t.lace) {
+          // As long as the flowers of a replay are lit, the arm comes next.
+          if (!ringing && !replaying && sofa.n !== h.needed && (!replayed || g.clock.now > litUntil)) void demonstrate()
+          return
+        }
         let c = h.taken
         h.outside.forEach((k, i) => {
           g.after(i * 0.35, () => { if (!done) room.press(i) })
@@ -128,9 +149,11 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
     }
     const stop = g.tick(() => {
       const now = g.clock.now, quiet = now - lastDing
-      if (t.lace && now > litUntil) { litUntil = Infinity; room.lightsOut() }
-      if (t.bell && !t.turned && !handover) {
-        if (h.outside.length >= 2 && quiet > 1.5 && h.still > 1.4) giveOver()
+      if (t.lace && !replaying && now > litUntil) room.lightsOut()
+      if (t.bell && !handover) {
+        // Numbers that are still waiting to be counted aloud come first.
+        if (voice.counting) { /* later */ } else if (full) giveOver()
+        else if (t.turned) { /* only a full sofa ends the ringing */ } else if (h.outside.length >= 2 && quiet > 1.5 && h.still > 1.4) giveOver()
         // A single guest looks lonely: he waves, and the bell invites again.
         else if (h.outside.length === 1 && quiet > 2.5 && now - beckoned > 4) { beckoned = now; room.press(0); room.glintBell(true) }
       }
@@ -140,7 +163,9 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
         if (quiet > (slowChild && sofa.rest ? 3.5 : 1.5)) room.glint(true)
       }
       if (t.turned && h.outside.length && quiet > 1.5) room.glint(true)
-      if (t.lace && !ringing && !listenHint && h.still > 5 && quiet > 5) { listenHint = true; voice.task(L.tipi.listen); room.babaFace('happy', 1) }
+      // Only when it is true: guests are waiting, nobody rings any more, and there is a cushion for everybody.
+      if (t.bell && !invited && quiet > 2.8 && h.still > 1.2 && sofa.rest && !voice.talking && next()?.say === L.tipi.ready) { invited = true; room.glint(true); voice.line(L.tipi.ready) }
+      if (t.lace && !ringing && !replaying && !listenHint && h.still > 5 && quiet > 5 && sofa.n !== h.needed) { listenHint = invitedToLace = true; h.suggest(); room.babaFace('happy', 1) }
       if (wantsIn && !ringing && !done && h.outside.length) { done = true; stop(); resolve() }
     })
   })
@@ -149,7 +174,7 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
   const exact = sofa.n === h.needed, lone = h.needed === 1
   room.glint(false); room.glintBell(false)
   h.scene = { ...waiting(h), jammed: () => jammed }
-  await h.chargeIn()
+  await h.chargeIn(exact && t.meet)
   if (jammed) {
     jammed = false
     if (!exact) { h.sendDede('pouf', { height: 60 }); await g.wait(0.3) }
@@ -163,7 +188,7 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
 
 /** The scene while people are in the air or a misfit is being put right. */
 export const waiting = (h: House): House['scene'] => ({
-  move: () => (h.airborne || !h.way || !h.doorOpen ? null : h.armMove(h.way)),
+  next: () => (h.airborne || !h.way || !h.doorOpen ? null : h.armStep(h.way, h.explain())),
   hintAfter: () => 4,
   handle: () => { if (h.way) h.ask() },
   bell: () => h.pokeBell(),
@@ -176,16 +201,14 @@ export const waiting = (h: House): House['scene'] => ({
  */
 export async function celebrate(h: House, how: Outcome, line = true): Promise<void> {
   const { g, voice } = h
-  h.scene = { move: () => null }
+  h.scene = { next: () => null }
   h.snd.cuk()
   h.faces()
   h.seated.forEach((p, i) => { void p.sp.squash(0.16); h.sofa.bounceCushion(i % h.sofa.n) })
   if (h.dede.where !== 'pouf') h.sendDede('pouf')
   g.after(0.25, () => h.shutDoor())
-  const intro = line ? h.introduction() : null
-  if (intro) voice.line(intro)
-  else if (line && how === 'first') voice.line(L.tipi.fit)
-  else if (line) voice.line(L.tipi.repaired)
+  // Whoever landed on a cushion of his own has introduced himself by now; after a misfit he does it here.
+  if (line && !h.introduced && !(how === 'repaired' && h.introduction())) voice.line(how === 'repaired' ? L.tipi.repaired : L.tipi.fit)
   if (how === 'first') await h.bounce()
   await h.tea()
 }

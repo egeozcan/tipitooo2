@@ -1,0 +1,106 @@
+import type { Pt, Sprite } from '../../kit'
+import { Figure, type Snapshot } from './figure'
+import type { Hall } from './hall'
+import type { FaceItem, Item } from './items'
+import { ITEM_MIDDLE } from './items'
+import { places, type Places, type Spot } from './layout'
+import { capsule, FEET, PARTS, type Notch, type Part, type Pose } from './rig'
+import { plinthArt } from './scenery'
+import type { Who } from './cast'
+
+/** A figure on its plinth. `notch` is the truth, the figure's joints follow it. */
+export class Statue {
+  readonly root: Sprite
+  readonly body: Sprite
+  readonly fig: Figure
+  readonly plinth: Sprite
+  notch: Pose
+  /** How it stood when the cord was pulled. */
+  home: Snapshot
+  /** Limbs that always swing back. */
+  readonly fixed = new Set<Part>()
+  /** It stands in the guard's light: everything holds. */
+  lit = false
+  /** Horizontal distance from its place while it glides. */
+  shift = 0
+  private marks: Sprite
+  private steps: Record<Part, 1 | -1> = { armL: 1, armR: 1, leg: 1, head: 1 }
+
+  constructor(private h: Hall, readonly who: Who, look: Snapshot, public where: (p: Places) => Spot) {
+    const { g } = h
+    this.root = g.add('', { inert: true })
+    this.plinth = g.add(plinthArt('day'), { parent: this.root })
+    this.body = g.add('', { parent: this.root })
+    this.fig = Figure.of(look)
+    this.body.art.append(this.fig.el)
+    this.marks = g.add('', { parent: this.root })
+    this.notch = { ...look.pose }
+    this.home = look
+    h.adopt(this.fig)
+  }
+  get spot(): Spot { return this.where(places(this.h.g)) }
+  place(): void { const s = this.spot; this.root.stop(); this.root.scale = s.s; this.root.at(s.x + this.shift, s.y) }
+  /** Jump over to where it belongs now. */
+  hopOver(d = 0.42): void { const s = this.spot; void this.root.to({ x: s.x, y: s.y, scale: s.s }, { d, ease: 'inOut' }); void this.body.hop(130, d) }
+
+  /** Stage point → figure units, and back. */
+  local(p: Pt): Pt { const k = this.root.scale; return { x: (p.x - this.root.x) / k - this.body.x, y: (p.y - this.root.y) / k - this.body.y } }
+  stage(p: Pt): Pt { const k = this.root.scale; return { x: this.root.x + (p.x + this.body.x) * k, y: this.root.y + (p.y + this.body.y) * k } }
+  /** Stage point relative to a joint, x outwards. */
+  fromJoint(part: Part, p: Pt): Pt {
+    const q = this.local(p), j = this.fig.joint(part), side = part === 'armL' || part === 'leg' ? -1 : 1
+    return { x: (q.x - j.x) * side, y: q.y - j.y }
+  }
+  /** Distance in stage units from a point to the outer half of a limb. */
+  reach(part: Part, p: Pt): number {
+    const [a, b, c] = this.fig.bones(part), [u, v] = part === 'head' ? [a, c] : [b, c], q = this.local(p)
+    const dx = v.x - u.x, dy = v.y - u.y, t = Math.max(0, Math.min(1, ((q.x - u.x) * dx + (q.y - u.y) * dy) / (dx * dx + dy * dy || 1)))
+    return Math.hypot(q.x - u.x - dx * t, q.y - u.y - dy * t) * this.root.scale
+  }
+  /** Middle of the outer half: a good place for a finger. */
+  handle(part: Part): Pt {
+    const [, b, c] = this.fig.bones(part)
+    return this.stage(part === 'head' ? b : { x: b.x * 0.35 + c.x * 0.65, y: b.y * 0.35 + c.y * 0.65 })
+  }
+  tip(part: Part, notch?: Notch): Pt { return this.stage(notch === undefined ? this.fig.bones(part)[2] : this.bonesAt(part, notch)[2]) }
+  private bonesAt(part: Part, notch: Notch): [Pt, Pt, Pt] {
+    const { fig } = this, was = { armL: fig.armL, armR: fig.armR, head: fig.head, footX: fig.footX, footY: fig.footY, limpL: fig.limpL, limpR: fig.limpR }
+    fig.limpL = fig.limpR = 0
+    if (part === 'leg') { fig.footX = FEET[notch].x; fig.footY = FEET[notch].y } else fig[part] = notch
+    const b = fig.bones(part)
+    Object.assign(fig, was)
+    return b
+  }
+  /** Middle of the held thing, or of what it wears on its face. */
+  thing(kind: 'item' | 'face'): Pt {
+    if (kind === 'face') { const n = this.fig.joint('head'); return this.stage({ x: n.x, y: n.y + this.fig.cast.mouth }) }
+    const h = this.fig.grip(), a = (h.rot * Math.PI) / 180
+    return this.stage({ x: h.x - Math.sin(a) * ITEM_MIDDLE, y: h.y + Math.cos(a) * ITEM_MIDDLE })
+  }
+  get middle(): Pt { return this.stage({ x: 0, y: -240 }) }
+  isOver(p: Pt): boolean { const q = this.local(p); return Math.abs(q.x) < 115 && q.y > -500 && q.y < 84 }
+
+  holds(part: Part): boolean { return this.lit || this.fixed.has(part) }
+  /** Gold joints show what holds. */
+  shine(): void { this.fig.setGold(PARTS.filter(p => this.holds(p))) }
+  isHome(part: Part): boolean { return this.notch[part] === this.home.pose[part] }
+  get wears(): { item: Item | null; faceItem: FaceItem | null } { return { item: this.fig.item, faceItem: this.fig.faceItem } }
+  /** Next notch for a tap: back and forth, or straight home once help has come. */
+  nextNotch(part: Part, towardsHome: boolean): Notch {
+    const n = this.notch[part]
+    if (towardsHome && !this.isHome(part)) return (n + Math.sign(this.home.pose[part] - n)) as Notch
+    if (n + this.steps[part] > 2 || n + this.steps[part] < 0) this.steps[part] = -this.steps[part] as 1 | -1
+    return (n + this.steps[part]) as Notch
+  }
+
+  /** Dusty outlines where limbs used to be. */
+  drawMarks(parts: Part[]): void {
+    const line = `fill="#FFFDF7" fill-opacity=".34" stroke="#FFFDF7" stroke-width="6" stroke-dasharray="3 13" stroke-linecap="round" stroke-linejoin="round"`
+    this.marks.draw(parts.map(part => {
+      const n = this.home.pose[part], [a, b, c] = this.bonesAt(part, n)
+      if (part === 'head') return `<path d="${this.fig.cast.outline}" transform="translate(${a.x} ${a.y}) rotate(${(n - 1) * 25})" ${line}/>`
+      return `<path d="${capsule(a, b, c, part === 'leg' ? 33 : 28)}" ${line}/>`
+    }).join(''))
+  }
+  remove(): void { this.h.forget(this.fig); this.root.remove() }
+}

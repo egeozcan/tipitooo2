@@ -20,6 +20,7 @@ export const L = {
     invent: 'Bize gizli bir tık tık uydur!',
     keep: 'Beğendin mi? Bir kere çal, kalsın!',
     arrived: 'Geldiler! Bir kere çal, açılsın!',
+    open: 'Bir kere çal, açılsın!',
     judge: 'Dinle bakalım, bu bizim tık tık mı?',
     teach: 'Hadi, sen çal da öğrensin!',
     nobody: 'Kimse yok! E, kim çaldı kapıyı?',

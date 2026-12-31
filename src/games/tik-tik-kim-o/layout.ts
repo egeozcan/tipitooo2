@@ -35,6 +35,8 @@ export interface PartyPlan extends DoorPlan {
   /** Where the neighbours stand, in the order they come in, and where the chick goes. */
   spots: readonly Spot[]
   small: number
+  /** Upright screens: whoever is wide needs a place further in. */
+  narrow: boolean
   /** In front of the door, big. */
   stage: Spot & { scale: number }
   chick: Spot
@@ -47,7 +49,7 @@ const around = (x: number, y: number, w: number, h: number): Box => ({ x: x - w 
 export function landingPlan(g: Game, tiny: boolean): LandingPlan {
   const p = g.portrait
   const common = p
-    ? { floor: 900, mat: { x: 350, y: 945 }, feet: { x: 350, y: 936, scale: 1.38 }, drum: { x: 560, y: 640 }, low: { x: 637, y: 860 }, high: { x: 637, y: 700 }, hatch: around(350, 84, 176, 106), bell: { x: 62, y: 560 }, basket: { x: 200, y: 300 } }
+    ? { floor: 900, mat: { x: 350, y: 945 }, feet: { x: 350, y: 936, scale: 1.38 }, drum: { x: 560, y: 640 }, low: { x: 600, y: 908 }, high: { x: 676, y: 775 }, hatch: around(350, 84, 176, 106), bell: { x: 62, y: 560 }, basket: { x: 200, y: 300 } }
     : { floor: 640, mat: { x: 500, y: 668 }, feet: { x: 500, y: 664, scale: 1.1 }, drum: { x: 708, y: 440 }, low: { x: 805, y: 610 }, high: { x: 920, y: 480 }, hatch: around(850, 330, 150, 150), bell: { x: 190, y: 400 }, basket: { x: 205, y: 250 } }
   if (tiny) {
     return p
@@ -62,17 +64,18 @@ export function landingPlan(g: Game, tiny: boolean): LandingPlan {
 
 export function partyPlan(g: Game): PartyPlan {
   if (g.portrait) {
-    const door = around(350, 430, 300, 400)
+    const door = around(350, 430, 300, 400), front = Math.min(994, g.view.y + g.view.h - 27)
     return {
       door, floor: 630, hit: { x: 160, y: 130, w: 380, h: 540 }, fist: { x: 400, y: 480 }, gold: { x: 350, y: 185 }, guest: { x: 350, y: 295 }, handle: { x: 470, y: 450 },
       window: around(94, 330, 150, 190), basket: { x: 105, y: 390 }, mat: { x: 350, y: 700 },
-      spots: [{ x: 112, y: 800 }, { x: 588, y: 800 }, { x: 214, y: 965 }, { x: 486, y: 965 }], small: 0.64, stage: { x: 350, y: 712, scale: 1.05 }, chick: { x: 350, y: 800 }, lantern: { x: 600, y: -60, drop: 270 },
+      // The front row stands as low as the screen allows, so that the legs behind it can be seen.
+      spots: [{ x: 126, y: 788 }, { x: 574, y: 788 }, { x: 222, y: front }, { x: 478, y: front }], small: 0.62, narrow: true, stage: { x: 350, y: 712, scale: 1.05 }, chick: { x: 350, y: 800 }, lantern: { x: 600, y: -60, drop: 270 },
     }
   }
   const door = around(500, 370, 320, 400)
   return {
     door, floor: 570, hit: { x: 300, y: 80, w: 400, h: 530 }, fist: { x: 560, y: 420 }, gold: { x: 500, y: 125 }, guest: { x: 500, y: 235 }, handle: { x: 630, y: 390 },
     window: around(190, 270, 170, 190), basket: { x: 190, y: 330 }, mat: { x: 500, y: 640 },
-    spots: [{ x: 284, y: 682 }, { x: 716, y: 682 }, { x: 112, y: 646 }, { x: 888, y: 646 }], small: 0.61, stage: { x: 500, y: 655, scale: 1.05 }, chick: { x: 500, y: 680 }, lantern: { x: 762, y: -60, drop: 165 },
+    spots: [{ x: 284, y: 682 }, { x: 716, y: 682 }, { x: 112, y: 646 }, { x: 888, y: 646 }], small: 0.61, narrow: false, stage: { x: 500, y: 655, scale: 1.05 }, chick: { x: 500, y: 680 }, lantern: { x: 762, y: -60, drop: 165 },
   }
 }

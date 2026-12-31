@@ -1,0 +1,12 @@
+{
+  "hoh": { "prompt": "child breathing warm air on a cold window, one long soft hoooh, close microphone", "sec": 1.3, "like": "whoosh" },
+  "hohcuk": { "prompt": "baby makes one tiny breathy hoh, cute, close microphone", "sec": 0.6, "like": "bubble" },
+  "horlama": { "prompt": "old man snoring once, gentle and funny, ends in a little puff of air, cartoon", "sec": 1.6, "like": "creak" },
+  "vinn": { "prompt": "car passing by fast on a wet road, one whoosh from left to right, cartoon", "sec": 1.6, "like": "whoosh" },
+  "fren": { "prompt": "old city bus stops: brakes squeal softly, then air hisses, short", "sec": 1.6, "like": "slideDown" },
+  "motor": { "prompt": "old city bus pulls away, friendly diesel engine revs up, short, cartoon", "sec": 1.8, "like": "creak" },
+  "viyk": { "prompt": "wet rubber squeaks and squashes against glass, one funny cartoon squish", "sec": 0.8, "like": "squish" },
+  "deklansor": { "prompt": "old photo camera shutter, one crisp click", "sec": 0.5, "like": "click" },
+  "fisek": { "prompt": "one firework bursts softly high in the sky and crackles, cheerful, not loud", "sec": 1.8, "like": "thud" },
+  "oooo": { "prompt": "four people of all ages in a bus say a long amazed oooh together", "sec": 1.6, "like": "slideUp" }
+}

@@ -1,8 +1,8 @@
-import { el, type Control, type Game, type Move, type Pt, type Sprite } from '../../kit'
+import { el, type Control, type Game, type Move, type Pt, type Rect, type Sprite } from '../../kit'
 import { Dede, Guest, type Pose } from './actors'
 import { openAlbum, type Photographer } from './album'
 import { numeral } from './art'
-import { layerHeight, layout, LAMP_W, type Lay, type Level } from './layout'
+import { frameOf, layerHeight, layout, LAMP_W, leafOf, type Lay, type Level } from './layout'
 import { L } from './lines'
 import { seatsOf, type Kind } from './people'
 import { Room } from './room'
@@ -10,9 +10,11 @@ import { Sofa } from './sofa'
 import { Sound } from './sound'
 import { Speech } from './speech'
 
+/** What the child could do next, for the hand, and the words that go with it: Tipi never says one thing while the hand shows another. */
+export interface Step { move: Move; say: string | null }
 /** What the present scene makes of touches. Everything it leaves out gets the house's own reaction. */
 export interface Scene {
-  move: () => Move | null
+  next: () => Step | null
   /** Seconds of quiet before the ghost hand shows the move. */
   hintAfter?: () => number
   /** The ghost hand has just started to show it. */
@@ -36,6 +38,7 @@ export interface Scene {
   /** A finger moved on the arm itself, `dx` units since it landed there. True = the rest of the touch is over. */
   push?: (dx: number) => boolean
   tapArm?: () => boolean
+  /** Tipi has been tapped. The words and the hand of the next step follow by themselves. */
   tipi?: () => void
 }
 interface Zone { sp: Sprite; box: Element }
@@ -43,6 +46,10 @@ export const cushionsFor = (kinds: readonly { seats: number }[] | readonly Kind[
   (kinds as readonly (Kind | { seats: number })[]).reduce((n: number, k) => n + (typeof k === 'string' ? seatsOf(k) : k.seats), 0)
 /** How far a hat reaches above the hips, in rig units. */
 const TOP: Partial<Record<Kind, number>> = { dayi: 130, amca: 134, abi: 146, nil: 138, yenge: 158, babaanne: 128, dalgic: 122, ikiz: 90 }
+
+/** Those who introduce themselves when they land, once in a session. */
+const INTRO: Partial<Record<Kind, string>> = { eniste: L.eniste.lands, komsu: L.komsu.lands }
+const inside = (p: Pt, r: Rect) => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h
 
 /** The state of the parlour, and everything that is true in every scene. */
 export class House {
@@ -57,8 +64,8 @@ export class House {
   airborne = false
   /** First-try fits in a row; each one bounces higher. */
   chain = 0
-  scene: Scene = { move: () => null }
-  private zones = {} as Record<'cabinet' | 'baba' | 'glass' | 'dede' | 'lamp' | 'sofa' | 'shelf' | 'camera' | 'handle' | 'bell' | 'arm', Zone>
+  scene: Scene = { next: () => null }
+  private zones = {} as Record<'cabinet' | 'baba' | 'frame' | 'glass' | 'leaf' | 'dede' | 'lamp' | 'sofa' | 'shelf' | 'camera' | 'handle' | 'bell' | 'arm', Zone>
   private lampOn = true
   private night: Sprite
   private quiet = 0
@@ -66,7 +73,14 @@ export class House {
   private hintedAt = -1
   private lastPuf = -1
   private asked = 0
+  /** Until when a tap on Tipi may still be answered that came while there was nothing to do. */
+  private helpUntil = 0
   private speakers = new Set<Kind>()
+  private newcomers: Kind[] = []
+  /** Somebody has introduced himself in this round. */
+  introduced = false
+  /** Taps on the glass or the wood in a row, and noses that wait for their number. */
+  private pokes = 0; private noses = 0; private counting = false; private hushNoses = 0; private lastNose = -9
   private numeralNow: Sprite | null = null
 
   constructor(readonly g: Game, public level: Level) {
@@ -90,10 +104,10 @@ export class House {
     this.makeZones()
     g.onLayout(() => this.relay())
     g.tick(dt => this.frame(dt))
-    g.nextMove(this.next)
-    // The kit has no event for a tap on Tipi, so the game listens in on `help()`.
-    const help = g.help.bind(g)
-    g.help = () => { this.touched(); this.scene.tipi?.(); help() }
+    g.nextMove(() => this.step()?.move)
+    // Each scene has its own patience; the hand is shown from `frame`.
+    g.hintAfter = Infinity
+    g.onHelp(() => { this.touched(); this.scene.tipi?.(); this.suggest(); return true })
   }
 
   // ---------------------------------------------------------------- numbers
@@ -134,7 +148,9 @@ export class House {
       else if (p.seats === 2 && n - c === 1) { p.seat = c - 1; p.squeezed = true; c = n }
       else spare.push(p)
     }
-    spare.forEach((p, i) => { p.seat = n - 1 - (i % n); p.layer = 1 + Math.floor(i / n) })
+    // Where the arm carries Dede on his pouf and the cushions are narrow, those on laps keep clear of him.
+    const aside = this.rides && this.lay.portrait ? 2 : 0
+    spare.forEach((p, i) => { p.seat = (2 * n - 1 - aside - (i % n)) % n; p.layer = 1 + Math.floor(i / n) })
     for (const p of this.seated) p.load = this.seated.filter(q => q.layer > p.layer && this.cushionOf(q) === this.cushionOf(p)).length
     // The one who sits lower is in front, so that every face can be seen; the skirt is in front of everybody.
     const order = [...this.seated].sort((a, b) => b.layer - a.layer || Number(a.seats === 2) - Number(b.seats === 2))
@@ -218,8 +234,11 @@ export class House {
 
   // ---------------------------------------------------------------- the arm
 
+  /** No floor is left for the pouf: it rides on the arm. */
+  private get rides(): boolean { const l = this.lay; return l.W - (l.left + this.sofa.n * l.P) - l.arm.w < 184 }
   private clicked(dir: 1 | -1, tapped: boolean): void {
     this.asked = this.g.clock.now
+    this.pokes = 0
     this.placeZones()
     if (this.doorOpen && this.seated.length) {
       if (this.dede.where === 'gap') {
@@ -247,19 +266,25 @@ export class House {
     this.scene.rested?.()
   }
   private popNumeral(n: number): void {
-    // Over the last cushion while it is free, else over the arm: never over a face.
-    const l = this.lay, h = l.portrait ? 84 : 90, x = n > this.taken ? this.sofa.cushionX(n - 1) : this.sofa.armX
+    // Over the last cushion while it is free, else over the arm, or over Dede if he rides on it: never over a face.
+    const l = this.lay, h = l.portrait ? 84 : 90, free = n > this.taken, x = free ? this.sofa.cushionX(n - 1) : this.sofa.armX
+    const y = !free && this.rides ? l.feet - l.arm.h - 180 : l.back - 46
     this.numeralNow?.remove()
-    const s = this.numeralNow = this.g.add(numeral(n, h), { layer: 'front', inert: true, x, y: l.back + 10, scale: 0.3 })
-    void s.to({ y: l.back - 46, scale: 1 }, { d: 0.35, ease: 'back' })
-    this.g.after(1, () => void s.to({ scale: 0.4, alpha: 0, y: l.back - 90 }, { d: 0.22 }).then(() => s.remove()))
+    const s = this.numeralNow = this.g.add(numeral(n, h), { layer: 'front', inert: true, x, y: y + 56, scale: 0.3 })
+    void s.to({ y, scale: 1 }, { d: 0.35, ease: 'back' })
+    this.g.after(1, () => void s.to({ scale: 0.4, alpha: 0, y: y - 44 }, { d: 0.22 }).then(() => s.remove()))
   }
 
   // ---------------------------------------------------------------- the door
 
-  /** Everybody behind the glass charges in and drops onto cushions and laps. Resolves when the last has landed. */
-  async chargeIn(): Promise<void> {
+  /**
+   * Everybody behind the glass charges in and drops onto cushions and laps. Resolves when the last has landed.
+   * `meet`: one of them may introduce himself as he lands.
+   */
+  async chargeIn(meet = false): Promise<void> {
     const g = this.g, l = this.lay, kinds = this.outside
+    const speaker = meet ? kinds.find(k => INTRO[k] && !this.speakers.has(k)) : undefined
+    this.newcomers = kinds; this.introduced = false; this.pokes = 0
     this.numeralNow?.remove()
     this.outside = []
     this.airborne = true; this.doorOpen = true
@@ -280,6 +305,7 @@ export class House {
       g.sfx('whoosh', { pitch: 1 + i * 0.06, vol: 0.5 })
       await p.fly(() => this.poseOf(p), { d: 0.52, height: l.portrait ? 150 : 110 })
       this.landed(p, i)
+      if (p.kind === speaker) this.introduce(p.kind)
     }))
     this.faces()
     this.airborne = false
@@ -309,15 +335,18 @@ export class House {
       default: g.sfx('ding', { pitch: 0.8, vol: 0.3 })
     }
   }
-  /** Enişte and Komşu introduce themselves, once in a session. */
-  introduction(): string | null {
-    for (const [kind, text] of [['eniste', L.eniste.lands], ['komsu', L.komsu.lands]] as const) {
-      if (this.speakers.has(kind) || !this.seated.some(p => p.kind === kind)) continue
-      this.speakers.add(kind)
-      return text
-    }
-    return null
+  private introduce(kind: Kind): void {
+    this.speakers.add(kind); this.introduced = true
+    this.voice.line(INTRO[kind]!)
   }
+  /** One of those who have just come introduces himself now that he sits at last. False if there is nobody to do it. */
+  introduction(): boolean {
+    const kind = this.newcomers.find(k => INTRO[k] && !this.speakers.has(k))
+    if (kind) this.introduce(kind)
+    return !!kind
+  }
+  /** The first line of a new moment. It lets somebody who is still introducing himself finish, and the total after him. */
+  begin(text: string): void { this.voice.line(text, { queue: this.introduced }) }
   /** Nobody there: a glance at the doormat, and shut again. */
   async emptyDoormat(): Promise<void> {
     if (this.airborne) return
@@ -357,13 +386,14 @@ export class House {
       if (this.way < 0 && this.dede.where === 'pouf' && this.sofa.rest) { this.sendDede('gap'); since = now; said = false }
       if (!said && this.way && now - since > 1 && this.sofa.rest) {
         said = true
-        this.voice.task(this.explain(), { queue: this.voice.talking && now - since < 1.6 })
+        this.voice.line(this.explain(), { queue: this.voice.talking && now - since < 1.6 })
       }
       if (this.way && now - this.asked > 2.5 && !this.sofa.held) this.ask()
     }
     this.sofa.letGo()
   }
-  private explain(): string {
+  /** What is wrong, and which way the arm has to go. */
+  explain(): string {
     if (this.way > 0) return this.seated.some(p => p.squeezed) ? L.tipi.skirt : L.tipi.squash
     return this.seated.some(p => p.kind === 'ikiz') && this.sofa.n === this.taken + 1 ? L.tipi.twins : L.tipi.gap
   }
@@ -424,16 +454,24 @@ export class House {
 
   // ---------------------------------------------------------------- hints and light
 
-  private next = (): Move | null => (this.reading ? { tap: this.bookmark } : this.scene.move())
+  private step(): Step | null { return this.reading ? { move: { tap: this.bookmark }, say: null } : this.scene.next() }
+  /** Say what comes next and show it, now or as soon as there is something to do again. */
+  suggest(): void {
+    const s = this.step()
+    this.helpUntil = s ? 0 : this.g.clock.now + 2.5
+    if (!s) return
+    this.hintedAt = this.quiet
+    if (s.say) this.voice.line(s.say)
+    void this.g.showHint()
+  }
   private frame(dt: number): void {
     const d = this.dede
     if (!d.flying && (d.where === 'pouf' || d.where === 'arm')) d.place(this.dedePose())
     if (this.g.input.busy) this.touched()
-    const before = this.quiet, wait = this.scene.hintAfter?.() ?? 6.5
+    const wait = this.scene.hintAfter?.() ?? 6.5
     this.quiet += dt
-    // The kit's own hint comes after 6.5 s; asking for the move again keeps it back when a child needs longer to count.
-    if (Math.floor(this.quiet / 5) > Math.floor(before / 5)) this.g.nextMove(this.next)
-    if (this.quiet > (this.hintedAt < 0 ? wait : this.hintedAt + Math.max(9, wait)) && this.next()) {
+    if (this.helpUntil > this.g.clock.now && this.step()) this.suggest()
+    if (this.quiet > (this.hintedAt < 0 ? wait : this.hintedAt + Math.max(9, wait)) && this.step()) {
       this.hintedAt = this.quiet
       void this.g.showHint()
       this.scene.hinted?.()
@@ -444,18 +482,18 @@ export class House {
   setLamp(on: boolean): void { this.lampOn = on; this.sofa.lamp.$('.glow')?.setAttribute('display', on ? '' : 'none') }
 
   /** The usual next moves. One click takes a little less than the finger's way per click, so that a hint never overshoots. */
-  armMove(dir: 1 | -1): Move {
+  armStep(dir: 1 | -1, say: string): Step {
     const a = { x: this.sofa.armX, y: this.lay.feet - this.lay.arm.h * 0.42 }
-    return { drag: [a, { x: a.x + dir * this.lay.S * 0.9, y: a.y }] }
+    return { move: { drag: [a, { x: a.x + dir * this.lay.S * 0.9, y: a.y }] }, say }
   }
-  tapOn(what: 'handle' | 'bell' | 'camera'): Move { return { tap: this.zones[what].sp } }
+  tapOn(what: 'handle' | 'bell' | 'camera' | 'glass', say: string): Step { return { move: { tap: this.zones[what].sp }, say } }
   get dedeMid(): Pt { return { x: this.dede.sp.x, y: this.dede.sp.y - 34 } }
 
   // ---------------------------------------------------------------- touch
 
   private makeZones(): void {
     // Later ones lie on top: arm, bell and handle win over the shelf, the shelf over people, people over the wall.
-    const names = ['cabinet', 'baba', 'glass', 'dede', 'lamp', 'sofa', 'shelf', 'camera', 'handle', 'bell', 'arm'] as const
+    const names = ['cabinet', 'baba', 'frame', 'glass', 'leaf', 'dede', 'lamp', 'sofa', 'shelf', 'camera', 'handle', 'bell', 'arm'] as const
     for (const n of names) {
       const sp = this.g.add('', { parent: el('g', {}, this.g.layers.front), hitRect: [0, 0, 10, 10] })
       this.zones[n] = { sp, box: sp.el.querySelector('[data-hit]')! }
@@ -468,8 +506,11 @@ export class House {
     tap('glass', () => (this.scene.glass ?? (() => this.pokeGlass()))())
     tap('shelf', () => openAlbum(this))
     tap('camera', () => this.scene.camera?.())
-    tap('handle', () => { this.room.rattle(); this.scene.handle?.() })
-    tap('bell', () => (this.scene.bell ?? (() => this.pokeBell()))())
+    // The whole door below the glass opens it. Beside the glass it only rattles and shows its handle.
+    tap('handle', () => this.tryDoor())
+    tap('leaf', () => this.tryDoor())
+    tap('frame', () => { this.room.rattle(!!this.outside.length); this.nudge(2) })
+    tap('bell', () => { this.pokes = 0; (this.scene.bell ?? (() => this.pokeBell()))() })
     this.pullable('arm', p => this.sofa.grab(p, true))
     this.pullable('sofa', p => this.onSofa(p, false))
     this.g.surface({ down: p => { this.touched(); this.elsewhere(p) } })
@@ -481,12 +522,24 @@ export class House {
   photographer: Photographer | null = null
   private dimABit(): void { void this.night.to({ alpha: this.lampOn ? 0 : 0.2 }, { d: 0.25 }) }
 
+  private tryDoor(): void { this.pokes = 0; this.room.rattle(!!this.outside.length); this.scene.handle?.() }
+  /** After so many taps in a row that lead nowhere, the hand shows what does, although the child has never been quiet. */
+  private nudge(limit: number): void {
+    if (++this.pokes < limit || this.doorOpen) return
+    if (this.sofa.n === this.needed && this.outside.length) this.room.flash()
+    this.g.after(0.6, () => {
+      if (this.pokes < limit || this.quiet < 0.5 || !this.step()) return
+      this.pokes = 0; this.hushNoses = this.g.clock.now + 2.6
+      this.suggest()
+    })
+  }
+
   /** Zones for a sliding finger. The sprite itself never moves. */
   private pullable(name: 'arm' | 'sofa', down: (p: Pt) => void): void {
     const z = this.zones[name].sp
     let from: Pt = { x: 0, y: 0 }, over = false, fresh = false
     this.g.drag(z, {
-      limit: () => ({ x: z.x, y: z.y }), home: false, lift: 1, quiet: true,
+      limit: () => ({ x: z.x, y: z.y }), home: false, lift: 1, quiet: true, front: false,
       onGrab: p => { this.touched(); from = p; over = false; fresh = name === 'arm' && !!this.scene.push && !this.way; down(p) },
       onMove: p => {
         if (over) return
@@ -508,6 +561,8 @@ export class House {
     const who = this.whoIsAt(p), i = who ? this.cushionOf(who) : this.sofa.cushionAt(p.x)
     if (swept && i === this.sweptAt) return
     this.sweptAt = i
+    // Above the back of a long sofa, and nobody in the way: that finger means the door behind it.
+    if (!who && !swept && p.y < this.lay.back && inside(p, leafOf(this.lay))) { this.tryDoor(); return }
     if (this.scene.seat?.(i, who, swept)) return
     this.playSeat(i, who, p)
   }
@@ -543,13 +598,37 @@ export class House {
     this.room.ring()
     if (this.doorOpen || !this.outside.length) this.seated.forEach((p, i) => this.g.after(i * 0.04, () => p.hop(18, 0.3)))
   }
-  /** A nose on the glass, and its number, counted on from the cushions that are taken. */
-  pokeGlass(): void {
+  /**
+   * A nose on the glass, and its number, counted on from the cushions that are taken. A quick finger is answered at once by
+   * a squeak and a hop, but the noses follow the voice, so that no number is left out. `meet` is called for each nose.
+   */
+  pokeGlass(meet?: (i: number) => void): void {
     if (!this.outside.length || this.doorOpen) { this.g.sfx('knock', { pitch: 1.2, vol: 0.5 }); return }
-    const i = this.room.nextToPress()
-    this.room.press(i)
     this.g.sfx('squeak', { pitch: 0.7, vol: 0.5 })
-    this.voice.count(this.taken + cushionsFor(this.outside.slice(0, i + 1)))
+    // Whoever comes back to the glass after a while starts to count again.
+    if (this.g.clock.now - this.lastNose > 4) this.room.firstNose()
+    this.lastNose = this.g.clock.now
+    this.noses = Math.min(2, this.noses + 1)
+    if (this.counting) this.room.hopShape(this.g.rnd.int(0, this.outside.length - 1))
+    else void this.countNoses(meet)
+    // Enough noses to count them all, or a sofa that is long enough: what comes next is not behind the glass.
+    this.nudge(this.sofa.n === this.needed ? 3 : this.outside.length + 2)
+  }
+  private async countNoses(meet?: (i: number) => void): Promise<void> {
+    const { g, voice } = this
+    this.counting = true
+    while (this.noses > 0 && this.outside.length && !this.doorOpen) {
+      this.noses--
+      const i = this.room.nextToPress()
+      meet?.(i)
+      this.room.press(i)
+      // While Tipi explains, noses are only noses; then the count starts again with the first.
+      if (g.clock.now < this.hushNoses) this.room.firstNose()
+      else voice.count(this.taken + cushionsFor(this.outside.slice(0, i + 1)), { each: true })
+      await g.wait(0.3)
+      while (voice.counting && !this.doorOpen) await g.wait(0.03)
+    }
+    this.noses = 0; this.counting = false
   }
   private elsewhere(p: Pt): void {
     this.snd.pit()
@@ -566,9 +645,12 @@ export class House {
       z.sp.touchable = on
     }
     const right = l.left + this.sofa.n * l.P, reach = Math.max(0, ...this.seated.map(p => l.hips - this.poseOf(p).y)) + 116 * l.scale
-    const top = Math.min(l.back - 20, l.hips - (this.seated.length ? reach : 0)), rides = l.W - right - l.arm.w < 184
+    const top = Math.min(l.back - 20, l.hips - (this.seated.length ? reach : 0)), rides = this.rides
     set('cabinet', l.cabinet.x, l.cabinet.y, l.cabinet.w, l.cabinet.h)
     set('baba', l.baba.x - 62, l.baba.y - 200, 124, 250, this.room.baba.visible)
+    const frame = frameOf(l), leaf = leafOf(l)
+    set('frame', frame.x, frame.y, frame.w, frame.h)
+    set('leaf', leaf.x, leaf.y, leaf.w, leaf.h)
     set('glass', l.glass.x, l.glass.y, l.glass.w, l.glass.h)
     set('shelf', l.shelf.x - 4, l.shelf.y, l.shelf.w + 8, l.shelf.h + 10)
     set('camera', l.photo.x - 80, l.photo.y - 68, 160, 136, !!this.room.camera.data.grown)

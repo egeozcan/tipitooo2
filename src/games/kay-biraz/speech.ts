@@ -9,19 +9,18 @@ import { L } from './lines'
 export class Speech {
   private turn = 0
   private busy = false
-  private counting = false
+  /** A number is being spoken. */
+  counting = false
   private next: (() => void)[] = []
   constructor(private g: Game) {}
 
   line(text: string, o: { queue?: boolean } = {}): void { this.enter(() => this.speak(text, false), !!o.queue) }
-  /** Say it, and make it what Tipi repeats. */
-  task(text: string, o: { queue?: boolean; silent?: boolean } = {}): void {
-    void this.g.instruct(text, { silent: true })
-    if (!o.silent) this.line(text, o)
-  }
-  /** Speak a number. When they come too fast, the ones between are skipped, never the last. */
-  count(n: number, o: { queue?: boolean } = {}): void {
-    this.enter(() => this.speak(L.sayan.n[Math.max(1, Math.min(10, n)) - 1], true), !!o.queue)
+  /**
+   * Speak a number. `each`: one of a row that is counted aloud, so it waits for the numbers before it and none is
+   * skipped. Without it (how long the sofa is now) only the newest matters.
+   */
+  count(n: number, o: { queue?: boolean; each?: boolean } = {}): void {
+    this.enter(() => this.speak(L.sayan.n[Math.max(1, Math.min(10, n)) - 1], true), !!o.queue || (!!o.each && this.counting))
   }
   get talking(): boolean { return this.busy }
 

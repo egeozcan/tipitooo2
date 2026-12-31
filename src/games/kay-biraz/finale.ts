@@ -1,8 +1,8 @@
-import type { Move, Sprite } from '../../kit'
+import type { Sprite } from '../../kit'
 import { Guest } from './actors'
 import { Photographer } from './album'
 import { doily } from './art'
-import { cushionsFor, type House } from './house'
+import type { House, Step } from './house'
 import { L } from './lines'
 import type { Guests } from './mixes'
 import { DECK, seatsOf, type Expression, type Kind } from './people'
@@ -22,12 +22,12 @@ export async function finale(h: House): Promise<void> {
 }
 
 async function seatBabaanne(h: House): Promise<void> {
-  const { g, sofa, room, voice } = h
-  voice.line(L.babaanne.where)
+  const { g, sofa, room } = h
+  h.begin(L.babaanne.where)
   room.babaFace('wow', 2.5)
   h.touched()
   let came = false
-  h.scene = { max: () => h.taken + 1, jammed: () => came, move: () => (sofa.n === h.taken && !came ? h.armMove(1) : null), hintAfter: () => 4, bell: () => h.pokeBell() }
+  h.scene = { max: () => h.taken + 1, jammed: () => came, next: () => (sofa.n === h.taken && !came ? h.armStep(1, L.tipi.handover) : null), hintAfter: () => 4, bell: () => h.pokeBell() }
   // A cushion that is already free will do.
   while (sofa.n <= h.taken) await g.wait(0.03)
   came = true
@@ -60,23 +60,22 @@ async function countCushions(h: House): Promise<void> {
   const blank = () => Array.from({ length: total }, (_, i) => i).filter(i => !counted.has(i) && !waitingLine.includes(i))
   h.scene = {
     jammed: () => true, sweep: () => true, hintAfter: () => 4,
-    move: () => { const i = blank()[0]; return i === undefined ? null : { tap: front(i) } },
+    next: () => { const i = blank()[0]; return i === undefined ? null : { move: { tap: front(i) }, say: L.tipi.count } },
+    // Every touch is answered at once: its flower lights up. The puffs and numerals follow the voice, see below.
     seat: (i, who) => {
       const both = who?.seats === 2 ? [i, ...[who.seat, who.seat + 1].filter(j => j !== i)] : [i]
-      const fresh = both.filter(j => blank().includes(j))
-      if (fresh.length) waitingLine.push(...fresh)
-      else if (counted.has(i)) { sofa.bounceCushion(i); h.snd.seat(i + 1, 0.3); who?.wiggleFeet() }
+      for (const j of both.filter(j => blank().includes(j))) { waitingLine.push(j); sofa.number(j, 0) }
+      sofa.bounceCushion(i); h.snd.seat(i + 1, 0.25); who?.wiggleFeet()
       return true
     },
     tipi: () => blank().forEach((i, k) => g.after(k * 0.08, () => void sofa.unit(i)?.pop(1.05))),
   }
-  voice.task(L.tipi.count, { silent: true })
   h.touched()
   let asked = false, nudge = g.clock.now + 2
   while (counted.size < total) {
     const i = waitingLine.shift()
     if (i === undefined) {
-      if (!asked && h.still > 3 && !voice.talking) { asked = true; voice.task(L.tipi.count) }
+      if (!asked && h.still > 3 && !voice.talking) { asked = true; voice.line(L.tipi.count) }
       if (g.clock.now > nudge) { nudge = g.clock.now + 1.6; const b = blank(); if (b.length) void sofa.unit(g.rnd.pick(b)).wobble(1.6) }
       await g.wait(0.04)
       continue
@@ -89,10 +88,12 @@ async function countCushions(h: House): Promise<void> {
     voice.count(n)
     sitter?.wiggleFeet(); void sitter?.sp.hop(16, 0.28)
     sitter?.express({ mood: 'joy' })
+    // The wave trails a fast finger: the next cushion comes when this number has been heard, so that none is left out.
     await g.wait(0.4)
+    for (let t = 0; voice.counting && t < 1.6; t += 0.03) await g.wait(0.03)
   }
-  h.scene = { move: () => null, jammed: () => true, sweep: () => true }
-  await g.wait(0.55)
+  h.scene = { next: () => null, jammed: () => true, sweep: () => true }
+  await g.wait(0.3)
   h.snd.cuk()
   h.seated.forEach((p, i) => { p.legsUp(false); void p.sp.hop(40, 0.45); h.snd.seat(i + 1, 0.3, i * 0.05) })
   await g.wait(0.4)
@@ -103,14 +104,14 @@ async function firstPhoto(h: House): Promise<void> {
   h.photographer = camera
   room.growCamera(true); h.placeZones()
   lookAtCamera(h)
-  voice.task(L.tipi.photo)
+  voice.line(L.tipi.photo)
   h.touched()
   let taken = false
   h.scene = {
     jammed: () => { room.hopCamera(); return true }, sweep: () => true, hintAfter: () => 4,
     camera: () => { taken = true; camera.snap() },
     seat: (_i, who) => who ? pullFace(h, who) : false,
-    move: () => (taken ? null : h.tapOn('camera')),
+    next: () => (taken ? null : h.tapOn('camera', L.tipi.photo)),
     tipi: () => room.hopCamera(),
   }
   const wave = g.every(2.4, () => { if (!taken && h.still > 1.2) room.hopCamera() })
@@ -152,7 +153,6 @@ async function family(h: House): Promise<void> {
 /** Resolves when the arm has been pushed home. */
 async function playWithFamily(h: House, slams: number): Promise<void> {
   const { g, room, voice, sofa } = h
-  voice.task(L.tipi.push, { silent: true })
   h.touched()
   let pushed = false, told = false
   h.scene = {
@@ -164,9 +164,9 @@ async function playWithFamily(h: House, slams: number): Promise<void> {
     max: slams ? undefined : () => h.taken,
     push: dx => { if (!pushed && dx < -PUSH) pushed = true; return pushed },
     tapArm: () => { if (h.way) return false; sofa.jog(-1); h.snd.puf(); return true },
-    move: () => (pushed || h.airborne ? null : h.way ? h.armMove(h.way) : { drag: [arm(h, 0), arm(h, -PUSH * 1.5)] }),
+    next: () => (pushed || h.airborne ? null : h.way ? h.armStep(h.way, h.explain()) : { move: { drag: [arm(h, 0), arm(h, -PUSH * 1.5)] }, say: L.tipi.push }),
     hintAfter: () => (h.way ? 4 : told ? 17 : 10),
-    hinted: () => { if (!told && !h.way) { told = true; voice.task(L.tipi.push) } },
+    hinted: () => { if (!told && !h.way) { told = true; voice.line(L.tipi.push) } },
     tipi: () => sofa.jog(-1),
   }
   while (!pushed) {
@@ -188,9 +188,11 @@ function fits(h: House): void {
 /** The sofa claps shut and fires everybody out of the door; the tea stays level. */
 async function slam(h: House, slams: number): Promise<void> {
   const { g, room, voice, sofa } = h, l = h.lay, family = [...h.seated]
-  h.scene = { move: () => null }
+  h.scene = { next: () => null }
   h.airborne = true
   h.touched()
+  // From here on everything is a bonus, and the child may leave whenever she likes: the sticker is hers.
+  if (slams === 1) g.earn()
   h.photographer?.file()
   if (h.dede.where !== 'pouf') h.sendDede('pouf')
   room.swing(true)
@@ -249,8 +251,7 @@ async function alone(h: House, slams: number): Promise<boolean> {
   // Ding! They are back.
   const back = g.after(1.5, () => {
     room.ring(); h.dede.peek(true); room.pressAll(false, 0.07); room.glint(true)
-    if (slams === 1) voice.task(L.tipi.again, { queue: true })
-    else voice.task(L.tipi.again, { silent: true })
+    if (slams === 1) voice.line(L.tipi.again, { queue: true })
     g.after(1.6, () => h.dede.peek(false))
   })
   h.scene = {
@@ -260,20 +261,18 @@ async function alone(h: House, slams: number): Promise<boolean> {
       const k = h.coming < 10 ? stranger(h, 10 - h.coming) : null
       if (!k) { room.bellTik(); return }
       room.ring(); h.outside.push(k); room.arrive(k)
-      voice.count(h.coming)
+      voice.count(h.coming, { each: true })
     },
     // One shape swaps places with somebody who has not been here: the child casts her own photo.
-    glass: () => {
-      const i = room.nextToPress(), k = stranger(h, seatsOf(h.outside[i] ?? 'dayi'), true)
-      if (k && h.outside[i]) { h.outside[i] = k; room.replace(i, k); g.sfx('pop', { pitch: 1.2 }) }
-      room.press(i); g.sfx('squeak', { pitch: 0.7, vol: 0.5 })
-      voice.count(cushionsFor(h.outside.slice(0, i + 1)))
-    },
+    glass: () => h.pokeGlass(i => {
+      const k = stranger(h, seatsOf(h.outside[i]), true)
+      if (k) { h.outside[i] = k; room.replace(i, k); g.sfx('pop', { pitch: 1.2 }) }
+    }),
     rested: () => room.glint(true),
-    move: (): Move | null => (open || asleep || h.dede.where !== 'sofa' ? null : isDue() ? { drag: [cloth, h.dedeMid] } : h.tapOn('handle')),
+    next: (): Step | null => (open || asleep || h.dede.where !== 'sofa' ? null : isDue() ? { move: { drag: [cloth, h.dedeMid] }, say: L.tipi.doily } : h.tapOn('handle', L.tipi.again)),
     hintAfter: () => (slams >= 3 ? 7 : 8),
     hinted: () => { if (isDue()) { shown = true; voice.line(L.tipi.doily) } },
-    tipi: () => { if (++tipi === 2) voice.task(L.tipi.doily, { silent: true }) },
+    tipi: () => { tipi++ },
   }
   h.touched()
   while (!open && !asleep) await g.wait(0.03)
@@ -314,7 +313,7 @@ function stranger(h: House, room: number, same = false): Kind | null {
 /** The doily settles on Dede's head, the light goes down, the family whispers. */
 async function sleep(h: House, cloth: Sprite): Promise<void> {
   const { g, room, voice } = h, at = () => ({ x: h.dede.sp.x - 13 * h.dede.sp.sx, y: h.dede.sp.y - 74 * h.dede.sp.sx })
-  h.scene = { move: () => null, min: () => h.sofa.n, max: () => h.sofa.n }
+  h.scene = { next: () => null, min: () => h.sofa.n, max: () => h.sofa.n }
   h.dede.peek(false)
   void cloth.to({ ...at(), sx: 0.86, sy: 0.42, rot: -14 }, { d: 0.35, ease: 'back' })
   g.sfx('swish')

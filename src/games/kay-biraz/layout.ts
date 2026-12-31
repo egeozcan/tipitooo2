@@ -56,6 +56,12 @@ export function layout(portrait: boolean, level: Level): Lay {
     baba: { x: 528, y: 384, s: 1.55 }, clock: { x: 400, y: 92 }, photo: { x: 400, y: 216, s: 1.4 }, pouf: 470, lamp: 624,
   }
 }
-/** Space between two layers of people sitting on each other: as roomy as the ceiling allows. */
+/**
+ * Space between two layers of people sitting on each other: as roomy as the ceiling allows. The higher room in
+ * portrait lets a tall tower stretch, so that ten storeys reach the ceiling there, too.
+ */
 export const layerHeight = (l: Lay, layers: number): number =>
-  Math.min(60 * l.scale, (l.hips - l.ceiling - 108 * l.scale) / Math.max(1, layers))
+  Math.min(Math.max(60 * l.scale, l.portrait ? 88 - 5 * Math.max(0, 8 - layers) : 0), (l.hips - l.ceiling - 108 * l.scale) / Math.max(1, layers))
+/** Lower part of the door, below the glass, and all of it with its frame. */
+export const leafOf = ({ door: d, glass: g }: Lay): Rect => ({ x: d.x, y: g.y + g.h + 6, w: d.w, h: d.y + d.h - g.y - g.h - 6 })
+export const frameOf = ({ door: d }: Lay): Rect => ({ x: d.x - 18, y: d.y - 18, w: d.w + 36, h: d.h + 18 })

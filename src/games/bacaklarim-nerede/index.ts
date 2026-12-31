@@ -1,0 +1,263 @@
+import { defineGame, type Game } from '../../kit'
+import { Band } from './band'
+import { moreSets, shopFront } from './cards'
+import { folded, shapeOf } from './dough'
+import { Guide } from './guide'
+import { benchY, choiceAt, drawingAt, ustaAt, wallAway, wallFor } from './layout'
+import { L } from './lines'
+import { Memory } from './memory'
+import type { Who } from './people'
+import { Drawing, outcome, possible, same, type Plan } from './plans'
+import { sceneryDefs, shop, bench, ledge, trolley } from './scenery'
+import { screenDefs } from './screens'
+import { ShopWindow } from './shopwindow'
+import { streetDefs } from './street'
+import { Talk } from './talk'
+import { toss } from './toss'
+import { Usta } from './usta'
+import { Wall, type Place } from './wall'
+import { P } from './palette'
+
+export default defineGame(async (g: Game) => {
+  g.defs(screenDefs() + sceneryDefs() + streetDefs())
+  g.background(shop)
+  const memory = new Memory(g), { visit } = memory
+  const opener: Who = visit % 2 ? 'suna' : 'riza', skater: Who = visit % 2 ? 'ece' : 'can', other: Who = visit % 2 ? 'can' : 'ece'
+  /** From the third visit on the fuller rounds are in black and white, with both skaters: only movement tells them apart. */
+  const old = visit >= 3
+  const cart = g.add('', { layer: 'back', inert: true, alpha: 0 })
+  let sets = old ? 2 : 1
+  const band = new Band(g), usta = new Usta(g, band, () => ustaAt(g, sets))
+  const decor = g.add('', { layer: 'back', inert: true })
+  g.onLayout(() => { if (!decor.removed) decor.draw(ledge(g) + bench(g)) })
+  const wall = new Wall(g, band), talk = new Talk(g)
+  /** Set while everybody is whole and Naciye may be touched. */
+  let ready: (() => void) | null = null
+  const guide = new Guide(g, wall, () => !!ready)
+  // Scenery that is touched puffs dust.
+  g.surface({ yields: true, down: p => {
+    guide.touched(); g.sfx('tap', { pitch: 0.6, vol: 0.6 })
+    g.burst(p.x, p.y, { n: 6, shape: 'dot', colors: ['#D8C2A4', '#BFA58A', '#CDB6A0'], power: 120, gravity: -40, life: 0.6, size: 15 })
+  } })
+  let rounds = old ? 3 : 4, done = 0
+  g.progress(0, rounds)
+  const beat = () => g.progress(++done, rounds)
+
+  let drawing: Drawing | null = null
+  let slipped = 0
+
+  wall.hooks = {
+    grabbed: () => guide.touched(),
+    dropped: r => { if (r === 'join' || r === 'swap' || r === 'refuse') guide.dropped(r === 'join') },
+    joined: who => { band.play(wall.pieces.filter(p => p.part === 'whole').map(p => p.who)); void talk.now(L[who].found) },
+    allWhole: () => { usta.lookAt(-0.8, -0.2) },
+    performs: (body, on) => { if (!wall.locked) talk.stack(body, on) },
+    refused: who => { if (g.clock.now - slipped > 1.5) { slipped = g.clock.now; void talk.now(L[who].mine) } },
+    touched: p => { if (p.who !== 'naciye' || !ready) return false; const go = ready; ready = null; go(); return true },
+  }
+  /** Until every body stands on its own legs. */
+  const solved = () => new Promise<void>(res => { const off = g.tick(() => { if (wall.allWhole && wall.calm) { off(); res() } }) })
+
+  /** Newcomers roll in from the left on a cart, while the wall makes room. */
+  async function rollIn(who: Who, n: number, bw = false): Promise<void> {
+    sets = n
+    wall.moveTo(() => wallFor(g, n), 0.6)
+    usta.moveTo(() => ustaAt(g, sets), 0.6)
+    cart.draw(trolley()); cart.alpha = 1
+    g.sfx('creak', { pitch: 1.2 })
+    const follow = g.tick(() => {
+      const p = wall.find(who)
+      if (!p || p.s.sprite.removed) return
+      const q = wall.toStage({ x: p.s.sprite.x, y: 240 })
+      cart.at(q.x, q.y - 2); cart.scale = wall.root.scale * 0.95
+      cart.art.querySelectorAll<SVGElement>('.wheel').forEach(w => w.setAttribute('transform', `translate(${w.dataset.x} 22) rotate(${(q.x * 3).toFixed(0)})`))
+    })
+    await wall.enter(who, bw)
+    follow()
+    void cart.to({ alpha: 0, y: cart.y + 26 }, { d: 0.2 })
+  }
+  /** Pat! And everything is wrong again: resolves when all have landed. */
+  const strike = (places: Place[], bw = false) => new Promise<void>(res => {
+    const n = wall.cols
+    void usta.pat(g.portrait ? { x: 604, y: benchY(g) - 26 } : wall.toStage({ x: n * 104 - 6, y: 60 }), () => { wall.jolt(); void wall.muddle(places, bw).then(res) })
+  })
+  /** Legs stand above the wrong body: turning a column over, as in round 1, only makes a new muddle. */
+  const crossed = (a: Who, b: Who): Place[] => [
+    { who: a, part: 'legs', col: 0, row: 0 }, { who: b, part: 'body', col: 0, row: 1 }, { who: b, part: 'legs', col: 1, row: 0 }, { who: a, part: 'body', col: 1, row: 1 }]
+  /** Each body on the next person's legs. */
+  const ring = (people: readonly Who[]): Place[] => {
+    const col = g.rnd.shuffle(people.map((_, i) => i))
+    return people.flatMap((who, i) => [{ who, part: 'body' as const, col: col[i], row: 0 }, { who, part: 'legs' as const, col: col[(i + people.length - 1) % people.length], row: 1 }])
+  }
+
+  // ---- Naciye's plans ----
+  const legsLast = () => { const legs = wall.pieces.filter(p => p.part === 'legs').sort((a, b) => a.col - b.col), n = legs.findIndex(p => p.who === 'naciye'); return { shape: shapeOf(legs[legs.length - 1].who), touches: legs.length - n } }
+  function propose(): void {
+    // Never what would come anyway when every body simply goes to its legs.
+    const lazy = legsLast(), list = possible(wall, false).filter(p => !same(p, lazy, memory.path))
+    const again = memory.missed && list.find(p => same(p, memory.missed!, memory.path))
+    memory.missed = null
+    pin(again || g.rnd.pick(list))
+  }
+  function pin(plan: Plan): void {
+    drawing = guide.drawing = new Drawing(g, plan, memory.path, () => drawingAt(g, sets))
+    guide.path = memory.path
+  }
+  /** The very first drawing appears when everybody is whole, and always shows what the next throw will do. */
+  function firstDrawing(): () => void {
+    pin(outcome(wall))
+    return g.tick(() => { if (drawing && !drawing.done && wall.calm) drawing.redraw(outcome(wall)) })
+  }
+
+  /** Everybody whole, then Naciye is touched. Returns when the gözleme has landed and he has noticed. */
+  async function finishRound(end: 'glass' | 'usta', plans: boolean, landed?: () => void): Promise<void> {
+    await solved()
+    let off: (() => void) | null = null
+    if (plans && !drawing && memory.landed === 0) { off = firstDrawing(); void talk.now(L.naciye.plan) } else drawing?.flutter()
+    // Half a second of grace: a double tap on the last join must not throw before anybody has looked.
+    const n = wall.find('naciye')!
+    n.joy = 0
+    await g.wait(0.45)
+    void g.tween(n, { pan: 1 }, { d: 0.35, ease: 'back' }); g.sfx('tava')
+    const thrown = new Promise<void>(res => { ready = () => { if (wall.calm) res(); else g.after(0.3, res) } })
+    const sizzle = g.every(2.6, () => { if (ready) g.sfx('tava', { vol: 0.35 }) })
+    const puff = g.every(0.5, () => { if (n.pan < 0.9 || n.held) return; const q = wall.point(n, 66, -150); g.burst(q.x, q.y, { n: 1, shape: 'dot', colors: ['#FFFDF7'], power: 30, angle: -90, spread: 60, gravity: -60, life: 0.8, size: 15 }) })
+    guide.set({ kind: 'fix' })
+    await thrown
+    off?.(); sizzle(); puff()
+    guide.set({ kind: 'none' })
+    wall.lock('toss', true)
+    const plan = outcome(wall), last = wall.at(wall.cols - 1, 0)!
+    n.pan = 0
+    await toss(g, wall, usta, band, { end, landed: () => {
+      landed?.()
+      if (!drawing) return
+      if (same(drawing.plan, plan, memory.path)) { g.after(0.25, () => drawing?.develop()); memory.landed++ }
+      else { memory.missed = drawing.plan; g.after(0.5, () => wall.show(last)) }
+    } })
+    n.s.rigs[0].dough(0)
+  }
+  const unpin = () => { void drawing?.leave(); drawing = guide.drawing = null }
+
+  // ------------------------------------------------------------------ round 1
+  if (!old) {
+    wall.cols = 1
+    wall.moveTo(() => wallFor(g, 1))
+    wall.add(opener, 'legs', 0, 0); wall.add(opener, 'body', 0, 1)
+    wall.jolt(0.8)
+    g.after(0.9, () => { if (!wall.allWhole) void talk.now(opener === 'riza' ? L.riza.where : L.suna.where) })
+    guide.set({ kind: 'fix', first: true })
+    await solved()
+    guide.set({ kind: 'none' })
+    beat()
+    wall.lock('show', true)
+    await g.wait(0.55)
+    wall.show(wall.find(opener)!)
+    if (opener === 'riza') for (let i = 0; i < 3; i++) g.after(i * 0.28, () => { const q = wall.point(wall.find('riza')!, 53, -110); g.fx.ring(q.x, q.y - i * 14, 40 + i * 8, '#FFFDF7', 0.8); g.sfx('cuf', { pitch: 1 + i * 0.12 }) })
+    await rollIn('naciye', 2)
+    void talk.now(L.usta.proud)
+    wall.lock('show', false)
+  } else {
+    wall.cols = 2
+    wall.moveTo(() => wallFor(g, 2))
+    for (const [c, w] of (['naciye', opener] as const).entries()) wall.add(w, 'whole', c, 0)
+    await g.wait(0.25)
+  }
+
+  // ------------------------------------------------------------------ round 2
+  await strike(crossed('naciye', opener))
+  if (old) void talk.now(opener === 'riza' ? L.riza.where : L.suna.where)
+  void g.say(L.tipi.whose, { queue: true })
+  guide.set({ kind: 'fix' })
+  await finishRound('glass', false)
+  beat()
+
+  // ------------------------------------------------------------------ round 3, from visit 3 on in black and white
+  if (old) {
+    const p = wall.find(opener)!
+    await wall.leave(p, 0.4)
+    await rollIn('ece', 3); await rollIn('can', 3)
+  } else await rollIn(skater, 3)
+  const three: Who[] = old ? ['naciye', 'ece', 'can'] : skater === 'can' ? ['naciye', opener, 'can'] : g.rnd.shuffle(['naciye', opener, skater])
+  wall.lock('toss', false)
+  await strike(ring(three), old)
+  const planned = memory.plans && memory.landed > 0
+  if (planned) { propose(); void talk.now(L.naciye.plan) }
+  guide.set({ kind: 'fix' })
+  await finishRound('usta', memory.plans)
+  memory.count()
+  beat()
+  await usta.wonder()
+  void talk.now(L.usta.order)
+  await g.wait(1.2)
+
+  // ------------------------------------------------------------------ two more sets, or the shop window
+  const again = await choose()
+  if (again) {
+    rounds++
+    g.progress(done, rounds)
+    // He puts the old gözleme on a plate, so that his head is free for the next one.
+    const plate = g.add('', { layer: 'back', inert: true })
+    g.onLayout(() => { if (plate.removed) return; const p = ustaAt(g, 4); plate.at(p.x - 74 * p.s, g.pos(646, 978)); plate.scale = p.s * 0.85 })
+    void usta.pocket().then(() => { plate.draw(folded()); void plate.pop() })
+    unpin()
+    await rollIn(old ? opener : other, 4)
+    wall.lock('toss', false)
+    await strike(ring(g.rnd.shuffle(['naciye', opener, 'ece', 'can'])), old)
+    if (planned || (memory.plans && memory.landed > 0)) { propose(); void talk.now(L.naciye.plan) }
+    guide.set({ kind: 'fix' })
+    await finishRound('usta', memory.plans, () => {
+      // The bump makes the old one hop off its plate, right into his hand.
+      g.after(0.35, () => { plate.remove(); void usta.bite('bench', () => talk.now(L.usta.cheese)) })
+    })
+    beat()
+    await g.wait(3.1)
+  }
+
+  // ------------------------------------------------------------------ the shop window
+  const door = g.add(`<rect x="-900" y="-900" width="2800" height="2800" fill="${P.panel}"/>`, { layer: 'front' })
+  door.at(g.view.x + g.view.w + 950, 0)
+  g.sfx('whoosh', { pitch: 0.7 }); g.sfx('bell')
+  await door.to({ x: 0 }, { d: 0.32, ease: 'in' })
+  unpin(); usta.clear()
+  const shopWindow = new ShopWindow({ g, band, wall, usta, guide, talk, memory, decor })
+  wall.lock('toss', false)
+  shopWindow.build([opener, 'naciye', skater])
+  door.toFront()
+  await g.wait(0.1)
+  void door.to({ x: -(g.view.w + 1900) }, { d: 0.35, ease: 'out' }).then(() => door.remove())
+  await shopWindow.open()
+  beat()
+  g.finish()
+
+  /** Two pictures. The wall steps back while the child decides. */
+  function choose(): Promise<boolean> {
+    wall.lock('choice', true)
+    wall.moveTo(() => wallAway(g), 0.45, 0.6)
+    void talk.now(L.usta.choose)
+    const pink = '#FF7FA6', dots = '#FF9A3C', c = old ? (opener === 'suna' ? '#FFC93C' : '#2F5DA8') : other === 'can' ? dots : pink
+    let first = true
+    return new Promise(res => {
+      const cards = [moreSets(c, c, old && opener === 'suna' ? '#EA4335' : c), shopFront()].map((art, i) => {
+        const s = g.add(art)
+        g.onLayout(() => { if (s.removed) return; const p = choiceAt(g, i); s.stop(); s.at(p.x, p.y); s.scale = 1 })
+        s.scale = 0.5; void s.to({ scale: 1 }, { d: 0.4, ease: 'back', delay: 0.1 + i * 0.12 })
+        s.idle('sway', 0.35, 3)
+        return s
+      })
+      g.sfx('pop'); g.sfx('snap')
+      cards.forEach((s, i) => g.tap(s, () => {
+        if (!first) return
+        first = false
+        guide.set({ kind: 'none' })
+        g.sfx('good'); void s.pop(1.2)
+        void cards[1 - i].to({ y: cards[1 - i].y + 60, alpha: 0, scale: 0.6 }, { d: 0.25, ease: 'in' })
+        void s.to({ scale: 0.2, alpha: 0 }, { d: 0.3, delay: 0.25, ease: 'inBack' }).then(() => { for (const q of cards) q.remove(); wall.lock('choice', false); res(i === 0) })
+      }))
+      // The hand taps each picture in turn; it recommends nothing.
+      let turn = 0
+      const show = () => { void g.say(L.usta.choose); guide.demo({ tap: cards[turn++ % 2] }) }
+      guide.set({ kind: 'scene', next: () => (first ? { tap: cards[0] } : null), help: show, idle: { after: 5, fn: show } })
+    })
+  }
+})

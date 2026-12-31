@@ -80,19 +80,13 @@ function plant(): string {
 
 /** Rail, balusters and steps of the staircase in front. It runs endlessly along the ball's way. */
 export function stairs(plan: LandingPlan, portrait: boolean, reach: number): string {
-  const wood = '#8C3B2B'
-  if (portrait) {
-    const x = plan.low.x
-    let steps = ''
-    for (let y = plan.low.y + 420, i = 0; y > plan.low.y - reach; y -= 62, i++) steps += cut.rect(x - 58, y, 170, 44, 9, i % 2 ? P.tile : '#EBD3AE', { sh: 7 })
-    return box(x - 50, plan.low.y - reach, 330, reach + 480, 0, darken(P.brick, 0.18)) + steps +
-      cut.rect(x - 15, plan.low.y - reach, 30, reach + 480, 0, wood, { sh: 0 }) + box(x - 9, plan.low.y - reach, 8, reach + 480, 0, lighten(wood, 0.2))
-  }
+  // On an upright screen there is only a corner for it, so it is steeper.
+  const wood = '#8C3B2B', w = portrait ? 40 : 62, post = portrait ? 124 : 118
   const slope = (plan.high.y - plan.low.y) / (plan.high.x - plan.low.x), y = (px: number) => plan.low.y + (px - plan.low.x) * slope
-  const from = plan.low.x - 420, to = plan.low.x + reach / -slope, w = 62
+  const from = plan.low.x - 420, to = plan.low.x + reach / -slope
   let steps = '', posts = ''
   for (let px = from; px < to; px += w) {
-    const top = y(px) + 118
+    const top = y(px) + post
     steps += box(px, top, w + 1, 1700, 0, darken(P.brick, 0.12)) + box(px - 7, top, w + 12, 20, 6, P.tile) + box(px - 2, top + 20, w - 4, 8, 0, C.ink, 'opacity=".2"')
     posts += cut.line([[px + w / 2, y(px + w / 2)], [px + w / 2, top + 2]], P.tile, 13, { sh: 4 }) + dot(px + w / 2, (y(px + w / 2) + top) / 2, 11, P.tile)
   }

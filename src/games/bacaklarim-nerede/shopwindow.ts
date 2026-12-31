@@ -1,0 +1,271 @@
+import type { DragControl, Game, Move, Sprite } from '../../kit'
+import type { Band, Voice } from './band'
+import type { Guide } from './guide'
+import { drawingInWindow, passerAt, strapAt, ustaInWindow, wallWindow } from './layout'
+import { L } from './lines'
+import { KINDS, Passer } from './passers'
+import type { Who } from './people'
+import { Drawing, outcome, possible, same, towards, type Plan } from './plans'
+import type { Memory } from './memory'
+import { awning, chain, dusk, shutter, sill, strap, street } from './street'
+import type { Talk } from './talk'
+import { toss } from './toss'
+import type { Usta } from './usta'
+import type { Piece, Wall } from './wall'
+
+/** Seconds of free play before the shutter's strap comes down. */
+const OPEN = 60
+interface Stage { g: Game; band: Band; wall: Wall; usta: Usta; guide: Guide; talk: Talk; memory: Memory; decor: Sprite }
+
+/**
+ * The shop window, seen from the pavement. Everything is a toy here: halves swap freely, passers-by
+ * copy every muddle, Naciye throws whenever she is touched. It is over when the child pulls the shutter down.
+ */
+export class ShopWindow {
+  private passers: Passer[] = []
+  private seen: string[] = ['', '', '']
+  private scratching: (() => void)[] = []
+  private flying = false
+  private throws = 0
+  private swaps = 0
+  private wholeFor = 0
+  private drawing: Drawing | null = null
+  private lastPlan: Plan | null = null
+  private awningS!: Sprite; private shutterS!: Sprite; private duskS!: Sprite; private chainS!: Sprite; private strapS: Sprite | null = null
+  private strapCtl: DragControl | null = null
+  private t = 0
+  private closed = false
+  private started = false
+  private turns = 0
+  private done!: () => void
+
+  constructor(private s: Stage) {}
+
+  /** Change the scenery. Runs while something covers the screen. */
+  build(cast: readonly Who[]): void {
+    const { g, wall, usta, decor } = this.s
+    g.background(street)
+    decor.remove()
+    this.duskS = g.add('', { layer: 'back', inert: true, alpha: 0 })
+    wall.clear(); wall.free = true; wall.bw = false; wall.cols = 3
+    wall.moveTo(() => wallWindow(g))
+    cast.forEach((w, c) => { wall.add(w, 'body', c, 0); wall.add(w, 'legs', c, 1) })
+    usta.moveTo(() => ustaInWindow(g))
+    g.onLayout(() => { const p = ustaInWindow(g); usta.standBehind((sill(g) - p.y) / p.s) })
+    this.shutterS = g.add('', { layer: 'front', inert: true })
+    this.chainS = g.add('', { layer: 'front', inert: true, alpha: 0 })
+    this.awningS = g.add('', { layer: 'front', inert: true })
+    this.passers = KINDS.map((k, c) => new Passer(g, k, () => passerAt(g, c)))
+    g.onLayout(() => { this.awningS.draw(awning(g)); this.duskS.draw(dusk(g)); this.pull(this.t) })
+  }
+
+  /** Resolves when the shutter is down. */
+  async open(): Promise<void> {
+    const { g, wall, talk, guide } = this.s
+    wall.hooks = {
+      grabbed: () => guide.touched(),
+      dropped: r => { if (r === 'swap') this.swaps++ },
+      performs: (body, other) => talk.stack(body, other),
+      touched: p => this.touched(p),
+    }
+    wall.pieces.forEach(p => { if (p.who === 'naciye' && p.part === 'body') void g.tween(p, { pan: 1 }, { d: 0.5 }) })
+    this.passers.forEach((p, i) => void g.wait(i * 0.22).then(() => p.walk(0, 1.1)).then(() => { if (p.is('walk')) p.do('stand') }))
+    void talk.now(L.topuzlu.bored)
+    guide.set({ kind: 'scene', next: () => this.next(), help: () => this.help(), idle: { after: 5, fn: () => { if (!this.swaps && this.started) { void g.say(L.tipi.mix); guide.demo(this.swapMove()) } } } })
+    this.started = true
+    g.tick(dt => this.frame(dt))
+    // The first pat shows the joke; a child who was quicker needs no showing.
+    g.after(1, () => { if (!this.swaps && !this.throws) void this.pat() })
+    g.after(OPEN, () => this.wantStrap())
+    await new Promise<void>(r => { this.done = r })
+  }
+
+  // ------------------------------------------------------------------ passers-by
+
+  private frame(dt: number): void {
+    const { wall, band } = this.s
+    if (this.closed) return
+    const voices: Voice[] = []
+    this.passers.forEach((p, c) => {
+      const low = wall.at(c, 1)!, sig = wall.calm || !(low.busy || low.held || wall.at(c, 0)!.busy || wall.at(c, 0)!.held) ? wall.pieces.filter(q => q.col === c).map(q => q.who + q.part + q.row).sort().join() : this.seen[c]
+      if (sig !== this.seen[c]) { this.seen[c] = sig; this.look(p, c) }
+      if (p.dancing) voices.push((['left', 'middle', 'right'] as const)[c])
+    })
+    band.play(voices)
+    const whole = [0, 1, 2].every(c => wall.matches(c)) && wall.calm && !this.flying
+    this.wholeFor = whole ? this.wholeFor + dt : 0
+    if (this.wholeFor > 2) { this.wholeFor = 0; void this.pat() }
+  }
+  /** Somebody sees a new picture: boredom under a whole person, else a scratch of the head, and off they go. */
+  private look(p: Passer, c: number): void {
+    const { g, wall, talk } = this.s
+    this.scratching[c]?.()
+    if (wall.matches(c)) { this.scratching[c] = g.after(0.35, () => p.bored()); return }
+    p.do('scratch')
+    if (c === 1 || this.swaps < 2) talk.comment(L.kasketli.what)
+    this.scratching[c] = g.after(0.75, () => {
+      const low = wall.at(c, 1)!
+      p.do(low.part === 'body' ? 'cover' : low.who)
+      void p.s.squash(0.15)
+    })
+  }
+
+  // ------------------------------------------------------------------ Nuri Usta
+
+  /** His proud pat swaps two pairs of legs. */
+  private async pat(): Promise<void> {
+    const { g, wall, usta } = this.s
+    if (this.closed || this.flying || g.input.busy) return
+    wall.lock('pat', true)
+    const cols = g.rnd.sample([0, 1, 2], 2), at = wall.toStage({ x: 3 * 104 - 4, y: -90 })
+    await usta.pat(g.portrait ? wall.toStage({ x: 225, y: -238 }) : at, () => {
+      wall.jolt()
+      const a = wall.at(cols[0], 1)!, b = wall.at(cols[1], 1)!
+      wall.lock('pat', false)
+      wall.swap(a, b)
+    })
+  }
+
+  // ------------------------------------------------------------------ gözleme
+
+  private touched(p: Piece): boolean {
+    this.s.guide.touched()
+    if (p.who !== 'naciye' || p.part !== 'body') return false
+    if (this.flying || this.closed || this.s.wall.locked) return false
+    void this.throw(p)
+    return true
+  }
+  private async throw(n: Piece): Promise<void> {
+    const { g, wall, usta, band, talk, memory } = this.s, plan = outcome(wall)
+    if (!wall.calm) return
+    this.flying = true
+    wall.lock('toss', true)
+    const last = wall.at(2, n.row)!
+    n.pan = 0
+    const shape = await toss(g, wall, usta, band, { end: 'usta', row: n.row })
+    n.s.rigs[0].dough(null)
+    wall.lock('toss', false)
+    this.throws++
+    for (const p of this.passers) void p.s.hop(16, 0.3)
+    const d = this.drawing
+    if (d && !d.done && same(d.plan, plan, memory.path)) { d.develop(); memory.landed++; this.lastPlan = d.plan } else if (d) wall.hopTogether(last.who, last)
+    if (shape === 'tache') memory.moustache = true
+    void usta.wonder()
+    await g.wait(1.5)
+    // Whoever never went back to the bench still gets to see him bite and smile once in a while.
+    if (this.throws % 5 === 0) await usta.bite('head', () => talk.now(L.usta.cheese))
+    else await usta.pocket()
+    n.pan = 0.001; n.s.rigs[0].dough(0)
+    g.sfx('tava', { vol: 0.5 })
+    void g.tween(n, { pan: 1 }, { d: 0.35, ease: 'back' })
+    this.flying = false
+    if (memory.plans) void this.nextDrawing()
+  }
+  /** Every match asks for another one, never for what the next throw would do anyway. */
+  private async nextDrawing(): Promise<void> {
+    const { g, wall, memory } = this.s
+    if (this.drawing && !this.drawing.done) return
+    if (this.drawing) { await g.wait(0.9); await this.drawing.leave(); this.drawing = null }
+    if (this.closed) return
+    const now = outcome(wall), list = possible(wall, memory.moustache).filter(p => !same(p, now, memory.path) && !(this.lastPlan && same(p, this.lastPlan, true)))
+    const old = memory.missed && list.find(p => p.shape === memory.missed!.shape)
+    memory.missed = null
+    this.drawing = new Drawing(g, old || g.rnd.pick(list), memory.path, () => drawingInWindow(g))
+  }
+
+  // ------------------------------------------------------------------ help
+
+  /** A muddle for the one who yawns, or any other swap that makes a new picture. */
+  private swapMove(): Move | null {
+    const { wall } = this.s, c = [0, 1, 2].find(i => wall.matches(i)) ?? this.swaps % 3, o = [1, 2].map(k => (c + k) % 3).find(i => !wall.matches(i)) ?? (c + 1) % 3
+    return { drag: [wall.at(c, 1)!.s.sprite, wall.at(o, 1)!.s.sprite] }
+  }
+  private get plan(): Move | null { const { wall, memory } = this.s, d = this.drawing; return d && !d.done ? towards(d.plan, wall, memory.path) : null }
+  private next(): Move | null {
+    const { wall } = this.s
+    if (this.closed || !this.started || wall.locked || !wall.calm) return null
+    if (this.strapS && this.strapCtl?.enabled) { const s = strapAt(this.s.g); return { drag: [this.strapS, { x: s.x, y: s.to }] } }
+    const n = wall.find('naciye', 'body')!
+    if (!this.flying && this.swaps > this.throws) return this.plan ?? { tap: n.s.sprite }
+    return this.swapMove()
+  }
+  /** Tipi, touched again and again: a swap, then Naciye, then the strap, even if it is not there yet. */
+  private help(): void {
+    const { g, guide, wall } = this.s, turn = this.turns++ % 3
+    if (this.closed || !wall.calm || wall.locked) return
+    if (turn === 0) { void g.say(L.tipi.mix); guide.demo(this.plan ?? this.swapMove()) }
+    else if (turn === 1) { void g.say(L.tipi.pan); guide.demo({ tap: wall.find('naciye', 'body')!.s.sprite }) }
+    else { this.bringStrap(); void this.showStrap() }
+  }
+
+  // ------------------------------------------------------------------ closing time
+
+  /** The strap comes when nothing is held and nothing flies, so that no finger closes the shop by accident. */
+  private wantStrap(): void {
+    const { g, talk } = this.s
+    if (this.strapS) return
+    if (g.input.busy || this.flying || g.isTalking) { g.after(0.5, () => this.wantStrap()); return }
+    this.bringStrap()
+    void talk.now(L.usta.close)
+  }
+  private bringStrap(): void {
+    const { g } = this.s
+    if (this.strapS) return
+    const p = strapAt(g), s = (this.strapS = g.add(strap(), { layer: 'front', x: p.x, y: -80, hitRect: [-70, -58, 140, 118] }))
+    this.chainS.alpha = 1
+    g.sfx('creak', { pitch: 0.8, vol: 0.7 })
+    void s.to({ y: p.from }, { d: 0.7, ease: 'back' })
+    const ctl = (this.strapCtl = g.drag(s, {
+      quiet: true, lift: 1.04, keep: true, home: { x: p.x, y: p.from },
+      limit: q => { const a = strapAt(g); return { x: a.x, y: Math.max(a.from, Math.min(a.to, q.y)) } },
+      targets: () => { const a = strapAt(g); return s.y > a.from + (a.to - a.from) * 0.8 ? [{ x: a.x, y: s.y, r: 1e6 }] : [] },
+      onGrab: () => { g.sfx('creak'); this.s.guide.touched() },
+      onMove: () => this.pull(this.along()),
+      onDrop: () => { void this.close(); return true },
+      onMiss: () => g.sfx('creak', { pitch: 1.5 }),
+    }))
+    g.tap(s, () => { void s.wobble(8); g.sfx('creak', { pitch: 1.3, vol: 0.6 }); void this.showStrap() })
+    g.onLayout(() => { if (this.closed) return; const a = strapAt(g); ctl.home = { x: a.x, y: a.from }; s.stop(); s.at(a.x, a.from); this.pull(0) })
+    g.tick(() => { if (!this.closed && !s.held) this.pull(this.along()); this.chainS.draw(chain(g, s.y)) })
+  }
+  private along(): number { const a = strapAt(this.s.g); return Math.max(0, Math.min(1, (this.strapS!.y - a.from) / (a.to - a.from))) }
+  /** Pulled down a little, and it rolls back by itself. */
+  private async showStrap(): Promise<void> {
+    const s = this.strapS!, { g } = this.s, a = strapAt(g)
+    if (s.held || this.closed) return
+    await s.to({ y: a.from + (a.to - a.from) * 0.3 }, { d: 0.55, ease: 'inOut' })
+    if (s.held || this.closed) return
+    g.sfx('creak', { pitch: 1.4, vol: 0.6 })
+    await s.to({ y: a.from }, { d: 0.6, ease: 'back' })
+  }
+  private pull(t: number): void {
+    if (t === this.t && t === 0 && !this.shutterS.data.drawn) return
+    this.t = t; this.shutterS.data.drawn = t > 0
+    this.shutterS.draw(shutter(this.s.g, t))
+    this.duskS.alpha = 0.62 * t
+  }
+  /** Down it comes. The child's own muddle goes on shining behind the bars. */
+  private async close(): Promise<void> {
+    if (this.closed) return
+    this.closed = true
+    const { g, wall, guide, talk } = this.s, s = this.strapS!, a = strapAt(g), v = { t: this.t }
+    this.strapCtl!.enabled = false; s.touchable = false
+    guide.set({ kind: 'none' })
+    wall.lock('closed', true)
+    this.scratching.forEach(off => off())
+    g.sfx('kepenk')
+    void s.to({ y: a.to }, { d: 0.25, ease: 'in' })
+    await g.tween(v, { t: 1 }, { d: 0.35, ease: 'bounce', onUpdate: () => this.pull(v.t) })
+    g.sfx('thud'); wall.jolt(0.6)
+    const [bun, ...rest] = this.passers
+    rest.forEach((p, i) => { p.show('back'); p.do('walk'); void g.wait(0.3 + i * 0.2).then(() => p.walk(1100, 2.6)) })
+    await g.wait(0.35)
+    bun.show('front'); bun.do('knees')
+    void talk.now(L.topuzlu.phew)
+    g.note('wood', 72, { delay: 0.3 }); g.note('wood', 72, { delay: 0.6 }); g.note('wood', 76, { delay: 0.9 })
+    await g.wait(1.7)
+    bun.do('walk'); void bun.walk(1100, 3)
+    await g.wait(0.9)
+    this.done()
+  }
+}

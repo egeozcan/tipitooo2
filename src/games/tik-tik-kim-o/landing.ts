@@ -35,8 +35,14 @@ const DONE = 1.0
 /** After the last bump the door listens a moment longer: one more knock would be one too many. */
 const QUIET = 0.45
 const MASH = 8
-/** Slow demos never last longer than this. */
-const SLOWEST = 3.5
+/** A slower demo takes no longer than this, unless the knock itself does. */
+const SLOWEST = 2.7
+/** After a miss the child is on again in about this time: the gag gets what the slower demo leaves of it. */
+const BACK_ON = 4.35
+/** A child who knocks along is a little late: just after the last bump that was not yet the answer. */
+const LATE = 0.2
+/** Between a neighbour's turn and the first bump. */
+const LEAD = 0.3
 
 /**
  * theirs: a neighbour knocks, answers or fools about, touches are only heard softly · listen: free knocking ·
@@ -93,6 +99,10 @@ export class Landing implements Floor {
   private shorts: number[] = []
   /** When the next knock is due, for bumps that wait. */
   private due = 0
+  /** When the last demo was over, if the child knocked along with it. */
+  private along = -9
+  /** Uzun Orhan is unfolding: a knock moves the ruler on, he is not dancing yet. */
+  private unfolding: (() => void) | null = null
 
   constructor(private g: Game, private house: House, private visit: Visit, private memory: Memory) {
     const { round, kind, color, who } = visit
@@ -149,7 +159,8 @@ export class Landing implements Floor {
   private placeGuy(): void {
     const { feet } = this.plan
     this.guy?.at.at(feet.x, feet.y)
-    if (this.guy) this.guy.at.scale = feet.scale
+    // The twins are two: on a narrow landing they stand a little further back.
+    if (this.guy) this.guy.at.scale = feet.scale * (this.g.portrait && this.guy.who === 'ikizler' ? 0.94 : 1)
   }
   remove(): void {
     this.offTick(); this.offSurface(); this.groove?.stop()
@@ -164,6 +175,7 @@ export class Landing implements Floor {
     this.wake()
     house.handler = { free: () => this.opened && !this.left, touch: () => this.touched(), back: () => this.ballBack(), climb: () => this.climb() }
     g.music(HUM)
+    g.onHelp(() => this.help())
     this.calm()
     if (visit.round === 0) void this.hello()
     else void this.invite()
@@ -201,12 +213,14 @@ export class Landing implements Floor {
         this.knocks.push(now)
         if (this.knocks.length === MASH) void this.answer(true)
         break
-      case 'copy': this.copy(p, now); break
+      case 'copy': if (now - this.along < LATE) this.aside(p); else this.copy(p, now); break
       case 'rescue': this.strike(p); void this.rescued(); break
       case 'dance': this.drum(p); break
-      case 'theirs': this.door.flinch(); this.g.fx.ring(p.x, p.y, 40)
+      case 'theirs': this.aside(p)
     }
   }
+  /** Not the child's turn: heard, but not counted. */
+  private aside(p: Pt): void { this.door.flinch(); this.g.fx.ring(p.x, p.y, 40) }
   private touchWall(p: Pt): void {
     const { g } = this, floor = this.house.local(p).y > this.plan.floor
     this.touched()
@@ -247,10 +261,25 @@ export class Landing implements Floor {
       else if (level === 1) void g.instruct(L.tipi.knock)
       else void this.fistKnock([seconds('S'), seconds('L')]).then(all => { if (all && this.mode === 'listen' && !this.knocks.length) { this.knocks = [0, seconds('S'), seconds('S') + seconds('L')]; void this.answer(false) } })
     } else if (mode === 'copy') {
-      if (level === 0) void this.demo()
+      if (level === 0) void this.demo(this.tries > 0)
       else if (level === 1) void house.knock(plan.fist, this.gaps.map(x => seconds(x)), () => this.door.hit(0.5))
       else void this.rescue().then(() => this.rescued())
     } else void this.rescued()
+  }
+  /** Tipi was tapped. Where a certain knock is wanted, it is played again: any two taps would be the wrong hint. */
+  private help(): boolean {
+    const { g, house, memory } = this
+    if (this.left) return false
+    this.touched()
+    switch (this.mode) {
+      case 'copy':
+        // With all bumps knocked the door is about to open anyway.
+        if (this.popped <= this.gaps.length) { void g.instruct(L.tipi.copy); void this.demo(this.tries > 0) }
+        return true
+      case 'rescue': void g.instruct(L.tipi.copy); return true // the fist is knocking already
+      case 'dance': memory.said.add('ball'); void g.instruct(L.tipi.ball); void house.showPush(); return true
+      default: return false
+    }
   }
   private fistKnock(waits: readonly number[]): Promise<boolean> {
     return this.house.knock(this.plan.fist, waits, () => { this.door.hit(0.7); void this.mat.hop(6, 0.2) })
@@ -303,9 +332,18 @@ export class Landing implements Floor {
     this.step = memory.step
     memory.lastStep = this.step
     this.gaps = pattern(this.step, g.rnd, memory.firstVisit && this.visit.round === 1 && this.step === 1)
-    if (this.visit.round === 1) await Promise.race([g.instruct(L.tipi.copy), g.wait(2.3)])
-    else { void g.instruct(L.tipi.copy, { silent: true }); await g.wait(0.35) }
+    // The first knock comes while Tipi is still explaining: nobody has to wait for a voice.
+    void g.instruct(L.tipi.copy, { silent: this.visit.round > 1 })
+    await g.wait(this.visit.round > 1 ? 0.35 : 0.8)
     if (live()) void this.demo()
+  }
+  /** The waits of a demo. A slower one draws out the long waits first, and the short ones if there is time left. */
+  private pace(slow: boolean): number[] {
+    const longs = this.gaps.filter(x => x === 'L').length, shorts = this.gaps.length - longs
+    let L = seconds('L'), S = seconds('S'), left = slow ? Math.max(0, SLOWEST - longs * L - shorts * S) : 0
+    if (longs) { const more = Math.min(L * 0.4, left / longs); L += more; left -= more * longs }
+    if (shorts) S += Math.min(S * 0.4, left / shorts)
+    return this.gaps.map(x => (x === 'L' ? L : S))
   }
   /** The neighbour knocks. Every knock leaves a bump; before a long wait the next bump swells. */
   private async demo(slow = false): Promise<void> {
@@ -314,25 +352,29 @@ export class Landing implements Floor {
     this.house.hideFist()
     door.turn('neighbour'); door.row.set(this.gaps)
     const asked = g.clock.now
-    await g.wait(0.3)
+    await g.wait(LEAD)
     while (live() && g.clock.now - this.lastTouch < 0.5 && g.clock.now - asked < 3) await g.wait(0.1)
-    const total = this.gaps.reduce((a, x) => a + seconds(x), 0), stretch = slow ? Math.max(1, Math.min(1.4, SLOWEST / total)) : 1
+    const waits = this.pace(slow), start = g.clock.now
     for (let i = 0; i <= this.gaps.length; i++) {
       if (!live()) return
       if (i) {
-        const wait = seconds(this.gaps[i - 1]) * stretch
-        if (this.gaps[i - 1] === 'L') door.row.swell(i, wait)
-        await g.wait(wait)
+        if (this.gaps[i - 1] === 'L') door.row.swell(i, waits[i - 1])
+        await g.wait(waits[i - 1])
         if (!live()) return
       }
       door.bulge(i, 1)
     }
-    await g.wait(0.32)
-    if (!live()) return
-    if (this.remembers) door.row.sink()
-    door.turn('child')
-    this.begin('copy')
+    void this.yourTurn(this.lastTouch > start)
+  }
+  /** Eager children answer right on the beat, so knocks count as soon as the last bump is out. The door steps forward meanwhile. */
+  private async yourTurn(knockedAlong: boolean): Promise<void> {
+    const { g, door } = this, live = this.begin('copy')
     this.knocks = []; this.extras = 0; this.crooked = 0; this.shorts = []; this.due = 0
+    this.along = knockedAlong ? g.clock.now : -9
+    await g.wait(0.2)
+    if (live()) door.turn('child')
+    await g.wait(0.12)
+    if (live() && this.remembers) door.row.sink()
   }
   /** How long the child has to wait before a knock after a long gap: in proportion to the child's own speed. */
   private patience(): number {
@@ -391,25 +433,22 @@ export class Landing implements Floor {
   }
   /** Not quite: one funny thing happens, then the knock comes again, slower. After a second try the fist helps. */
   private async fail(): Promise<void> {
-    const { g, door, memory } = this, live = this.begin('theirs'), short = this.step > 6
-    const left = this.popped <= this.gaps.length
-    this.tries++
+    const { g, door, memory } = this, live = this.begin('theirs')
+    const left = this.popped <= this.gaps.length, rescue = ++this.tries > 1
+    const gag = Math.min(1.7, Math.max(0.9, BACK_ON - QUIET - LEAD - this.pace(true).reduce((a, b) => a + b, 0)))
     this.house.hideFist()
     door.turn('neighbour')
-    const over = g.wait(short ? 1.6 : 2.2)
     if (this.extras > 1) void this.basket.drop(this.plan.floor)
     else if (left) { void g.say(L.komsu.slipper); door.peek(true); void this.slipper.offer().then(() => door.peek(false)) }
     else if (this.hatch) {
-      void this.hatch.peep(1.2)
-      await g.wait(0.35)
-      if (live()) void g.say(L.kamil.hatch)
+      void this.hatch.peep(gag - 0.2)
+      g.after(0.2, () => { if (live()) void g.say(L.kamil.hatch) })
     }
-    await over
+    // Tipi's advice comes over the end of the gag, right behind whoever is still talking.
+    if (!rescue) g.after(gag - 0.2, () => { if (live()) void g.instruct(this.gaps.includes('L') ? L.tipi.slow : L.tipi.copy, { queue: true }) })
+    await g.wait(gag)
     if (!live()) return
-    if (this.tries > 1) { memory.step = Math.max(1, this.step - 1); void this.rescue(); return }
-    void g.instruct(this.gaps.includes('L') ? L.tipi.slow : L.tipi.copy)
-    await g.wait(0.7)
-    if (live()) void this.demo(true)
+    if (rescue) { memory.step = Math.max(1, this.step - 1); void this.rescue() } else void this.demo(true)
   }
   /** The fist knocks along, and any knock will do. */
   private async rescue(): Promise<void> {
@@ -488,9 +527,10 @@ export class Landing implements Floor {
   }
   private drumBeat(): void {
     this.door.hit(0.9)
-    this.guy?.sound()
-    this.guy?.beat(1.35); this.guy?.jump(20)
     void this.mat.hop(12, 0.22)
+    this.guy?.sound()
+    if (this.unfolding) { this.unfolding(); return }
+    this.guy?.beat(1.35); this.guy?.jump(20)
   }
   private drum(p: Pt): void {
     this.danceTaps++; this.barTaps++
@@ -498,6 +538,7 @@ export class Landing implements Floor {
     this.house.mark(p, P.gold)
     this.house.hideFist()
     this.drumBeat()
+    if (this.unfolding) return
     const l = this.house.local(p), f = this.plan.feet
     this.guy?.gaze(Math.max(-1, Math.min(1, (l.x - f.x) / 200)), Math.max(-1, Math.min(1, (l.y - f.y + 300) / 250)))
   }
@@ -507,7 +548,7 @@ export class Landing implements Floor {
     guy.rest(); guy.mood(first ? 'joy' : g.rnd.pick(['happy', 'joy', 'cheeky'] as const))
     body.stop().at(0, 0); body.rot = 0; body.scale = 1
     const land = (jump: number) => { g.sfx(guy.who === 'kamil' ? 'havlu' : 'thud', { vol: 0.55 }); guy.squash(0.16); guy.jump(jump); void this.mat.hop(16, 0.3) }
-    if (guy.who === 'orhan') { await this.unfold(guy, first); return }
+    if (guy.who === 'orhan') { await this.unfold(guy, first); this.unfolding = null; return }
     const how = ENTRANCES[first ? 0 : 1 + ((this.dances - 2) % (ENTRANCES.length - 1))]
     if (how === 'burst') {
       body.scale = 0.35; body.y = -40
@@ -532,9 +573,14 @@ export class Landing implements Floor {
     guy.at.moveTo(this.front)
     land(18)
   }
-  /** Uzun Orhan comes out of the tiny door folded up: knee, knee, elbow, elbow, until his head is off the screen. */
+  /**
+   * Uzun Orhan comes out of the tiny door folded up: knee, knee, elbow, elbow, until his head is off the screen.
+   * Drumming must not spoil it: each knock clicks out the next section, and later on just makes him wobble.
+   */
   private async unfold(guy: Neighbour, first: boolean): Promise<void> {
     const { g, plan } = this, { body } = guy
+    let hurry = () => {}
+    this.unfolding = () => { guy.bounce(0.6); hurry() }
     guy.pose({ body: { y: 118 }, head: { r: 24, y: 26 }, handL: { x: 40, y: 120 }, handR: { x: -40, y: 120 } })
     body.scale = 0.3; body.y = -30
     await body.to({ scale: 1, y: 0 }, { d: 0.3, ease: 'back' })
@@ -544,10 +590,11 @@ export class Landing implements Floor {
     const tall = -(plan.feet.y + 330) / plan.feet.scale + 196
     const stages: [number, number][] = [[40, 0], [-60, 14], [tall * 0.55, -14], [tall, 0]]
     for (const [i, [y, x]] of stages.entries()) {
-      await g.wait(0.17)
+      await new Promise<void>(go => { hurry = go; g.after(0.17, go) })
       click(i)
       guy.pose({ body: { y, x }, handL: { x: i > 1 ? -30 : 0, y: y * 0.8 }, handR: { x: i > 1 ? 30 : 0, y: y * 0.8 } })
     }
+    hurry = () => {}
     await g.wait(0.5)
     // His head is somewhere up there. He folds over and looks in, upside down.
     g.sfx('creak', { pitch: 0.7 })
@@ -591,7 +638,8 @@ export class Landing implements Floor {
     g.input.release()
     g.music(HUM)
     this.basket.rise()
-    if (visit.round === 0 || visit.round === 3) void g.say(L.komsu.party)
+    // Upstairs of these two nobody explains anything at once, so it can be heard to the end.
+    if (visit.round === 1 || visit.round === 3) void g.say(L.komsu.party)
     void house.climb(visit.round === 3).then(() => this.done())
   }
 

@@ -1,0 +1,12 @@
+{
+  "horlama": { "prompt": "one gentle funny old man snore, in and out with a tiny whistle, cartoon", "sec": 1.8, "like": "creak" },
+  "esneme": { "prompt": "sleepy old man yawns loudly and happily, cartoon, single", "sec": 1.4, "like": "slideDown" },
+  "kut": { "prompt": "man falls on his bottom on a marble floor, soft comic thump with a small bounce", "sec": 0.8, "like": "thud" },
+  "tok": { "prompt": "heavy stone block clicks into place, short deep satisfying clack, close up", "sec": 0.35, "like": "knock" },
+  "gicir": { "prompt": "short grind of stone on stone, dry, close up, single scrape", "sec": 0.3, "like": "crunch" },
+  "cit": { "prompt": "old ceiling lamp pull cord switch, one crisp click", "sec": 0.25, "like": "click" },
+  "terlik": { "prompt": "one soft slipper flap on a stone floor, funny", "sec": 0.25, "like": "tap" },
+  "zil": { "prompt": "small bundle of tiny bells jingles once on a tassel", "sec": 0.7, "like": "sparkle" },
+  "guvercin": { "prompt": "one pigeon coos softly, curious", "sec": 0.9, "like": "chirp" },
+  "kepenk": { "prompt": "old wooden window shutter slides open, creak and soft clunk", "sec": 1.1, "like": "creak" }
+}

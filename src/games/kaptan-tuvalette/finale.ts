@@ -1,0 +1,197 @@
+import type { Pt, Rect, Sprite } from '../../kit'
+import { ROOMS } from './deck'
+import { L } from './lines'
+import { line } from './palette'
+import { sing, type Theme } from './prints'
+import { flag, gullArt, gullWing, quayArt, shipWig } from './scenery'
+import type { Arrival } from './voyage'
+import { MARCH, type World } from './world'
+
+/** The captain bursts out last, the way of the whole feast becomes bunting, and the funnel is ready to be touched. */
+export async function relief(w: World, a: Arrival, unbroken: boolean): Promise<void> {
+  const { g, ship, captain, roll, trail, say } = w
+  g.music(null)
+  void roll.body.to({ scale: 0 }, { d: 0.3, ease: 'inBack' }).then(() => { roll.body.visible = false })
+  await w.beat(0.5)
+  g.sfx('fos'); ship.shakeLoo(24); ship.beg(false)
+  void ship.door(1, 0.1)
+  captain.dress({ costume: 'wig', left: a.left, prints: a.prints, prop: null })
+  captain.mood('joy'); captain.rest(0); captain.root.visible = true
+  captain.stand(w.doorstep)
+  const size = ship.l.size
+  captain.root.scale = size * 0.5; void captain.root.to({ scale: size }, { d: 0.45, ease: 'back' })
+  captain.hat.sy = 0.3; void captain.hat.to({ sy: 1 }, { d: 1, ease: 'elastic', delay: 0.2 })
+  await captain.go(w.stage, 0.5, 3)
+  captain.proud()
+  g.sfx('oh'); say.answer(L.herkes.relief)
+  ROOMS.forEach((r, i) => g.after(i * 0.07, () => { const p = ship.cabins[r].person; p.mood('joy'); void p.root.hop(24, 0.45) }))
+  await w.beat(0.9)
+  trail.whipAway(ship.l.funnel)
+  void ship.door(0, 0.3)
+  if (unbroken) growShipWig(w)
+  await bunting(w, a.prints.slice(-20))
+  w.paintRing()
+}
+
+/** Flags from bow to funnel to stern. Every flag plays the note of its room. */
+async function bunting(w: World, prints: readonly Theme[]): Promise<void> {
+  const { g, ship } = w, n = prints.length, cord = g.add('', { parent: ship.layer.top, inert: true }), flags = prints.map(t => g.add(flag(t), { parent: ship.layer.top, scale: 0, inert: true }))
+  const hang = (): void => {
+    const { funnel: f, loo, wheelhouse: h, hull, deck } = ship.l
+    const posts: Pt[] = [{ x: hull.x + 6, y: deck - 14 }, { x: loo.x + 6, y: loo.y + 6 }, { x: h.x - 10, y: h.y + 4 }, { x: f.x + 6, y: Math.min(f.y, h.y) + 6 }, { x: hull.x + hull.w + 16, y: deck - 22 }]
+    const spans = posts.slice(1).map((b, i) => ({ a: posts[i], b, long: Math.hypot(b.x - posts[i].x, b.y - posts[i].y) }))
+    const sag = (s: (typeof spans)[number], t: number): Pt => ({ x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t + Math.sin(t * Math.PI) * s.long * 0.09 })
+    const whole = spans.reduce((l, s) => l + s.long, 0)
+    cord.draw(line('M' + spans.flatMap(s => [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map(t => { const p = sag(s, t); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}` })).join('L'), '#fff', 5))
+    flags.forEach((fl, i) => {
+      let d = ((i + 0.5) / n) * whole, k = 0
+      while (k < spans.length - 1 && d > spans[k].long) d -= spans[k++].long
+      const p = sag(spans[k], d / spans[k].long)
+      fl.at(p.x, p.y)
+    })
+  }
+  hang(); ship.onPlace.add(hang)
+  g.sfx('firr', { pitch: 1.2 })
+  const step = Math.min(0.26, 2.7 / n)
+  flags.forEach((f, i) => g.after(i * step, () => { void f.to({ scale: 1 }, { d: 0.3, ease: 'back' }); sing(g, prints[i], { up: i >= n - 4 ? 12 : 0 }); f.idle('sway', 7, 1.3 + (i % 3) * 0.2) }))
+  await w.beat(n * step + 0.35)
+}
+/** The crown of an unbroken feast: the captain's wig grows until the ferry wears it. */
+function growShipWig(w: World): void {
+  const { g, ship } = w, s = g.add('', { parent: ship.layer.top, inert: true, back: true, scale: 0 })
+  const put = (): void => { const { hull, deck, wheelhouse: h } = ship.l; s.draw(shipWig(hull.w * 0.86, deck - h.y + 24)).at(hull.x + hull.w * 0.45, deck + 6); ship.funnel.moveTo(ship.layer.top); s.toBack() }
+  put(); ship.onPlace.add(put)
+  g.sfx('slideUp', { pitch: 0.7 }); g.sfx('magic')
+  void s.to({ scale: 1 }, { d: 1.3, ease: 'elastic' })
+  s.idle('breathe', 1, 2.6)
+}
+
+/** va-PUUU-rrr! Every red ring on the funnel adds a voice; from the sixth on the chord moves up into gold. */
+function horn(w: World): void {
+  const { g, ship, mem } = w, chord = [53, 57, 60, 65, 69].slice(0, Math.min(5, mem.rings)), lift = mem.rings > 5 ? 2 : 0
+  g.note('brass', 41, { dur: 0.12, vol: 0.5 }); g.note('brass', 48, { dur: 0.12, vol: 0.3 })
+  g.sfx('vapur', { vol: 0.8 })
+  for (const n of [34, 41, 46]) g.note('brass', n + lift, { dur: 0.75, vol: 0.55, delay: 0.15 })
+  chord.forEach((n, i) => g.note('brass', n + lift, { dur: 0.7, vol: 0.3, delay: 0.17 + i * 0.02 }))
+  g.tone({ wave: 'sawtooth', from: 116, to: 88, dur: 0.4, vol: 0.14, delay: 0.86, vib: [24, 14], lp: 700 })
+  const { funnel: f } = ship.l, top = ship.stage({ x: f.x + f.w / 2, y: f.y })
+  void ship.funnel.squash(0.24)
+  g.after(0.14, () => {
+    void ship.funnel.squash(-0.26)
+    g.burst(top.x, top.y, { n: 20, shape: 'bubble', colors: ['#fff', '#F1F6FA', '#DCE6EF'], power: 460, angle: -90, spread: 46, gravity: -60, size: 34, life: 0.9 })
+  })
+}
+
+/** The harbour that waits for its ship in the lower right corner. */
+class Quay {
+  private readonly root: Sprite
+  private readonly gull: Sprite
+  private readonly wing: Sprite
+  private grab: { from: Pt; at: Pt; moved: boolean } | null = null
+  private readonly pull = { x: 0, y: 0 }
+  private here = 0
+  constructor(private w: World, private onMoor: () => void) {
+    const { g } = w
+    this.root = g.add('', { layer: 'front' })
+    this.gull = g.add(gullArt('smile'), { parent: this.root, x: 14, y: -4 })
+    this.wing = g.add(gullWing(), { parent: this.gull, x: -30, y: -62 })
+    g.add(quayArt(), { parent: this.root })
+    this.gull.idle('bob', 2, 1.6)
+    g.onLayout(() => this.place())
+    g.sfx('chirp', { pitch: 0.7 })
+    void g.tween(this, { here: 1 } as never, { d: 0.9, ease: 'back', onUpdate: () => this.place() }).then(() => this.wave())
+  }
+  private get home(): Pt { const { g } = this.w; return { x: g.W - 62, y: g.H - 78 } }
+  private place(): void { const h = this.home; this.root.at(h.x + this.pull.x + (1 - this.here) * 330, h.y + this.pull.y) }
+  get area(): Rect { return { x: this.root.x - 82, y: this.root.y - 142, w: 170, h: 230 } }
+  /** Where a finger takes hold of it, and where the ship is. */
+  get way(): [Pt, Pt] { return [{ x: this.root.x - 6, y: this.root.y - 30 }, { x: this.root.x - 210, y: this.root.y - 60 }] }
+  wave(): void {
+    this.gull.draw(gullArt('joy')); this.w.g.after(1.1, () => this.gull.draw(gullArt('smile')))
+    this.w.g.sfx('chirp', { pitch: 0.8 }); void this.gull.hop(16, 0.36)
+    void this.wing.to({ rot: 60 }, { d: 0.14 }).then(() => this.wing.to({ rot: 10 }, { d: 0.14 })).then(() => this.wing.to({ rot: 60 }, { d: 0.14 })).then(() => this.wing.to({ rot: 0 }, { d: 0.25 }))
+  }
+  down(p: Pt): void { this.grab = { from: p, at: { ...this.pull }, moved: false }; void this.root.squash(0.06); this.w.g.sfx('grab', { vol: 0.7 }) }
+  move(p: Pt): void {
+    const c = this.grab
+    if (!c) return
+    const dx = p.x - c.from.x, dy = p.y - c.from.y
+    if (Math.hypot(dx, dy) > 14) c.moved = true
+    this.pull.x = Math.min(30, c.at.x + dx); this.pull.y = Math.max(-150, Math.min(30, c.at.y + dy)); this.place()
+    if (this.pull.x < -120) { this.grab = null; this.onMoor() }
+  }
+  up(): void {
+    const c = this.grab
+    this.grab = null
+    if (!c) return
+    if (!c.moved) { this.wave(); void this.w.g.showHint(); return }
+    void this.w.g.tween(this.pull, { x: 0, y: 0 }, { d: 0.5, ease: 'elastic', onUpdate: () => this.place() })
+  }
+  /** The ship is tied up: a bump, and everybody leans. */
+  async moor(): Promise<void> {
+    const { g, ship } = this.w
+    this.wave()
+    await g.tween(this.pull, { x: -150, y: -34 }, { d: 0.6, ease: 'inOut', onUpdate: () => this.place() })
+    g.sfx('thud', { pitch: 0.8 }); g.sfx('squeak', { pitch: 0.6 }); void ship.hull.wobble(5); void this.root.squash(-0.1)
+    ship.splash()
+  }
+}
+
+/** Horn after horn, for as long as it is fun; then the ship comes home. Resolves when she is moored. */
+export async function horns(w: World): Promise<void> {
+  const { g, ship, captain, mem, say } = w
+  void g.instruct(L.tipi.horn, { silent: true }); say.answer(L.tipi.horn)
+  await w.ask(() => {
+    const f = ship.l.funnel, c = ship.stage({ x: f.x + f.w / 2, y: f.y + f.h / 2 })
+    return { x: c.x - f.w / 2 - 20, y: c.y - f.h / 2 - 20, w: f.w + 40, h: f.h + 40 }
+  }, () => { void ship.funnel.wobble(9); g.sfx('bosduduk', { pitch: 0.8 }) }, L.tipi.horn)
+
+  let turn = 0
+  const crew = [...ROOMS, 'kaptan'] as const
+  const blast = (): void => {
+    horn(w)
+    const who = crew[turn++ % crew.length]
+    g.after(0.15, () => {
+      ship.jump(turn === 1 ? 46 : 16)
+      if (who === 'kaptan') { captain.mood('joy'); captain.proud(); void captain.root.hop(40, 0.5) } else { const p = ship.cabins[who].person; p.mood('joy'); void p.root.hop(46, 0.5); sing(g, ship.cabins[who].theme, { up: 12, delay: 0.1 }) }
+      if (turn === 1) ROOMS.forEach(r => void ship.cabins[r].person.root.hop(40, 0.55))
+    })
+  }
+  blast()
+  g.earn(); mem.finished()
+  ship.steady(true); ship.circling = false
+  g.after(0.7, () => { captain.salute(); say.answer(L.kaptan.ahead) })
+  g.after(1.5, () => g.music(MARCH))
+
+  await new Promise<void>(home => {
+    const since = g.clock.now
+    let quay: Quay | null = null, still = 0, moored = false, lastBlast = since
+    const moor = (): void => { if (moored || !quay) return; moored = true; off(); w.hands = null; w.move = () => null; w.help = () => {}; void quay.moor().then(home) }
+    const off = g.tick((dt, now) => {
+      still += dt
+      // After twelve quiet seconds; or, for somebody who can't stop tooting, after half a minute, without disturbing them.
+      if (!quay && (still > 12 || now - since > 26)) { quay = new Quay(w, moor); still = 0 }
+      if (quay && still > 20) moor()
+      if (quay && still > 6 && still - dt <= 6) void g.showHint()
+    })
+    w.move = () => (quay ? { drag: quay.way } : { tap: ship.stage({ x: ship.l.funnel.x + ship.l.funnel.w / 2, y: ship.l.funnel.y + ship.l.funnel.h / 2 }) })
+    w.help = () => { still = 0; if (!quay) say.answer(L.tipi.horn); else quay.wave(); void g.showHint() }
+    w.hands = {
+      down: p => {
+        still = 0
+        if (quay && p.x > quay.area.x && p.y > quay.area.y && p.y < quay.area.y + quay.area.h) { quay.down(p); return }
+        const q = ship.local(p), thing = ship.whatAt(q)
+        g.fx.ring(p.x, p.y, 46, '#fff', 0.35)
+        if (thing.kind === 'funnel') { if (g.clock.now - lastBlast > 0.22) { lastBlast = g.clock.now; blast() } }
+        else if (Math.hypot(q.x - captain.root.x, q.y - captain.root.y + 70) < 70) { captain.proud(); void captain.root.hop(26, 0.4); g.sfx('boing') }
+        else if (thing.kind === 'room') ship.perform(thing.room)
+        else if (thing.kind === 'loo') { ship.shakeLoo(12); g.sfx('knock') }
+        else if (thing.kind === 'wheelhouse') { ship.hopFrames(() => true); g.sfx('toy') }
+        else if (thing.kind === 'sea') { g.sfx('splash', { vol: 0.5 }); g.burst(p.x, p.y, { n: 9, shape: 'drop', colors: ['#fff', '#8FC4E6'], power: 300, angle: -90, spread: 70, size: 18 }) }
+        else g.burst(p.x, p.y, { n: 5, shape: 'paper', colors: ['#fff'], power: 160, gravity: 90, size: 14 })
+      },
+      move: p => quay?.move(p),
+      up: () => quay?.up(),
+    }
+  })
+}

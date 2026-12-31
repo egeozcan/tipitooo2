@@ -1,4 +1,4 @@
-import { C, cut, el, mix, star, type Game, type Sprite } from '../../kit'
+import { C, cut, el, lighten, mix, star, type Game, type Sprite } from '../../kit'
 import { album, bell, bellBracket, cabinet, camera, clockFace, doily, doorFrame, doorHandle, doorLeaf, drape, FROST, hallway, laceFlower, LACE_DARK, pendulum, plank, RUG, scenery, SHAPE, teapot } from './art'
 import { layout, type Lay } from './layout'
 import { CHEEK, faceOf, LACE, lookOf, pointingArm, portrait, seatsOf, standingBabaanne, teaGlass, TEA, type Kind } from './people'
@@ -6,7 +6,7 @@ import type { Sound } from './sound'
 
 const ID = 'kay-biraz'
 /** How much of a person can be seen behind the glass: from the hips to the hat. */
-const BUST = { w: 78, h: 134 }
+const BUST = { w: 78, h: 152 }
 interface Shape { kind: Kind; body: Sprite; press: Sprite }
 
 /** Everything along the wall: door with glass and lace, bell, cabinet, shelf, clock and Babaanne on her feet. */
@@ -88,7 +88,18 @@ export class Room {
     if (open) this.glint(false)
     void this.leaf.to({ sx: open ? 0.13 : 1, sy: open ? 1.025 : 1 }, { d: open ? 0.3 : 0.24, ease: open ? 'back' : 'out' })
   }
-  rattle(): void { void this.handle.wobble(22); this.g.sfx('click', { pitch: 0.9 }); if (!this.open) void this.leaf.shake(3) }
+  /** Somebody touches the door. `show`: guests are waiting, so the handle flashes as well. */
+  rattle(show = false): void {
+    void this.handle.wobble(22); this.g.sfx('click', { pitch: 0.9 })
+    if (!this.open) { void this.leaf.shake(3); if (show) this.flash() }
+  }
+  /** One bright flash of the handle, whether it glints or not. */
+  flash(): void {
+    const s = this.glintH
+    s.alpha = 1
+    void s.pop(1.7)
+    this.g.after(0.5, () => { if (!s.data.on) void s.to({ alpha: 0 }, { d: 0.25 }) })
+  }
   /** The handle glints as long as the door can be opened. */
   glint(on: boolean): void { this.shine(this.glintH, on) }
   glintBell(on: boolean): void { this.shine(this.glintB, on) }
@@ -105,7 +116,7 @@ export class Room {
   arrive(kind: Kind): void {
     const body = this.g.add('', { parent: this.crowd, inert: true })
     const art = this.g.add(`<g class="${ID}-shape">${portrait(kind, { legs: false, blank: true })}</g>`, { parent: body, inert: true })
-    const l = lookOf(kind), press = this.g.add(noseArt(kind), { parent: body, inert: true, y: l.headY + 9, alpha: 0 })
+    const l = lookOf(kind), press = this.g.add(pressedArt(kind, this.shapes.length), { parent: body, inert: true, y: l.headY, alpha: 0 })
     body.data = { art }
     art.idle('bob', 0.9, 1.1 + (this.shapes.length % 3) * 0.17)
     this.shapes.push({ kind, body, press })
@@ -172,12 +183,14 @@ export class Room {
     art.sx = full ? 0.72 : 0.5
     void art.to({ sx: full ? 1 : 0.72 }, { d: 0.4, ease: 'elastic' })
   }
-  /** A nose and two hands squash flat against the glass; `point` adds a hand that shows down to the sofa. */
+  /** A face and two palms squash flat against the glass; with `point` one hand shows down to the sofa instead. */
   press(i: number, point = false): void {
     const s = this.shapes[i]
     if (!s) return
-    const arm = s.press.$('.point')
-    if (arm) arm.setAttribute('display', point ? '' : 'none')
+    const arm = s.press.$('.point'), jab = { v: 0 }
+    arm?.setAttribute('display', point ? '' : 'none')
+    s.press.$('.free')?.setAttribute('display', point ? 'none' : '')
+    if (point) void this.g.tween(jab, { v: 1 }, { d: 1.3, delay: 0.2, ease: 'linear', onUpdate: () => arm?.setAttribute('transform', `${ARM} translate(${(-5 * Math.sin(jab.v * Math.PI * 3) ** 2).toFixed(1)} 0)`) })
     s.press.alpha = 1; s.press.sx = 0.5; s.press.sy = 1.3
     void s.press.to({ sx: 1, sy: 1 }, { d: 0.35, ease: 'elastic' })
     void s.body.squash(0.1)
@@ -185,6 +198,8 @@ export class Room {
     this.g.after(point ? 1.7 : 1, () => { if (s.press.data.t === t) void s.press.to({ alpha: 0 }, { d: 0.25 }) })
   }
   pressAll(point = false, gap = 0.12): void { this.shapes.forEach((_, i) => this.g.after(i * gap, () => { this.press(i, point); this.g.sfx('squeak', { pitch: 0.7 + i * 0.05, vol: 0.4 }) })) }
+  /** Count from the first one again. */
+  firstNose(): void { this.nextNose = 0 }
   /** Whose turn it is to squash a nose when the glass is touched. */
   nextToPress(): number { const i = this.nextNose % Math.max(1, this.shapes.length); this.nextNose = i + 1; return i }
 
@@ -286,10 +301,19 @@ export class Room {
 }
 
 const glint = (): string => `<path d="${star(24, 4, 0.26, 2)}" fill="#fff"/><path d="${star(15, 4, 0.3, 1.5)}" fill="#FFE9A8" transform="rotate(45)"/>`
-/** What a face looks like when it is pressed against a window. */
-function noseArt(kind: Kind): string {
-  const { skin } = lookOf(kind), blush = mix(skin, CHEEK, 0.55)
-  return `<g class="point" display="none" transform="translate(-14 52) rotate(118) scale(1.25)">${pointingArm(kind)}</g>` +
-    [-1, 1].map(s => `<g transform="translate(${s * 31} 22)"><ellipse rx="10" ry="11" fill="${skin}"/>${[-6, 0, 6].map(x => `<ellipse cx="${x}" cy="-11" rx="3.400" ry="7" fill="${skin}"/>`).join('')}</g>`).join('') +
-    `<ellipse rx="25" ry="19" fill="${skin}"/><ellipse cx="0" cy="1" rx="13" ry="10.500" fill="${blush}"/><circle cx="-4.500" cy="4" r="2.200" fill="#7b4a3a"/><circle cx="4.500" cy="4" r="2.200" fill="#7b4a3a"/><path d="M-9 14Q0 19 9 14" fill="none" stroke="#7b4a3a" stroke-width="3" stroke-linecap="round"/>`
+/** Where the pointing arm starts, seen from the middle of the head, and which way it points: down to the sofa. */
+const ARM = 'translate(27 27) rotate(134)'
+const MOODS = ['wow', 'joy', 'happy'] as const
+/**
+ * Somebody who presses against the window. Where a face touches frosted glass it can be seen clearly, so this is the
+ * person in his own colours, wide-eyed or squinting, with cheeks, nose and palms squashed flat. Centre of the head at 0,0.
+ */
+function pressedArt(kind: Kind, i: number): string {
+  const l = lookOf(kind), pale = lighten(l.skin, 0.5), twins = kind === 'ikiz'
+  const flat = (x: number, y: number, k: number) => [-1, 1].map(s => `<ellipse cx="${x + s * 19.5 * k}" cy="${y + 11.5 * k}" rx="${9.5 * k}" ry="${8 * k}" fill="${CHEEK}"/><ellipse cx="${x + s * 19.5 * k}" cy="${y + 12 * k}" rx="${7 * k}" ry="${5.8 * k}" fill="${pale}"/>`).join('') +
+    `<ellipse cx="${x}" cy="${y + 7 * k}" rx="${5 * k}" ry="${3.8 * k}" fill="${pale}"/>`
+  const palm = (s: number) => `<g class="${s > 0 ? 'free' : ''}" transform="translate(${s * 33} 33)"><ellipse rx="10" ry="11" fill="${l.skin}"/>${[-6, 0, 6].map(x => `<ellipse cx="${x}" cy="-11" rx="3.400" ry="7" fill="${l.skin}"/>`).join('')}<ellipse cy="1" rx="6.500" ry="7" fill="${pale}"/></g>`
+  return `<ellipse cy="4" rx="${twins ? 50 : 43}" ry="${twins ? 34 : 41}" fill="#fff" opacity=".5"/>` + palm(-1) + palm(1) +
+    `<g transform="scale(1.06 1.03)">${l.skull}${faceOf(kind, { mood: MOODS[i % 3], squashed: true, look: [0, 0.4] })}${twins ? flat(-18, 1, 0.66) + flat(18, 4, 0.66) : flat(0, 0, 1)}${l.hat}</g>` +
+    `<g class="point" display="none" transform="${ARM}">${pointingArm(kind)}</g>`
 }

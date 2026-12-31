@@ -8,7 +8,7 @@ export const CAST: Cast = {
   misafir: { voice: 'man', style: 'polite relative getting up from a deep sofa with a little groan' },
   eniste: { voice: 'man', style: 'over-polite gentleman with a big bow tie, grand and fussy, bowing while he speaks' },
   komsu: { voice: 'man', style: 'sleepy neighbour in pyjamas, shy and a bit embarrassed' },
-  sayan: { voice: 'child', style: 'a bouncy little cousin counting out loud, each number clear, short and proud' },
+  sayan: { voice: 'child', style: 'a bouncy little cousin counting out loud, each number clear, proud and very short: half a second at most, no pause before or after' },
 }
 
 export const L = {

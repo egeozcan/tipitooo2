@@ -12,12 +12,11 @@ export async function visitA(h: House, who: Guests): Promise<void> {
   const kinds = who.many({ 1: 3, 2: g.rnd.int(3, 4), 3: g.rnd.int(4, 5) }[h.level])
   let burst = false
   // The joke needs one cushion: the first touch of arm, bell or handle only makes the door burst open sooner.
-  h.scene = { move: () => null, jammed: () => { burst = true; return true }, bell: () => { burst = true; room.ring() }, handle: () => { burst = true }, glass: () => h.pokeGlass() }
+  h.scene = { next: () => null, jammed: () => { burst = true; return true }, bell: () => { burst = true; room.ring() }, handle: () => { burst = true }, glass: () => h.pokeGlass() }
   await g.wait(0.5)
   for (const k of kinds) { room.ring(); room.arrive(k); h.outside.push(k); if (!burst) await g.wait(0.27) }
   for (let t = 0; t < 0.45 && !burst; t += 0.05) await g.wait(0.05)
   h.scene = waiting(h)
-  voice.task(L.tipi.squash, { silent: true })
   await h.chargeIn()
   voice.line(L.aile.budge)
   h.touched()
@@ -30,9 +29,9 @@ export async function visitA(h: House, who: Guests): Promise<void> {
 /** B: the child rings and readies the sofa; then it is full, and more of them ring. */
 export async function visitB(h: House, who: Guests): Promise<[Outcome, Outcome]> {
   const { g } = h, upTo = h.level === 1 ? 4 : 6, wish = g.rnd.int(3, h.level === 1 ? 4 : 5)
-  h.voice.task(L.tipi.ring, { queue: true })
+  h.voice.line(L.tipi.ring, { queue: true })
   h.room.glintBell(true)
-  const one = await playTurn(h, { coming: [], bell: { next: () => who.next(), upTo, wish } })
+  const one = await playTurn(h, { coming: [], bell: { next: () => who.next(), upTo, wish }, meet: true })
   await celebrate(h, one)
   if (h.level < 3) await breath(h)
   g.progress(2, 6)
@@ -52,24 +51,24 @@ export async function visitC(h: House, who: Guests, turned: boolean): Promise<[O
     const empty = g.rnd.int(3, Math.min(5, h.sofa.n - 1)), stay = h.taken - empty
     const go = [...h.seated].reverse()
     while (h.taken > stay && go.length) getUp(h, who, [go.shift()!], false)
-    h.voice.line(L.misafir.leaving)
+    h.begin(L.misafir.leaving)
     await g.wait(0.6)
     h.sendDede('arm', { height: 140 })
     h.reseat()
-    h.voice.task(L.tipi.turned, { queue: true })
+    h.voice.line(L.tipi.turned, { queue: true })
     h.room.glintBell(true)
     const free = h.sofa.n - h.taken
-    one = await playTurn(h, { coming: [], turned: true, bell: { next: () => (who.left ? who.next() : null), upTo: Math.min(9, h.sofa.n + 2), wish: h.taken + free } })
+    one = await playTurn(h, { coming: [], turned: true, meet: true, bell: { next: () => (who.left ? who.next() : null), upTo: Math.min(9, h.sofa.n + 2), wish: h.taken + free } })
   } else {
     h.room.setLace(true)
-    one = await playTurn(h, { coming: who.many({ 1: 3, 2: g.rnd.int(3, 4), 3: g.rnd.int(4, 6) }[h.level]), lace: true })
+    one = await playTurn(h, { coming: who.many({ 1: 3, 2: g.rnd.int(3, 4), 3: g.rnd.int(4, 6) }[h.level]), lace: true, meet: true })
   }
   g.music(PARLOUR)
   await celebrate(h, one)
   if (h.level < 3) await breath(h)
   g.progress(4, 6)
   const coming: Kind[] = h.level === 3 ? await mixUp(h, who) : h.level === 2 && twinsNext(h) ? [who.next(), 'ikiz'] : ['yenge']
-  const two = await playTurn(h, { coming, hello: L.tipi.coming })
+  const two = await playTurn(h, { coming, hello: L.tipi.coming, meet: true })
   await celebrate(h, two)
   return [one, two]
 }
@@ -91,7 +90,7 @@ async function mixUp(h: House, who: Guests): Promise<Kind[]> {
   return who.cast(m)
 }
 function getUp(h: House, who: Guests, people: House['seated'], speak: boolean): void {
-  if (speak) h.voice.line(L.misafir.leaving)
+  if (speak) h.begin(L.misafir.leaving)
   who.back(people.map(p => p.kind))
   h.sendOff(people)
 }
@@ -109,7 +108,7 @@ export async function goodbye(h: House, who: Guests, line: string, level: Level)
   await g.wait(0.2)
   who.back(h.seated.map(p => p.kind))
   h.sendOff([...h.seated])
-  h.scene = { min: () => 1, mute: true, move: () => (sofa.n > 1 ? h.armMove(-1) : null) }
+  h.scene = { min: () => 1, mute: true, next: () => (sofa.n > 1 ? h.armStep(-1, L.tipi.push) : null) }
   h.touched()
   await g.wait(0.7)
   // Left alone for a moment, the sofa shuts itself.
