@@ -64,6 +64,7 @@ svg { display: block; overflow: visible; }
 .stage .layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
 .stage svg.main, .stage svg.top, .stage .fx, .papers { pointer-events: none; }
 .stage svg.main > g { pointer-events: auto; }
+.stage .layer svg { overflow: hidden; }
 .papers { position: absolute; inset: 0; overflow: hidden; }
 .papers canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .touchable { cursor: grab; }

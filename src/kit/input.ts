@@ -26,6 +26,8 @@ export interface DragOpts<T extends Target = Target> {
   keep?: boolean
   /** No kit sounds for grab, drop and glide back. */
   quiet?: boolean
+  /** `false`: keep its place among its neighbours instead of coming to the front. */
+  front?: boolean
 }
 export interface DragControl extends Control { home: Pt | false | undefined }
 export interface HoldOpts { onStart?: () => void; onTick?: (dt: number, sec: number) => void; onEnd?: (sec: number) => void }
@@ -34,6 +36,8 @@ export interface SurfaceOpts {
   /** Called for every sampled point, also those between two frames. */
   move?: (p: Pt, prev: Pt) => void
   up?: (p: Pt) => void
+  /** A finger that lands a few millimetres beside a touchable sprite goes to the sprite. Off by default, so that painting is never interrupted. */
+  yields?: boolean
 }
 export interface TraceOpts {
   /** Path data in stage units, or points. */
@@ -237,7 +241,7 @@ export class Input {
     const surface = this.surfaces.find(s => s.ctl.enabled)
     const trace = this.traces.find(t => t.ctl.enabled && t.near(p))
     let r = this.hit(e)
-    if (!r && !surface && !trace) r = this.nearest(e)
+    if (!r && !trace && (!surface || surface.o.yields)) r = this.nearest(e)
     if (r) {
       this.host.touched(p, true)
       if (r.drag?.ctl.enabled && !this.active) return this.startDrag(r, e, base)
@@ -298,7 +302,7 @@ export class Input {
     }
     s.data.__scale = a.scale
     s.held = true
-    s.toFront()
+    if (o.front !== false) s.toFront()
     this.begin(a)
     void s.to({ scale: a.scale! * (o.lift ?? 1.1) }, { d: 0.12 })
     if (!o.quiet) this.host.sfx('grab')

@@ -40,6 +40,7 @@ export interface GameHost {
   roles: Map<string, VoiceName>
   /** Called once when the game is over: shows the sticker, "again" and "home". */
   onFinish: (g: Game) => void
+  onEarn: () => void
   onProgress: (done: number, total: number) => void
   onCaption: (text: string | null, who: VoiceName) => void
   onTipi: (pose: art.TipiPose) => void
@@ -47,8 +48,6 @@ export interface GameHost {
   /** Which session this is since the game was opened, starting at 0. */
   round: number
 }
-
-const IDLE = 6.5
 
 /** Everything a game can use. One instance lives as long as one session of one game. */
 export class Game {
@@ -67,6 +66,8 @@ export class Game {
   readonly layers: { back: SVGGElement; main: SVGGElement; front: SVGGElement }
   finished = false
   disposed = false
+  /** Seconds without a touch before the ghost hand shows the next move. Raise it for a moment that needs thought. */
+  hintAfter = 6.5
   // For the test harness.
   readonly log = { said: [] as string[], sfx: [] as string[], progress: [] as string[], cheers: 0, misses: 0 }
 
@@ -253,7 +254,7 @@ export class Game {
     if (this.finished || this.input.busy || this.input.frozen || this.ghosting) return
     if (!this.currentMove()) return
     this.idleFor += dt
-    if (this.idleFor > IDLE) { this.idleFor = -1.5; this.showHint() }
+    if (this.idleFor > this.hintAfter) { this.idleFor = -1.5; this.showHint() }
   }
   private hideGhost(): void {
     if (!this.ghosting) return
@@ -301,9 +302,14 @@ export class Game {
     }
     if (alive()) { this.ghosting = 0; h.alpha = 0 }
   }
+  private helpFn: ((times: number) => boolean | void) | null = null
+  private helped = 0
+  /** Called when Tipi is tapped, with how often this session. Return true if the game helped itself; otherwise the kit repeats the instruction and shows the next move. */
+  onHelp(fn: (times: number) => boolean | void): void { this.helpFn = fn }
   /** Tipi was tapped: say it again and show it. */
   help(): void {
     this.idleFor = 0
+    if (this.helpFn?.(++this.helped)) return
     if (this.instruction) void this.say(this.instruction)
     this.hideGhost()
     this.after(0.05, () => void this.showHint())
@@ -313,15 +319,17 @@ export class Game {
 
   /**
    * Somebody says a line, with a caption: Tipi, or the character it belongs to in `lines.ts`.
-   * Cuts off the previous line unless `queue`.
+   * Cuts off the previous line and drops everything queued behind it, unless `queue`: then it waits its turn.
    * The promise resolves when it is over (or was cut). Do not make the child wait for it.
    */
   say(text: string, o: { queue?: boolean } = {}): Promise<void> {
     if (this.disposed) return new Promise(() => {})
     this.log.said.push(text)
     const who = this.host.roles.get(text) ?? 'tipi'
+    const waits = o.queue && this.talking > 0, turn = waits ? this.sayTurn : ++this.sayTurn
     const run = () => new Promise<void>(res => {
       if (this.disposed) return
+      if (turn !== this.sayTurn) return res() // something newer has been said meanwhile
       this.talking = voice.seconds(this.id, text)
       this.host.onCaption(text, who); this.host.onTipi(who === 'tipi' ? 'talk' : 'idle')
       const over = () => {
@@ -333,11 +341,12 @@ export class Game {
       if (audio.audioOff) this.after(this.talking, over)
       else voice.speak(audio.hasLine(this.id, text) ? this.id : 'shared', text, over, who)
     })
-    const q = o.queue && this.talking > 0 ? this.sayQueue.then(run) : run()
+    const q = waits ? this.sayQueue.then(run) : run()
     this.sayQueue = q
     return q
   }
   private lastLine = 0
+  private sayTurn = 0
   /** Say it and make it what Tipi repeats when tapped. Use it whenever the task changes. */
   instruct(text: string, o: { queue?: boolean; silent?: boolean } = {}): Promise<void> {
     this.instruction = text
@@ -374,6 +383,8 @@ export class Game {
   }
   burst(x: number, y: number, o?: BurstOpts): void { this.fx.burst(x, y, o) }
   confetti(): void { this.fx.confetti() }
+  /** Give the sticker now, without ending anything. For open play that the child may leave through the home button; `finish()` does it by itself. */
+  earn(): void { this.host.onEarn() }
   /** The end. Call once, after the game's own finale: confetti, sticker, "again" and "home". */
   finish(): void {
     if (this.finished || this.disposed) return

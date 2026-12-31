@@ -65,6 +65,8 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
     game?.dispose()
     finale.className = 'finale'; finale.replaceChildren()
     beads.replaceChildren(); showCaption(null); setPose('idle')
+    let earned = false
+    const earn = () => { if (!earned) { earned = true; stickers.award(meta.id) } }
     const g: Game = (game = new Game(stage, {
       id: meta.id, sounds: soundsOf(meta.id), roles, round: session++,
       seed: params.has('seed') ? Number(params.get('seed')) + session - 1 : undefined,
@@ -73,6 +75,7 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
         while (beads.children.length < total) beads.append(h('i'))
         ;[...beads.children].forEach((b, i) => b.classList.toggle('on', i < done))
       },
+      onEarn: earn,
       onCaption: showCaption,
       onTipi: setPose,
       onFinish: g => celebrate(g),
@@ -88,7 +91,7 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
   }
 
   function celebrate(g: Game): void {
-    stickers.award(meta.id)
+    g.earn()
     setPose('joy')
     g.sfx('yay'); g.confetti()
     g.after(0.7, () => {

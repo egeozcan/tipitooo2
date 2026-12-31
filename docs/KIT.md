@@ -36,6 +36,8 @@ export default defineGame(async g => {
 })
 ```
 
+If the end is open-ended play that a child may leave through the home button, call `g.earn()` when the sticker is deserved; `finish()` does that by itself.
+
 `"again"` starts a fresh session with `g.session` 1, 2, 3 …; use it (and `g.save/load`) to vary replays.
 
 ## Stage
@@ -71,6 +73,7 @@ On a phone 110 units are about 8 mm: that is the minimum size of anything toucha
 | `toFront() toBack() moveTo(parent) stop() remove()` | |
 | `center()` | position in stage units, also when nested |
 | `touchable = false`, `visible = false` | |
+| `setHit(radius \| [x, y, w, h] \| null)` | change the invisible touch area |
 
 `g.tween(anyObject, { value: 1 }, { d, ease, onUpdate })` tweens anything.
 
@@ -79,14 +82,14 @@ On a phone 110 units are about 8 mm: that is the minimum size of anything toucha
 All of these return `{ enabled, off() }`.
 
 - `g.tap(sprite, fn)`: fires on touch-down.
-- `g.drag(sprite, { targets, onDrop, onGrab, onMove, onMiss, onEnd, home, limit, lift, keep, quiet })`:
+- `g.drag(sprite, { targets, onDrop, onGrab, onMove, onMiss, onEnd, home, limit, lift, keep, quiet, front })`:
   `targets: () => [{ x, y, r, …yours }]` in stage units, generous `r` (≥ 90). `onDrop(target)` returns `true` to accept: you place the sprite,
   and the drag switches off unless `keep`. Anything else glides it home. `home`: where it returns to (default: where it was grabbed; update
   `ctl.home` in `onLayout`; `false` = it stays where dropped). `limit(p)` constrains the movement (rails, sliders: `limit: p => ({ x: p.x, y: 300 })`).
-  A touch without movement is a tap, not a drop.
+  A held sprite comes to the front of its siblings; `front: false` leaves the order alone. A touch without movement is a tap, not a drop.
 - `g.hold(sprite, { onStart, onTick(dt, sec), onEnd(sec) })`: press and hold.
-- `g.surface({ down(p), move(p, prev), up(p) })`: raw finger wherever no sprite takes the touch (painting, steering, scrubbing). Points between
-  frames are delivered too, so lines are smooth.
+- `g.surface({ down(p), move(p, prev), up(p), yields })`: raw finger wherever no sprite takes the touch (painting, steering, scrubbing). Points between
+  frames are delivered too, so lines are smooth. A surface also takes near misses beside small sprites; with `yields: true` those go to the sprite.
 - `g.trace({ path | points, tolerance: 75, onProgress(t, p), onDone })`: follow a line. Draws nothing. Lifting keeps the progress. `trace.rest()` → points for `nextMove`.
 - `g.freeze()` / `g.thaw()`: ignore touches. Only for moments under 1.5 s. Never while someone is just talking.
 
@@ -107,12 +110,15 @@ game with exactly these moves. For open-ended play return a sensible move until 
 Never leave the child without something to do for more than about 3 s.
 
 - `g.miss(sprite?)`: a try that did not work. Soft sound, small shake, counts towards the ghost hand. Add the funny reaction yourself. `g.hit()` resets the count.
-- `g.showHint()` shows the hand now.
+- `g.showHint()` shows the hand now. `g.hintAfter = 12` changes how long the kit waits (seconds, default 6.5; `Infinity` = never).
+- `g.onHelp(times => …)`: your own answer when Tipi is tapped, e.g. a different hint the second time. Return `true` if you handled it completely; otherwise the kit repeats
+  the last `instruct` line and shows the hand as usual.
 
 ## Voice and sound
 
 - `g.instruct(L.tipi.x)`: say it and make it what Tipi repeats when tapped. Call it whenever the task changes. `g.say(L.dede.x)`: just say it.
-  Both cut off the previous line unless `{ queue: true }`, show a caption, and return a promise. **Never make the child wait for a voice.**
+  Both cut off the previous line, and drop everything queued behind it, unless `{ queue: true }`. They show a caption and return a promise. **Never make the child wait for a voice.**
+  One voice at a time: decide per moment which single line matters, and leave out small reactions while `g.isTalking`.
   After `await g.cheer()` use `{ queue: true }`, or the praise is cut.
 - `lines.ts` groups lines by speaker. Lines under `L.tipi` are Tipi's; every other key of `L` is a character and needs an entry in
   `export const CAST: Cast = { dede: { voice: 'grandpa', style: 'slow, deadpan, a bit deaf' } }`. Voices: `child woman man granny grandpa tiny giant` (and `tipi`).

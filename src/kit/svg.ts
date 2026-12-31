@@ -63,11 +63,8 @@ export class Sprite {
     this.el = el('g')
     this.art = markup ? fromMarkup(markup) : el('g')
     this.el.appendChild(this.art)
-    if (o.hit) el('circle', { r: o.hit, fill: 'transparent', 'data-hit': '' }, this.el)
-    if (o.hitRect) {
-      const [x, y, width, height] = o.hitRect
-      el('rect', { x, y, width, height, fill: 'transparent', 'data-hit': '' }, this.el)
-    }
+    if (o.hit) this.setHit(o.hit)
+    if (o.hitRect) this.setHit(o.hitRect)
     if (o.inert) this.el.setAttribute('pointer-events', 'none')
     this._x = o.x ?? 0; this._y = o.y ?? 0; this._r = o.rot ?? 0
     this._sx = o.sx ?? o.scale ?? 1; this._sy = o.sy ?? o.scale ?? 1
@@ -79,6 +76,12 @@ export class Sprite {
     else p.appendChild(this.el)
   }
 
+  /** Invisible touch area: a radius, or `[x, y, w, h]` in local coordinates. Replaces the earlier one; `null` removes it. */
+  setHit(area: number | [number, number, number, number] | null): void {
+    for (const n of this.el.querySelectorAll(':scope > [data-hit]')) n.remove()
+    if (typeof area === 'number') el('circle', { r: area, fill: 'transparent', 'data-hit': '' }, this.el)
+    else if (area) el('rect', { x: area[0], y: area[1], width: area[2], height: area[3], fill: 'transparent', 'data-hit': '' }, this.el)
+  }
   private apply(): void {
     // A scale of exactly 0 makes Safari drop hit testing for siblings; keep it barely above.
     const nz = (v: number) => (Math.abs(v) < 0.0005 ? 0.0005 : f4(v))
