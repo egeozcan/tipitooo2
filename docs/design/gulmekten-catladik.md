@@ -12,7 +12,7 @@ In a nut shop moods are catching: a pistachio beside a giggler clamps its lips, 
 
 - **0 s** A shut fıstık [pistachio] in a big tray, eyes darting. On the counter Leblebi [chickpea] giggles helplessly. Input is live.
 - **1 s** "Leblebi'yi fıstığın yanına koy bakalım!" A ghost hand drags.
-- **3–5 s** Over the tray, a hollow beside the fıstık lights up; its lip trembles. *Tok*, he drops in.
+- **3–5 s** Over the tray, a hollow beside the fıstık lights up; its lip trembles. *Tak*, he drops in.
 - **6–8 s** It looks away, clamps, swells… *pfff*… silence… **ÇIT!**
 
 ## 3. Core loop and rounds
@@ -34,7 +34,7 @@ Leblebi always laughs. Whoever catches a mood tosses it on. Moods are recalculat
 
 | | Session 1 | Later sessions |
 |---|---|---|
-| 1 | Fıstık A; Leblebi waits. Only B and D light up: foolproof. After the ÇIT a second shut fıstık hops into F: "Ben duymadım ki!" At once the ghost hand **lifts it** and carries it to E | 3 touching shut fıstıklar, Leblebi waits: one drop, three ÇITs. From step 2 a Ceviz replaces one, and only one hollow wins |
+| 1 | Fıstık A; Leblebi waits. Only B and D light up: foolproof. After the ÇIT a second shut fıstık hops into F: "Ben duymadım ki!" At once the ghost hand **lifts it** and carries it to E | 3 touching shut fıstık, Leblebi waits: one drop, three ÇITs. From step 2 a Ceviz replaces one, and only one hollow wins |
 | 2 | Ceviz B; 2 Leblebi wait | **Dealt tray** |
 | 3 | Fıstıklar D, E, awake; Badem trundles into B, yawns, both doze off. Leblebi waits; every free hollow wins | **Bedtime** |
 | 4 | Kestane B; Fındık, Leblebi wait: company first, then the joke | **Leblebi last** |
@@ -50,7 +50,7 @@ Leblebi always laughs. Whoever catches a mood tosses it on. Moods are recalculat
 - **Leblebi last** asks for a prediction. He giggles inside a twisted paper cone; two nuts wait, the rest are seated. Once all sit, the cone springs open: his one drop must set off the whole tray. Somebody missed? Lift any other nut: all shut, he hops back into his cone; rebuild and fire again, as often as wanted.
 - **Next session:** dealt tray *and* Leblebi last won without the ghost hand, one step up; both with it, one down.
 
-**Round 5, your tray,** starts empty: no goal, **no end**. Nine nuts: 2 Leblebi, 2 Ceviz, 2 fıstıklar, Badem, Kestane, Fındık. Three wait (Leblebi first); the next hops up after each drop.
+**Round 5, your tray,** starts empty: no goal, **no end**. Nine nuts: 2 Leblebi, 2 Ceviz, 2 fıstık, Badem, Kestane, Fındık. Three wait (Leblebi first); the next hops up after each drop.
 
 - The sixth nut fills the tray and it **plays itself** for 4 s (section 9). Input stays live; a grab hushes it.
 - From now on a nut dropped on another **trades places** with it, and the new tray plays. The ghost hand shows this once.
@@ -64,14 +64,14 @@ Leblebi always laughs. Whoever catches a mood tosses it on. Moods are recalculat
 |---|---|
 | **Grab** | Any nut, seated or waiting, rises 12, bigger shadow |
 | **Carry** | Neighbours of the *lit* hollow show what is coming: lips tremble at Leblebi, eyelids droop at Badem, Kestane brightens at Fındık. Other moods hold until the drop |
-| **Drop** | *Tok*. Every shut nut the laughter reaches fights in full, every time; one that lost its laugher breathes out and shuts |
+| **Drop** | *Tak*. Every shut nut the laughter reaches fights in full, every time; one that lost its laugher breathes out and shuts |
 | **Off the tray, let go early** | Hops back |
-| **Two grumpy Ceviz touching** | Stamp in turn, the tray rattles: "Önce sen somurtma!" |
+| **Two grumpy Ceviz touching** | Stamp in turn, the tray rattles: "Asıl sen asma suratını!" |
 | **Kestane beside Fındık** | Leans, his scarf wraps both, a long sigh; then she peeks at the giggler |
-| **Tap a shut / laughing nut** | Lips press tighter, "Kapalıyız! Sonra gel!" / its own laugh |
+| **Tap a shut / laughing nut** | Lips press tighter, "Kapalıyız! Yarın gel!" / its own laugh |
 | **Tap a sleeper** | One eye opens, "Beş dakika daha…", it rolls over, *deeper* asleep |
 | **Tap Ceviz / Kestane / Fındık** | Eyebrows crash down / looks round for Fındık / opens his scarf |
-| **Tap the shut cone / weight** | "Ben en son! Önce siz oturun!" / *tınn*, swings; let go early, it springs up |
+| **Tap the shut cone / weight** | "Siz geçin, oturun! Ben en son!" / *tınn*, swings; let go early, it springs up |
 | **Hollow / rim / jars / Ceviz Dede** | Knock / a full tray replays / the nuts inside sound off / turns his back, peeps |
 | **Mashing** | Reactions restart, never stack; speech never queues |
 
@@ -136,37 +136,37 @@ Ceviz splits down his seam. Kestane smiles in steps: sniff, one corner, whole fa
 **Tipi** (*H* = also a hint; a nut hops when named)
 - "Leblebi'yi fıstığın yanına koy bakalım!" [Put Leblebi by the pistachio!] *H*
 - "Gülmekten çatladı!" [It cracked up!]
-- "Onu da gülenlerin yanına getir!" [Bring that one over too!] *H*
-- "Bugün yeni bir fıstık geldi! Güldürsene!" [A new pistachio! Make it laugh!] *H*
-- "Ceviz inatçı! Yanına iki gülen lazım." [Stubborn! He needs two laughers.] *H*
+- "Onu da yanlarına getir, beraber gülsünler!" [Bring that one over too, let them laugh together!] *H*
+- "Aaa, yeni bir fıstık gelmiş! Güldürsene!" [Oh, a new pistachio! Make it laugh!] *H*
+- "Ceviz inatçı! Yanında iki kişi gülsün!" [Stubborn! Two must laugh beside him!] *H*
 - "Badem herkesi uyuttu! Leblebi'yi yanlarına koysana!" [All asleep! Put Leblebi beside them!] *H*
 - "Uykucu Badem'i şöyle bir kenara alalım." [Let's move Badem aside.] *H*
-- "Kestane üzgün. Atkılı Fındık yanına gelsin!" [She's sad. Scarfed Fındık should come!] *H*
-- "Biraz rahatladı. Şimdi yanına gülen biri gelsin!" [Better. Now a laugher!] *H*
+- "Kestane üzülmüş. Fındık gelsin, atkısına sarsın!" [She's sad. Fındık should come and wrap her in his scarf!] *H*
+- "Biraz rahatladı. Hadi, şimdi güldürelim onu!" [Better. Now let's make her laugh!] *H*
 - "Bu tepsiyi nasıl güldürsek acaba?" [How to make this tray laugh?] *H*
 - "Gece oldu. Bu sefer herkes uyusun!" [Night. Everyone sleeps this time!]
 - "Leblebi'nin yanına iki uykucu lazım!" [Leblebi needs two sleepyheads!] *H*
 - "Herkesi oturt, en son Leblebi gelsin!" [Seat everyone, Leblebi last!] *H*
 - "Bu tepsi senin! Kimi istersen oturt." [Your tray! Seat anyone.] *H*
 - "Birini ötekinin üstüne bırak, yer değiştirsinler!" [Drop one on another, they'll swap!] *H*
-- "Oyuna doyunca zinciri aşağı çek." [Had your fill? Pull the chain.] *H*
+- "Oyuna doyunca zinciri aşağı çekiver." [When you've had your fill, just pull the chain down.] *H*
 - "Kavanozlara dokun, kahkahalar fırlasın!" [Tap the jars, free the laughs!] *H*
-- "Ceviz Dede'ye de iki gülen lazım!" [Ceviz Dede needs two laughers too!] *H*
+- "Ceviz Dede'yi de güldürelim! İki kişi lazım!" [Let's make Ceviz Dede laugh too! It takes two!] *H*
 
 **Leblebi** (`tiny`, breathless)
 - "Neye güldüğümü ben de bilmiyorum!" [Even I don't know why!] (tapped)
 - "Ay, ağlıyor mu o?" [Oh, is she crying?]
 - "Uykum yok ki! Hiç yok ki…" [I'm not sleepy…] (one eye shut)
-- "Ben en son! Önce siz oturun!" [Me last! You sit first!]
+- "Siz geçin, oturun! Ben en son!" [You go and sit down! Me last!]
 
 **Fıstıklar** (`child`, cheeky)
-- "Kapalıyız! Sonra gel!" [We're closed! Come later!]
+- "Kapalıyız! Yarın gel!" [We're closed! Come back tomorrow!]
 - "Neye gülüyorsunuz? Ben duymadım ki!" [What's funny? I didn't hear!]
 - "Beş dakika daha…" [Five more minutes…]
 
 **Ceviz** (`man`, gruff)
 - "Gülmüyorum, kaşım kaşındı!" [My eyebrow itched!] (one eyebrow)
-- "Önce sen somurtma!" [You stop frowning first!]
+- "Asıl sen asma suratını!" [YOU stop pulling that face!]
 - "Tamam, azıcık gülmüş olabilirim." [All right, I may have laughed.] (cracked, tapped)
 
 **Badem** (`woman`, drowsy)
@@ -177,12 +177,12 @@ Ceviz splits down his seam. Kestane smiles in steps: sniff, one corner, whole fa
 - "Oh… Burası sıcacıkmış." [Ah… it's warm here.] (leaning)
 
 **Ceviz Dede** (`grandpa`, thunderous)
-- "Bunun nesi komik?" [What's funny about that?]
+- "Bunda gülecek ne var?" [What's funny about that?]
 - "Geçen seferki sayılmaz!" [Last time doesn't count!]
 - "Dudağım titremiyor, rüzgâr esti!" [That was the wind!]
 - "Horlayan ben değildim!" [That snore wasn't me!]
 - "Dişim ağrıyor, ondan sırıtıyorum!" [Toothache, not a grin!]
-- "Gülmem… Gülmem… Gülme…" [I won't… I won't… I wo…]
+- "Gülmem… Gülmem de gülmem… Gülme…" [I won't… I will not… I wo…]
 - "Oh be! Yüz yıldır kendimi tutuyordum!" [Held that in a hundred years!]
 
 **Tile:** "Gülmekten Çatladık! Bakalım ilk kim gülecek?" [Who will laugh first?]
@@ -193,7 +193,7 @@ The ghost hand comes after 6.5 s without touch, two misses or a tap on Tipi; in 
 
 It plays the first drop of the shortest win (breadth-first, cached per seating); in round 5 a waiting nut, then a trade, after the second playing the weight.
 
-Tipi's line fits **the nut in the hand**: Badem, "Uykucu Badem'i…"; Fındık, or Kestane without him, "Kestane üzgün…"; a laugher for comforted Kestane, "Biraz rahatladı…"; bound for Ceviz, "Ceviz inatçı!…"; a seated shut fıstık, "Onu da…". Otherwise the round's own; bedtime, Leblebi last, round 5 and finale always use theirs.
+Tipi's line fits **the nut in the hand**: Badem, "Uykucu Badem'i…"; Fındık, or Kestane without him, "Kestane üzülmüş…"; a laugher for comforted Kestane, "Biraz rahatladı…"; bound for Ceviz, "Ceviz inatçı!…"; a seated shut fıstık, "Onu da…". Otherwise the round's own; bedtime, Leblebi last, round 5 and finale always use theirs.
 
 ## 9. Payoffs
 
@@ -202,7 +202,7 @@ Tipi's line fits **the nut in the hand**: Badem, "Uykucu Badem'i…"; Fındık, 
 **End of rounds 1–4: 4 s, one voice, no `g.cheer()`**
 1. The tray plays, 1.8 s (at bedtime it rocks like a cradle).
 2. The laugh, or snore, flies into the next jar; the lid claps shut. Hush, the tray dims.
-3. Ceviz Dede's scales sink 60 towards us and he weakens. *1:* back turned, "Bunun nesi komik?", later sessions "Geçen seferki sayılmaz!" *2:* "Dudağım titremiyor…" *3:* a wordless *pıf*, brows clamped down; after bedtime "Horlayan ben değildim!" *4:* "Dişim ağrıyor…"
+3. Ceviz Dede's scales sink 60 towards us and he weakens. *1:* back turned, "Bunda gülecek ne var?", later sessions "Geçen seferki sayılmaz!" *2:* "Dudağım titremiyor…" *3:* a wordless *pıf*, brows clamped down; after bedtime "Horlayan ben değildim!" *4:* "Dişim ağrıyor…"
 
 The next nuts hop in while he speaks.
 
@@ -210,7 +210,7 @@ The next nuts hop in while he speaks.
 1. The jars jump onto the counter, rattling. **Each tap pops a lid:** laughter bursts out, two kernels (green beans with dot eyes and feet) leap out and dance on the child's tray. The snore jar goes *HORR*, then giggles. After 3 s untouched one pops alone.
 2. Last pop: silence, all look up. Within 2 s Dede's scales thud down, pans empty, and six nuts line up, draggable: the child's own, one of them always Badem. The laughter woke all but her.
 3. A laughing nut on a pan (tolerance 140; dropped on him, the nearest free pan) raises one white eyebrow; a second, the other. Badem only makes him yawn, and shuffles off.
-4. "Gülmem… Gülmem… Gülme…" The shop holds its breath, 1.5 s.
+4. "Gülmem… Gülmem de gülmem… Gülme…" The shop holds its breath, 1.5 s.
 5. **ÇAAAT!** Shell halves ring every jar. His eyebrows shoot up and land *upside down*: he looks delighted. "Oh be! Yüz yıldır kendimi tutuyordum!"
 6. Halay: **whoever is tapped takes the napkin and leads.** 8 s; each tap adds 3, up to 25.
 7. Badem opens one eye: "Kapıyı kim çarptı?" Shared celebration.

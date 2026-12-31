@@ -45,7 +45,7 @@ Window 2, rides 1–2: the first line sheds a drop by itself; at the first 3 s r
 2. A hole with room for a radius-100 circle: inside it.
 3. Otherwise find the circle with the most line (steps of 20, under half clear) and place its line's middle on a random target of the face: hair (0, −95), eyes (0, −20) or chin (0, 100).
 
-**From ride 3, a shadow** lies in the fog before the bell (random centre, x 260–460, y 230–330). The head lands exactly there, so the child can aim; its outline tells who is coming. In window 3 four shadows take turns there, 2 s each, pausing while a finger draws: "Dördüne de yakışacak bir şey çizsene!" If that circle is under 3% clear, the head finds the drawing instead.
+**From ride 3, a shadow** lies in the fog before the bell (random centre, x 260–460, y 230–330). The head lands exactly there, so the child can aim; its outline tells who is coming. In window 3 four shadows take turns there, 2 s each, pausing while a finger draws: "Bir şey çiz, dördüne de yakışsın!" If that circle is under 3% clear, the head finds the drawing instead.
 
 **The first guest reacts** to the clear glass (first match; zones turn and scale with the head):
 
@@ -53,9 +53,9 @@ Window 2, rides 1–2: the first line sheds a drop by itself; at the first 3 s r
 |---|---|
 |Over half the window ("wiped")|**Squash** mid-window, nose flat as a coin: "Burnum cama…" Their breath refogs it, any hidden picture returns, the head settles on it|
 |A hole within 45 of each eye|Eyes swell: "Oh, şimdi…"|
-|One hole round the head|Poses: "Aaa, resim gibi…"|
+|One hole round the head|Poses: "Vay vay, resim gibi…"|
 |Under 3%|Squints cross-eyed: "Hani benimki?…"|
-|35%+|Twirls the umbrella; its pattern whirls over the painted face: "Aaa, rengârenk…"|
+|35%+|Twirls the umbrella; its pattern whirls over the painted face: "Ooo, rengârenk…"|
 |55%+ of it above y −45|Pats it: "Yeni saçım…"|
 |55%+ below y 45|Strokes it: "Aaa, sakalım…"|
 |Otherwise|Turns left and right: "Aaa, bu ben miyim?"|
@@ -92,13 +92,13 @@ Distances in glass space, 720 × 560 in both orientations, so drawings survive r
 |Touch|Response|
 |---|---|
 |Drag on glass|Clear line 38 wide, stamped every 8 units, no snapping|
-|Tap on glass|Dot 44 across, *cik!* Mashing: each dot a new note|
+|Tap on glass|Dot 44 across, *gıc!* Mashing: each dot a new note|
 |Early release, sliding off|Line ends in a bead; resumes on re-entry|
 |Rubbing one place (600 units within a 90 radius)|A drop swells 0.5 s, wriggles down 90–260, drawing 26 wide; one per 1.5 s|
-|Moving drop|Splits in two, *cip!*|
+|Moving drop|Splits in two, *şıp şıp!*|
 |Girl, bell, mitten|Section 3|
 |Face|Eyes follow; within 60 of the nose it giggles|
-|Baby|Enormous breath, tiny *hıh*: fog disc, radius 50, at the last touch, for 3 s|
+|Baby|Enormous breath, tiny *hoh*: fog disc, radius 50, at the last touch, for 3 s|
 |Dozing man|*Horrr-püf*, his hat lifts. Third tap: tips it (smaller hat beneath), "Geldik mi?…"|
 |Anneanne|Praises the picture; waves at empty fog|
 |Postcard|Grows to 2.2× for 2 s, or until the glass is touched. Empty pegs click|
@@ -139,7 +139,7 @@ No control overlaps the glass. Both 130 × 130 top corners stay empty.
 **Passengers:** girl, mustard scarf of stacked ovals; man, long face, shut eyes, tall plum hat; baby, big circle, one curl; Anneanne, white bun, round glasses, lilac cardigan. Breathing: rise 60, swell to 1.2, blow, sink.
 
 **Heads:** one template, eyes (±62, −20), nose (0, 30), mouth (0, 85). Show-off moves, behind the still drawing:
-- Bald uncle wiggles his eyebrows; auntie with a bun bats her lashes; yellow-hooded child hides, *böö!*
+- Bald uncle wiggles his eyebrows; auntie with a bun bats her lashes; yellow-hooded child hides, *ce-ee!*
 - Cat smooths the drawing with a licked paw; watermelon rolls a full turn; simit wobbles like a coin; full moon twirls a tiny umbrella.
 - Giant = uncle, too-short = hooded child, twins = the spiky-haired boy twice; mouse, grey, round ears.
 
@@ -154,41 +154,41 @@ No control overlaps the glass. Both 130 × 130 top corners stay empty.
 *Tipi*
 - "Parmağınla cama çiz bakalım!" [Draw with your finger!]
 - "Taksi geçti, çizgin sapsarı oldu!" [A taxi! Your line went yellow!]
-- "Zile bas, bakalım kim gelecek!" [Ring, let's see who comes!]
-- "Bitince zile bas!" [Ring when you're done!]
+- "Bas zile, bakalım kim gelecek!" [Ring, let's see who comes!]
+- "Bitince zile bas, e mi?" [Ring when you're done, all right?]
 - "Şıp! Damla da çiziyor!" [The drop draws too!]
 - "Atkılı kıza dokun, cama hohlasın!" [Tap the scarf girl, she'll fog it!]
-- "Bir daha dokun, çizgiler geri gelsin!" [Again, bring the lines back!]
+- "Bir daha dokun, çizgilerin geri gelsin!" [Again, bring your lines back!]
 - "Şapka mı, gözlük mü, bıyık mı?" [Hat, glasses or moustache?]
 - "Gölgeye bak, kim geliyor acaba?" [Look, a shadow! Who's coming?] (ride 3 on)
-- "Dördüne de yakışacak bir şey çizsene!" [Draw something to suit all four!]
-- "Karpuza bak, karpuza da yakıştı!" [Even suits the watermelon!]
-- "Bunun yüzü yok! Sen çizsene!" [No face! You draw it!] (bare thing)
+- "Bir şey çiz, dördüne de yakışsın!" [Draw something to suit all four!]
+- "Bak sen! Karpuza bile yakıştı!" [Well, well! Even suits the watermelon!]
+- "Bunun yüzü yok ki! Sen çizsene!" [But it has no face! You draw it!] (bare thing)
 - "Son durak! Herkes cama baksın!" [Last stop! Everybody look!]
 - "Cama dokun, havai fişek patlasın!" [Touch for fireworks!]
 
 *Bus:* girl `child`, Anneanne `granny`, man `grandpa`
 - Girl, opening: "Ben hohladım, hadi sen çiz!" [I breathed, now you draw!]
 - Girl, first bell: "İnecek var!" [Someone's getting off!]
-- Anneanne, mitten: "Al eldivenimi, kocaman kocaman çiz!" [Take my mitten, draw big!]
+- Anneanne, mitten: "Al kuzum, eldivenimle kocaman kocaman çiz!" [Here, my lamb, draw great big with my mitten!]
 - Anneanne, tapped: "Eline sağlık, pek güzel olmuş!" [Bless your hands, lovely!]
-- Man: "Geldik mi? Gelmedik. Horrr…" [There yet? No. Zzz…]
+- Man: "Geldik mi? Yok, gelmemişiz. Horrr…" [There yet? Nope, seems not. Zzz…]
 
 *Faces:* one squeaky voice (`tiny`), even the uncle; boys and short child `child`, giant `giant`
-- "Yeni saçım nasıl, güzel mi?" [Like my new hair?]
+- "Yeni saçım nasıl, yakışmış mı?" [How's my new hair, does it suit me?]
 - "Aaa, sakalım çıkmış benim!" [I've grown a beard!]
-- "Oh, şimdi iyi görüyorum!" [Ah, now I can see!]
-- "Aaa, rengârenk olmuşum!" [I'm all colours!]
+- "Oh, şimdi gördüm seni!" [Ah, now I can see you!]
+- "Ooo, rengârenk olmuşum!" [Ooh, I'm all colours!]
 - "Aaa, bu ben miyim?" [Is that me?]
-- "Aaa, resim gibi oldum!" [Pretty as a picture!]
+- "Vay vay, resim gibi oldum!" [Well, well, pretty as a picture!]
 - "Hani benimki? Bir şey çizsene!" [Where's mine? Draw something!]
 - "Burnum cama yapıştı!" [My nose is stuck!]
 - "Hepimize yakıştı!" [It suited us all!]
-- Upside-down boy: "Ben mi tersim, sen mi?" [Who's upside down, me or you?]
-- Short child: "Boyum yetmiyor! Hop! Bir daha!" [Can't reach! Hop! Again!]
-- Bare twin: "Bana da, bana da çiz!" [Me too, me too!]
-- Giant: "Sığamadım! Dur, biraz eğileyim!" [I don't fit! I'll bend down!]
-- Mouse: "Bana minicik çizsen yeter!" [Just a teeny bit!]
+- Upside-down boy: "Ben mi ters duruyorum, sen mi?" [Who's upside down, me or you?]
+- Short child: "Boyum yetmiyor! Hop! Bir daha, hop!" [Can't reach! Hop! Again, hop!]
+- Bare twin: "Hani bana, hani bana?" [Where's mine, where's mine? (the little finger's line in the Turkish finger rhyme)]
+- Giant: "Sığamadım! Dur, azıcık eğileyim!" [I don't fit! Wait, I'll bend a teeny bit!]
+- Mouse: "Bana minnacık bir şey yeter!" [A teeny-weeny something will do me!]
 
 ## 8. Hints
 
@@ -198,9 +198,9 @@ After the kit's 6.5 s idle, or when Tipi is tapped. First match wins; rows 1–3
 |---|---|
 |Guest knocking|Ghost finger on the bare spot; "Şapka mı…"|
 |Empty fog over a hidden picture|Trace shimmers, girl puffs; "Bir daha…"|
-|Empty fog, mitten new|Ghost hand paints with it; "Al eldivenimi…"|
+|Empty fog, mitten new|Ghost hand paints with it; "Al kuzum…"|
 |Under 120 units of line|Ghost finger; "Parmağınla…"|
-|Guests to come|Umbrella shakes, ghost hand on the bell; "Zile bas…"|
+|Guests to come|Umbrella shakes, ghost hand on the bell; "Bas zile…"|
 |Last guest, tunnel|Bell swings once, ghost hand on it; "Bitince…"|
 |Fireworks, under five touches|Ghost tap; "Cama dokun…"|
 

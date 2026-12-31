@@ -34,7 +34,7 @@ The spoon then whirls free for 0.8 s.
 
 | In the pot | What the pot does |
 |---|---|
-| Pea pod, carrot, tomato | green, orange, red puff: *pıt, cup, şlop*; the latest colours the soup |
+| Pea pod, carrot, tomato | green, orange, red puff: *pıt, cup, löp*; the latest colours the soup |
 | Trumpet | toots steam rings |
 | Spinning top | spins: face slides round |
 | Ice cube | shivers ±6, frosted |
@@ -79,7 +79,7 @@ Blanks must be read from the baby: it toots, *then* shivers, *then* floats. They
 | Touch | Response |
 |---|---|
 | Stir | Ingredient rises or sinks with the finger; a note every 40° |
-| Reversal | Tape scratch, *vıcık*; obeys instantly |
+| Reversal | Tape scratch, *cırt*; obeys instantly |
 | Early release | Within 25% of a pop or sink it finishes itself; otherwise it bobs half out |
 | Zigzag scribble | Slosh. Every 2.5 s one ingredient goes by itself, the way the hint hand would circle (otherwise inwards) |
 | Drag the bobbing one | In her hand at once, any direction; the next peeps out and ducks. Circled half a turn above the soup, it slips back and she is stirring |
@@ -92,7 +92,7 @@ Blanks must be read from the baby: it toots, *then* shivers, *then* floats. They
 | Round 3, only stirring | Another soup, full show; un-stirred, the same mix-up hangs there |
 | Round 4, stirring the empty pot | The cloth leans in on tiptoe; after one turn the nearest dives in |
 | Lid | Tap: *tıkır*. Dropped within 200 of the mouth, three or more in: *dan!* Fewer: the pot flips it off, *tıngır*, and the cloth hops |
-| Tap (under 14 units, judged on release) | Ingredient plays its phrase. Pot: *tonk*; a cooked soup performs again. Baby performs. Döndü twirls. Sheep: *mee*, and a hanging rascal leaps into the basket |
+| Tap (under 14 units, judged on release) | Ingredient plays its phrase. Pot: *dong*; a cooked soup performs again. Baby performs. Döndü twirls. Sheep: *mee*, and a hanging rascal leaps into the basket |
 | Mashing | Reactions restart; nothing advances |
 
 ## 5. Layout
@@ -132,7 +132,7 @@ The meadow holds one thing at a time. The line runs 130 above the ingredients, w
 
 **Music** is the stirring: accordion over a soft D–A drone, no kit music. Each ingredient has its own six-note phrase in D pentatonic, so any order sounds good. Backwards, notes come in reverse order *and* each swells, then cuts off (`g.tone`, attack 90% of its length).
 
-**Effects:** gloopy *fokur* bubbles at stirring speed, reversed splashes, tape scratch, copper *tonk*, lid *tıkır*. `sounds.json`: sheep, copper giggle, foam, slurp.
+**Effects:** gloopy *fokur* bubbles at stirring speed, reversed splashes, tape scratch, copper *dong*, lid *tıkır*. `sounds.json`: sheep, copper giggle, foam, slurp.
 
 One line per event; instructions cut in, the rest drop. Habit lines come once a session.
 
@@ -140,36 +140,36 @@ One line per event; instructions cut in, the rest drop. Habit lines come once a 
 
 **Tipi**
 - "Hadi, çorbayı geri geri karıştır!" [Stir it backwards!]
-- "Yaramazı koyunun sepetine at!" [Rascal into the sheep's basket!]
-- "Şimdi öbür tarafa karıştır!" [Now the other way!]
+- "Yaramazı sepete at, koyun götürsün!" [Rascal in the basket, the sheep'll take it!]
+- "Şimdi de öbür tarafa karıştır!" [Now the other way!]
 - "Bu sefer iki yaramaz saklanmış!" [Two rascals hiding!]
-- "Herkes kendi resminin altına geçsin!" [Everyone under their own picture!]
-- "Yavruyu iyi izle, aynısını pişir!" [Watch the baby, cook the same!]
-- "Şimdi çorbayı sen uydur!" [Now make one up!]
-- "İstediğini kazana at, sonra karıştır!" [Throw anything in, then stir!]
-- "Çorban hazırsa kapağını kapat!" [Soup ready? Lid on!]
-- "Geri karıştır da resimleri mendillere çıksın!" [Stir back, print their pictures!]
-- "Kapağa dokun bakalım, kim var?" [Tap the lid, who's there?]
-- "Tencerelere dokun, marifetlerini göstersinler!" [Tap the pots, they'll show off!]
+- "Hadi, herkes kendi resminin altına!" [Come on, everyone under their own picture!]
+- "Bak yavru ne yapıyor, aynısını pişir!" [See what the baby does, cook the same!]
+- "Bir çorba da sen uydur bakalım!" [Now you make one up!]
+- "Canın ne isterse at kazana, karıştır!" [Throw in whatever you fancy, and stir!]
+- "Çorban hazır mı? Kapat kapağını!" [Soup ready? Lid on!]
+- "Geri geri karıştır, resimler mendillere çıksın!" [Stir backwards, print the pictures on the kerchiefs!]
+- "Kapağa bir dokun bakalım, kim varmış?" [Give the lid a tap, who's there?]
+- "Dokun tencerelere, bak neler yapıyorlar!" [Tap the pots, see what they get up to!]
 
 **Döndü Teyze** (voice `woman`: loud, warm, forgetful)
 - "Ayol, bu kazan niye ötüyor?" [Why's this pot tooting?]
 - "Dur kazanım, dönme, başım döndü!" [Stop spinning, I'm dizzy!]
-- "Altında ateş var, hâlâ titriyor!" [Over a fire, still shivering!]
-- "Tutun, kazan uçup gidiyor!" [Hold it, it's flying away!]
+- "Altında ateş yanıyor, bu hâlâ titriyor!" [Fire burning under it, still shivering!]
+- "Tut, tut! Kazan uçup gidiyor!" [Grab it, grab it! The pot's flying away!]
 - "Kim gıdıklıyor benim kazanımı?" [Who's tickling my pot?]
 - "Çorbada trompet ne arıyor?" [A trumpet, in soup?]
-- "Meğer bütün kabahat bundaymış!" [Here's the culprit!] (other rascals)
+- "Haa, meğer bu yaramazın işiymiş!" [Aha, so it was this rascal's doing!] (other rascals)
 - "Eyvah, taştı! Hepsi dışarı fırladı!" [Boiled over! All out!]
 - "Oh be, uslu uslu kaynıyor artık!" [Phew, boiling nicely now!]
-- "Çorbayı karıştırırken sırayı da karıştırmışım!" [Stirring the soup, I mixed up the order!] (round 3; *karıştırmak* means both)
+- "Karıştıra karıştıra sırayı da karıştırmışım!" [Stirring and stirring, I've mixed up the order too!] (round 3; *karıştırmak* means both)
 - "İşte bu! Tıpkı tarifteki gibi!" [Just like the recipe!]
-- "Aaa, bu başka çorba oldu!" [That's a different soup!]
+- "Aaa, bu bambaşka bir çorba oldu!" [Ooh, that's a whole different soup!]
 - "Bu kazanın göbeği mi büyüdü ne?" [Has its tummy grown?] (round 4 opens)
-- "Ben böyle çorba görmedim!" [Never seen such soup!]
+- "Ben ömrümde böyle çorba görmedim!" [Never in my life seen such soup!]
 - "Kazan da döndü, Döndü de döndü!" [Pot turned, Döndü turned!] (show with the top)
 - "Eyvah, tarifi unuttum! Mendiller bomboş!" [Recipe forgotten! Blank kerchiefs!]
-- "Bak, kazan bomboş! Bir damla kalmış." [Empty! One drop left.]
+- "Bak, kazan da bomboş! Bir damlacık kalmış." [The pot's empty too! One little drop left.]
 - "Eee, kim tıkırdıyor o zaman?" [So who's rattling?]
 - "Kazan doğurdu! Kazan doğurdu!" [The cauldron's had a baby!]
 - "Huyu suyu aynı annesi!" [Just like its mother!]
@@ -191,8 +191,8 @@ After 6.5 s idle, two misses, or on tapping Tipi: current line plus ghost hand, 
 **Session (about 35 s, then the band)**
 1. The child's lid lands, *dan!* A *blank* kerchief per ingredient drops onto the line. "Eyvah, tarifi unuttum!…"
 2. She stirs back (120° each). Each ingredient squeezes out from under the rattling lid and hits its kerchief, *şap!*, leaving its picture: un-cooking **writes the recipe**.
-3. Döndü tips the pot over. One drop, *şıp*. "Bak, kazan bomboş!…" Lid back on. Hush for 1 s.
-4. *Tık. Tıkır tıkır.* "Eee, kim tıkırdıyor o zaman?" Any touch or stir lifts the lid: two eyes blink; then a tiny *düt*; at the third, *POF!* A baby saucepan somersaults out, *tınn*; the lid rolls back to the grass. "Kazan doğurdu!" (By itself after 12 s.)
+3. Döndü tips the pot over. One drop, *şıp*. "Bak, kazan da bomboş!…" Lid back on. Hush for 1 s.
+4. *Tık. Tıkır tıkır.* "Eee, kim tıkırdıyor o zaman?" Any touch or stir lifts the lid: two eyes blink; then a tiny *düt*; at the third, *POF!* A baby saucepan somersaults out, *tınn*; the lid rolls back to the grass. "Kazan doğurdu! Kazan doğurdu!" (By itself after 12 s.)
 5. The baby performs **the child's soup**, 0.6 s per ingredient, an octave higher, and falls over. "Huyu suyu aynı annesi!"
 6. **The band.** It joins the two newest earlier pots on a table. Tapped, a pot opens, its ingredients peep out in turn and it performs on the beat; several play together, for as long as she likes. **Putting the lid on the big pot ends it,** as in round 4; until then it just lies there. The pots nod off. "Üstünü de örttük, iyi uykular!" After 25 s untouched Döndü does it.
 

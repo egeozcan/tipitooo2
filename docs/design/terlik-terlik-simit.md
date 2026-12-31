@@ -41,7 +41,7 @@ Plug a slipper, a simit or a fish into an enormous steamroller, push it over wet
 - **Cat:** asleep on the fifth wet cell, lifted when the roller is two cells off. From session 4 she covers an old print at the left: read the right end, or tap her.
 - **Opening:** old prints hop in turn, 0.4 s apart, each with its noise; any touch cuts in. Between rounds the street slides on in 1.2 s.
 
-**A daft road** is a treat. Neighbours giggle; paint trickles to the first odd print, swells (*glup?*) and slurps back. BOINGG! The springs shoot the roller back, flattening, to just before that cell (2.5 s in all). Objects that would misprint next hop home, so the empty slot *is* the question: "Boş kalan yere ne gelecek?"
+**A daft road** is a treat. Neighbours giggle; paint trickles to the first odd print, swells (*gluk?*) and slurps back. BOINGG! The springs shoot the roller back, flattening, to just before that cell (2.5 s in all). Objects that would misprint next hop home, so the empty slot *is* the question: "Şu boş deliğe ne taksak?"
 
 After a round's second daft road the right objects jiggle in the tray; after the third they **jump in**.
 - A slot that belongs to a hop shows a shimmering dome, and taps skip it: "Burası hop, boş kalsın!"
@@ -62,7 +62,7 @@ After a round's second daft road the right objects jiggle in the tray; after the
 | **Push without plugging** | Domes, BOINGG, the empty slot asks |
 | **Push during paint or a daft road** | Paint finishes, or springs fire, at once |
 | **Drop object within 200 of the hub** | Nearest empty slot; within 55 of a filled one, or on a full drum, swaps |
-| **Drop it elsewhere** | Bounces home, *plop* |
+| **Drop it elsewhere** | Bounces home, *pıt* |
 | **Tap tray object** | Next empty slot; on a full drum, replaces the one that prints next |
 | **Tap plugged object; drag it** | Squashes with its noise; after 20 units, steeper than 60° pulls it off, otherwise pushes the roller |
 | **Tap rope, or pull under 70** | Swings, tiny *düt* |
@@ -102,7 +102,7 @@ After a round's second daft road the right objects jiggle in the tray; after the
 | Simit | twisted ring, sesame dots | `#E6A21F` | *LÖP* | bell | 16 |
 | Balık | rubber fish | `#2E86C9` | *ŞLAP* | kalimba | 14 |
 | El | stuffed glove | `#3FA66B` | *ŞAP* | pluck | 8 |
-| Tava | frying pan | `#C8452E` | *DANNG* | organ | 24 |
+| Tava | frying pan | `#C8452E` | *DANK* | organ | 24 |
 | Tarak | giant seven-toothed comb | `#FFF1CC` | *TIRRRT* | accordion | 6 |
 | Başkan | huge moustache, "o" mouth | `#7B4FB0` | *MMF!* | brass | 30 |
 | (empty) | dome, lit top left | none; wobbles | *HOP* | wood block | 20 |
@@ -131,33 +131,33 @@ After a round's second daft road the right objects jiggle in the tray; after the
 
 **Tipi**
 - "Silindiri it bakalım!" [Push the roller!]
-- "Tepsiden seç, silindire tak!" [Pick one, plug it in!]
-- "Yol aynen böyle devam etsin!" [Carry the road on like this!]
-- "Yol birleşti, boya geliyor!" [Joined! Here comes the paint!] (no chant)
-- "Ay, ne komik yol oldu!" [Oh, what a funny road!]
+- "Seç birini, tak silindire!" [Pick one, plug it in!]
+- "Yol böyle gelmiş, böyle gitsin!" [The road came like this, let it go on like this!]
+- "Yollar birleşti, boya geliyor!" [The roads have joined! Here comes the paint!] (no chant)
+- "Ay, bu ne komik yol böyle!" [Oh, what a funny road this is!]
 - "Bu yolun kafası karışmış!" [This road's all mixed up!] (alternates)
-- "Boş kalan yere ne gelecek?" [What goes in the gap?]
+- "Şu boş deliğe ne taksak?" [What shall we plug in that empty hole?]
 - "Burası hop, boş kalsın!" [A skip, leave it empty!]
-- "Sürerken değiştir bakalım!" [Swap as you drive!] (step 6)
+- "Hem sür hem değiştir bakalım!" [Drive and swap as you go!] (step 6)
 - "Oh, kaymak gibi oldu!" [Ahh, smooth as cream!] (child flattens)
 - "Canın ne isterse onu tak!" [Plug in whatever you fancy!] (own road)
 - "İpi çek, Başkan gelsin!" [Pull the rope, fetch the mayor!]
 - "Eyvah, Başkan yapıştı!" [Oh no, the mayor's stuck!]
-- "Ne bulursan silindire at!" [Chuck anything on!] (runaway)
+- "Ne bulursan at silindire!" [Chuck anything on!] (runaway)
 - "Kedi Hanım da imzasını attı!" [Madam Cat has signed too!]
-- "Bak, senin yolun hâlâ burada!" [Look, your road's still here!]
+- "Bak, senin yolun yerinde duruyor!" [Look, your road's still in its place!]
 
 **Dudu Hanım**
 - "Müsaadenizle, Kedi Hanım!" [With your permission, Madam Cat!]
-- "Silindir küçük geldi, idare edeceğiz." [Drum's too small, we'll manage.] (step 6)
-- "Ben işimi ciddiye alırım." [I take my work seriously.] (tapped)
+- "Silindir küçük geldi, idare edeceğiz artık." [Drum's too small, we'll just have to manage.] (step 6)
+- "Ben şaka yapmam, yol yaparım." [I don't make jokes, I make roads.] (tapped)
 - "Ömrümde böyle yol görmedim." [Never seen such a road.]
 - "Frenler tutmuyor, Başkanım!" [The brakes won't hold, Mr Mayor!]
 
 **Başkan Bey**
-- "Vay, ne şahane silindir! Bir bakayım." [Splendid roller! Let me see.]
+- "Vay, ne şahane silindir! Bir yakından bakayım." [Splendid roller! Let me take a closer look.]
 - "Bu sefer yaklaşmam, uzaktan bakarım!" [This time I'll keep back!]
-- "Yapıştım ben buraya!" [I'm stuck here!] (tapped)
+- "Yapıştım kaldım ben buraya!" [I'm well and truly stuck here!] (tapped)
 - "Aaa! Bu… ben miyim?" [Oh! Is that… me?]
 - "Ne yakışıklı yol olmuş bu!" [What a handsome road!]
 - "Buyur, kurdeleyi sen kes!" [Here, you cut the ribbon!]
@@ -181,7 +181,7 @@ The next move: if a slot that needs an object is empty (step 6: or about to misp
 1. Fresh cement, no barrier, roller at the left with two slippers and one hole. Başkan strolls up to admire it and sticks there within 4 s, or at the first touch: LÖP. "Eyvah, Başkan yapıştı!"
 2. The child pushes three cells: PAT, PAT, MMF! An astonished, moustached face. "Terlik, terlik, Başkan!"
 3. Now mid-stage, Dudu's lever comes off in her hand. "Frenler tutmuyor, Başkanım!" The street streams underneath, one print per 0.3 s. **The child makes the chaos:** each tray object tapped flies onto the drum and changes the next print that isn't Başkan. Twelve prints, plus three per tap, 27 at most.
-4. A ribbon arrives; everything stops. Başkan drops off, *plop*, onto the empty kerb at the right. Silence. "Aaa! Bu… ben miyim?" Longer silence. "Ne yakışıklı yol olmuş bu!"
+4. A ribbon arrives; everything stops. Başkan drops off, *lop*, onto the empty kerb at the right. Silence. "Aaa! Bu… ben miyim?" Longer silence. "Ne yakışıklı yol olmuş bu!"
 5. He holds the scissors open: "Buyur, kurdeleyi sen kes!" **The child cuts:** any tap or swipe right of the drum, once he lands; after 6 s he snips it himself. ŞAK! Every face floods purple.
 6. The road is an instrument; tap a face and Başkan strikes its pose. Six seconds after the last tap: "Yolumuz açıldı, güle güle kullanın!"
 7. The cat is lifted off the last damp cell, leaving one round bottom and one tail. "Kedi Hanım da imzasını attı!" Shared celebration.

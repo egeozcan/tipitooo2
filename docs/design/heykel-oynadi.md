@@ -8,10 +8,10 @@ Pull the light cord and a marble Paşa dances in the dark; lights on, he is froz
 
 ## 2. First 10 seconds
 
-- **0 s** Museum hall. Mermer Paşa stands hand on hip, sword raised, in the gold beam of Bekçi Rıza's lantern. A red tassel swings. "Bu heykele iyice bak. Sonra ipi çek!" A limb bent now swings straight back, *TOK*, chin up.
+- **0 s** Museum hall. Mermer Paşa stands hand on hip, sword raised, in the gold beam of Bekçi Rıza's lantern. A red tassel swings. "Şu heykele iyice bak! Sonra çek ipi!" A limb bent now swings straight back, *TOK*, chin up.
 - **3 s** The child tugs. *Çıt!* Violet dark; slippers shuffle to bed. Paşa's pose glows on for 4 beats as an **after-image**, then he dances for 4.
 - **8 s** *Çıt!* Rıza snores in the archway, no beam. Paşa's hip arm sticks straight out; a dusty outline marks its place.
-- **10 s** The child drags it down: *gıcır… TOK.* It stays. A second later the beam lands and the shoulder turns gold, *tın!*
+- **10 s** The child drags it down: *gıcır gıcır… TOK.* It stays. A second later the beam lands and the shoulder turns gold, *tın!*
 
 ## 3. Core loop and rounds
 
@@ -137,7 +137,7 @@ Capsule limbs, ball joints, egg torsos, dot eyes. Pictures are the rig on violet
 
 ## 7. Sound and spoken lines
 
-**Day:** slow clock, sparse celesta. **Dark:** 104 bpm darbuka (*düm tek, tek düm, tek*), sneaky bass in A hicaz. **Effects:** *çıt*, stone grind, TOK, dust hiss, *tın*, *küt*, jingle, slippers *şıpıdık*.
+**Day:** slow clock, sparse celesta. **Dark:** 104 bpm darbuka (*düm tek tek, düm tek*), sneaky bass in A hicaz. **Effects:** *çıt*, stone grind, TOK, dust hiss, *tın*, *küt*, jingle, slippers *şıpıdık*.
 
 **Voice budget:** per visit one Tipi and one Rıza line. Tumble: bump, then Tipi. Success: praise, then leaving. Play never waits for a voice; a new state clears the queue.
 
@@ -145,29 +145,29 @@ Capsule limbs, ball joints, egg torsos, dot eyes. Pictures are the rig on violet
 
 | When | Line |
 |---|---|
-| Look, 1 | "Bu heykele iyice bak. Sonra ipi çek!" [Look well, then pull!] |
-| Look, 2 | "Kolunu bacağını sen oynat bakalım!" [You move its limbs!] |
-| Tassel down | "Ne poz ama! İyice bak, ipi çek!" [What a pose! Look, pull!] |
-| Look, 3 | "Bak bakalım, heykel elinde ne tutuyor?" [What's it holding?] |
-| Look, 4 | "Şimdi iki heykel var. İkisine de bak!" [Two statues. Look at both!] |
-| Lights on, 1 | "Aaa, heykel oynamış! Eski hâline getir bakalım." [It moved! Put it back.] |
-| Lights on, 2 | "Bu sefer iki yeri oynamış!" / "Bu sefer üç yeri oynamış!" [Two / three bits moved!] |
-| Lights on, 3 | "Aaa! Pırasa mı o?" [Is that a leek?] / others: "Aaa! Elindeki şey değişmiş!" [Its thing has changed!] |
+| Look, 1 | "Şu heykele iyice bak! Sonra çek ipi!" [Look well, then pull!] |
+| Look, 2 | "Heykelin kolunu bacağını sen oynat bakalım!" [You move the statue's arms and legs!] |
+| Tassel down | "Ne poz ama! İyice bak, çek ipi!" [What a pose! Look, pull!] |
+| Look, 3 | "Bak bakalım, heykelin elinde ne var?" [What's in its hand?] |
+| Look, 4 | "Ooo, iki heykel! İkisine de iyice bak!" [Ooh, two statues! Look well at both!] |
+| Lights on, 1 | "Aaa, heykel oynamış! Eskisi gibi yap bakalım!" [It moved! Make it like before!] |
+| Lights on, 2 | "Bu sefer iki yeri birden oynamış!" / "Bu sefer üç yeri birden oynamış!" [Two / three bits moved at once!] |
+| Lights on, 3 | "Aaa! Pırasa mı o?" [Is that a leek?] / others: "Aaa! Elindeki bu değildi ki!" [That's not what it was holding!] |
 | Lights on, 4 | "Aaa! Bebeğin bıyığı çıkmış!" [Baby's grown a moustache!] / others: "Aaa! Bunlar değiş tokuş yapmış!" [They've swapped!] |
-| First tumble of a round | "Bak, şurası hâlâ titriyor!" [That bit's still trembling!] |
-| First picture (instead) | "Bak, senin pozun müzeye asıldı!" [Your pose is in the museum!] |
+| First tumble of a round | "Bak, şurası tir tir titriyor!" [That bit's all a-tremble!] |
+| First picture (instead) | "Aaa, senin pozunu müzeye asmışlar!" [They've hung your pose in the museum!] |
 | Done, 1 and 3 | "Oh, tam yerine oturttun!" [Right in place!]; leek: "Pırasa gitti, kılıç geldi!" [Leek gone, sword back!] |
-| Done, 2 | "İkisini de hatırladın!" / "Üçünü de hatırladın!" [You remembered both / three!] |
-| Done, 4 | "Oh, herkes kendininkini aldı!" [Everyone's got their own!] |
+| Done, 2 | "Vay, ikisini de hatırladın!" / "Vay, üçünü de hatırladın!" [Wow, you remembered both / all three!] |
+| Done, 4 | "Oh, ikisi de kendine geldi!" [Both are themselves again!] |
 | Finale | "Bekçi uyudu. Çek ipi, oynasınlar!" [Guard's asleep. Let them dance!] |
 | Solo pass ends | "Bu dansı baştan sona sen uydurdun!" [You made up this dance!] |
 | Free dance, 5 s in | "Birini oynat, hepsi aynısını yapsın!" [Move one, all copy!] |
-| Shutter hint | "Sabah olsun istersen, pencereyi aç!" [Want morning? Open the window.] |
+| Shutter hint | "Sabah olsun dersen, aç pencereyi!" [Want morning? Open the window.] |
 | Morning | "Aaa, bekçi de oynamış!" [The guard danced too!] |
 | Sticker | "Bıyıklı Bebek artık senin!" [Moustache Baby is yours!] |
-| Hints | "İpi çek, bak ne olacak!" [Pull and see!] · "Tut şuradan, oynat bakalım!" [Grab here, move it!] · "Önce ne tutuyordu? Onu geri ver!" [Give back what it held!] · "Bak, kartta böyle duruyor." [Like this on the card.] |
+| Hints | "Çek şu ipi, bak neler oluyor!" [Pull and see!] · "Tut şuradan, oynat bakalım!" [Grab here, move it!] · "Heykelin elinde ne vardı? Onu geri ver!" [What was in its hand? Give it back!] · "Karta bak, işte böyle duruyordu!" [Look at the card, it stood like this!] |
 
-**Bekçi Rıza** (low, slow): round 2 "Bunun daha pozu yokmuş!" [No pose yet!] · bump "Ay, popom!" [Ow, my bottom!] or "Oy oy oy, belim!" [Oh, my back!] · leaving "Heykel mi oynadı? Yok canım…" [Did the statue move? Nah…]
+**Bekçi Rıza** (low, slow): round 2 "E, hani bunun pozu?" [Hey, where's this one's pose?] · bump "Ay, popom!" [Ow, my bottom!] or "Oy oy oy, belim!" [Oh, my back!] · leaving "Heykel mi oynadı? Yok canım…" [Did the statue move? Nah…]
 
 **Tile:** "Heykel Oynadı! Işık sönünce kim oynuyor?" [Who dances when the light goes out?]
 

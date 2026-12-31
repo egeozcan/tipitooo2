@@ -10,10 +10,10 @@ Potatoes stand on trapdoors above a foamy pool. Pull the hat rope and **every** 
 
 ## 2. First 10 seconds
 
-- **0 s** – Input is live. Muddy, clean, muddy, clean: hat, glasses, hat, glasses. "Çamurlu patatesleri yıkayalım!"
+- **0 s** – Input is live. Muddy, clean, muddy, clean: hat, glasses, hat, glasses. "Şu çamurluları bir güzel yıkayalım!"
 - **2.5 s** – If untouched, a ghost hand tugs the hat rope: "Hadi, çek ipi!"
 - **4 s** – The child pulls it. Both hats light up. *Gluk*, eyes down, wiggle: "Şapkalılar, hop!"
-- **5.5 s** – LÖP LÖP. Mud bursts into bubbles, a star of light opens on the foam, the two somersault: "Tek iple hepsi indi!"
+- **5.5 s** – LÖP LÖP. Mud bursts into bubbles, a star of light opens on the foam, the two somersault: "Tek ip yetti, hepsi indi!"
 - **8 s** – The clean pair bounce: "Biz de isteriz!" The child pulls the glasses rope. LÖP LÖP.
 
 ## 3. Core loop and rounds
@@ -128,27 +128,27 @@ Both top 130 × 130 corners stay empty. Rotation keeps all state.
 **Line budget.** One line at a time; rope calls interrupt. A round ends with two only: Tipi's when the last muddy one is washed, Tellak's when the plank is empty.
 
 *Tipi*
-- "Çamurlu patatesleri yıkayalım!" [Let's wash the muddy potatoes!]
+- "Şu çamurluları bir güzel yıkayalım!" [Let's give those muddy ones a good scrub!]
 - "Eski hamam, yeni patates!" [Old bathhouse, new potatoes! Replays]
 - "Hadi, çek ipi!" [Go on, pull the rope!]
-- "Çamurluların hepsinde ne var?" [What do all the muddy ones have? Round 2]
-- "İkisini de takanları bul!" [Find those wearing both! Round 1 with a pair rope]
-- "Bak, üstü çizili! Takmayanlar iner." [Look, crossed out! Those without it go down. Round 1 with a crossed-out rope]
-- "Ona da bir şey takalım!" [Let's dress him too! Round 3, level 1]
-- "Acaba tek iple olur mu?" [Could one rope do it? Round 3, bare potato, level 2 up]
-- "Temizleri hiç düşürmesek, olur mu?" [What if no clean one falls? Round 3, crossed-out star rope]
-- "Tek iple hepsi indi!" [One rope got them all! Star]
+- "Bak bakalım, çamurluların hepsi ne takmış?" [Have a look, what are all the muddy ones wearing? Round 2]
+- "Bul bakalım, kimler ikisini de takmış?" [Go on, find who's wearing both! Round 1 with a pair rope]
+- "Aaa, üstünü çizmişler! Takmayanlar insin!" [Oh, they've crossed it out! Those without it, down you go! Round 1 with a crossed-out rope]
+- "Gel, ona da bir şey takalım!" [Come on, let's dress him too! Round 3, level 1]
+- "Tek ip yeter mi acaba?" [Would one rope be enough, I wonder? Round 3, bare potato, level 2 up]
+- "Temizler yukarıda kalsın, olur mu?" [Let's have the clean ones stay up, okay? Round 3, crossed-out star rope]
+- "Tek ip yetti, hepsi indi!" [One rope was enough, down they all went! Star]
 - "Üçü de tertemiz!", "Dördü de tertemiz!" [All three / four squeaky clean! No star]
 - "Hadi, istediğini istediğine tak!" [Anything on anyone!]
-- "Peki, şimdi kim çamurlu kaldı?" [So who's still muddy now?]
-- "Köpüğü sil bakalım, kimler çıkacak?" [Wipe! Who'll pop out?]
-- "Oynamaya doyunca kapıya dokun!" [When you've played your fill, touch the door!]
+- "Peki, çamurlu kim kaldı bakalım?" [So, who's left that's still muddy, then?]
+- "Köpükleri sil bakalım, kimler çıkacak?" [Wipe the foam, let's see who pops out!]
+- "Oyuna doyunca kapıya dokun!" [When you've played your fill, touch the door!]
 
 *Tellak Havuç*
 - "Şapkalılar, hop!", "Gözlüklüler, hop!", "Bıyıklılar, hop!", "Papyonlular, hop!", "Çiçekliler, hop!" [Hats, hop!…]
 - "Şapkasızlar, hop!", "Gözlüksüzler, hop!", "Bıyıksızlar, hop!", "Papyonsuzlar, hop!", "Çiçeksizler, hop!" [No-hats, hop!…]
-- "İkisi de olanlar, hop!" [Those with both, hop!]
-- "Hepiniz, hop!" [All of you, hop!]
+- "İkisini de takanlar, hop!" [Those wearing both, hop!]
+- "Herkes, hop!" [Everybody, hop!]
 - "Sıhhatler olsun!" [after-bath good wishes]
 - "Bana da sıhhatler olsun!" [And the same to me!]
 - "Güle güle, yine bekleriz!" [Bye-bye, do come again!]
@@ -157,12 +157,12 @@ Both top 130 × 130 corners stay empty. Rotation keeps all state.
 - "Bir daha!" [Again!]
 - "Biz de isteriz!" [We want to, too! Round 1; later just squeaks]
 - "Oh be!" [Phew!]
-- "Çok kaşınıyorum!" [So itchy! Tapped muddy]
-- "Ben zaten temizim!" [I'm already clean! Tapped clean]
+- "Hart hart, çok kaşınıyorum!" [Scratch scratch, so itchy! Tapped muddy]
+- "Ben zaten temizim ki!" [But I'm already clean! Tapped clean]
 - "Beni değil, ipi çek!" [Not me, pull the rope!]
 - "Ya ben? Bende hiçbir şey yok!" [And me? I've got nothing! Bare potato]
 - "Artık sen de bizdensin!" [You're one of us now! He first obeys a rope]
-- "Herkes aynı takımda!" [Everyone's on the same team!]
+- "Hepimiz aynı takımdayız!" [We're all on the same team!]
 - "Oh, mis gibi olduk!" [Ahh, we smell lovely!]
 
 ## 8. Hints
@@ -174,7 +174,7 @@ The idle clock starts when the spoken line **ends**. Help asks first, answers la
 - **After a try, or from 12 s:** its next visit shows the answer. What the muddy ones share twinkles and the hand pulls the star rope; in round 3 it first gives the spare that is needed. With the star gone, it takes the rope that washes most.
 - **Two different ropes running that wash nobody** bring that visit at once.
 
-**Playground:** the hand gives a spare, then pulls that gang, then, with "Peki, şimdi kim çamurlu kaldı?", the golden rope. After a finale it mimes dressing, and the door only after six more gifts or pulls. Waiting never ends anything.
+**Playground:** the hand gives a spare, then pulls that gang, then, with "Peki, çamurlu kim kaldı bakalım?", the golden rope. After a finale it mimes dressing, and the door only after six more gifts or pulls. Waiting never ends anything.
 
 **Tipi tapped:** repeats the line and shows the current step.
 
@@ -183,7 +183,7 @@ The idle clock starts when the spoken line **ends**. Help asks first, answers la
 **End of round.** With a star, the washed ones surface arm in arm on one fat chord and **somersault together**; round 1's obvious pull earns one, so every child meets it. The child sends the clean ones in. Tellak, gravely: "Sıhhatler olsun!"
 
 **The finale (golden rope)**
-1. "Hepiniz, hop!" One joint *gluk*; all six drop (2.3 s).
+1. "Herkes, hop!" One joint *gluk*; all six drop (2.3 s).
 2. Tellak is still there. Silence. One *şıp*. He looks at his stool, at the child. **Any touch, or 2 s,** sets him off: *gluk*, and he drops, stool and all (portrait: through door 5). Deep LÖP. No blink.
 3. Foam swells over everything but the home button and Tipi (1 s): puffs of radius 100, 110 apart, bleeding past the edges. **Seven stubby arms wave through it,** showing where to wipe.
 4. The child wipes or taps. Puffs centred within 85 units of the finger slide off, *fıs*. A character is revealed, *tınn*, once 60% of the puffs within 120 units of it are gone.
@@ -201,7 +201,7 @@ Later golden pulls skip step 2; Tellak goes seventh. If wiping stops, the ghost 
 
 - **The floating star** needs all three stars; from level 2 that takes planning every time.
 - **Tellak copies the last gang.** After each playground drop he shapes its picture in foam on his mitt, and at the next golden rope he comes up **wearing** it. No gang yet: a foam beard.
-- **Make your own golden rope:** give all six one picture: "Herkes aynı takımda!" Its medallion is gold while that is true.
+- **Make your own golden rope:** give all six one picture: "Hepimiz aynı takımdayız!" Its medallion is gold while that is true.
 
 **Saved:** level, sessions running without either star, last playground pictures and pose (to avoid repeats). Leaving early restarts at round 1.
 

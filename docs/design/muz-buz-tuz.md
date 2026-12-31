@@ -53,7 +53,7 @@ After two sessions needing at most one turned block each (section 8), acts becom
 
 **The free stage** (from 1:50, no end of its own)
 
-1. "Sahne senin! Artık hepsi kalıyor!" Same real letters, but now **things stay**. The first is the star; later ones slip *under* it or go *on* it (section 6), trick running.
+1. "Sahne senin! Artık hepsi burada kalıyor!" Same real letters, but now **things stay**. The first is the star; later ones slip *under* it or go *on* it (section 6), trick running.
 2. A pile holds three. A fourth thing sends it hopping to the side stage and starts a new one; an older side pile bows out.
 3. Tapping the ending spins it: UZ → AL → İL → AY → AŞ, only those already met, always AŞ. A letter that fits the new ending makes its word at once (*tay → taş → tuz*); others go home.
 4. **AŞ** arrives by itself after the third thing (from session 3, the fifth) or 30 s, however busy the child is. *Taş* joins the pile. K hops in by itself after 10 s or four other touches.
@@ -120,19 +120,19 @@ Both top corners stay free. The eyebrow's touch area is at least 210 × 130, on 
 
 | Thing | Joins | Motion, sound, mark | Line |
 |---|---|---|---|
-| **muz** yellow crescent, peel flaps | under | spin, *vıjj* | "Muza bastı, fırıl fırıl döndü!" [Trod on the banana, spun round!] |
-| **buz** pale blue cube | under | slide, *vıjjt* | "Buzun üstünde kayıyor!" [Skating on ice!] |
+| **muz** yellow crescent, peel flaps | under | spin, *vıjj* | "Muza bastı, fırıl fırıl dönüyor!" [Trod on the banana, round and round!] |
+| **buz** pale blue cube | under | slide, *vıjjt* | "Buza bastı, kayıyor da kayıyor!" [Trod on the ice, sliding and sliding!] |
 | **tuz** glittering heap | on | shake, *şşş*, white cap | "Tepeden tırnağa tuz oldu!" [Salt from head to toe!] |
-| **fil** grey pull-along, red wheels | under | lift, *düüt* | "File bindi, gidiyor!" [Off on the elephant!] |
-| **zil** chrome bicycle bell | on | sway, *zırrr*, notes | "Zili taktı, oynuyor!" [Bell on, dancing!] |
-| **pil** orange battery | on | shake, *cızz*, sparks | "Pili taktı, durmuyor!" [Battery in, won't stop!] |
-| **ay** crescent on a string | on | doze, *horr*, nightcap | "Ay çıktı, uyuyakaldı!" [Moon's out, fast asleep!] |
+| **fil** grey pull-along, red wheels | under | lift, *düüt* | "File bindi, düt düt gidiyor!" [Off on the elephant, toot toot!] |
+| **zil** chrome bicycle bell | on | sway, *zırrr*, notes | "Zil taktı, şıkır şıkır oynuyor!" [Bell on, jingling and dancing!] |
+| **pil** orange battery | on | shake, *cızz*, sparks | "Pili taktı, yerinde duramıyor!" [Battery in, can't keep still!] |
+| **ay** crescent on a string | on | doze, *horr*, nightcap | "Ay çıktı, horul horul uyuyor!" [Moon's out, snoring away!] |
 | **tay** wooden foal | under | trotting hop | "Taya bindi, dıgıdık dıgıdık!" [On the foal, clip-clop!] |
 | **çay** waisted tea glass | on | swell, *hüüp*, steam | "Höpür höpür çay içiyor!" [Slurping tea!] |
-| **yay** fat red coil | under | huge hop, *boinng* | "Altında yay var, zıp zıp!" [Spring underneath, boing!] |
-| **bal** amber jar | on | feet stick, *şlöp*, drips | "Bala battı, yapış yapış!" [Covered in honey, sticky!] |
+| **yay** fat red coil | under | huge hop, *hooop* | "Altında yay var, zıp zıp!" [Spring underneath, boing!] |
+| **bal** amber jar | on | feet stick, *vıcık*, drips | "Bala battı, yapış yapış!" [Covered in honey, sticky!] |
 | **sal** three logs, paper waves | under | sway, *gıcır* | "Sala bindi, sallanıyor!" [On the raft, rocking!] |
-| **şal** fringed shawl | on | wrap to the eyes | "Şala sarıldı, sıcacık!" [Wrapped up, toasty!] |
+| **şal** fringed shawl | on | wrap to the eyes | "Şala sarındı, sıcacık oldu!" [Wrapped up, all toasty!] |
 | **taş** grey boulder | under | lift, *güm* | "Taşın tepesine çıktı!" [Up on the boulder!] |
 | **kaş** shaggy black brow | worn | section 3 | |
 
@@ -152,13 +152,13 @@ Both top corners stay free. The eyebrow's touch area is at least 210 × 130, on 
 
 **Tipi, lumps** [What on earth is a Fuz?]: "Fuz? Fuz da ne?" "Vil? Vil de ne?" "Zal? Zal da ne?" "Day? Day da ne?"
 
-**Tipi, wishes** (*lazım*: is needed): "Maymun acıkmış. Muz lazım!" [Monkey's hungry] · "Kardan adam eriyor! Buz lazım!" [Snowman's melting] · "Aşçının çorbası tatsız. Tuz lazım!" [Cook's soup is bland] · "Farenin boyu yetmiyor. Fil lazım!" [Mouse is too short to see] · "Kaplumbağaya yol açın! Zil lazım!" [Make way for the tortoise] · "Robot durdu! Pil lazım!" [Robot's stopped] · "Simit var, çay yok! Çay lazım!" [Cook has simit, no tea] · "Kurbağa zıplayamıyor. Yay lazım!" [Frog can't jump] · "Farenin uykusu geldi. Ay lazım!" [Mouse is sleepy] · "Kurbağanın sesi kısılmış. Bal lazım!" [Frog's gone hoarse] · "Ördek yüzmeyi unutmuş. Sal lazım!" [Duck's forgotten how to swim] · "Kardan adam üşümüş! Şal lazım!" [Snowman is *cold*]
+**Tipi, wishes** (*lazım*: is needed): "Maymun acıkmış. Muz lazım!" [Monkey's hungry] · "Kardan adam eriyor! Buz lazım!" [Snowman's melting] · "Çorbanın hiç tadı yok! Tuz lazım!" [Cook's soup has no taste at all] · "Farenin boyu yetmiyor. Fil lazım!" [Mouse is too short to see] · "Kaplumbağaya yol açın! Zil lazım!" [Make way for the tortoise] · "Aaa, robot durdu! Pil lazım!" [Oh, robot's stopped] · "Simit var, çay yok! Çay lazım!" [Cook has simit, no tea] · "Kurbağa zıplayamıyor. Yay lazım!" [Frog can't jump] · "Farenin uykusu geldi. Ay lazım!" [Mouse is sleepy] · "Kurbağanın sesi kısılmış. Bal lazım!" [Frog's gone hoarse] · "Ördek yüzmeyi unutmuş. Sal lazım!" [Duck's forgotten how to swim] · "Kardan adam üşümüş! Şal lazım!" [Snowman is *cold*]
 
-**Tipi, guiding:** "Sihirbazın harfi düşmüş! Tak bakalım!" [The magician's letter fell off! Pop it on!] · "Bir de ötekini dene!" [Now try the other!] · "Aaa, kelimenin sonu değişti!" [The word's ending changed!] · "Harfe dokun, düşsün!" [Touch the letter, let it drop!] · "Bu ikisini birlikte istiyor!" [Wants these two together!] · "Acaba buna ne olmuş?" [Whatever happened to this one?] · "Kaşı tut, yukarı kaldır!" [Grab the eyebrow, lift!] · "Sonuna dokun, kelime değişsin!" [Touch its end, change the word!] · "Bitirmek istersen ipi aşağı çek!" [To finish, pull the cord down!] · "Bak, gösterinin afişi çıktı!" [Look, your show's poster!] · "Koca kaş artık senin!" [The giant eyebrow is yours now!]
+**Tipi, guiding:** "Sihirbazın harfi düşmüş! Tak bakalım!" [The magician's letter fell off! Pop it on!] · "Bir de öbürünü dene bakalım!" [Go on, now try the other!] · "Aaa, kelimenin sonu değişti!" [The word's ending changed!] · "Harfe dokun, düşüversin!" [Touch the letter, down it pops!] · "İkisini birden istiyor!" [Wants both at once!] · "Buna ne olmuş böyle?" [Whatever happened to this one?] · "Tut kaşı, kaldır yukarı!" [Grab the eyebrow, up it goes!] · "Kelimenin sonuna dokun, değişsin!" [Touch the end of the word, make it change!] · "Gösteri bitsin dersen ipi aşağı çek!" [If you want the show to end, pull the cord down!] · "Bak, gösterinin afişi çıktı!" [Look, your show's poster!] · "Koca kaş artık senin!" [The giant eyebrow is yours now!]
 
-**Guest, wish granted:** "Oh be! Tam bu lazımdı!" [Phew! Just what I needed!]
+**Guest, wish granted:** "Oh be! Tam da bu lazımdı!" [Phew! Just what I needed!]
 
-**Zühtü** (grand, hoarse): "Tam da bunu istemiştim!" [Exactly what I wanted! First two results, then every third] · lump: "Şey… yeni numaram bu!" [Er… my new trick!] · tapped: "Abra… kadabra… neydi o?" [What was it again?] · free stage: "Sahne senin! Artık hepsi kalıyor!" [The stage is yours! Now they all stay!] · eyebrow: "İşte bunu hiç istememiştim!" [Now THIS I never wanted!]
+**Zühtü** (grand, hoarse): "Tam da bunu istemiştim!" [Exactly what I wanted! First two results, then every third] · lump: "Şey… bu da yeni numaram!" [Er… and this is my new trick!] · tapped: "Abra… kadabra… neydi yahu?" [What on earth was it again?] · free stage: "Sahne senin! Artık hepsi burada kalıyor!" [The stage is yours! Now they all stay right here!] · eyebrow: "İşte bunu hiç istememiştim!" [Now THIS I never wanted!]
 
 ## 8. Hints
 
@@ -174,7 +174,7 @@ Quiet time counts only from the end of the last animation and line.
 
 **Round:** the guest gets the trick, delighted (the frog bounces out of the picture and back), "Oh be!", and Zühtü takes the bow. Under 4 s.
 
-**Session:** the falling curtain snags on the eyebrow, which pokes through the gap, waggling. *Şlap:* a paste brush sticks up **today's poster**, the child's own pile, with the eyebrow on whoever wore it last. The last four hang beside it; a tapped one performs. Dragging the eyebrow up hauls the curtain open and play goes on. After 8 quiet seconds: shared celebration, "Koca kaş artık senin!"
+**Session:** the falling curtain snags on the eyebrow, which pokes through the gap, waggling. *Şap:* a paste brush sticks up **today's poster**, the child's own pile, with the eyebrow on whoever wore it last. The last four hang beside it; a tapped one performs. Dragging the eyebrow up hauls the curtain open and play goes on. After 8 quiet seconds: shared celebration, "Koca kaş artık senin!"
 
 **Sticker:** a top hat, two startled eyes, one enormous black eyebrow.
 

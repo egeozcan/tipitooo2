@@ -11,7 +11,7 @@ A night train waits, see-through coloured blinds over its lit windows. Rooms obe
 ## 2. First 10 seconds
 
 - **0 s** One huge lit window: Nuri Bey in pyjamas, a drooping plant on a shelf outside, two fat tassels, yellow and blue.
-- **1 s** The yellow blind dips, *boing*. "Perdeyi tut, aşağı çek!" A ghost hand drags down.
+- **1 s** The yellow blind dips, *zıp*. "Tut perdeyi, çek aşağı!" A ghost hand drags down.
 - **3 s** The child pulls, *tırtırtır*. Behind the cloth he grows feelers and a stripy bottom.
 - **6 s** Beehive, *vızzz*. He lends the bee his slippers. The plant half-rises.
 - **9 s** Blue slides over yellow: green, pure strips left and right. A monkey drops in; the plant stands.
@@ -25,7 +25,7 @@ Four windows, then the bridge: 3–4 minutes. A **wish prop** wants one light, s
 | 1 | Only A, B, both up. Wish A+B: pull both | All up. Wish a mix: which two? |
 | 2 | Only C and one other, both down. Wish C: send one up | All down, dark. Wish a mix or single: who must go? |
 | 3 | All up. Wish another mix: choose | Wrong mix down. Wish another: swap one |
-| 4, twins | One at half, two up. No wish: a room per bunk | All up. Ece wishes a mix, Efe one of its colours: one half, one full |
+| 4, twins | One at half, two up. No wish: a room per bunk | All up. Lale wishes a mix, Jale one of its colours: one half, one full |
 
 **Step 3:** step 2's starts, but props become grey silhouettes of any of the seven *guests* not already there. Which light does it live in? What makes that?
 
@@ -47,7 +47,7 @@ Under 30 units is a tap; at 30 the drag locks. **Vertical is the blind:** a drag
 
 | In a window | Response |
 |---|---|
-| Pull released under 60 | Rolls up, *boing* |
+| Pull released under 60 | Rolls up, *zıp* |
 | Tap tassel | Next stop: up → (half) → full → up |
 | Push full blind up ≥30 | FIRRR! Up in 0.35 s (or to rail) |
 | Tug full blind's tassel down ≥30 | Stretches, FIRRR! All the way up, tassel whirling |
@@ -57,8 +57,8 @@ Under 30 units is a tap; at 30 the drag locks. **Vertical is the blind:** a drag
 | Push train | Flag up: released past 180, next window (1.4 s); sooner, rolls back. Flag down: 60 units, *gıcır*, springs back |
 | Tap prop | Hops, wish spoken |
 | Tap guest / passenger | The trick; tassels jiggle |
-| Tap Mübeccel | *Fıt!* Flag up: train creaks 200 units and back |
-| Tap glass / cloth / wagon | *Tın*, nearest tassel jiggles / *pof*, ripple / *dong* |
+| Tap Mübeccel | *Fiiit!* Flag up: train creaks 200 units and back |
+| Tap glass / cloth / wagon | *Tın*, nearest tassel jiggles / *pof*, ripple / *dan* |
 | Mashing / lost pointer | Reactions restart / counts as release |
 
 **Last round's habit.** Window 2, pulling again: the tugged blind flies up, the new idea. Window 3, pulling everything: dark, cat. Window 4, pulling to the floor: *tık* past the rail, whole room.
@@ -126,10 +126,10 @@ Sky `#0B1030`, wagon `#1B2350`, stripe `#F6E7C4`, platform `#2A2F5E`, brass `#E0
 
 | Passenger | Trick | Bridge mark |
 |---|---|---|
-| Nuri Bey: striped pyjamas, moustache | lends slippers, *şap şap* | slippers |
+| Nuri Bey: striped pyjamas, moustache | lends slippers, *şıpıdık şıpıdık* | slippers |
 | Müjgân Teyze: bun, ironing board, never smiles | irons guest flat, *fısss*, shakes it out | flat, creased |
-| Fikret Abi: round, inside an enormous tuba | *PUMP!* Three tiny copies stack on the guest | the stack |
-| Ece and Efe: twins | swap bunks, changing costume at the rail | upside down |
+| Fikret Abi: round, inside an enormous tuba | *PÖÖÖM!* Three tiny copies stack on the guest | the stack |
+| Lale and Jale: twins | swap bunks, changing costume at the rail | upside down |
 
 **Mübeccel Hanım:** navy bell shape, brass buttons, cream flag. **Tassels:** red ball, yellow bell, blue drop.
 
@@ -137,38 +137,38 @@ Sky `#0B1030`, wagon `#1B2350`, stripe `#F6E7C4`, platform `#2A2F5E`, brass `#E0
 
 ## 7. Sound and spoken lines
 
-**Effects:** ratcheting pull, FIRRR (rising flutter), one *boing* pitch per blind, *tık* (rail), *çıt* (dark), whistle.
+**Effects:** ratcheting pull, FIRRR (rising flutter), one springy *zıp* pitch per blind, *tık* (rail), *çıt* (dark), whistle.
 
 **Music:** one 16-step loop, 100 BPM, C pentatonic, one part per room; two-room windows alternate by bar. Lamplight vibraphone, lava drum, hive buzzy reed, sea marimba, desert plucks, jungle woodblocks, disco bass, dark snore-and-whistle. Bridge adds *tıkıdık* wheels.
 
 **Lines** play singly, 3 s apart, never blocking touch; priority: success, instruction, wish, room, passenger. A mix's first appearance gets its mix line, later the room line. Tipi speaks unless named.
 
 *Instructions*
-- "Çek Perdeyi! İçeride neler oluyor?" [What's going on inside?] (selector)
-- "Perdeyi tut, aşağı çek!" [Grab it, pull!]
-- "Püsküle dokun, perde fırlasın!" [Tap the tassel, it'll fly!]
+- "Çek Perdeyi! İçeride neler oluyor neler!" [Such goings-on inside!] (selector)
+- "Tut perdeyi, çek aşağı!" [Grab it, pull it down!]
+- "Püsküle bir dokun, perde fırlasın!" [Just tap the tassel, it'll fly!]
 - "Yarıya kadar çek, bırak bakalım!" [Pull halfway, let go!]
-- "Kimi yarıya, kimi sonuna kadar!" [Some halfway, some all the way!]
-- "Bu pencere senin, istediğini yap!" [Your window, your way!]
-- "Treni it bakalım, sıradaki pencere gelsin!" [Push: next window!]
+- "Bazısı yarıya, bazısı ta aşağıya!" [Some halfway, some all the way down!]
+- "Bu pencere senin, canın nasıl isterse!" [Your window, however you fancy!]
+- "Treni it bakalım, öbür pencere gelsin!" [Push: next window!]
 
 *Wishes*
-- "Çiçeğin boynu bükük, yeşil ışık istiyor!" [Drooping: green!]
+- "Çiçeğin boynu bükülmüş, yeşil ışık istiyor!" [Drooping: green!]
 - "Pabuçlar kıpır kıpır, mor ışık istiyor!" [Fidgety: purple!]
-- "Deve üşümüş, turuncu ışık istiyor!" [Chilly: orange!]
-- "Gemi karaya oturmuş, mavi ışık istiyor!" [Aground: blue!]
+- "Devecik üşümüş, turuncu ışık istiyor!" [Little camel's chilly: orange!]
+- "Gemi susuz kalmış, mavi ışık istiyor!" [Left high and dry: blue!]
 - "Çay soğumuş, kırmızı ışık istiyor!" [Cold: red!]
-- "Bal bitmiş, sarı ışık istiyor!" [Honey's gone: yellow!]
-- "Ece başka ışık istiyor, Efe başka!" [Each wants another light!]
-- "Misafir bekliyor! Hangi ışıkta gelir acaba?" [A guest! Which light?]
+- "Bal kavanozu boşalmış, sarı ışık istiyor!" [Honey jar's empty: yellow!]
+- "Lale başka ışık istiyor, Jale başka!" [Each wants another light!]
+- "Misafir gelmiş! Hangi ışığı sever acaba?" [A guest! Which light does it like?]
 - "İki misafir birden! Hangi perde nereye?" [Two guests! Which blind where?]
 
 *Success and mixing*
 - "Sarıyla mavi karıştı, yeşil oldu!" [Green!]
 - "Kırmızıyla sarı karıştı, turuncu oldu!" [Orange!]
 - "Kırmızıyla mavi karıştı, mor oldu!" [Purple!]
-- "Üç perde birden indi, karanlık oldu!" [All three: dark!]
-- "Tam istediği ışık buydu!" [The very light!]
+- "Üç perde birden indi, kapkaranlık oldu!" [All three: pitch dark!]
+- "İşte bu! Tam istediği ışık!" [That's it! The very light!]
 - "Yukarısı başka, aşağısı başka!" [Upstairs and downstairs differ!]
 
 *Rooms*
@@ -177,22 +177,22 @@ Sky `#0B1030`, wagon `#1B2350`, stripe `#F6E7C4`, platform `#2A2F5E`, brass `#E0
 - "Aaa, vagona deniz dolmuş!" [The carriage's flooded!]
 - "Koridorda deve var, deve!" [Camel in the corridor!]
 - "Orman olmuş burası, maymuna bak!" [Jungle! See the monkey!]
-- "Işıklar mor, haydi dansa!" [Purple lights, let's dance!]
+- "Işıklar mosmor, hadi dansa!" [Purple lights, let's dance!]
 - "Şşt, karanlıkta kim göz kırptı?" [Who winked?]
 - "Ne oldu şimdi, rüya mıydı?" [A dream?] (all up)
 
 *Passengers, first tap*
 - Nuri Bey: "Terliksiz yola çıkmam ben!" [Never without slippers!]
 - Fikret Abi: "Tubam nereye, ben oraya!" [Where tuba goes, I go!]
-- Müjgân Teyze: "Ben kırışık sevmem, kırışık!" [I can't abide creases!]
-- Ece: "Ben alta geçtim, sen üste!" [I'm down, you're up!]
+- Müjgân Teyze: "Kırışık mırışık sevmem ben!" [Creases, schmeases, can't abide them!]
+- Lale: "Ben alta, sen üste, hop!" [Me down, you up, hop!]
 
 *Bridge*
 - "Bak, bütün ışıkları sen yaktın!" [You lit all those!]
-- "Treni it, misafirler komşuya kaysın!" [Push: guests slide next door!]
-- "Şimdi pencereye dokun, bak ne olacak!" [Now tap a window!]
-- "Amanın, kocaman oldu! Tren sallanıyor!" [Enormous!]
-- Mübeccel: "Son vagonu it, yola çıkalım!" [Push the last wagon!]
+- "Treni it, misafirler komşuya geçsin!" [Push: guests pop next door!]
+- "Pencereye bir dokun, bak ne olacak!" [Tap a window, see what happens!]
+- "Amanın, koskocaman oldu! Tren sallanıyor!" [Enormous! The train's shaking!]
+- Mübeccel: "Son vagonu it bakalım, yola çıkalım!" [Push the last wagon, off we go!]
 - Mübeccel: "İyi yolculuklar!" [Good journey!]
 
 ## 8. Hints
