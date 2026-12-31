@@ -1,1 +1,60 @@
-{}
+{
+ "shared": {
+  "file": "shared.mp3?11337b8c",
+  "lines": {
+   "Başardın!": [
+    0.28,
+    0.84
+   ],
+   "Yaşasın!": [
+    1.4,
+    0.6
+   ],
+   "Oldu işte!": [
+    2.28,
+    0.86
+   ],
+   "Süper oldu!": [
+    3.42,
+    1.09
+   ],
+   "Harika!": [
+    4.79,
+    0.76
+   ],
+   "İşte bu!": [
+    5.83,
+    0.81
+   ],
+   "Bravo!": [
+    6.92,
+    0.78
+   ],
+   "Tipi-tuuu! Bu çıkartma senin!": [
+    7.98,
+    2.21
+   ],
+   "Tipi-tuuu! Yeni bir çıkartma!": [
+    10.47,
+    2.33
+   ],
+   "Tipi-tuuu! Çok güzel oynadın!": [
+    13.08,
+    2.35
+   ],
+   "Tipi-tuuu! Bir oyun seç, oynayalım!": [
+    15.71,
+    2.31
+   ],
+   "Çıkartmalarını istediğin yere yapıştır!": [
+    18.3,
+    2.49
+   ],
+   "Oyna, çıkartmaları topla!": [
+    21.07,
+    1.95
+   ]
+  },
+  "sounds": {}
+ }
+}

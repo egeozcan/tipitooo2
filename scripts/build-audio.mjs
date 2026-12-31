@@ -1,6 +1,8 @@
 // Records what is missing and packs it: one mp3 per game (public/audio/<id>.mp3) plus src/audio/manifest.json.
 //   node scripts/build-audio.mjs [ids…] [--lines-only] [--dry]     (default: every game and `shared`)
 // Single recordings are cached in .audio-cache, so only new or changed lines cost anything.
+// Every spoken take is transcribed and compared with the text. A mismatch is recorded again, the best take stays,
+// and whatever never matched is listed at the end for a human ear.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -39,14 +41,38 @@ console.log(`${jobs.length} clips in ${todo.length} packs, ${missing.length} to 
 if (dry) process.exit(0)
 
 // ------------------------------------------------------------------ record
+const TAKES = 5
+/** Letters only, long vowels shortened ("Ayyy" = "Ay"), spaces dropped: what counts is what was said. */
+const plain = s => s.toLocaleLowerCase('tr').replace(/\[[^\]]*\]|\([^)]*\)/g, '').replace(/[âîû]/g, c => ({ â: 'a', î: 'i', û: 'u' })[c]).replace(/[^a-zçğıöşü]/g, '').replace(/(.)\1+/g, '$1')
+/** 0 = the same text; otherwise the share of letters that differ. */
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let k = 1; k <= b.length; k++) next[k] = Math.min(next[k - 1] + 1, row[k] + 1, row[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length] / Math.max(1, a.length)
+}
+async function recordLine(j, tts, hear) {
+  let best = null
+  for (let take = 1; take <= TAKES && best?.off !== 0; take++) {
+    const audio = await tts(j.text, { role: j.role, style: j.style }), heard = await hear(audio)
+    // A noise the text does not ask for (a sigh, a laugh) counts as a small mistake.
+    const off = distance(plain(j.text), plain(heard)) + (/\[/.test(heard) ? 0.05 : 0)
+    if (!best || off < best.off) best = { audio, heard, off, take }
+  }
+  writeFileSync(j.file, best.audio)
+  writeFileSync(j.file + '.json', JSON.stringify({ text: j.text, heard: best.heard, off: best.off, takes: best.take }))
+}
 const failed = []
 if (missing.length) {
-  const { tts, sfx } = await import('./tts.mjs')
+  const { tts, hear, sfx } = await import('./tts.mjs')
   let next = 0, done = 0
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (next < missing.length) {
       const j = missing[next++]
-      try { writeFileSync(j.file, j.kind === 'line' ? await tts(j.text, { role: j.role, style: j.style }) : await sfx(j.prompt, j.sec)) }
+      try { if (j.kind === 'line') await recordLine(j, tts, hear); else writeFileSync(j.file, await sfx(j.prompt, j.sec)) }
       catch (e) { failed.push(j); console.error(`  failed: ${j.text ?? j.name}: ${e.message}`) }
       if (++done % 40 === 0 || done === missing.length) console.log(`  ${done}/${missing.length}`)
     }
@@ -83,7 +109,8 @@ for (const id of todo) {
   let at = GAP
   for (const j of jobs.filter(j => j.id === id)) {
     if (!existsSync(j.file)) continue
-    const c = clip(j)
+    const c = clip(j), note = j.kind === 'line' && existsSync(j.file + '.json') ? JSON.parse(readFileSync(j.file + '.json', 'utf8')) : null
+    if (note?.off) odd.push(`${id}: "${j.text}" was understood as "${note.heard}" (${j.file.split('/').pop()})`)
     if (!c) { odd.push(`${id}: silent: ${j.text ?? j.name}`); continue }
     const sec = c.length / RATE
     if (j.kind === 'line' && (sec > 1.6 + j.text.length * 0.16 || sec < 0.18 + j.text.length * 0.028)) odd.push(`${id}: ${sec.toFixed(1)} s for "${j.text}" (${j.file.split('/').pop()})`)
