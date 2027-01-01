@@ -1,0 +1,72 @@
+import type { Garage } from './garage'
+import { L as SAY } from './lines'
+import { midDoor } from './layout'
+import { rustemPushing } from './people'
+import type { Real } from './real'
+
+type Alive = () => boolean
+/** A spin round the yard without any customer. Resolves when it is out of the door; the rest happens by itself. */
+export async function testDrive(h: Garage, real: Real, alive: Alive): Promise<void> {
+  const n = real.drivers.length
+  if (!(await (n === 2 ? twoDrivers : n === 1 ? oneDriver : nobody)(h, real, alive))) return
+  if (!(await h.goOut(real, undefined, alive)) || !alive()) return
+  void h.away(real)
+}
+/** "Bu yana!" "O yana!" Each wants to go his own way, so they go neither: sideways it is. */
+async function twoDrivers(h: Garage, real: Real, alive: Alive): Promise<boolean> {
+  const { g } = h, words = h.talks < 2, first = h.talks === 0, root = real.root, x = root.x
+  h.talks++
+  if (first) {
+    // The twin stops copying: a wink, and that was the last thing they did in step.
+    void g.say(SAY.rustem.twin)
+    real.face([{ mood: 'wow', look: [1, 0] }, { mood: 'cheeky' }])
+    void real.drivers[1].s.hop(18, 0.3)
+    await g.wait(1.25); if (!alive()) return false
+  } else real.face([{ mood: 'happy' }, { mood: 'cheeky' }])
+  const d = words ? 0.62 : 0.35
+  for (const side of [0, 1]) {
+    if (words) void g.say(side ? SAY.rustem.thatWay : SAY.rustem.thisWay)
+    g.note('brass', side ? 57 : 53, { dur: words ? 0.2 : 0.3, vol: 0.28 })
+    void real.drivers[side].s.squash(-0.2)
+    real.face(side ? [{ mood: 'grumpy', look: [1, 0] }, { mood: 'joy' }] : [{ mood: 'joy' }, { mood: 'grumpy', look: [-1, 0] }])
+    h.usta.look(side ? 'front' : 'left')
+    void root.to({ rot: side ? 5 : -5, x: x + (side ? 18 : -18) }, { d: 0.26, ease: 'back' })
+    await g.wait(d); if (!alive()) return false
+  }
+  void root.to({ rot: 0, x }, { d: 0.16 })
+  real.face({ mood: 'joy' }); real.honk({ dur: 0.35 })
+  void g.say(words ? SAY.rustem.sideways : SAY.gulbahar.done)
+  return true
+}
+/** All alone at the wheel: a look to the left, a look to the right, a shrug. */
+async function oneDriver(h: Garage, real: Real, alive: Alive): Promise<boolean> {
+  const { g } = h, me = real.drivers[0].s
+  for (const look of [-1, 1]) {
+    real.face({ mood: 'wow', look: [look, 0] }); void me.to({ rot: look * 9 }, { d: 0.2, ease: 'back' }); g.sfx('tap', { pitch: 0.8 + look * 0.1 })
+    await g.wait(0.42); if (!alive()) return false
+  }
+  void me.to({ rot: 0 }, { d: 0.2 }); void me.squash(-0.22); real.face({ mood: 'cheeky' }); g.sfx('boing', { pitch: 1.4, vol: 0.6 })
+  await g.wait(0.35); if (!alive()) return false
+  void g.say(SAY.gulbahar.done); real.honk()
+  return true
+}
+/** Nobody at the wheel: Rüstem and Gülbahar push, first against each other, then together. */
+async function nobody(h: Garage, real: Real, alive: Alive): Promise<boolean> {
+  const { g, usta } = h, L = h.L, root = real.root, half = real.w * L.S, me = g.add(rustemPushing({ mood: 'grumpy', hat: 'cap' }), { x: root.x - half - 300, y: L.gy + 22, scale: L.S, parent: h.stand, inert: true })
+  const over = () => { if (!me.removed) void me.to({ alpha: 0 }, { d: 0.15 }).then(() => me.remove()) }
+  void g.say(SAY.gulbahar.pushAll)
+  void me.to({ x: root.x - half - 46 * L.S }, { d: 0.3 })
+  void usta.go(Math.min(g.W - 20, root.x + half + 92), L.gy + 14, 0.34).then(() => { if (alive()) usta.pose({ arm: 'push', look: [1, 0] }) })
+  await g.wait(0.45); if (!alive()) { over(); return false }
+  g.sfx('creak'); void root.to({ sx: root.sy * 0.93, sy: root.sy * 1.05 }, { d: 0.2, ease: 'back' })
+  for (let i = 0; i < 4; i++) { void root.shake(5); void me.squash(0.08); await g.wait(0.14); if (!alive()) { over(); return false } }
+  me.draw(rustemPushing({ mood: 'wow', hat: 'cap' })); g.sfx('pop'); void root.to({ sx: root.sy }, { d: 0.3, ease: 'elastic' })
+  await g.wait(0.3); if (!alive()) { over(); return false }
+  // Together, then: out it goes, and Rüstem after it.
+  root.sx = root.sy = L.S
+  me.draw(rustemPushing({ mood: 'joy', hat: 'cap' })); void usta.home(0.5)
+  g.sfx('slideUp', { pitch: 0.9 })
+  void me.to({ scale: 0.66 * L.S }, { d: 0.9 })
+  void (async () => { for (let i = 1; i <= 4 && !me.removed; i++) await me.leap(me.x + (midDoor(L) - half * 0.5 - me.x) * (i / 4), me.y + (L.yard + 18 - me.y) * (i / 4), { d: 0.25, height: 26 }); over() })()
+  return true
+}

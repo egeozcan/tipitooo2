@@ -1,9 +1,14 @@
 import type { Game } from '../../kit'
 import { OLD, SPAN, WET } from './layout'
+import { L } from './lines'
 import type { Mark } from './objects'
 import { Cat } from './props'
 import { unitAt, type Unit } from './rules'
 import type { World } from './world'
+
+/** Which wet cell the cat sleeps on, and how many cells before it she is lifted. */
+export const CAT_CELL = 4
+const CAT_AHEAD = 1
 
 /** Something to watch that an impatient finger can cut short. */
 export class Show {
@@ -42,10 +47,22 @@ export async function travel(w: World, base: number, d = 1.2): Promise<void> {
   void street.slide(base, d)
   await roller.driveTo(0, d)
 }
-/** Kedi Hanım has found the next place where she must not lie. */
+/** Kedi Hanım has found the next place where she must not lie, or a harmless one on the kerb. */
 export function addCat(w: World, cell: number, kerb = false): Cat {
   const c = new Cat(w.g, w.street, w.roller, w.layers.cat, cell, kerb)
   w.cats.push(c)
-  w.g.tap(c.art, () => { w.touch(); if (c.onRoad && !kerb) c.lift(); else void c.art.squash(0.25); w.g.sfx('horlama', { vol: 0.8 }) })
+  w.g.tap(c.art, () => { w.touch(); if (!w.scene.catTouched?.() && c.onRoad) liftCat(w, c); else { void c.art.squash(0.25); w.g.sfx('horlama', { vol: 0.8 }) } })
   return c
+}
+/** With her permission. Dudu Hanım asks for it once a session. */
+export function liftCat(w: World, c: Cat): void {
+  if (!c.onRoad) return
+  c.lift()
+  if (w.askedCat || w.g.isTalking) return
+  w.askedCat = true
+  void w.g.say(L.dudu.cat)
+}
+/** The machine lifts her when it is two cells off. */
+export function makeWay(w: World, cell: number): void {
+  for (const c of w.cats) if (c.at > w.roller.origin + cell && c.at <= w.roller.origin + cell + CAT_AHEAD + 1) liftCat(w, c)
 }

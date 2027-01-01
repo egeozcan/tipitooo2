@@ -17,9 +17,11 @@ export class Speech {
   line(text: string, o: { queue?: boolean } = {}): void { this.enter(() => this.speak(text, false), !!o.queue) }
   /**
    * Speak a number. `each`: one of a row that is counted aloud, so it waits for the numbers before it and none is
-   * skipped. Without it (how long the sofa is now) only the newest matters.
+   * skipped. Without it (how long the sofa is now) only the newest matters. `brisk`: it cuts off the number before it,
+   * as in a quick count where every number has had its moment.
    */
-  count(n: number, o: { queue?: boolean; each?: boolean } = {}): void {
+  count(n: number, o: { queue?: boolean; each?: boolean; brisk?: boolean } = {}): void {
+    if (o.brisk) { this.next = []; this.counting = false }
     this.enter(() => this.speak(L.sayan.n[Math.max(1, Math.min(10, n)) - 1], true), !!o.queue || (!!o.each && this.counting))
   }
   get talking(): boolean { return this.busy }

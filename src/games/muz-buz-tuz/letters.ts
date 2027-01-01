@@ -21,7 +21,7 @@ export const letterArt = (l: Letter, size = 1, color: string = P.letter): string
 /** A word ending, two letters as one piece. */
 export const endingArt = (e: Ending, color: string = P.letter): string => {
   const [a, b] = [...e], wide = (l: string) => (l === 'İ' ? 30 : 86), gap = 6, w = wide(a) + wide(b) + gap
-  return `<g transform="translate(${-w / 2 + wide(a) / 2} 0)">${glyph(a, color, 21)}</g><g transform="translate(${w / 2 - wide(b) / 2} 0)">${glyph(b, color, 21)}</g>`
+  return `<g transform="scale(.94)"><g transform="translate(${-w / 2 + wide(a) / 2} 0)">${glyph(a, color, 21)}</g><g transform="translate(${w / 2 - wide(b) / 2} 0)">${glyph(b, color, 21)}</g></g>`
 }
 
 /** Wooden block, 124 × 124. `inside` is a letter, or the picture on its back. */

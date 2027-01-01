@@ -44,6 +44,10 @@ const towels = () => `${cut.rect(-96, -6, 192, 14, 7, P.chrome)}${[[-62, C.coral
 
 const board = (w: number) => `${cut.path(`M${-w / 2 + 20} 12v22q0 10 12 4l22 -26zM${w / 2 - 20} 12v22q0 10 -12 4l-22 -26z`, P.woodDark, { sh: 3 })}${cut.rect(-w / 2, 0, w, 17, 7, P.wood, { sh: 7 })}<rect x="${-w / 2 + 6}" y="3" width="${w - 12}" height="5" rx="2.5" fill="${P.woodLight}"/>`
 
+const plank = (w: number) => `${cut.rect(-w / 2, 0, w, 17, 7, P.wood, { sh: 7 })}<rect x="${-w / 2 + 6}" y="3" width="${w - 12}" height="5" rx="2.5" fill="${P.woodLight}"/>`
+/** The stand with three shelves that waits for found things. */
+const rack = (x: number, y0: number, y1: number) => `<rect x="${x - 66}" y="${y0 + 44}" width="132" height="${y1 - y0 - 66}" fill="${P.tileDark}"/>${[-72, 72].map(dx => `${cut.rect(x + dx - 7, y0, 14, y1 - y0, 7, P.woodDark, { sh: 5 })}${cut.circle(x + dx, y0 - 2, 11, P.gold, { sh: 3 })}`).join('')}`
+
 export function scenery(g: Game): string {
   const { x, y, w, h } = g.view, l = layout(g), right = x + w, bottom = y + h
   const at = (px: number, py: number, art: string) => `<g transform="translate(${px} ${py})">${art}</g>`
@@ -59,7 +63,7 @@ export function scenery(g: Game): string {
   return `${tiles(x, y, w, top - y)}${at(head.x, head.y, mirror(138))}${floor(x, top, w, bottom - top)}
     ${x < -150 ? at(Math.max(x + 90, -170), top + 6, door(470)) : ''}
     ${right > 1120 ? at(1130, 190, towels()) : ''}${right > 1060 ? at(1054 + Math.max(0, (right - 1180) / 2), 470, pole()) : ''}
-    ${at(l.cologne.x, l.cologne.y + 52, board(128))}${l.shelf.map(p => at(p.x, p.y + 62, board(156))).join('')}`
+    ${at(l.cologne.x, l.cologne.y + 52, board(128))}${rack(l.shelf[0].x, l.shelf[0].y + 26, 702)}${l.shelf.map(p => at(p.x, p.y + 62, plank(164))).join('')}`
 }
 /** Tall screens show more wall above: two paper lamps hang there. */
 function lamp(g: Game, x: number): string {

@@ -2,13 +2,9 @@ import { type Move } from '../../kit'
 import { geo, OLD, SPAN, WET } from './layout'
 import { L } from './lines'
 import { PAINT, type Kind, type Load } from './objects'
-import type { Cat } from './props'
 import { bestOffset, chantFor, expected, goodCells, misfits, type Need, needOf, type Task, unitAt } from './rules'
-import { flood, Show } from './show'
+import { flood, makeWay, Show } from './show'
 import type { Scene, World } from './world'
-
-/** Which wet cell the cat sleeps on, and how many cells before it she is lifted. */
-export const CAT_CELL = 4, CAT_AHEAD = 2
 
 /**
  * One road to finish. Nobody judges the drum: when the machine reaches the barrier, the six prints either go on
@@ -27,7 +23,7 @@ export class Round implements Scene {
   private finished: () => void = () => {}
   private smoothed = false
 
-  constructor(private w: World, private task: Task, private base: number, private cat: Cat | null, private o: { daftLine: () => string; onBack?: () => void }) {
+  constructor(private w: World, readonly task: Task, readonly base: number, private o: { daftLine: () => string; onBack?: () => void }) {
     this.show = new Show(w.g)
     this.small = task.slots < task.unit.length
   }
@@ -45,7 +41,8 @@ export class Round implements Scene {
   private need(): Need | null { return needOf(this.task.unit, this.w.roller.loads, this.offset, this.w.roller.done) }
   move(): Move | null {
     const { w } = this, { roller } = w
-    if (this.state !== 'open' || !roller.atRest || roller.parked) return null
+    if (this.state !== 'open' || roller.parked) return null
+    if (!roller.atRest) return w.pushMove(WET - roller.pos)
     const need = this.need()
     if (need) return w.plugMove(need.slot, need.kind)
     return w.pushMove(this.small ? goodCells(this.task.unit, roller.loads, this.offset, roller.done) : WET - roller.done)
@@ -78,12 +75,11 @@ export class Round implements Scene {
 
   printed(cell: number): void {
     const { w } = this
-    if (this.cat?.onRoad && cell + 1 >= CAT_CELL - CAT_AHEAD) this.liftCat()
+    makeWay(w, cell)
     if (cell === this.stopped) { this.stopped = -1; this.wrongHere = false }
     w.glow.off()
     this.refresh()
   }
-  private liftCat(): void { this.cat?.lift(); if (!this.w.g.isTalking) void this.w.g.say(L.dudu.cat) }
   flattened(): void {
     const { g } = this.w
     if (this.state === 'open' && !this.smoothed && !g.isTalking) { this.smoothed = true; void g.say(L.tipi.smooth) }

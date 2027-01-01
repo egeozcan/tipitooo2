@@ -113,18 +113,18 @@ export class Ride {
     speech.newWindow()
     this.shadow = null
     void g.instruct(L.tipi.draw, { silent: true })
-    const fresh = (mouths: Pt[], first: boolean) => { glass.breathe(mouths, first ? { first } : { fresh: true }); this.drops.clear(); this.snd.stop() }
+    const fresh = (mouths: Pt[]) => { glass.breathe(mouths, true); this.drops.clear(); this.snd.stop() }
     if (w === 0) {
       out.enter(this.districts[0]); out.go()
-      this.open = g.clock.now + 1.5
-      void bus.breath('girl', { onBlow: m => { g.sfx('hoh'); fresh([bus.toGlass(m)], true) } })
-      g.after(1.45, () => { if (this.strokes) return; speech.say(L.kiz.opening, { ride: true }); this.showMove() })
+      this.open = g.clock.now + 1.4
+      void bus.breath('girl', { onBlow: m => { g.sfx('hoh'); fresh([bus.toGlass(m)]) } })
+      g.after(1.5, () => { if (this.strokes) return; speech.say(L.kiz.opening, { ride: true }); this.showMove() })
     } else {
       out.go(); g.sfx('motor'); bus.sway(-1)
       this.open = g.clock.now + 1.5
       let blown = false
       NAMES.forEach((n, i) => g.after(0.1 + i * 0.05, () => void bus.breath(n, {
-        onBlow: () => { if (blown) return; blown = true; g.sfx('hoh', { pitch: 0.85 }); fresh(NAMES.map(k => bus.toGlass(bus.crew[k].mouth)), false) },
+        onBlow: () => { if (blown) return; blown = true; g.sfx('hoh', { pitch: 0.85 }); fresh(NAMES.map(k => bus.toGlass(bus.crew[k].mouth))) },
       })))
       // The city changes behind the thickest fog.
       g.after(1.62, () => { out.enter(this.districts[w]); if (w === 3) { this.snd.music('tunnel'); glass.opacity = 0.88 } })
@@ -333,12 +333,9 @@ export class Ride {
       if (glass.hidden) { say(L.tipi.again); glass.shimmer = 1; void g.tween(glass, { shimmer: 0 }, { d: 2.5, ease: 'in', onUpdate: () => { glass.dirty = true } }); this.askGirl(3) }
       else if (!this.mittenUsed && bus.mittenAt === 'offered') speech.say(L.anneanne.mitten, { times: 2 })
       else say(L.tipi.draw)
-    } else if (this.window === 3) { say(L.tipi.ringEnd); void bus.bell.wobble(16) }
-    else { say(L.tipi.ring); this.shakeUmbrella() }
+    } else { say(this.window === 3 ? L.tipi.ringEnd : L.tipi.ring); void bus.bell.wobble(16) }
     this.showMove()
   }
-  /** Somebody is waiting out there. */
-  private shakeUmbrella(): void { void this.bus.bell.wobble(10) }
   /** The ghost hand shows the next move; where it draws, a line lights up under it for a moment. */
   showMove(): void {
     const m = this.move(), { g, bus } = this

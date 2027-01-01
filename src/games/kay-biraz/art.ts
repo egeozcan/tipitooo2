@@ -60,6 +60,8 @@ export function numeral(n: number, h = 90, thread: string = LACE, stitch: string
     return line(DIGITS[d], C.ink, 17, `transform="translate(${x + 2} 5)" opacity=".18"`) + line(DIGITS[d], thread, 17, t) + line(DIGITS[d], stitch, 3.2, `${t} stroke-dasharray="0.5 8"`)
   }).join('')}</g>`
 }
+/** The same on a rug-red round of radius `r`, so that it stands out from aprons and doilies as well. */
+export const medal = (n: number, r: number, sh = 0): string => cut.circle(0, 0, r, RUG, { sh }) + numeral(n, n > 9 ? r * 1.25 : r * 1.56, LACE, LACE_DARK)
 
 // ------------------------------------------------------------------------------------------ sofa
 
@@ -75,15 +77,20 @@ const folds = (x: number, y0: number, y1: number, w: number) => {
   for (let i = 0; i < n; i++) b += `M${x - w} ${(y0 + step * i).toFixed(1)}L${x + w} ${(y0 + step * (i + 0.5)).toFixed(1)}`
   return rect(x - w - 2, y0 - 4, w * 2 + 4, y1 - y0 + 8, 4, PLEAT) + line(a, mix(PLEAT, VELVET, 0.55), 4) + line(b, PIPING, 2.4)
 }
+/**
+ * The flower on the front of a cushion: its size and how high above the floor its middle is. The numeral of the finale
+ * stands there on a round that is a little bigger, between the seat above it and the plinth below.
+ */
+export const flowerAt = ({ P, seat }: SofaSize): { r: number; up: number } => ({ r: Math.min(P * 0.27, seat * 0.24), up: (seat - 21) / 2 })
 /** One section of the sofa: back with doily (unless `bare`), seat, front with a lace flower. x 0…P, standing on y 0. */
 export function cushion({ P, back, seat }: SofaSize, bare = false): string {
-  const w = P - 6, f = Math.min(P * 0.27, seat * 0.26)
+  const w = P - 6, f = flowerAt({ P, back, seat })
   return folds(P, -back + 20, -14, 6) +
     cut.rect(3, -back, w, back - seat + 34, Math.min(26, P * 0.3), VELVET, { sh: 5 }) +
     `<path d="M${10} ${-back + 26}Q${10} ${-back + 8} ${27} ${-back + 8}H${P - 27}Q${P - 10} ${-back + 8} ${P - 10} ${-back + 26}" fill="none" stroke="${PIPING}" stroke-width="4.500" stroke-linecap="round"/>` +
     (bare ? '' : `<g class="doily" transform="translate(${P / 2} ${-back - 2})">${doilyOver(P * 0.58, Math.min(58, P * 0.62))}</g>`) +
     cut.rect(4, -seat + 26, P - 8, seat - 44, 15, darken(VELVET, 0.16), { sh: 4 }) + rect(8, -20, P - 16, 8, 4, PLEAT) +
-    `<g class="front"><g class="flower" transform="translate(${P / 2} ${-(seat - 26) * 0.5 - 14})">${laceFlower(f)}</g></g>` +
+    `<g class="front"><g class="flower" transform="translate(${P / 2} ${-f.up})">${laceFlower(f.r)}</g></g>` +
     cut.rect(1, -seat - 3, P - 2, 36, 16, lighten(VELVET, 0.13), { sh: 4 }) + line(`M${15} ${-seat + 6}H${P - 22}`, lighten(PIPING, 0.22), 4) + line(`M10 ${-seat + 29}H${P - 10}`, PIPING, 3)
 }
 const scroll = (r: number, cx: number, cy: number, dir: 1 | -1) => {

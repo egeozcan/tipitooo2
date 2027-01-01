@@ -1,7 +1,7 @@
 import type { Sprite } from '../../kit'
 import { Guest } from './actors'
 import { Photographer } from './album'
-import { doily } from './art'
+import { doily, flowerAt, sofaSize } from './art'
 import type { House, Step } from './house'
 import { L } from './lines'
 import type { Guests } from './mixes'
@@ -55,8 +55,8 @@ async function countCushions(h: House): Promise<void> {
   const { g, sofa, voice } = h, total = h.taken, counted = new Set<number>(), waitingLine: number[] = []
   h.airborne = false
   voice.line(L.babaanne.feet)
-  h.seated.forEach((p, i) => g.after(i * 0.05, () => { p.legsUp(true); p.express({ mood: 'happy' }); void p.sp.squash(-0.12); g.sfx('boing', { pitch: 1.1 + i * 0.05, vol: 0.35 }) }))
-  const front = (i: number) => ({ x: sofa.cushionX(i), y: h.lay.feet - (h.lay.feet - h.lay.seat) * 0.34 })
+  h.seated.forEach((p, i) => g.after(i * 0.05, () => { p.legsUp(true); void p.fly(() => h.poseOf(p), { d: 0.28, height: 12, soft: true }); p.express({ mood: 'happy' }); void p.sp.squash(-0.12); g.sfx('boing', { pitch: 1.1 + i * 0.05, vol: 0.35 }) }))
+  const front = (i: number) => ({ x: sofa.cushionX(i), y: h.lay.feet - flowerAt(sofaSize(h.lay)).up })
   const blank = () => Array.from({ length: total }, (_, i) => i).filter(i => !counted.has(i) && !waitingLine.includes(i))
   h.scene = {
     jammed: () => true, sweep: () => true, hintAfter: () => 4,
@@ -85,22 +85,25 @@ async function countCushions(h: House): Promise<void> {
     sofa.number(i, n); sofa.bounceCushion(i)
     h.snd.seat(n, 0.65); h.snd.puf()
     g.burst(front(i).x, front(i).y, { n: 6, shape: 'dot', colors: ['#FFF8EC', '#F2C65C'], power: 170, size: 10, life: 0.5, gravity: 200 })
-    voice.count(n)
+    voice.count(n, { brisk: true })
     sitter?.wiggleFeet(); void sitter?.sp.hop(16, 0.28)
     sitter?.express({ mood: 'joy' })
-    // The wave trails a fast finger: the next cushion comes when this number has been heard, so that none is left out.
-    await g.wait(0.4)
-    for (let t = 0; voice.counting && t < 1.6; t += 0.03) await g.wait(0.03)
+    // The wave trails a fast finger, two cushions a second and none left out. Only the last number is heard to its end.
+    await g.wait(0.42)
+    for (let t = 0.42; voice.counting && t < (n === total ? 1.6 : waitingLine.length ? 0.5 : 1.2); t += 0.03) await g.wait(0.03)
   }
   h.scene = { next: () => null, jammed: () => true, sweep: () => true }
   await g.wait(0.3)
   h.snd.cuk()
-  h.seated.forEach((p, i) => { p.legsUp(false); void p.sp.hop(40, 0.45); h.snd.seat(i + 1, 0.3, i * 0.05) })
+  // Coming down, feet and skirt would hide half of every numeral: the flowers return, and the total stands alone for a moment.
+  for (let i = 0; i < total; i++) sofa.number(i, null)
+  h.popNumeral(total)
+  h.seated.forEach((p, i) => { p.legsUp(false); void p.fly(() => h.poseOf(p), { d: 0.28, height: 0 }); void p.sp.hop(40, 0.45); h.snd.seat(i + 1, 0.3, i * 0.05) })
   await g.wait(0.4)
 }
 
 async function firstPhoto(h: House): Promise<void> {
-  const { g, room, voice, lay: l } = h, camera = new Photographer(h)
+  const { g, room, voice } = h, camera = new Photographer(h)
   h.photographer = camera
   room.growCamera(true); h.placeZones()
   lookAtCamera(h)
@@ -117,7 +120,6 @@ async function firstPhoto(h: House): Promise<void> {
   const wave = g.every(2.4, () => { if (!taken && h.still > 1.2) room.hopCamera() })
   while (!taken) await g.wait(0.04)
   wave()
-  for (let i = 0; i < l.max; i++) h.sofa.number(i, null)
 }
 function lookAtCamera(h: House): void {
   for (const p of h.seated) p.express({ mood: 'happy', look: [Math.max(-1, Math.min(1, (h.lay.photo.x - p.sp.x) / 260)), -0.9] })
@@ -315,7 +317,9 @@ function stranger(h: House, room: number, same = false): Kind | null {
 /** The doily settles on Dede's head, the light goes down, the family whispers. */
 async function sleep(h: House, cloth: Sprite): Promise<void> {
   const { g, room, voice } = h
-  h.scene = { next: () => null, min: () => h.sofa.n, max: () => h.sofa.n }
+  // Nothing may cut off the whisper: noses squash on the glass without a sound, and the bell holds its tongue.
+  const nose = () => room.press(room.nextToPress())
+  h.scene = { next: () => null, min: () => h.sofa.n, max: () => h.sofa.n, mute: true, glass: nose, bell: () => { room.shiver(); nose() } }
   h.dede.peek(false)
   // As wide as on the sticker: the cap disappears under it.
   const { x, y, k } = h.dedeCap

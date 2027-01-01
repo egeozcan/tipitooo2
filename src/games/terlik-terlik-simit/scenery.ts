@@ -67,8 +67,13 @@ export function lampArt(h: number, arm: number): string {
   return `<ellipse cy="2" rx="24" ry="6" fill="${C.ink}" opacity=".16"/>` + cut.path(`M-8 0L-5 ${-h + 16}H5L8 0Z`, post, { sh: 4 }) + cut.rect(-14, -12, 28, 14, 5, darken(post, 0.15), { sh: 2 }) +
     cut.stroke(`M0 ${-h + 24}C0 ${-h - 4} -10 ${-h} ${-arm} ${-h}`, post, 9, { sh: 3 }) + cut.path(`M${-arm - 20} ${-h + 16}C${-arm - 18} ${-h - 10} ${-arm + 18} ${-h - 10} ${-arm + 20} ${-h + 16}Z`, darken(post, 0.15), { sh: 3 }) + `<ellipse cx="${-arm}" cy="${-h + 17}" rx="15" ry="7" fill="${C.lemon}"/>`
 }
-/** A traffic cone with a daisy in it. */
-export const coneArt = (): string => `<ellipse cy="2" rx="28" ry="6" fill="${C.ink}" opacity=".16"/>` + cut.path(roundPoly([[-26, -6], [26, -6], [26, 2], [-26, 2]], 4), P.visShade, { sh: 2 }) + cut.path('M-18 -6L-5 -52H5L18 -6Z', P.vis, { sh: 4 }) + `<path d="M-13.5 -22L-9.5 -36H9.500L13.5 -22Z" fill="${P.stripe}"/>`
+/** What the children have chalked on the pavement: a hopscotch, or the cat. Middle on 0,0. */
+export function chalkArt(hopscotch: boolean): string {
+  const line = (d: string) => `<path d="${d}" fill="none" stroke="#FFFDF7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`
+  if (!hopscotch) return line('M-52 30C-66 -2 -44 -28 -14 -24L-6 -42L8 -26C30 -30 34 -30 44 -42L50 -20C66 4 54 34 28 38C0 42 -30 42 -52 30ZM10 -4q6 7 12 0M36 -4q6 7 12 0M24 10q5 7 10 0M-50 26C-88 30 -92 -4 -74 -10') + line('M84 -30v26M71 -17h26M75 -26l18 18M93 -26l-18 18')
+  const box = (x: number, y: number) => `M${x + 2} ${y - 22}L${x + 45} ${y - 24}L${x + 43} ${y + 23}L${x} ${y + 21}Z`
+  return line(box(-158, 0) + box(-112, 0) + box(-66, -25) + box(-66, 24) + box(-20, 0) + box(26, -25) + box(26, 24) + 'M76 -26C118 -40 142 -18 136 6C130 34 104 34 76 24Z') + cut.path('M-102 2C-102 -12 -80 -12 -78 0C-78 12 -100 14 -102 2Z', '#9C94B3', { sh: 3 })
+}
 
 /** The crate of spare parts, with a dent for each of them. */
 export function trayArt(q: Geo, xs: number[]): string {
@@ -81,7 +86,7 @@ export function trayArt(q: Geo, xs: number[]): string {
 /** The bow on a brand-new object. */
 export const bowArt = (): string => cut.path('M0 0C-10 -18 -30 -18 -27 0C-30 16 -10 14 0 0C10 14 30 16 27 0C30 -18 10 -18 0 0Z', C.rose, { sh: 3 }) + cut.circle(0, 0, 7, lighten(C.rose, 0.3), { sh: 0 })
 
-/** The opening ribbon across the road: two posts, two halves, a bow. `h` is the height of the road. */
+/** One half of the opening ribbon, from its post on y = 0 down (or up, `s` = −1) to the bow. `h` is the height of the road. */
 export const ribbonHalf = (h: number, s: 1 | -1): string => `<path d="M-9 0H9V${s * h * 0.5}L0 ${s * (h * 0.5 - 9)}L-9 ${s * h * 0.5}Z" fill="${P.ribbon}"/><path d="M-4 0V${s * (h * 0.5 - 14)}" stroke="${lighten(P.ribbon, 0.35)}" stroke-width="3"/>`
 export const ribbonPost = (): string => cut.rect(-7, -50, 14, 56, 6, C.marigold, { sh: 3 }) + cut.circle(0, -52, 9, C.lemon, { sh: 2 })
-export const ribbonBow = (): string => `<g transform="scale(1.3)">${cut.path('M0 0C-10 -20 -34 -20 -30 0C-34 18 -10 16 0 0C10 16 34 18 30 0C34 -20 10 -20 0 0Z', P.ribbon, { sh: 4 })}${cut.path('M-3 4L-16 32L-6 28L0 36L3 6ZM3 4L16 32L6 28L0 36L-3 6Z', darken(P.ribbon, 0.1), { sh: 2 })}<circle r="8" fill="${lighten(P.ribbon, 0.3)}"/></g>`
+export const ribbonBow = (): string => `<g transform="scale(1.5)">${cut.path('M0 0C-10 -20 -34 -20 -30 0C-34 18 -10 16 0 0C10 16 34 18 30 0C34 -20 10 -20 0 0Z', P.ribbon, { sh: 4 })}${cut.path('M-3 4L-16 32L-6 28L0 36L3 6ZM3 4L16 32L6 28L0 36L-3 6Z', darken(P.ribbon, 0.1), { sh: 2 })}<circle r="8" fill="${lighten(P.ribbon, 0.3)}"/></g>`

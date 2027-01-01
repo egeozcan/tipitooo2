@@ -43,6 +43,8 @@ const BACK_ON = 4.35
 const LATE = 0.2
 /** Between a neighbour's turn and the first bump. */
 const LEAD = 0.3
+/** A door that is being rescued waits so long for a knock, then it opens by itself. */
+const MERCY = 12
 
 /**
  * theirs: a neighbour knocks, answers or fools about, touches are only heard softly · listen: free knocking ·
@@ -185,11 +187,12 @@ export class Landing implements Floor {
     const mine = ++this.scene
     this.mode = mode
     this.calm()
+    this.house.ghost(mode !== 'rescue')
     return () => mine === this.scene && !this.left
   }
 
   /** We have hints of our own: the kit's ghost hand starts counting afresh. */
-  private calm(): void { this.g.nextMove(() => this.move()) }
+  private calm(): void { this.house.hush(() => this.move()) }
 
   // ------------------------------------------------------------------ touches
 
@@ -247,10 +250,10 @@ export class Landing implements Floor {
   /** The child does nothing: at first a hint, then Tipi, and in the end it happens by itself. */
   private remind(): void {
     const { mode, opened, memory, visit } = this
-    const first = opened && visit.round > 0 ? 3 : 5
-    const at = mode === 'rescue' ? [99, 99, 12] : [first, 11, 25]
+    if (mode === 'rescue') { if (this.idle >= MERCY) void this.rescued(); return }
+    const at = [opened && visit.round > 0 ? 3 : 5, 11, 25]
     if (this.hints > 2 || this.idle < at[this.hints]) return
-    const level = this.hints++, { g, house, plan } = this
+    const level = this.hints++, { g, house } = this
     this.calm()
     if (opened) {
       if (level === 2) { this.climb(); return }
@@ -260,18 +263,25 @@ export class Landing implements Floor {
       if (level === 0) void this.fistKnock([0.3])
       else if (level === 1) void g.instruct(L.tipi.knock)
       else void this.fistKnock([seconds('S'), seconds('L')]).then(all => { if (all && this.mode === 'listen' && !this.knocks.length) { this.knocks = [0, seconds('S'), seconds('S') + seconds('L')]; void this.answer(false) } })
-    } else if (mode === 'copy') {
+    } else {
       if (level === 0) void this.demo(this.tries > 0)
-      else if (level === 1) void house.knock(plan.fist, this.gaps.map(x => seconds(x)), () => this.door.hit(0.5))
+      else if (level === 1) void house.knock(() => this.plan.fist, this.gaps.map(x => seconds(x)), () => this.door.hit(0.5))
       else void this.rescue().then(() => this.rescued())
-    } else void this.rescued()
+    }
   }
-  /** Tipi was tapped. Where a certain knock is wanted, it is played again: any two taps would be the wrong hint. */
+  /** Tipi was tapped. The fist and the paper hand show it themselves; the kit's ghost hand beside them would be one hand too many. */
   private help(): boolean {
     const { g, house, memory } = this
     if (this.left) return false
     this.touched()
     switch (this.mode) {
+      case 'listen':
+        void g.instruct(this.opened ? L.tipi.ball : L.tipi.knock)
+        // In the middle of a knock the door is about to answer anyway.
+        if (this.knocks.length) return true
+        this.begin('listen')
+        if (this.opened) { memory.said.add('ball'); void house.showPush() } else void this.fistKnock([0.3])
+        return true
       case 'copy':
         // With all bumps knocked the door is about to open anyway.
         if (this.popped <= this.gaps.length) { void g.instruct(L.tipi.copy); void this.demo(this.tries > 0) }
@@ -282,17 +292,17 @@ export class Landing implements Floor {
     }
   }
   private fistKnock(waits: readonly number[]): Promise<boolean> {
-    return this.house.knock(this.plan.fist, waits, () => { this.door.hit(0.7); void this.mat.hop(6, 0.2) })
+    return this.house.knock(() => this.plan.fist, waits, () => { this.door.hit(0.7); void this.mat.hop(6, 0.2) })
   }
 
   // ------------------------------------------------------------------ the free door
 
   private async hello(): Promise<void> {
-    const { g, memory } = this
+    const { g, memory } = this, live = this.begin('listen')
     this.door.turn('child')
     void g.instruct(L.tipi.knock, { silent: true })
     await g.wait(1)
-    if (this.knocks.length || this.mode !== 'listen' || this.left) return
+    if (this.knocks.length || !live()) return
     void g.instruct(L.tipi.knock)
     void this.gold?.twinkle()
     void this.fistKnock(memory.secret ? echo(memory.secret) : [0.3])
@@ -453,8 +463,8 @@ export class Landing implements Floor {
   }
   /** The fist knocks along, and any knock will do. */
   private async rescue(): Promise<void> {
-    const { g, door, house, plan } = this, live = this.begin('rescue')
-    this.idle = 0; this.hints = 0
+    const { g, door, house } = this, live = this.begin('rescue')
+    this.idle = 0
     door.turn('child')
     door.row.set(this.gaps, true)
     const waits = this.gaps.map(x => seconds(x))
@@ -463,7 +473,7 @@ export class Landing implements Floor {
         door.row.restore()
         await g.wait(0.3)
         if (!live()) return
-        await house.knock(plan.fist, waits, i => { door.hit(0.7); door.row.pop(i); bumpSound(g, i) })
+        await house.knock(() => this.plan.fist, waits, i => { door.hit(0.7); door.row.pop(i); bumpSound(g, i) })
         await g.wait(1)
       }
     })()
@@ -507,13 +517,14 @@ export class Landing implements Floor {
         else if (i === 7) guy.flourish()
         else if (i % 3 === 0) guy.bounce()
         // Nobody has drummed yet: the fist shows once that one can.
-        if (step === 6 && !showed && !this.danceTaps) { showed = true; void house.knock(this.plan.drum, [rhythm.beat * 2], () => this.drumBeat()) }
+        if (step === 6 && !showed && !this.danceTaps && !house.pushing) { showed = true; void house.knock(() => this.plan.drum, [rhythm.beat * 2], () => this.drumBeat()) }
       })
     })
-    if (after) void g.say(after)
     await this.leave(guy)
     if (!live()) return
     this.listenAgain()
+    // The voice behind the door is anybody's: it must not come out of a neighbour one can see.
+    if (after) { void g.say(after); void door.talk(7) }
   }
   private listenAgain(): void {
     const { g, door, house } = this
@@ -640,7 +651,8 @@ export class Landing implements Floor {
     g.music(HUM)
     this.basket.rise()
     // Upstairs of these two nobody explains anything at once, so it can be heard to the end.
-    if (visit.round === 1 || visit.round === 3) void g.say(L.komsu.party)
+    // Somebody in the stairwell calls it, not whoever is still dancing down there: first he must be out of sight.
+    if (visit.round === 1 || visit.round === 3) g.after(this.guy?.at.visible ? 0.6 : 0, () => void g.say(L.komsu.party))
     void house.climb(visit.round === 3).then(() => this.done())
   }
 

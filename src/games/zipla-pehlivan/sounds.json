@@ -1,0 +1,12 @@
+{
+  "ciyak": { "prompt": "huge man squealing with joy like a toddler on a trampoline, one long very high 'wheeee', cartoon, no words", "sec": 1.1, "like": "slideUp" },
+  "hooo": { "prompt": "small man's very deep amazed 'hooooo' going up, cartoon, single, no words", "sec": 1.0, "like": "slideUp" },
+  "gluk": { "prompt": "one nervous cartoon gulp, dry swallow, close", "sec": 0.5, "like": "bubble" },
+  "gicir": { "prompt": "very short rubbery creak of stretching bread dough, single", "sec": 0.3, "like": "creak" },
+  "horlama": { "prompt": "one soft cute snore in and whistle out, sleeping cartoon giant", "sec": 1.3, "like": "slideDown" },
+  "marti": { "prompt": "one cheeky seagull call, short, cartoon", "sec": 0.8, "like": "chirp" },
+  "kahkaha": { "prompt": "woman bursting into a warm belly laugh she has held back for years, short, cartoon, no words", "sec": 1.6, "like": "giggle" },
+  "pufkur": { "prompt": "woman's stifled laugh escaping through the nose, one short snort", "sec": 0.6, "like": "squeak" },
+  "kikir": { "prompt": "three big men trying not to giggle, tiny leaking giggle, cartoon", "sec": 0.9, "like": "giggle" },
+  "hup": { "prompt": "funny quick slurp of hot tea followed by a tiny satisfied 'ah', cartoon", "sec": 0.9, "like": "bubble" }
+}

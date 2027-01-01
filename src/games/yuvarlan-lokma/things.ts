@@ -17,11 +17,11 @@ const hat = (): string => {
     return cut.path(`${d}C${w + 16} ${y - h} ${w - 12} ${y - h * 1.5} 0 ${y - h * 1.5}C${-w + 12} ${y - h * 1.5} ${-w - 16} ${y - h} ${-w} ${y}Z`, fill, { sh: 4 })
   }
   return swirl(-11, 64, 15, P.cream) + line('M-50 -18Q-30 -8 -8 -14M10 -14Q34 -6 54 -18', P.cream2, 5) +
-    swirl(-27, 44, 13, P.cream) + line('M-30 -33Q-12 -24 6 -29', P.cream2, 5) +
-    line('M3 -88C4 -104 14 -114 32 -116', '#5f7d2e', 7) + cut.path('M22 -114C34 -134 58 -132 66 -120C54 -106 34 -104 22 -114Z', C.grass, { sh: 3 }) +
-    cut.path('M0 -84C14 -98 42 -88 42 -58C42 -34 22 -26 0 -26C-22 -26 -42 -34 -42 -58C-42 -88 -14 -98 0 -84Z', P.cherry, { sh: 4 }) +
-    `<path d="M0 -26C22 -26 42 -34 42 -58C42 -64 41 -69 39 -73C38 -48 20 -38 -38 -44C-30 -30 -16 -26 0 -26Z" fill="${darken(P.cherry, 0.2)}"/>` +
-    `<ellipse cx="-19" cy="-68" rx="9" ry="14" fill="#fff" opacity=".75" transform="rotate(28 -19 -68)"/>` + dot(-5, -81, 4, '#fff', 'opacity=".75"')
+    swirl(-26, 46, 13, P.cream) + line('M-32 -32Q-12 -23 6 -28', P.cream2, 5) +
+    line('M2 -80C5 -92 14 -98 26 -98', '#5f7d2e', 7) + cut.path('M18 -97C28 -114 50 -112 58 -100C46 -88 28 -87 18 -97Z', C.grass, { sh: 3 }) +
+    cut.path('M0 -78C14 -90 40 -82 40 -54C40 -32 22 -24 0 -24C-22 -24 -40 -32 -40 -54C-40 -82 -14 -90 0 -78Z', P.cherry, { sh: 4 }) +
+    `<path d="M0 -24C22 -24 40 -32 40 -54C40 -60 39 -65 37 -69C36 -46 18 -36 -36 -42C-28 -28 -16 -24 0 -24Z" fill="${darken(P.cherry, 0.2)}"/>` +
+    `<ellipse cx="-18" cy="-63" rx="9" ry="13" fill="#fff" opacity=".75" transform="rotate(28 -18 -63)"/>` + dot(-5, -75, 4, '#fff', 'opacity=".75"')
 }
 /** Two fat loops of liquorice and a raspberry knot. */
 const bow = (): string => {
@@ -63,7 +63,7 @@ const glasses = (): string => {
 export const thingArt = (id: ThingId): string => ({ hat, bow, shoes, moustache, glasses })[id]()
 /** Height of the art, the middle that a finger aims at, and how much of it is left when somebody sits on it. */
 export const THING_SIZE: Record<ThingId, { h: number; mid: number; flat: number }> = {
-  hat: { h: 118, mid: -56, flat: 30 }, bow: { h: 72, mid: -36, flat: 22 }, shoes: { h: 70, mid: -30, flat: 26 },
+  hat: { h: 98, mid: -48, flat: 28 }, bow: { h: 72, mid: -36, flat: 22 }, shoes: { h: 70, mid: -30, flat: 26 },
   moustache: { h: 54, mid: -28, flat: 18 }, glasses: { h: 68, mid: -34, flat: 20 },
 }
 

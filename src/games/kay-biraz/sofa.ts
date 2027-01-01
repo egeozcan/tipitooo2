@@ -1,5 +1,5 @@
 import { C, cut, el, type Game, type Pt, type Sprite } from '../../kit'
-import { cushion, fixedArm, lamp, LACE_DARK, numeral, pouf, pullArm, laceFlower, RUG, sofaSize } from './art'
+import { cushion, fixedArm, flowerAt, lamp, medal, pouf, pullArm, laceFlower, RUG, sofaSize } from './art'
 import { LAMP_W, POUF_W, type Lay } from './layout'
 import type { Sound } from './sound'
 
@@ -258,8 +258,8 @@ export class Sofa {
     const f = this.units[i]?.$('.flower')
     this.numbers[i] = n
     if (!f) return
-    const r = Math.min(this.lay.P * 0.27, (this.lay.feet - this.lay.seat) * 0.26)
-    f.innerHTML = n === null ? laceFlower(r) : n === 0 ? laceFlower(r, RUG, C.lemon) : `<circle r="${r * 1.12}" fill="${RUG}"/>${numeral(n, Math.min(r * 1.75, this.lay.P * 0.52), '#FFF8EC', LACE_DARK)}`
+    const { r } = flowerAt(sofaSize(this.lay))
+    f.innerHTML = n === null ? laceFlower(r) : n === 0 ? laceFlower(r, RUG, C.lemon) : medal(n, r * 1.12)
   }
   /** Show how many cushions are missing: a glow on free ones, a dotted outline beside the arm for the rest. */
   mark(i: number, k: number): void {

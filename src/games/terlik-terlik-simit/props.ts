@@ -4,6 +4,7 @@ import { boardArt, sluiceArt, springArt } from './machine-art'
 import { P } from './palette'
 import { catArt, duduArt, type DuduPose } from './people'
 import type { Roller } from './roller'
+import { ribbonBow, ribbonHalf, ribbonPost } from './scenery'
 import type { Street } from './street'
 
 /** The barrier at the right end, with two springs that throw the machine back. */
@@ -77,6 +78,8 @@ export class Dudu {
   }
 }
 
+/** The cat's size when she rides along. */
+const ON_ENGINE = 0.72
 /** Kedi Hanım: asleep on the road, on the folding arm, or on the engine. */
 export class Cat {
   readonly art: Sprite
@@ -86,30 +89,39 @@ export class Cat {
   /** `cell`: street cell she sleeps on. */
   constructor(private g: Game, private street: Street, private roller: Roller, layer: Sprite, private cell: number, private kerb = false) {
     this.arm = g.add('', { parent: layer, inert: true })
-    this.art = g.add(catArt(), { parent: layer, hitRect: [-58, -92, 120, 112] }).idle('breathe', 1.4, 3.4)
+    this.art = g.add(catArt(), { parent: layer }).idle('breathe', 1.4, 3.4)
+    g.onLayout(() => this.size())
   }
-  get onRoad(): boolean { return this.where === 'road' }
+  /** As big as she is drawn, and always easy to touch. */
+  private size(): void {
+    this.small = geo(this.g).print < 1 ? 0.86 : 1
+    const k = this.where === 'road' ? this.small : ON_ENGINE, w = 112 / k, h = 106 / k
+    this.art.setHit([-w / 2 + 2, -h + 16 / k, w, h])
+  }
+  private small = 1
+  get onRoad(): boolean { return this.where === 'road' && !this.kerb }
+  get at(): number { return this.cell }
   private road(): Pt { const q = geo(this.g); return { x: this.street.x(this.cell + 0.5), y: this.kerb ? q.top - 6 : q.mid + 26 * q.print } }
   private seat(): Pt { return this.roller.point(-118 - geo(this.g).engine / 2, -70) }
   /** The machine's folding arm puts her on the engine. She sleeps on. */
   lift(): void {
     if (this.where !== 'road') return
-    this.where = 'arm'; this.t = 0
+    this.where = 'arm'; this.t = 0; this.size()
     this.g.sfx('zip', { pitch: 0.8 }); this.g.sfx('creak', { vol: 0.5, pitch: 1.5 })
     this.art.draw(catArt(true)); void this.art.squash(0.3)
-    void this.g.tween(this as unknown as { t: number }, { t: 1 }, { d: 0.62, ease: 'inOut' }).then(() => { this.where = 'engine'; this.arm.draw(''); void this.art.squash(0.35); this.g.sfx('squish', { pitch: 1.3, vol: 0.5 }) })
+    void this.g.tween(this as unknown as { t: number }, { t: 1 }, { d: 0.62, ease: 'inOut' }).then(() => { if (this.where !== 'arm') return; this.where = 'engine'; this.arm.draw(''); void this.art.squash(0.35); this.g.sfx('squish', { pitch: 1.3, vol: 0.5 }) })
   }
   /** The machine drives on without her: she is put down on the kerb. */
   leave(): void {
     if (this.where === 'road') return
     this.where = 'road'; this.kerb = true; this.cell = this.street.scroll + this.art.x / geo(this.g).cell - 0.5
-    this.arm.draw(''); this.art.draw(catArt()); this.art.rot = 0
+    this.arm.draw(''); this.art.draw(catArt()); this.art.rot = 0; this.size()
   }
   update(): void {
-    const q = geo(this.g), a = this.road(), k = q.print < 1 ? 0.86 : 1, small = 0.72
+    const a = this.road(), k = this.small
     if (this.where === 'road') { this.art.at(a.x, a.y); this.art.scale = k; if (a.x < this.g.view.x - 200) this.remove(); return }
     const b = this.seat(), t = this.where === 'engine' ? 1 : this.t
-    this.art.at(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - Math.sin(t * Math.PI) * 190); this.art.scale = k + (small - k) * t
+    this.art.at(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - Math.sin(t * Math.PI) * 190); this.art.scale = k + (ON_ENGINE - k) * t
     this.art.rot = this.where === 'engine' ? this.roller.tilt : Math.sin(t * Math.PI * 2) * 9
     if (this.where === 'arm') this.drawArm()
   }
@@ -174,5 +186,28 @@ export class Rope {
     this.handle.touchable = false
     await this.g.tween(this as unknown as { out: number }, { out: 0 }, { d: 0.4 })
     this.handle.remove(); this.line.remove()
+  }
+}
+
+/** The ribbon across the end of the road. Somebody has to cut it. */
+export class Ribbon {
+  private root: Sprite; private halves: Sprite[]; private bow: Sprite; private posts: Sprite[]
+  /** `cell`: the street cell it stands on. */
+  constructor(private g: Game, street: Street, layer: Sprite, cell: number) {
+    const add = (art = '') => g.add(art, { parent: this.root, inert: true })
+    this.root = g.add('', { parent: layer, inert: true })
+    this.halves = [add(), add()]; this.posts = [add(ribbonPost()), add(ribbonPost())]; this.bow = add(ribbonBow()).idle('sway', 2, 1.6)
+    g.onLayout(() => {
+      const q = geo(g), h = q.front - q.top + 14
+      this.halves[0].draw(ribbonHalf(h, 1)).y = q.top - 7; this.halves[1].draw(ribbonHalf(h, -1)).y = q.front + 7
+      this.posts[0].y = q.top - 4; this.posts[1].y = q.front + 12; this.bow.stop().y = q.mid
+    })
+    g.tick(() => { const q = geo(g); this.root.x = street.x(cell) + q.ribbon - Math.floor(q.ribbon / q.cell) * q.cell })
+  }
+  /** ŞAK! Both halves snap back to their posts, the bow falls. */
+  cut(): void {
+    const { g } = this, q = geo(g)
+    this.halves.forEach((s, i) => void s.to({ sy: 0.45, rot: 16 + i * 4 }, { d: 0.5, ease: 'elastic' }))
+    void this.bow.leap(30, q.front + 30, { d: 0.5, height: 90 })
   }
 }

@@ -50,8 +50,10 @@ export class Guest extends Actor {
   /** Set by the house: first cushion, how many people are below and above, and whether two cushions are missing one. */
   seat = 0; layer = 0; load = 0; squeezed = false
   tea = 0
+  /** Feet in the air, rocked back a little: see `House.poseOf`. */
+  up = false
   readonly head: Sprite
-  private legs: Sprite; private feet: Sprite; private cup: Sprite; private pointer: Sprite
+  private legs: Sprite; private feet: Sprite; private front: Sprite; private cup: Sprite; private pointer: Sprite
   private expr: Expression = { mood: 'smile' }
 
   constructor(g: Game, parent: Element, readonly kind: Kind) {
@@ -61,7 +63,7 @@ export class Guest extends Actor {
     this.sp.draw(l.back + l.torso)
     this.legs = g.add(l.legs, into)
     this.head = g.add(`${l.skull}<g class="mask">${faceOf(kind, this.expr)}</g>${l.hat}`, { ...into, y: l.headY })
-    g.add(l.front, into)
+    this.front = g.add(l.front, into)
     this.cup = g.add(teaGlass(), { ...into, x: l.glass[0], y: l.glass[1] })
     this.pointer = g.add(pointingArm(kind), { ...into, x: 20, y: -40, scale: 0.01 })
     this.pointer.visible = false
@@ -119,9 +121,16 @@ export class Guest extends Actor {
     this.g.after(1.1, () => void p.to({ scale: 0.01 }, { d: 0.15 }).then(() => { if (p.scale < 0.1) p.visible = false }))
   }
   legsUp(on: boolean): void {
-    if (this.feet.visible === on) return
+    if (this.up === on) return
+    this.up = on
     this.legs.visible = !on; this.feet.visible = on
+    this.tuckSkirt(on)
     if (on) { this.feet.scale = 0.5; void this.feet.to({ scale: 1 }, { d: 0.35, ease: 'back' }) } else void this.legs.squash(-0.3)
+  }
+  /** Büyük Yenge's puffball flies up with her legs, off the two cushions below it. */
+  private tuckSkirt(on: boolean): void {
+    const skirt = this.front.$('.skirt'), t = { v: on ? 0 : 1 }
+    if (skirt) void this.g.tween(t, { v: on ? 1 : 0 }, { d: 0.35, ease: 'back', onUpdate: () => skirt.setAttribute('transform', `translate(0 ${(-14 * t.v).toFixed(1)}) scale(${(1 + 0.04 * t.v).toFixed(3)} ${(1 - 0.36 * t.v).toFixed(3)})`) })
   }
   wiggleFeet(): void { void this.feet.wobble(5) }
   /** The lace from the door, worn as a veil. */

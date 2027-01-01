@@ -24,12 +24,16 @@ export class Shop implements Stage {
   readonly dede: Dede; readonly hair: Hair; readonly nest: Nest; readonly shelf: Shelf; readonly combing: Combing; readonly talk: Talk
   readonly cologne: Sprite; readonly frame: Sprite
   customer: Customer | null = null
+  /** The telephone at Dede's ear. */
+  receiver: Sprite | null = null
   /** Gets a thing that has just sprung out. Nobody there: it goes to the shelf. */
   taker: ((t: Loose, sure: boolean) => void) | null = null
   /** The bumper of the dolmuş has been pulled. */
   onBumper: () => void = () => {}
   onFrame: () => void = () => {}
   hint: () => Move | null = () => null
+  /** What Tipi says when he is tapped, if it is not the task. */
+  advice: () => string | null = () => null
   /** One thing in the air at a time. */
   private air = false
 
@@ -48,13 +52,18 @@ export class Shop implements Stage {
     g.onLayout(() => { const l = layout(g); this.cologne.at(l.cologne.x, l.cologne.y); if (!this.frame.data.down) { this.frame.stop(); this.frame.at(l.frame.x, l.frame.y) } })
 
     this.combing.onPull = (h, sure) => this.pull(h, sure)
-    this.nest.onShow = h => { if (h.id === 'mice') this.scold(h) }
+    this.nest.onShow = this.onShow
+    this.shelf.onTap = t => { void t.sprite.hop(30); g.sfx('tap') }
     this.shelf.onEvict = t => this.goHome(t)
     g.tap(this.cologne, () => this.spray())
     g.tap(this.dede.head, () => this.dede.laugh())
     g.tap(this.frame, () => this.onFrame())
     g.nextMove(() => (this.air ? null : this.hint()))
+    g.onHelp(() => { const s = this.advice(); if (s) void g.instruct(s, { silent: true }) })
   }
+
+  /** What the shop itself does when an end or the mice appear. */
+  readonly onShow = (h: Hidden): void => { if (h.id === 'mice') this.scold(h) }
 
   // ------------------------------------------------------------------ pulling
 
@@ -83,6 +92,8 @@ export class Shop implements Stage {
     g.after(0.2, () => dede.mood('smile'))
     await (this.taker ? this.taker(t, sure) : this.toShelf(t))
   }
+  /** Something takes off from the shelf. */
+  launch(t: Loose): void { this.air = true; this.shelf.take(t) }
   /** The thing has arrived somewhere: the next one may spring. */
   landed(): void { this.air = false }
   toShelf(t: Loose): Promise<void> {

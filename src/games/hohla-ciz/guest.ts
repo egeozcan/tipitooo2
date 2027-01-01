@@ -9,8 +9,7 @@ export type Kind = Who | 'upside' | 'twins' | 'giant' | 'short'
 export const BENDERS = ['upside', 'twins', 'giant', 'mouse', 'short'] as const satisfies readonly Kind[]
 export const PEOPLE = ['uncle', 'hood', 'auntie'] as const satisfies readonly Kind[]
 export const THINGS = ['simit', 'melon', 'moon'] as const satisfies readonly Kind[]
-export const isBender = (k: Kind): boolean => (BENDERS as readonly Kind[]).includes(k)
-export const isThing = (k: Kind): boolean => (THINGS as readonly Kind[]).includes(k)
+const isThing = (k: Kind): boolean => (THINGS as readonly Kind[]).includes(k)
 const WHO: Partial<Record<Kind, Who>> = { upside: 'boy', twins: 'boy', giant: 'uncle', short: 'hood' }
 export const MOUSE_SIZE = 0.52, TOO_LOW = 330
 
@@ -120,8 +119,8 @@ export class Guest {
     this.heads.forEach((h, i) => { void this.g.tween(h, { ox: 0, oy: this.low }, { d, delay: i * 0.08, ease: 'back' }) })
     return this.g.wait(d + (this.heads.length - 1) * 0.08)
   }
-  leave(d: number, down = false): Promise<void> {
-    for (const h of this.heads) { this.g.clock.stop(h); void this.g.tween(h, down ? { oy: this.kind === 'upside' ? -(h.y + 260) : GH - h.y + 240 * h.scale } : { ox: -h.x - 260 * h.scale }, { d, ease: 'in' }) }
+  leave(d: number): Promise<void> {
+    for (const h of this.heads) { this.g.clock.stop(h); void this.g.tween(h, { ox: -h.x - 260 * h.scale }, { d, ease: 'in' }) }
     return this.g.wait(d)
   }
 }

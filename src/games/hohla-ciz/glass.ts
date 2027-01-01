@@ -61,6 +61,8 @@ export class Glass {
   private at = 0
   private spare: Page[] = []
   private breath: Breath | null = null
+  /** Until the first breath the pane is clear. */
+  private fogged = false
   private flips = 0
   private discs: Disc[] = []
   private ghost: Ghost | null = null
@@ -85,7 +87,6 @@ export class Glass {
 
   get page(): Page { return this.pages[this.at] }
   get ink(): number { return this.page.ink }
-  get breathing(): boolean { return !!this.breath }
   /** True while the pale cloud still covers part of the pane. */
   get rolling(): boolean { return !!this.breath && this.breath.t < ROLL + HOLD }
   /** The drawing that the next breath would bring back. */
@@ -133,9 +134,12 @@ export class Glass {
     if (i < this.at) this.at--
   }
   /** Swap the drawing with the hidden one (or with empty fog). `fresh`: forget everything, a new window. */
-  breathe(from: Pt[], o: { fresh?: boolean; first?: boolean } = {}): void {
-    const old = this.page, had = this.pages.length > 1
-    if (o.fresh || o.first) {
+  breathe(from: Pt[], fresh = false): void {
+    const old = this.page, had = this.pages.length > 1, first = !this.fogged
+    this.fogged = true
+    // What an eager finger has drawn on the clear pane appears with the first fog.
+    if (first) this.flips = 0
+    else if (fresh) {
       this.pages = [this.blank()]; this.at = 0; this.flips = 0
     } else if (old.wiped || old.ink < 60) {
       // Wiped or empty glass is not worth keeping.
@@ -146,7 +150,7 @@ export class Glass {
     } else { this.at = (this.at + 1) % this.pages.length; this.flips++ }
     const last = this.breath
     if (last) this.spare.push(last.fresh)
-    this.breath = { from, t: 0, old: o.first ? null : old, fresh: this.blank(), seed: from[0].x }
+    this.breath = { from, t: 0, old: first ? null : old, fresh: this.blank(), seed: from[0].x }
     this.dirty = true
   }
   /** Lines glow up along `pts` for a moment and fog over again: what the ghost finger draws. */
@@ -164,7 +168,7 @@ export class Glass {
       if (b.t > ROLL + HOLD + MELT) {
         this.breath = null
         this.spare.push(b.fresh)
-        if (b.old && !this.pages.includes(b.old)) this.spare.push(b.old)
+        if (b.old && !this.pages.includes(b.old) && !this.spare.includes(b.old)) this.spare.push(b.old)
       }
     }
     for (const d of this.discs) { d.t += dt; if (d.t < 0.3 || d.t > 3) this.dirty = true }
@@ -187,7 +191,7 @@ export class Glass {
   private cut(page: Page): void { this.comp.globalCompositeOperation = 'destination-out'; this.comp.drawImage(page.mask.canvas, 0, 0, GW, GH); this.comp.globalCompositeOperation = 'source-over' }
 
   private compose(): void {
-    const c = this.comp, b = this.breath, rolling = !!b && b.t < ROLL, shown = rolling ? b.old : this.page
+    const c = this.comp, b = this.breath, rolling = !!b && b.t < ROLL, shown = rolling ? b.old : this.fogged ? this.page : null
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'
     c.clearRect(0, 0, GW, GH)
     if (shown) {

@@ -130,7 +130,10 @@ export class Actor {
         this.face('shut', 'tongue'); Object.assign(h.hand, { x: 40, y: 70, rot: -20, show: 0 }); void g.tween(h.hand, { show: 1 }, { d: 0.25, ease: 'back' })
         if (!await until(0.5)) return
         this.face('happy', 'smile')
-        for (let i = 0; i < 3; i++) { void g.tween(h.hand, { x: 92, y: -150, rot: -52 }, { d: 0.22, ease: 'inOut' }); if (!await until(0.24)) return; void g.tween(h.hand, { x: 96, y: 0, rot: -58 }, { d: 0.26, ease: 'inOut' }); g.sfx('rustle', { pitch: 1.3, vol: 0.4 }); if (!await until(0.27)) return }
+        for (let i = 0; i < 3; i++) {
+          void g.tween(h.hand, { x: 92, y: -150, rot: -52 }, { d: 0.22, ease: 'inOut' }); if (!await until(0.24)) return
+          void g.tween(h.hand, { x: 96, y: 0, rot: -58 }, { d: 0.26, ease: 'inOut' }); g.sfx('rustle', { pitch: 1.3, vol: 0.4 }); if (!await until(0.27)) return
+        }
         void g.tween(h.hand, { show: 0 }, { d: 0.2 })
         break
       case 'boy':
@@ -149,7 +152,11 @@ export class Actor {
         break
       case 'simit':
         // Like a coin that is about to fall over.
-        for (let i = 0; i < 8; i++) { const k = 1 - i / 8; void g.tween(h, { sx: i % 2 ? 1 : 1 - 0.62 * k, tilt: (i % 2 ? 9 : -9) * k }, { d: 0.09 + k * 0.08, ease: 'inOut' }); g.note('wood', 72 + i, { vol: 0.25 }); if (!await until(0.09 + k * 0.08)) return }
+        for (let i = 0; i < 8; i++) {
+          const k = 1 - i / 8, d = 0.09 + k * 0.08
+          void g.tween(h, { sx: i % 2 ? 1 : 1 - 0.62 * k, tilt: (i % 2 ? 9 : -9) * k }, { d, ease: 'inOut' })
+          g.note('wood', 72 + i, { vol: 0.25 }); if (!await until(d)) return
+        }
         void g.tween(h, { sx: 1, tilt: 0 }, { d: 0.12 })
         break
       case 'moon':

@@ -36,7 +36,7 @@ export const L = {
   },
   babaanne: {
     kitchen: 'Börekler hazır, koşun mutfağa!',
-    lace: 'Cama dantel astım! Kulağın zilde olsun!',
+    lace: 'Cama dantel astım! Zili dinle!',
     where: 'Eee, peki ben nereye oturayım?',
     feet: 'Ayaklar havaya! Kaç minder olmuş bakalım?',
   },

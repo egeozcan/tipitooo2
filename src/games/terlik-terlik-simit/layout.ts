@@ -25,15 +25,15 @@ export interface Geo {
 }
 const LANDSCAPE: Geo = {
   cell: 84, print: 1, top: 425, bottom: 575, front: 592, far: 396, mid: 500, hub: 315, engine: 75,
-  house: 300, houseX: 130, winTop: 130, winBottom: 260, roof: 66, board: 134,
+  house: 300, houseX: 240, winTop: 130, winBottom: 260, roof: 66, board: 134,
   tray: { y: 645, scale: 0.8, three: [330, 500, 670], four: [245, 415, 585, 755] },
-  lamp: 972, rope: { x: 930, y: 205, from: 148 }, mayor: { feet: 436, scale: 1, arrive: 470, land: 760 }, ribbon: 932,
+  lamp: 972, rope: { x: 930, y: 205, from: 148 }, mayor: { feet: 436, scale: 1, arrive: 470, land: 760 }, ribbon: 944,
 }
 // Twelve cells of 62 would push the last print off the glass, so they are 58 wide here.
 const PORTRAIT: Geo = {
   cell: 58, print: 0.74, top: 715, bottom: 845, front: 862, far: 684, mid: 780, hub: 605, engine: 55,
-  house: 240, houseX: 50, winTop: 180, winBottom: 320, roof: 104, board: 118,
+  house: 240, houseX: 130, winTop: 180, winBottom: 320, roof: 104, board: 118,
   tray: { y: 944, scale: 0.9, three: [170, 350, 530], four: [95, 265, 435, 605] },
-  lamp: 664, rope: { x: 625, y: 215, from: 148 }, mayor: { feet: 727, scale: 1, arrive: 372, land: 545 }, ribbon: 644,
+  lamp: 664, rope: { x: 625, y: 215, from: 148 }, mayor: { feet: 727, scale: 1, arrive: 372, land: 545 }, ribbon: 650,
 }
 export const geo = (g: Game): Geo => g.pos(LANDSCAPE, PORTRAIT)

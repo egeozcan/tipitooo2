@@ -131,8 +131,8 @@ const heartPatch = (x: number, y: number) => `<path d="M${x} ${y + 7}C${x - 12} 
 /** The mayor in the drum: brim, face and moustache; the shoes waggle behind him. */
 function stuckMayor(): string {
   const shoe = (s: number) => `<g transform="scale(${s} 1) translate(8 40)"><g class="shoe">${cut.path('M0 4H14V12C24 11 33 15 33 24H0Z', '#9A3F35', { sh: 3 })}<path d="M-1 22H34V27H-1Z" fill="${C.ink}"/><path d="M1 0H13V9H1Z" fill="${C.snow}"/></g></g>`
-  return shoe(-1) + shoe(1) + base(MAYOR, P.navyDark) + fill('M-25 -40H25.500L26 -30H-26Z', P.sash) +
-    cut.ellipse(0, 14, 34, 39, P.skin, { sh: 0 }) + cut.path(bar(-35, -26, 35, -26, 6.5), P.navy, { sh: 3 }) +
+  return shoe(-1) + shoe(1) + base(MAYOR, lighten(P.navy, 0.14)) + fill('M-25 -40H25.5L26 -30H-26Z', lighten(P.sash, 0.15)) +
+    cut.ellipse(0, 14, 34, 39, P.skin, { sh: 0 }) + cut.path(bar(-35, -26, 35, -26, 6.5), P.navyDark, { sh: 3 }) +
     `<circle cx="-24" cy="6" r="7" fill="${C.pink}" opacity=".8"/><circle cx="24" cy="6" r="7" fill="${C.pink}" opacity=".8"/>` +
     dot(-13, -3, 7.5, C.ink) + dot(13, -3, 7.5, C.ink) + dot(-10.5, -6, 2.5, '#fff') + dot(15.5, -6, 2.5, '#fff') +
     `<ellipse cy="42" rx="7.5" ry="8" fill="#8c2f45"/>` + cut.path(MOUSTACHE, '#5A3527', { sh: 3 }) + line('M-30 15Q-20 10 -8 17M30 15Q20 10 8 17', mix('#5A3527', '#ffffff', 0.25), 3)

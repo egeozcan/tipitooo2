@@ -82,8 +82,7 @@ class Passenger {
   onDraw: () => void = () => {}
   /** The mouth, on the stage. */
   get mouth(): Pt { return { x: this.s.x, y: this.s.y + 16 } }
-  touchedAt = -9
-  bounce(): void { this.touchedAt = this.g.clock.now; void this.s.squash(0.16) }
+  bounce(): void { void this.s.squash(0.16) }
 }
 
 /** Everything on this side of the glass. */

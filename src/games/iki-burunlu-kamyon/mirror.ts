@@ -1,4 +1,4 @@
-import { type Control, type Game, type Sprite } from '../../kit'
+import { type Game, type Sprite } from '../../kit'
 import { layout, type Layout } from './layout'
 import { ID } from './palette'
 import { crank, dustSheet, grip, post } from './props'
@@ -70,5 +70,5 @@ export class Mirror {
     const s = this.sheet
     void s.to({ x: s.x + 260, y: s.y - 620, rot: 34, alpha: 0 }, { d: 0.5, ease: 'out' }).then(() => { s.visible = this.covered })
   }
-  controls: Control[] = []
+  remove(): void { for (const s of [this.sheet, this.post, this.crank, this.grip]) s.remove() }
 }

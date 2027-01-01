@@ -11,7 +11,6 @@ export class Speech {
   constructor(private g: Game) { g.tick(() => this.look()) }
 
   newWindow(): void { for (const t of this.perWindow) this.used.delete(t); this.perWindow.clear(); this.waiting = null }
-  said(text: string): boolean { return !!this.used.get(text) }
   /** Returns whether the line still had a turn left. */
   say(text: string, o: { now?: boolean; times?: number; ride?: boolean; instruct?: boolean } = {}): boolean {
     if (o.instruct) void this.g.instruct(text, { silent: true })

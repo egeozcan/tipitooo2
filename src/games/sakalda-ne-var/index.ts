@@ -1,20 +1,52 @@
 import { defineGame } from '../../kit'
-import { Dede } from './dede'
-import { GROOVE, Hair, TWANG } from './hair'
-import { layout, toBeard } from './layout'
-import { cologneArt, combArt, fistArt, frameArt } from './props'
+import { arrival, chase } from './dolmus'
+import { Play } from './play'
+import { keep, planVisit, remember } from './plan'
+import { portraitArt } from './portrait'
+import { frameArt } from './props'
+import { ringing } from './ringing'
 import { scenery } from './scenery'
+import { Shop } from './shop'
+import { BRUSHES } from './sound'
+import { wishRound } from './wishes'
+
+const TOTAL = 6
+
 export default defineGame(async g => {
+  const memory = remember(g), visit = planVisit(g, memory)
   g.background(scenery)
-  const dede = new Dede(g)
-  const hair = new Hair(g)
-  const fist = g.add(''), comb = g.add(combArt()), col = g.add(cologneArt()), fr = g.add(frameArt())
-  fist.toFront()
-  g.onLayout(() => { const l = layout(g); fr.at(l.frame.x, l.frame.y); col.at(l.cologne.x, l.cologne.y); comb.at(l.comb.x + 6, l.comb.y+12); comb.scale = .7; comb.rot = l.comb.x > l.beard.x ? 28 : -28; fist.draw(fistArt(l.comb.x > l.beard.x ? 1 : -1)); fist.at(l.comb.x + (l.comb.x > l.beard.x ? 22 : -22), l.comb.y + 16) })
-  ;(window as any).hair = hair; (window as any).dede = dede
-  g.nextMove(() => null)
-  g.surface({
-    down: p => { hair.lift(); const b = toBeard(g, p); hair.open(b.x, b.y, { hold: 1, close: 0.4, keep: 0 }) },
-    move: (p, q) => { const b = toBeard(g, p), a = toBeard(g, q); const mx = b.x - a.x, my = b.y - a.y; if ((window as any).styling) hair.style(b, mx, my); else { hair.open(b.x, b.y, Math.abs(my) > Math.abs(mx) ? GROOVE : TWANG); hair.sweep(b, mx, my) } },
-  })
+  const shop = new Shop(g), { nest } = shop
+  g.music(BRUSHES)
+
+  // Dede comes back with the hair he left with, and his last portrait hangs on the wall.
+  if (memory.style) {
+    shop.hair.wear(memory.style)
+    shop.frame.draw(frameArt(portraitArt(shop.hair, memory.curls, memory.shown)))
+  }
+  shop.onFrame = () => { void shop.frame.wobble(14); g.sfx('ding', { pitch: 0.8 }) }
+  for (const p of visit.items) nest.add(p.id, p.which, p)
+  if (visit.mice) nest.add('mice', 0, visit.mice)
+  if (visit.first) { const wheel = nest.find('bike')!; wheel.easy = true; nest.show(wheel, false, true) }
+
+  // One beard: everything is in it from the start and stays where it is until it is pulled.
+  const clean: boolean[] = []
+  for (const [i, wish] of visit.wishes.entries()) {
+    g.progress(i, TOTAL)
+    clean.push(await wishRound(shop, wish, { opening: i === 0 && visit.first, first: visit.first }))
+  }
+  g.progress(3, TOTAL)
+  await g.wait(0.7)
+  await ringing(shop, visit.phone ?? visit.items.find(p => !nest.find(p.id)) ?? { x: 0, y: 255 })
+  g.progress(4, TOTAL)
+  await chase(shop, visit.fast)
+  let play: Play | null = null
+  const guest = await arrival(shop, visit.passenger, () => play?.peek())
+  g.progress(5, TOTAL)
+  memory.passenger = visit.passenger; memory.sharp = clean[1] && clean[2]
+  keep(g, memory)
+
+  play = new Play(shop, guest, memory)
+  await play.end
+  g.progress(TOTAL, TOTAL)
+  g.finish()
 })

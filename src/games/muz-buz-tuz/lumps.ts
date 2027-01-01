@@ -3,14 +3,14 @@ import { dot, line, oval, put, type Body } from './body'
 import type { Lump } from './words'
 
 /** What on earth is a Fuz? One stripy blob rig in four shapes. All of them dressed up for the evening. */
-interface Spec { w: number; h: number; d: string; color: string; stripe: string; face: number; top: string }
+interface Spec { w: number; h: number; d: string; color: string; stripe: string; face: number; gap?: number; top: string }
 const zigzag = (w: number, h: number, n: number): string => {
   const side = (s: number) => Array.from({ length: n }, (_, i) => [s * (i % 2 ? w * 0.36 : w * 0.5), -h * (s > 0 ? i + 0.5 : n - i - 0.5) / n] as const)
   return smooth([[0, 0], [w * 0.34, -2], ...side(1), [0, -h], ...side(-1), [-w * 0.34, -2]], true, 0.45)
 }
 const SPECS: Record<Lump, Spec> = {
   fuz: { w: 232, h: 190, d: blob(116, 96, 10, 0.035, 4), color: '#FF9FC0', stripe: '#F0608F', face: -104, top: 'feelers' },
-  vil: { w: 124, h: 252, d: smooth([[0, 2], [52, -4], [58, -70], [46, -150], [34, -230], [0, -252], [-36, -228], [-44, -150], [-60, -70], [-52, -4]], true, 0.95), color: '#B8E986', stripe: '#63B85C', face: -162, top: 'curl' },
+  vil: { w: 124, h: 252, d: smooth([[0, 2], [52, -4], [58, -70], [46, -150], [34, -230], [0, -252], [-36, -228], [-44, -150], [-60, -70], [-52, -4]], true, 0.95), color: '#B8E986', stripe: '#63B85C', face: -162, gap: 15, top: 'curl' },
   zal: { w: 214, h: 216, d: zigzag(214, 216, 5), color: '#FFC65C', stripe: '#F08A2C', face: -128, top: 'bolt' },
   day: { w: 272, h: 168, d: smooth([[0, 2], [96, 0], [134, -46], [112, -96], [70, -112], [44, -160], [0, -168], [-44, -160], [-70, -112], [-112, -96], [-134, -46], [-96, 0]], true, 0.95), color: '#A9A4F5', stripe: '#6C62D9', face: -92, top: 'tuft' },
 }
@@ -27,7 +27,7 @@ function make(id: Lump): Body {
   const stripes = Array.from({ length: 8 }, (_, i) => line(`M-150 ${-14 - i * 38}Q-60 ${-36 - i * 38} 0 ${-14 - i * 38}T150 ${-14 - i * 38}`, s.stripe, 15)).join('')
   const draw = (mood: Mood | null): string =>
     `<clipPath id="${clip}"><path d="${s.d}" ${at}/></clipPath>` + TOPS[s.top](s.h, darken(s.stripe, 0.1)) + cut.ellipse(-s.w * 0.22, 0, 24, 12, darken(s.stripe, 0.25), { sh: 3 }) + cut.ellipse(s.w * 0.22, 0, 24, 12, darken(s.stripe, 0.25), { sh: 3 }) +
-    cut.path(s.d, s.color, { attrs: at }) + `<g clip-path="url(#${clip})">${stripes}${oval(0, s.face + 2, 60, 42, lighten(s.color, 0.28))}</g>` + put(0, s.face, face(mood ?? 'wow', 1.25)) + bow(s.face + 56)
+    cut.path(s.d, s.color, { attrs: at }) + `<g clip-path="url(#${clip})">${stripes}${oval(0, s.face + 2, 60, 42, lighten(s.color, 0.28))}</g>` + put(0, s.face, face(mood ?? 'wow', 1.25, { gap: s.gap })) + bow(s.face + 56)
   return { w: s.w, h: s.h, alive: true, head: { x: 0, y: -s.h, w: 80 }, face: { x: 0, y: s.face, s: 1.25 }, waist: { x: 0, y: -s.h * 0.3, w: s.w * 0.9 }, draw }
 }
 export const LUMPS: Record<Lump, Body> = { fuz: make('fuz'), vil: make('vil'), zal: make('zal'), day: make('day') }

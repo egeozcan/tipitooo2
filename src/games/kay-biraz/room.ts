@@ -158,6 +158,11 @@ export class Room {
     void this.shapes[i].body.pop(1.3)
   }
   hopShape(i: number): void { void this.shapes[i]?.body.hop(22, 0.32) }
+  /** The bell has been touched while it may not ring: a hop of the lace, or of everybody behind the glass. */
+  stir(): void {
+    if (this.laced) void this.laceCloth.hop(9, 0.28)
+    else this.shapes.forEach((_, i) => this.hopShape(i))
+  }
   /** Shapes lift their tea glasses to the house, and lower them again. */
   toast(): void {
     this.shapes.forEach((s, i) => {
@@ -254,7 +259,9 @@ export class Room {
     void this.bell.wobble(24)
     this.g.fx.ring(this.lay.bell.x, this.lay.bell.y + 8, 62, '#FFE7A8', 0.45)
   }
-  bellTik(): void { this.snd.tik(); void this.bell.shake(5) }
+  bellTik(): void { this.snd.tik(); this.shiver() }
+  /** The bell moves, but does not ring. */
+  shiver(): void { void this.bell.shake(5) }
   clink(): void {
     this.cabinet.art.querySelectorAll<SVGGElement>('.cup').forEach((c, i) => {
       const at = c.getAttribute('transform')!.split(' rotate')[0], t = { v: 1 }

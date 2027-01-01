@@ -60,7 +60,6 @@ export async function visitC(h: House, who: Guests, turned: boolean): Promise<[O
     const free = h.sofa.n - h.taken
     one = await playTurn(h, { coming: [], turned: true, meet: true, bell: { next: () => (who.left ? who.next() : null), upTo: Math.min(9, h.sofa.n + 2), wish: h.taken + free } })
   } else {
-    h.room.setLace(true)
     one = await playTurn(h, { coming: who.many({ 1: 3, 2: g.rnd.int(3, 4), 3: g.rnd.int(4, 6) }[h.level]), lace: true, meet: true })
   }
   g.music(PARLOUR)
@@ -108,7 +107,11 @@ export async function goodbye(h: House, who: Guests, line: string, level: Level)
   await g.wait(0.2)
   who.back(h.seated.map(p => p.kind))
   h.sendOff([...h.seated])
-  h.scene = { min: () => 1, mute: true, next: () => (sofa.n > 1 ? h.armStep(-1, L.tipi.push) : null) }
+  h.scene = {
+    min: () => 1, mute: true, next: () => (sofa.n > 1 ? h.armStep(-1, L.tipi.push) : null),
+    // Before the listening round no ding may sound that means nobody.
+    bell: h.room.laced ? () => { h.room.bellTik(); h.room.stir() } : undefined,
+  }
   h.touched()
   await g.wait(0.7)
   // Left alone for a moment, the sofa shuts itself.

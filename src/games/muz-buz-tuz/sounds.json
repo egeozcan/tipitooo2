@@ -1,0 +1,12 @@
+{
+  "vahvah": { "prompt": "muted trombone playing a short sad wah-wah-wah, comic, old theatre", "sec": 1.6, "like": "slideDown" },
+  "horlama": { "prompt": "one soft funny cartoon snore, inhale and whistling exhale", "sec": 2.0, "like": "slideDown" },
+  "fil": { "prompt": "toy elephant tooting twice through a little tin horn, cheerful, short", "sec": 0.9, "like": "toot" },
+  "hopur": { "prompt": "long comic slurp of hot tea from a small glass, satisfied", "sec": 1.0, "like": "slideUp" },
+  "cizz": { "prompt": "small cartoon electric zap, short fizz, harmless", "sec": 0.5, "like": "zip" },
+  "ooo": { "prompt": "small theatre audience of children gasping ooooh in surprise", "sec": 1.5, "like": "slideUp" },
+  "alkis": { "prompt": "small cosy theatre audience clapping and cheering briefly", "sec": 2.4, "like": "yay" },
+  "islik": { "prompt": "slide whistle of something heavy falling from very high, long descending", "sec": 1.5, "like": "slideDown" },
+  "sangir": { "prompt": "big block of ice shattering into many tinkling pieces, bright", "sec": 1.3, "like": "crunch" },
+  "kisneme": { "prompt": "small foal whinnying happily, short, cartoon", "sec": 1.2, "like": "giggle" }
+}

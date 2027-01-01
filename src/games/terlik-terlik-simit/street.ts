@@ -3,7 +3,7 @@ import { geo, SPAN } from './layout'
 import { printArt, PAINT, type Mark } from './objects'
 import { P } from './palette'
 import { NEIGHBOURS, neighbourArt } from './people'
-import { houseArt, lampArt, sillArt, skyArt, slabArt } from './scenery'
+import { chalkArt, houseArt, lampArt, sillArt, skyArt, slabArt } from './scenery'
 import { markSound, noteFor } from './sound'
 
 /** One cell of road. Cells are numbered along the whole street, also into the past. */
@@ -14,6 +14,8 @@ interface House { box: Sprite; who: Sprite; tap: Control }
 const mod = (a: number, n: number) => ((a % n) + n) % n
 /** Houses stand further away: while six cells pass, one house does. */
 const CELLS_PER_HOUSE = 6
+/** How far left of its post a lamp's arm and the chalk beside it reach. */
+const LAMP_REACH = 360
 
 /**
  * The street: a long row of cells of which only the visible ones exist as pictures. `scroll` is the cell at the left
@@ -140,8 +142,18 @@ export class Street {
     for (const [k, h] of this.houses) h.box.x = hx(k)
 
     const lampOf = (x: number) => (x - q.lamp) / (q.cell * SPAN / 2) + this.scroll / (SPAN / 2)
-    sync(this.lamps, Math.ceil(lampOf(v.x - 20)), Math.floor(lampOf(v.x + v.w + 90)), () => g.add(lampArt(q.top - 8 - q.rope.from, q.lamp - q.rope.x), { parent: this.layers.lamps, y: q.top - 8, inert: true }), s => s.remove())
+    sync(this.lamps, Math.ceil(lampOf(v.x - 20)), Math.floor(lampOf(v.x + v.w + LAMP_REACH)), k => this.lamp(k), s => s.remove())
     for (const [k, s] of this.lamps) s.x = q.lamp + (k * (SPAN / 2) - this.scroll) * q.cell
+  }
+  /**
+   * A lamp post, and what is chalked on the pavement beside it: on the child's own street, left of the works, and
+   * everywhere below the crate if the glass is tall enough.
+   */
+  private lamp(k: number): Sprite {
+    const { g } = this, q = geo(g), y = q.top - 8, s = g.add(lampArt(y - q.rope.from, q.lamp - q.rope.x), { parent: this.layers.lamps, y, inert: true })
+    const low = g.view.y + g.view.h, tall = low - q.tray.y > 190, top = tall ? q.tray.y + 82 : q.front
+    if (tall || k < -2) g.add(chalkArt(mod(k, 2) === 0), { parent: s, x: -q.cell * 3, y: (top + low) / 2 - y })
+    return s
   }
   private column(i: number): Column {
     const q = geo(this.g), slab = this.g.add('', { parent: this.layers.slabs, inert: true })

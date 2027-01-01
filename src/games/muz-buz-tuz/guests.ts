@@ -1,6 +1,7 @@
 import { C, cut, darken, face, lighten, type Mood } from '../../kit'
 import { dot, fill, line, oval, put, type Body, type Pose } from './body'
 import { P } from './palette'
+import { MOUTH } from './things'
 import type { Who } from './words'
 
 /** Eight little people of the audience. Each has one rig: a round body on two feet, a big head, hands. */
@@ -10,7 +11,7 @@ const feet = (c: string, x = 34, rx = 26): string => cut.ellipse(-x, -6, rx, 13,
 /** Arms hang when somebody wants something and fly up when he has got it. */
 const arms = (c: string, x: number, y: number, mood: Mood, w = 21): string => {
   const up = mood === 'joy' || mood === 'wow'
-  return [-1, 1].map(s => cut.stroke(up ? `M${s * x} ${y}Q${s * (x + 34)} ${y - 6} ${s * (x + 32)} ${y - 46}` : `M${s * x} ${y}Q${s * (x + 22)} ${y + 18} ${s * (x + 8)} ${y + 46}`, c, w, { sh: 3 })).join('')
+  return [-1, 1].map(s => cut.stroke(up ? `M${s * x} ${y}Q${s * (x + 46)} ${y + 2} ${s * (x + 52)} ${y - 40}` : `M${s * x} ${y}Q${s * (x + 22)} ${y + 18} ${s * (x + 8)} ${y + 46}`, c, w, { sh: 3 })).join('')
 }
 
 const maymun = guest({ h: 232, head: { x: 0, y: -222, w: 110 }, face: { x: 0, y: -146, s: 1.35 }, waist: { x: 0, y: -58, w: 118 } }, mood =>
@@ -32,7 +33,7 @@ const kardan = guest({ h: 236, head: { x: 0, y: -192, w: 92 }, face: { x: 0, y: 
   dot(0, -70, 7, C.ink) + dot(0, -42, 7, C.ink) +
   cut.circle(0, -144, 58, C.snow) + fill('M28 -194C52 -182 58 -164 58 -144C58 -112 32 -86 0 -86C34 -100 46 -146 28 -194Z', '#D5E3F2') +
   (want ? fill('M-44 -106q-2 26 6 26t6 -22ZM26 -92q0 22 7 22t6 -26Z', '#CFEBF7') : '') +
-  put(0, -146, face(mood, 1.25, { gap: 24 })) + cut.path('M-7 -148Q0 -156 7 -148L24 -130Q28 -124 20 -126L-4 -136Q-12 -142 -7 -148Z', '#FF8A26', { sh: 3 }) +
+  put(0, -146, face(mood, 1.25, { gap: 24 }).replace('<g class="mouth">', '<g class="mouth" transform="translate(0 7)">')) + cut.path('M-7 -148Q0 -156 7 -148L30 -140Q34 -134 26 -133L-2 -134Q-12 -140 -7 -148Z', '#FF8A26', { sh: 3 }) +
   // a bucket for a hat
   put(4, -192, cut.path('M-44 0L-34 -46Q0 -54 34 -46L44 0Q0 10 -44 0Z', C.ocean) + fill('M18 -50Q28 -49 34 -46L44 0Q36 3 26 4Z', darken(C.ocean, 0.22)) + line('M-42 0Q0 10 42 0', lighten(C.ocean, 0.3), 8) + line('M-40 -6Q-62 -34 -30 -44', '#C8D2E0', 5), 'rotate(8)'))
 
@@ -87,7 +88,7 @@ const kurbağa = guest({ w: 190, h: 214, head: { x: 0, y: -184, w: 90 }, face: {
 function frogFace(mood: Mood): string {
   const shut = mood === 'joy' || mood === 'sleepy' || mood === 'yum', lids = mood === 'joy' || mood === 'yum' ? -1 : 1
   const eyes = shut ? [-38, 38].map(x => line(`M${x - 11} ${-176}q11 ${lids * 13} 22 0`, C.ink, 6)).join('') : [-38, 38].map(x => dot(x, -177, mood === 'wow' ? 12 : 10, C.ink) + dot(x + 4, -181, 3.500, '#fff')).join('')
-  const mouth = face(mood, 1.7, { cheeks: false }).replace(/<g class="eyes.*?<\/g>/, '')
+  const mouth = `<g transform="scale(1.7)">${MOUTH.exec(face(mood))?.[0] ?? ''}</g>`
   return `<g class="eyes blink">${eyes}</g>` + put(0, -132, mouth) + oval(-58, -122, 12, 8, C.pink, 'opacity=".7"') + oval(58, -122, 12, 8, C.pink, 'opacity=".7"') + dot(-7, -146, 3, '#4F9E3E') + dot(7, -146, 3, '#4F9E3E')
 }
 
@@ -99,7 +100,7 @@ const ördek = guest({ w: 190, h: 222, head: { x: 0, y: -212, w: 84 }, face: { x
   fill('M-52 -76C-30 -84 30 -84 52 -76C30 -68 -30 -68 -52 -76Z', '#F2C22E') +
   (want ? '' : line('M0 0', C.ink, 1)) + cut.path(mood === 'joy' || mood === 'wow' ? 'M-58 -84C-96 -96 -106 -124 -100 -138C-80 -134 -58 -116 -46 -98ZM58 -84C96 -96 106 -124 100 -138C80 -134 58 -116 46 -98Z' : 'M-62 -92C-90 -84 -102 -64 -98 -48C-80 -50 -60 -62 -50 -76ZM62 -92C90 -84 102 -64 98 -48C80 -50 60 -62 50 -76Z', '#F2C22E', { sh: 3 }) +
   cut.path('M-6 -208C-18 -234 2 -238 6 -226C16 -238 28 -224 12 -208Z', '#F2C22E', { sh: 2 }) + cut.circle(0, -156, 58, '#FFD84A') + fill('M-46 -172C-40 -194 -24 -208 -4 -210C-18 -196 -28 -184 -30 -166Z', lighten('#FFD84A', 0.45)) +
-  put(0, -162, face(mood, 1.2, { gap: 25 }).replace(/<g class="mouth">.*?<\/g>/, '')) + beak(mood))
+  put(0, -162, face(mood, 1.2, { gap: 25 }).replace(MOUTH, '')) + beak(mood))
 function beak(mood: Mood): string {
   const open = mood === 'joy' || mood === 'happy' || mood === 'wow'
   return (open ? cut.path('M-22 -142Q0 -132 22 -142Q20 -112 0 -112Q-20 -112 -22 -142Z', '#C6551C', { sh: 2 }) + oval(0, -122, 9, 5, '#ff8fa3') : '') +

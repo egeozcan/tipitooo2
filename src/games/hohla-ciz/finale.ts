@@ -26,13 +26,18 @@ export class Finale implements Scene {
     g.sfx('fren'); void out.brake()
     out.startBay()
     // Glass wiped clean has no lines to light: everybody breathes, and what hides in the fog comes back.
-    if (glass.wipedShare > 0.4 || glass.ink < 60) NAMES.forEach((n, i) => g.after(0.2 + i * 0.05, () => void bus.breath(n, { onBlow: () => { if (!i) { g.sfx('hoh'); r.changeSheet(NAMES.map(k => bus.toGlass(bus.crew[k].mouth))) } } })))
-    else bus.sway(1)
+    if (glass.wipedShare > 0.7 || glass.ink < 60) {
+      const fog = () => { g.sfx('hoh', { pitch: 0.85 }); r.changeSheet(NAMES.map(n => bus.toGlass(bus.crew[n].mouth))) }
+      NAMES.forEach((n, i) => g.after(0.2 + i * 0.05, () => void bus.breath(n, i ? {} : { onBlow: fog })))
+    } else bus.sway(1)
     await g.wait(0.35)
     await g.tween(out, { bay: 1 }, { d: 0.9, ease: 'out' })
     snd.music('finale')
     void g.tween(glass, { opacity: 0.72 }, { d: 1 })
-    out.onBurst = (_, big) => { snd.burst(big); if (big && g.rnd.chance(0.35)) for (const n of NAMES) if (!bus.crew[n].busy) void bus.crew[n].s.hop(12) }
+    out.onBurst = (_, big) => {
+      snd.burst(big)
+      if (big && g.rnd.chance(0.35)) for (const n of NAMES) if (!bus.crew[n].busy) void bus.crew[n].s.hop(12)
+    }
     this.on = this.bellLit = true; this.touchedAt = g.clock.now
     this.look()
     this.launch({ x: 360, y: 230 }, 330)
@@ -45,7 +50,8 @@ export class Finale implements Scene {
     })
     await new Promise<void>(done => { this.over = done })
     this.on = this.bellLit = false; stopTick()
-    out.lightEverything(); void g.tween(glass, { opacity: 0.58 }, { d: 0.8 }); snd.burst(true); g.sfx('oooo'); this.look()
+    out.lightEverything(); void g.tween(glass, { opacity: 0.58 }, { d: 0.8 })
+    snd.burst(true); this.look()
     await g.wait(0.9)
     this.postmark()
     await g.wait(1.5)

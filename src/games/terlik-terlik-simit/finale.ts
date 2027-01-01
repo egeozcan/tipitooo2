@@ -1,20 +1,20 @@
-import type { Move, Pt, Sprite } from '../../kit'
+import type { Move, Pt } from '../../kit'
 import { C } from '../../kit'
-import { geo, OLD, SPAN } from './layout'
+import { GAP, geo, OLD, SPAN } from './layout'
 import { L } from './lines'
 import { Mayor } from './mayor'
 import type { Saved } from './memory'
-import type { Kind, Load } from './objects'
+import type { Load } from './objects'
 import { P } from './palette'
-import { ribbonBow, ribbonHalf, ribbonPost } from './scenery'
+import { Ribbon } from './props'
 import { addCat, flood, Show } from './show'
 import type { Scene, World } from './world'
 
 /** Cells per second while the brakes don't hold. */
 const WILD = 1 / 0.3
 /** Prints of the runaway: at least, for every tap more, at most, and if nobody taps at all. */
-const MIN = 12, PER_TAP = 3, MAX = 27, UNTOUCHED = 24
-/** So many prints before the end the ribbon comes into view; after that nothing can be added. */
+const MIN = 12, PER_TAP = 3, MAX = 30, UNTOUCHED = 24
+/** So many prints before the end the ribbon comes into view; after that the ride gets no longer. */
 const LOCK = 6
 /** Cells from the left edge of the stage when everything stands still: the cat's and the ribbon's. */
 const CAT_AT = 10, RIBBON_AT = 11
@@ -27,7 +27,7 @@ export class Finale implements Scene {
   private taps = 0
   /** Street position where everything stops; known once it is near. */
   private stop: number | null = null
-  private ribbon: { top: Sprite; bottom: Sprite; bow: Sprite; posts: Sprite[] } | null = null
+  private ribbon: Ribbon | null = null
   private faces = 0
   private quiet = 0
   private snipped: () => void = () => {}
@@ -54,14 +54,19 @@ export class Finale implements Scene {
     g.tap(m.art, () => { w.touch(); g.sfx('oksuruk'); void m.art.squash(0.15) })
     g.sfx('oksuruk')
     void g.say(wary ? L.baskan.wary : L.baskan.admire)
-    const near = q.mayor.arrive, far = near + 120
-    await Promise.race([m.walk(out, wary ? far : near, 1.5), arrival.wait(1.5)])
+    const near = q.mayor.arrive
     if (wary) {
-      const cat = w.cats.find(c => c.onRoad)
-      if (!arrival.skipped) { m.act('wary'); await arrival.wait(0.9); void m.art.to({ x: far + 62 }, { d: 0.5, ease: 'inOut' }); await arrival.wait(0.5) }
-      // Backwards into the cat. She does not mind.
-      g.sfx('boing'); void cat?.art.squash(0.4); m.act('dizzy'); await arrival.wait(0.12)
-    } else if (!arrival.skipped) { m.act('admire'); w.roller.steam(6); await arrival.wait(1.5); void m.art.to({ x: near - 24, rot: -10 }, { d: 0.3 }); await arrival.wait(0.3) }
+      // He keeps well away, behind the cat. Then he wants to get round her without waking her, and now he stands next to the drum.
+      const cat = addCat(w, this.base + (near + 135) / q.cell, true)
+      await Promise.race([m.walk(out, near + 285, 1.3), arrival.wait(1.3)])
+      if (!arrival.skipped) { m.act('wary'); await arrival.wait(0.8) }
+      if (!arrival.skipped) { m.act('notice'); g.sfx('horlama', { vol: 0.7 }); void cat.art.squash(0.2); await arrival.wait(0.55) }
+      if (!arrival.skipped) { g.sfx('whoosh', { pitch: 0.9 }); void m.art.leap(near + 8, q.mayor.feet, { d: 0.6, height: 120 }); await arrival.wait(0.62) }
+      if (!arrival.skipped) { void m.art.squash(0.3); g.sfx('thud', { vol: 0.4 }); m.act('proud'); await arrival.wait(0.45) }
+    } else {
+      await Promise.race([m.walk(out, near, 1.5), arrival.wait(1.5)])
+      if (!arrival.skipped) { m.act('admire'); w.roller.steam(6); await arrival.wait(1.5); void m.art.to({ x: near - 24, rot: -10 }, { d: 0.3 }); await arrival.wait(0.3) }
+    }
     await this.stick(m)
   }
   /** LÖP. */
@@ -90,19 +95,20 @@ export class Finale implements Scene {
     const { w } = this, { roller, tray } = w, q = geo(w.g)
     switch (this.stage) {
       case 'arriving': case 'printing': return roller.atRest && !roller.parked ? w.pushMove(roller.max - roller.done) : null
-      case 'wild': { const k = tray.kinds.find(k => !roller.loads.includes(k)) ?? tray.kinds[0]; return this.stop === null && !this.taps ? { tap: tray.item(k)!.art } : null }
+      case 'wild': { const k = tray.kinds.find(k => !roller.loads.includes(k)) ?? tray.kinds[0]; return { tap: tray.item(k)!.art } }
       case 'cut': return { tap: { x: q.ribbon, y: q.mid } }
       case 'play': return this.faces < 5 ? this.faceMove() : null
       case 'wonder': case 'closing': return this.faceMove()
       default: return null
     }
   }
-  /** The newest of his faces on the road. */
+  /** His faces on the road one after the other, then the prints between them. */
   private faceMove(): Move | null {
-    const { street } = this.w, left = Math.round(street.scroll)
-    for (let i = left + 5; i >= left; i--) if (street.at(i).mark === 'baskan') return { tap: street.middle(i) }
-    return null
+    const { street } = this.w, left = Math.round(street.scroll), all = [5, 4, 3, 2, 1, 0].map(i => left + i).filter(i => street.at(i).mark)
+    const row = [...all.filter(i => street.at(i).mark === 'baskan'), ...all.filter(i => street.at(i).mark !== 'baskan')]
+    return row.length ? { tap: street.middle(row[this.sung % row.length]) } : null
   }
+  private sung = 0
   grabbed(): boolean {
     const { w } = this, { roller } = w
     if (this.stage === 'arriving') { this.arrival.skip(); return false }
@@ -112,7 +118,7 @@ export class Finale implements Scene {
     return false
   }
   private surge = 0
-  open(): boolean { return this.stage === 'printing' || (this.stage === 'wild' && this.stop === null) }
+  open(): boolean { return this.stage === 'printing' || this.stage === 'wild' }
   plugged(): void { if (this.stage === 'wild') this.taps++ }
   arrived(): void { if (this.stage === 'printing') void this.runAway() }
   printed(cell: number, load: Load | null): void {
@@ -140,8 +146,9 @@ export class Finale implements Scene {
     roller.cruise = 0.4
     const off = g.tick(dt => {
       if (this.surge > 0) { this.surge -= dt; roller.cruise = WILD * 1.8; if (this.surge <= 0) roller.cruise = WILD }
-      const length = this.taps ? Math.min(MAX, MIN + PER_TAP * this.taps) : UNTOUCHED
-      if (this.stop === null && roller.pos - start > length - LOCK) this.prepare(Math.ceil(roller.pos - start + LOCK - 0.5))
+      // Whole houses, so that no lamp ends up in front of a face.
+      const length = this.taps ? GAP * Math.ceil(Math.min(MAX, MIN + PER_TAP * this.taps) / GAP) : UNTOUCHED
+      if (this.stop === null && roller.pos - start > length - LOCK) this.prepare(length)
       if (this.stop !== null && street.scroll > this.stop - 1) { off(); void this.halt() }
       if (g.rnd.chance(dt * 5)) roller.steam(2, 200)
     })
@@ -151,22 +158,13 @@ export class Finale implements Scene {
     const { w } = this, at = (this.stop = this.base + prints)
     for (let i = RIBBON_AT; i < RIBBON_AT + 12; i++) w.street.set(at + i, {})
     addCat(w, at + CAT_AT)
-    const { g } = w, q = geo(g), h = q.front - q.top + 14, parent = w.layers.lamps
-    const s = { top: g.add(ribbonHalf(h, -1), { parent, inert: true }), bottom: g.add(ribbonHalf(h, 1), { parent, inert: true }), posts: [0, 1].map(() => g.add(ribbonPost(), { parent, inert: true })), bow: g.add(ribbonBow(), { parent, inert: true }) }
-    this.ribbon = s
-    const place = () => {
-      if (s.top.data.cut) return
-      const k = geo(g), x = w.street.x(at + RIBBON_AT) + (k.ribbon - RIBBON_AT * k.cell), y = (k.top + k.front) / 2
-      s.top.at(x, y); s.bottom.at(x, y); s.bow.at(x, y); s.posts[0].at(x, k.top - 4); s.posts[1].at(x, k.front + 12)
-    }
-    place(); g.tick(place)
-    g.onLayout(() => { const k = geo(g), h = k.front - k.top + 14; s.top.draw(ribbonHalf(h, -1)); s.bottom.draw(ribbonHalf(h, 1)) })
+    this.ribbon = new Ribbon(w.g, w.street, w.layers.objects, at + RIBBON_AT)
   }
   private async halt(): Promise<void> {
     const { w } = this, { g, roller, street } = w, left = this.stop! - street.scroll
     this.stage = 'stopping'
-    g.clock.stop(roller); roller.cruise = 0
-    g.sfx('fren')
+    roller.cruise = 0
+    g.sfx('fren'); w.band.hush()
     await roller.coast(roller.pos + left, 0.55)
     street.scroll = this.stop!
     roller.rock(12); w.dudu.show({ look: [0, 0] }, 2)
@@ -209,39 +207,50 @@ export class Finale implements Scene {
     await this.snip(m)
   }
   /** Anything right of the drum cuts the ribbon, but not the crate that was mashed a moment ago. */
-  road(): void { if (this.stage === 'play' || this.stage === 'wonder' || this.stage === 'closing') return }
   ground(p: Pt): void { const { w } = this; if (this.stage === 'cut' && p.x > w.roller.x + 125 && p.y < geo(w.g).front + 20) this.snipped() }
+  /** She has to sign the road yet, so she stays where she is. */
+  catTouched(): boolean { if (this.stage === 'cut') this.snipped(); return true }
   sang(cell: number): void {
     const { street } = this.w, c = street.at(cell)
+    this.sung++
     if (this.stage === 'play') { this.faces++; this.quiet = 0 }
     if (c.mark === 'baskan' && this.mayor && ['wonder', 'play', 'closing', 'cut'].includes(this.stage)) this.mayor.imitate(c.look ?? 0)
   }
 
   /** ŞAK! */
   private async snip(m: Mayor): Promise<void> {
-    const { w } = this, { g, street } = w, r = this.ribbon!, q = geo(g)
+    const { w } = this, { g, street } = w, q = geo(g)
     this.stage = 'stopping'
     m.act('snip'); g.sfx('makas')
-    r.top.data.cut = true
+    this.ribbon?.cut()
     g.burst(q.ribbon, q.mid, { n: 20, colors: [P.ribbon, C.marigold, C.snow] })
-    void r.top.to({ sy: 0.15, rot: 24 }, { d: 0.4, ease: 'back' }); void r.bottom.to({ sy: 0.15, rot: -24 }, { d: 0.4, ease: 'back' })
-    void r.bow.leap(r.bow.x + 30, q.front + 30, { d: 0.5, height: 90 })
     await g.wait(0.3)
-    g.sfx('alkis'); g.music('parade'); street.mood('joy', 5, true); w.dudu.show({ salute: true }, 4)
-    const left = this.stop!
-    await flood(w, left + Math.floor(g.view.x / q.cell), left + 5, new Show(g), 0.1)
+    g.sfx('alkis'); w.band.parade(); street.mood('joy', 5, true); w.dudu.show({ salute: true }, 4)
+    await this.runAlong()
     g.confetti(); m.act('proud', 0.2)
+    const left = this.stop!
     w.memory.addFinale(Array.from({ length: 5 }, (_, i): Saved => street.at(left + 1 + i).mark ?? null))
     this.stage = 'play'
+    g.after(1.6, () => { if (!this.faces) void g.showHint() })
     const off = g.tick(dt => { if (g.input.busy) return; this.quiet += dt; if (this.quiet > (this.faces < 5 ? 6 : 3.5)) { off(); void this.close(m) } })
+  }
+
+  /** The view races back along the street and comes home with the paint, past every single face. */
+  private async runAlong(): Promise<void> {
+    const { w } = this, { g, street } = w, m = this.mayor!, home = this.stop!, far = home - 9, cells = Math.ceil(-g.view.x / geo(g).cell)
+    const follow = g.tick(() => { m.art.x = m.spot + (home - street.scroll) * geo(g).cell })
+    await street.slide(far, 0.55)
+    void flood(w, far - cells, home + 5, new Show(g), 1.75 / (home + 6 - far + cells))
+    await street.slide(home, 1.9)
+    follow(); m.art.x = m.spot
   }
 
   // ------------------------------------------------------------------ the road is open
 
   private async close(m: Mayor): Promise<void> {
     const { w } = this, { g, street } = w, cat = w.cats[w.cats.length - 1], cell = this.stop! + CAT_AT
-    this.stage = 'closing'
-    m.act('bow')
+    this.stage = 'closing'; w.patience = Infinity
+    m.act('bow'); street.mood('joy', 12, true); w.dudu.show({ salute: true }, 12)
     await g.say(L.baskan.open)
     cat?.lift()
     await g.wait(0.35)
@@ -256,4 +265,3 @@ export class Finale implements Scene {
 }
 /** Fresh cement as far as the drum may run. */
 export function layFinale(w: World, base: number): void { for (let i = OLD; i < MAX + SPAN + 24; i++) w.street.set(base + i, { wet: true }) }
-export const FINALE_TRAY = (kinds: Kind[]): Kind[] => kinds

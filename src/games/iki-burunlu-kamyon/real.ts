@@ -22,6 +22,7 @@ export class Real {
     const add = (...kinds: Part['kind'][]) => all.filter(b => kinds.includes(b.part.kind)).forEach(b => {
       b.s = g.add(b.part.art(b.part.kind === 'driver' ? {} : undefined), { parent: this.root, inert: true, x: b.x, y: b.part.y, sx: b.flip, sy: 1 })
     })
+    g.add(`<rect x="${4 - this.w}" y="-8" width="${2 * this.w - 8}" height="17" rx="8" fill="#2b2657" opacity=".16"/>`, { parent: this.root, inert: true })
     add('ladder', 'load', 'pipe'); body(); add('driver'); add('wheel')
     this.bits = all.sort((a, b) => a.x - b.x)
     if (d.flag) this.wave()
@@ -68,6 +69,16 @@ export class Real {
     this.wheels.forEach(b => void b.s.hop(10, 0.25))
   }
   grow(k: number, d = 0.3): void { this.ladders.forEach(b => void b.s.to({ sy: k }, { d, ease: 'back' })) }
+  /** Ladders that have run into something: bent over, a moment of silence, and back with a twang. */
+  async bend(by = 62): Promise<void> {
+    await Promise.all(this.ladders.map(async b => {
+      const o = { by: 0 }, draw = () => b.s.draw(b.part.bend!(o.by)), side = (b.x < 0 ? -1 : 1) * b.flip
+      await this.g.tween(o, { by: by * side }, { d: 0.09, onUpdate: draw })
+      await this.g.wait(0.3)
+      this.g.sfx('boing', { pitch: 0.9 })
+      await this.g.tween(o, { by: 0 }, { d: 0.9, ease: 'elastic', onUpdate: draw })
+    }))
+  }
   /** Wheels turned side-on, so that it can walk like a crab. */
   edgeOn(on = true): void {
     this.wheels.forEach((b, i) => void b.s.to({ sx: on ? 0.35 : 1 }, { d: 0.16, delay: i * 0.02, ease: 'back' }))

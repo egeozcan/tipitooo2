@@ -7,7 +7,9 @@ import { bayPicture, carPicture, CARS, LOOP, SPEED, stripPicture, UMBRELLA, umbr
 /** An open umbrella behind the glass: whoever holds it, its pattern shows through every line. */
 export interface Umbrella { pattern: Pattern; x: number; y: number; rot: number }
 interface Burst { x: number; y: number; r: number; t: number; a: string; b: string; seed: number; stamped: boolean }
-interface Rocket { x: number; y: number; t: number; r: number; quiet: boolean }
+/** The last burst: colours that stay clean behind the fog. */
+const WHEEL = ['#FF4FA0', '#6CCBEE', '#FF7A3D', '#8C5CFF', '#35E0D0', '#FF9FC4', '#5B7BFF', '#FFC21A']
+interface Rocket { x: number; y: number; t: number; r: number }
 /** A burst grows, stays, fades; never faster than the eye likes. */
 const GROW = 0.35, FADE_AT = 0.75, LIFE = 1.7, RISE = 0.42
 const NIGHT_GAP = 0.5
@@ -65,7 +67,7 @@ export class Outside {
       r.t += dt
       if (r.t < RISE) continue
       // Two big bursts a second are plenty: the others only spark.
-      const spark = r.quiet || this.sinceBurst < NIGHT_GAP, [a, b] = this.g.rnd.pick(ROCKETS)
+      const spark = this.sinceBurst < NIGHT_GAP, [a, b] = this.g.rnd.pick(ROCKETS)
       if (!spark) this.sinceBurst = 0
       this.bursts.push({ x: r.x, y: r.y, r: spark ? 105 : r.r, t: 0, a, b, seed: this.g.rnd.next(), stamped: false })
       this.onBurst(r.x, !spark)
@@ -80,15 +82,15 @@ export class Outside {
 
   // ------------------------------------------------------------------ the last stop
   startBay(): void { this.lit.clearRect(0, 0, GW, GH); this.bursts = []; this.rockets = [] }
-  launch(p: Pt, r = 300, quiet = false): void { if (this.rockets.length < 6) this.rockets.push({ ...p, r, t: 0, quiet }) }
+  launch(p: Pt, r = 300): void { if (this.rockets.length < 6) this.rockets.push({ ...p, r, t: 0 }) }
   /** The very last one: every line stays lit in all colours. */
   lightEverything(): void {
     this.rockets = []; this.sinceBurst = 0
     this.bursts.push({ x: GW / 2, y: GH / 2, r: 620, t: 0, a: '#FFC21A', b: '#FF4FA0', seed: 0, stamped: true })
     const c = this.lit
     for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2, b = ((i + 1) / 16) * Math.PI * 2, [p, q] = ROCKETS[i % ROCKETS.length]
-      paint(c, [path(`M360 280L${360 + Math.cos(a) * 700} ${280 + Math.sin(a) * 700}L${360 + Math.cos(b) * 700} ${280 + Math.sin(b) * 700}Z`, i % 2 ? p : lighten(q, 0.1))], 0.82)
+      const a = (i / 16) * Math.PI * 2, b = ((i + 1) / 16) * Math.PI * 2
+      paint(c, [path(`M360 280L${360 + Math.cos(a) * 700} ${280 + Math.sin(a) * 700}L${360 + Math.cos(b) * 700} ${280 + Math.sin(b) * 700}Z`, WHEEL[i % WHEEL.length])], 0.82)
     }
   }
   private stamp(b: Burst, alpha: number): void {

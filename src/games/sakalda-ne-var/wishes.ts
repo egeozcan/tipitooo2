@@ -1,0 +1,98 @@
+import { mistake, triumph } from './acts'
+import { Customer } from './customer'
+import { layout } from './layout'
+import { L } from './lines'
+import type { Loose } from './loose'
+import type { Wish } from './plan'
+import type { Shop } from './shop'
+import { voiceOf } from './sound'
+
+/** Rounds 1 to 3: somebody holds up a picture, and it comes out of the beard. Returns whether the first try was right. */
+export async function wishRound(shop: Shop, w: Wish, o: { opening: boolean; first: boolean }): Promise<boolean> {
+  const { g, talk, nest, shelf, dede, combing } = shop, lines = L[w.who]
+  let clean = true, wrongs = 0, solved = false
+  const c: Customer = new Customer(g, w.who, w.want, w.which, w.nibbled, () => {
+    if (c.state !== 'waiting') return
+    void c.card?.sprite.pop(1.35); voiceOf(g, w.want); c.person.feel('happy'); g.after(0.8, () => { if (!c.trying && c.state === 'waiting') c.person.feel('smile') })
+  })
+  shop.customer = c
+  const wanted = () => nest.find(w.want), onShelf = () => shelf.find(w.want)?.place === 'shelf'
+
+  const task = o.opening ? L.tipi.comb : w.nibbled ? L.tipi.mice : w.yours ? L.tipi.yours : L.tipi.search
+  if (o.opening) {
+    // Everything can be touched from the first frame; Tarık has been waiting for a while.
+    c.state = 'waiting'
+    g.after(0.5, () => { if (!solved) { talk.wait(L.tipi.hello); talk.task(task); if (!combing.strokes) void g.showHint() } })
+  } else {
+    talk.wait(lines.wish, 6)
+    void c.enter().then(() => {
+      if (solved) return
+      talk.task(onShelf() ? L.tipi.shelf : task)
+      // Whoever has only tapped so far has not met the comb yet.
+      if (o.first && !combing.strokes) g.after(0.3, () => void g.showHint())
+    })
+  }
+  shop.advice = () => (onShelf() ? L.tipi.shelf : wanted()?.poke && !wanted()?.until ? L.tipi.pull : task)
+  let explained = false
+  nest.onShow = h => {
+    shop.onShow(h)
+    if (o.first && !o.opening && !explained && h.id !== 'mice') { explained = true; talk.say(L.tipi.pull) }
+  }
+  combing.onStroke = () => { if (o.opening && !explained && !solved && combing.strokes > 0) { explained = true; talk.wait(L.tipi.pull, 3) } }
+  shop.hint = () => {
+    if (c.state !== 'waiting' || solved) return null
+    return o.opening && !combing.strokes && wanted() ? shop.column(wanted()!.x, 90) : shop.seek(w.want)
+  }
+  const nudge = g.every(1.5, () => {
+    const h = wanted()
+    if (wrongs < 2 || solved || !h?.poke) return
+    void h.poke.sprite.pop(1.16); void c.card?.sprite.pop(1.12)
+  })
+
+  await new Promise<void>(done => {
+    /** They try whatever comes out first. A new thing cuts the gag with the old one short. */
+    const give = async (t: Loose, sure: boolean): Promise<void> => {
+      if (c.state !== 'waiting' || solved) return shop.toShelf(t)
+      const old = c.cut()
+      if (old) shop.reclaim(old)
+      const live = c.begin(), right = t.id === w.want
+      c.trying = t
+      if (right) { solved = true; c.state = 'happy'; talk.clear(); shop.advice = () => null }
+      g.sfx('whoosh')
+      await t.fly(() => { const l = layout(g).customer; return { x: l.x, y: l.y - 130 * l.s } }, { d: 0.42, height: 130, scale: 0.8 * c.scale })
+      shop.landed()
+      if (right) return celebrate(t, live)
+      if (!live()) return
+      // A stroke of the comb that caught an end by accident costs nothing.
+      if (sure) clean = false
+      const over = await mistake(c, t, live, shop, () => {
+        if (sure) { wrongs++; g.miss(undefined, { quiet: true }) }
+        dede.twitch(); c.card?.restore(); talk.say(lines.wrong)
+      })
+      if (!over) return
+      c.trying = null
+      shop.reclaim(t); c.relax()
+    }
+    const celebrate = (t: Loose, live: () => boolean) => {
+      g.sfx('good'); g.hit()
+      if (clean) g.after(0.5, () => dede.setCurls(dede.curls + 1))
+      talk.wait(lines.right, 1.2)
+      c.dropCard()
+      let left = false
+      c.onExit = () => { if (left) return; left = true; shop.pof(); done() }
+      void triumph(c, t, live, shop).then(() => { c.onExit(); c.leave() })
+    }
+    shop.taker = (t, sure) => void give(t, sure)
+    shelf.onTap = t => {
+      if (t.place !== 'shelf') return
+      if (shop.inAir || c.state !== 'waiting') { void t.sprite.hop(30); g.sfx('tap'); return }
+      shop.launch(t); void give(t, true)
+    }
+  })
+  nudge()
+  shop.taker = null
+  shelf.onTap = t => { void t.sprite.hop(30); g.sfx('tap') }
+  combing.onStroke = () => {}
+  nest.onShow = shop.onShow
+  return clean
+}

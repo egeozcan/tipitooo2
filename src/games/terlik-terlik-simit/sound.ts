@@ -31,12 +31,17 @@ export function noteFor(g: Game, m: Mark, step: number, delay = 0): void {
 const BAND: Song = { bpm: 96, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0], bass: 'x...x...', arp: '..x...x.', snare: '..x.x.xx', lead: 0.2, insts: { bass: 'brass', arp: 'bell', lead: 'bell', snare: 'shaker' }, vol: 0.8 }
 const SNARE: Song = { bpm: 96, root: 60, scale: [0], chords: [0], snare: 'x.x.x.xx', insts: { snare: 'shaker' }, vol: 0.8 }
 export class Band {
-  private playing: 'band' | 'snare' | null = null
+  private playing: 'band' | 'snare' | 'nothing' = 'nothing'
   private quietFor = 0
+  private over = false
   constructor(private g: Game) { this.play('band') }
   private play(what: 'band' | 'snare'): void { if (this.playing !== what) { this.playing = what; this.g.music(what === 'band' ? BAND : SNARE) } }
   /** Call on every frame with whether the machine is rolling. */
   listen(rolling: boolean, dt: number): void {
+    if (this.over) return
     if (rolling) { this.quietFor = 0; this.play('snare') } else if ((this.quietFor += dt) > 2.5) this.play('band')
   }
+  /** Not a sound. Something embarrassing has happened. */
+  hush(): void { this.over = true; this.g.music(null) }
+  parade(): void { this.over = true; this.g.music('parade') }
 }

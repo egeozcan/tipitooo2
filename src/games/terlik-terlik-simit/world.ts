@@ -3,7 +3,7 @@ import { geo } from './layout'
 import { L } from './lines'
 import type { Memory } from './memory'
 import { LURCH, type Kind, type Load } from './objects'
-import { Barrier, type Cat, Dudu, Glow, Sluice } from './props'
+import { Barrier, type Cat, Dudu, Glow, type Rope, Sluice } from './props'
 import { type Place, type Plug, Roller, type RollerEvents } from './roller'
 import { Band, markSound } from './sound'
 import { Street } from './street'
@@ -28,8 +28,11 @@ export interface Scene extends Partial<RollerEvents> {
   point?(): void
   /** Still nothing: do a little of it for the child. */
   nudge?(): void
-  /** A print or the bare road was touched. */
-  road?(cell: number): void
+  /** A finger beside everything that can be touched, and a print that was touched. */
+  ground?(p: Pt): void
+  sang?(cell: number): void
+  /** The cat was touched. `true`: she stays where she is. */
+  catTouched?(): boolean
 }
 interface Finger { x: number; y: number; want: number; far: number; live: boolean; going: boolean; strained: boolean }
 
@@ -39,16 +42,22 @@ export class World {
   /** From back to front. */
   readonly layers: Record<'lamps' | 'board' | 'machine' | 'barrier' | 'cat' | 'dudu' | 'objects' | 'mayor' | 'rope' | 'tray', Sprite>
   cats: Cat[] = []
+  /** Dudu Hanım has asked the cat's permission today. */
+  askedCat = false
+  rope: Rope | null = null
   scene: Scene = { move: () => null }
   private finger: Finger | null = null
-  private still = 0
+  still = 0
   /** How often in a row help was needed, and how many touches there have been. */
   asked = 0
   touches = 0
   /** Seconds of quiet before help comes. */
   patience = 6.5
 
+  readonly band: Band
+
   constructor(readonly g: Game, readonly memory: Memory) {
+    this.band = new Band(g)
     const layer = () => g.add('')
     this.layers = { lamps: layer(), board: layer(), machine: layer(), barrier: layer(), cat: layer(), dudu: layer(), objects: layer(), mayor: layer(), rope: layer(), tray: layer() }
     this.street = new Street(g, this.layers.lamps)
@@ -59,15 +68,15 @@ export class World {
     this.glow = new Glow(g, this.street, this.roller, this.layers.objects)
     this.tray = new Tray(g, this.layers.board, this.layers.tray)
     this.wire()
-    const band = new Band(g)
     g.hintAfter = Infinity // help is timed here, because it does more than show the hand
     g.nextMove(() => this.scene.move())
     g.tick(dt => {
       this.roller.drive(dt); this.street.show(); this.roller.draw(dt)
       this.barrier.update(); this.sluice.update(); this.dudu.update(); this.glow.update(dt)
+      this.rope?.update()
       for (const c of this.cats) c.update()
       this.cats = this.cats.filter(c => !c.art.removed)
-      band.listen(this.roller.rolling, dt)
+      this.band.listen(this.roller.rolling, dt)
       this.wait(dt)
     })
   }
@@ -111,7 +120,7 @@ export class World {
     })
     g.tap(this.barrier.root, () => { this.touch(); this.barrier.boing() })
     this.street.onNeighbour = () => this.touch()
-    g.surface({ yields: true, down: p => this.ground(p) })
+    g.surface({ down: p => this.ground(p) })
     g.onHelp(() => { this.still = 0; this.asked++; this.scene.point?.(); return false })
   }
   /** PAT! */
@@ -128,13 +137,12 @@ export class World {
   private ground(p: Pt): void {
     this.touch()
     const i = this.street.cellAt(p), { g } = this
+    this.scene.ground?.(p)
     if (i === null) { g.fx.ring(p.x, p.y, 46, '#fffdf7', 0.35); g.sfx('toy', { pitch: 0.8 + g.rnd.next() * 0.5, vol: 0.5 }); return }
     const q = geo(g)
     // The nearest print answers, so that a finger need not hit it exactly.
     const near = [i, p.x > this.street.middle(i).x ? i + 1 : i - 1].find(k => this.street.at(k).mark)
-    if (near !== undefined) this.street.sing(near)
-    else if (this.street.at(i).wet) { g.sfx('squish', { pitch: 0.9 + g.rnd.next() * 0.4 }); g.burst(p.x, p.y, { n: 6, shape: 'dot', colors: ['#D5CFE3', '#AAA2C0'], power: 150 * q.print, gravity: 700, life: 0.4, size: 8 }) } else { g.sfx('knock', { pitch: 1.2, vol: 0.5 }); g.fx.ring(p.x, p.y, 40, '#fffdf7', 0.3) }
-    this.scene.road?.(near ?? i)
+    if (near !== undefined) { this.street.sing(near); this.scene.sang?.(near) } else if (this.street.at(i).wet) { g.sfx('squish', { pitch: 0.9 + g.rnd.next() * 0.4 }); g.burst(p.x, p.y, { n: 6, shape: 'dot', colors: ['#D5CFE3', '#AAA2C0'], power: 150 * q.print, gravity: 700, life: 0.4, size: 8 }) } else { g.sfx('knock', { pitch: 1.2, vol: 0.5 }); g.fx.ring(p.x, p.y, 40, '#fffdf7', 0.3) }
   }
 
   private grab(p: Pt): void {
@@ -179,7 +187,7 @@ export class World {
     const { g, roller } = this
     let start: Pt | null = null, decided: 'pull' | 'push' | null = null
     const quiet = () => { void p.art.squash(0.35); markSound(g, p.load, 0.7) }
-    g.drag(p.art, {
+    p.grip = g.drag(p.art, {
       home: false, lift: 1, quiet: true, limit: to => (p.held ? to : { x: p.art.x, y: p.art.y }),
       onGrab: at => { start = at; decided = null; this.grab(at) },
       onMove: at => {

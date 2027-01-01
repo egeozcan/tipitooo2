@@ -1,7 +1,7 @@
 import { el, type Control, type Game, type Move, type Pt, type Rect, type Sprite } from '../../kit'
 import { Dede, Guest, type Pose } from './actors'
 import { openAlbum, type Photographer } from './album'
-import { numeral } from './art'
+import { medal } from './art'
 import { frameOf, layerHeight, layout, LAMP_W, leafOf, type Lay, type Level } from './layout'
 import { L } from './lines'
 import { seatsOf, type Kind } from './people'
@@ -27,7 +27,7 @@ export interface Scene {
   camera?: () => void
   clicked?: (dir: 1 | -1, tapped: boolean) => void
   rested?: () => void
-  /** Lengths are shown but not spoken. */
+  /** Numbers are shown but not spoken. */
   mute?: boolean
   /** Overrides for how far the arm may go. */
   min?: () => number; max?: () => number
@@ -172,7 +172,8 @@ export class House {
     const x = p.layer > 0 ? this.sofa.cushionX(p.seat) + p.layer * 12 * Math.min(1, k) + (p.layer % 2 ? 7 : -7) * k
       : l.left + (p.seat + p.seats / 2) * l.P
     // Without room for her skirt Büyük Yenge perches a little higher, and it covers her neighbour up to the eyes.
-    const lift = p.squeezed ? -36 : p.layer ? 0 : p.seat % 2 ? -12 : 5
+    // With the feet in the air everybody rocks back, clear of the cushion fronts.
+    const lift = p.squeezed ? -36 : p.layer ? 0 : p.up ? (p.seat % 2 ? -18 : -10) : p.seat % 2 ? -12 : 5
     return {
       x, y: l.hips - p.layer * this.storey + lift * k,
       rot: p.squeezed ? 4 : p.layer ? (p.layer % 2 ? 5 : -5) : 0, sx: k * (1 + press * 0.5), sy: k * (1 - press),
@@ -294,12 +295,12 @@ export class House {
     if (!(this.doorOpen && this.fits)) { if (!this.scene.mute) this.voice.count(this.sofa.n); this.popNumeral(this.sofa.n) }
     this.scene.rested?.()
   }
-  private popNumeral(n: number): void {
+  popNumeral(n: number): void {
     // Over the last cushion while it is free, else over the arm, or over Dede if he rides on it: never over a face.
-    const l = this.lay, h = l.portrait ? 84 : 90, free = n > this.taken, x = free ? this.sofa.cushionX(n - 1) : this.sofa.armX
+    const l = this.lay, free = n > this.taken, x = free ? this.sofa.cushionX(n - 1) : this.sofa.armX
     const y = !free && this.rides ? l.feet - l.arm.h - 180 : l.back - 46
     this.numeralNow?.remove()
-    const s = this.numeralNow = this.g.add(numeral(n, h), { layer: 'front', inert: true, x, y: y + 56, scale: 0.3 })
+    const s = this.numeralNow = this.g.add(medal(n, l.portrait ? 48 : 52, 4), { layer: 'front', inert: true, x, y: y + 56, scale: 0.3 })
     void s.to({ y, scale: 1 }, { d: 0.35, ease: 'back' })
     this.g.after(1, () => void s.to({ scale: 0.4, alpha: 0, y: y - 44 }, { d: 0.22 }).then(() => s.remove()))
   }
@@ -591,13 +592,26 @@ export class House {
   private sweptAt = -1
   private onSofa(p: Pt, swept: boolean): void {
     const who = this.whoIsAt(p), i = who ? this.cushionOf(who) : this.sofa.cushionAt(p.x)
-    if (swept && i === this.sweptAt) return
+    const last = this.sweptAt
+    if (swept && i === last) return
     this.sweptAt = i
+    // A quick finger jumps over cushions between two frames: they have been touched as well.
+    if (swept && last >= 0) {
+      const dir = i > last ? 1 : -1
+      let from = this.sitterOf(last)
+      for (let j = last + dir; j !== i; j += dir) {
+        const q = this.sitterOf(j)
+        if (q && (q === from || q === who)) continue
+        from = q
+        if (!this.scene.seat?.(j, q, true)) this.playSeat(j, q)
+      }
+    }
     // Above the back of a long sofa, and nobody in the way: that finger means the door behind it.
     if (!who && !swept && p.y < this.lay.back && inside(p, leafOf(this.lay))) { this.tryDoor(); return }
     if (this.scene.seat?.(i, who, swept)) return
     this.playSeat(i, who, p)
   }
+  private sitterOf(i: number): Guest | null { return this.seated.find(p => !p.layer && i >= p.seat && i < p.seat + p.seats) ?? null }
   /** The nearest person under the finger. */
   private whoIsAt(p: Pt): Guest | null {
     const k = this.lay.scale
@@ -654,8 +668,8 @@ export class House {
       const i = this.room.nextToPress()
       meet?.(i)
       this.room.press(i)
-      // While Tipi explains, noses are only noses; then the count starts again with the first.
-      if (g.clock.now < this.hushNoses) this.room.firstNose()
+      // While Tipi explains or the family whispers, noses are only noses; then the count starts again with the first.
+      if (this.scene.mute || g.clock.now < this.hushNoses) this.room.firstNose()
       else voice.count(this.taken + cushionsFor(this.outside.slice(0, i + 1)), { each: true })
       await g.wait(0.3)
       while (voice.counting && !this.doorOpen) await g.wait(0.03)

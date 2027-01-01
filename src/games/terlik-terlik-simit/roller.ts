@@ -1,4 +1,4 @@
-import { C, type Game, type Pt, type Sprite } from '../../kit'
+import { type Control, type Game, type Pt, type Sprite } from '../../kit'
 import { geo } from './layout'
 import { bodyArt, drumArt, frameArt, leverArt, SLOT_R, yokeArt } from './machine-art'
 import { domeArt, LURCH, objectArt, type Load } from './objects'
@@ -9,8 +9,8 @@ const HOLD = 0.16
 const DOWN = 0.055, LIE = 0.1, UP = 0.09
 /** Top speed in cells per second between two prints. Together with HOLD that makes one cell in 0.3 s. */
 const SPEED = 7.2
-/** Objects are smaller in the drum than on the road. */
-const IN_DRUM = 0.68
+/** Objects are smaller in the drum than on the road. The mayor does not quite fit. */
+const inDrum = (load: Load): number => (load === 'baskan' ? 0.86 : 0.68)
 /** A finger that trembles on the middle of a cell must not print and flatten it all the time. */
 const SLACK = 0.16
 
@@ -23,6 +23,8 @@ export interface Plug {
   slap: number; cell: number
   /** A finger is pulling it out. */
   held: boolean
+  /** Its touch handler. Off while it slaps, so that a finger on the drum finds the machine. */
+  grip?: Control
 }
 /** What happens to the road is up to the scene. */
 export interface RollerEvents {
@@ -126,6 +128,7 @@ export class Roller {
       if (this.slots[slot] !== p) return
       void p.art.squash(0.3); this.g.sfx('snap', { pitch: 0.8 }); this.jolt(4)
     })
+    if (load === 'baskan') p.art.idle('sway', 7, 0.45) // he struggles
     this.onPlug(p)
     this.place(p)
     return p
@@ -162,6 +165,12 @@ export class Roller {
     this.want = to; this.reported = false
   }
 
+  /** The last metres of the runaway: everything comes to rest with the machine on `to`. */
+  async coast(to: number, d: number): Promise<void> {
+    const ahead = this.street.scroll - this.pos
+    await this.g.tween(this as Roller, { pos: to }, { d, ease: 'out', onUpdate: () => { this.street.scroll = this.pos + ahead; while (this.done < to && this.pos >= this.done + 0.5) this.print() } })
+  }
+
   /** Called on every frame, after the finger and before the street is drawn. */
   drive(dt: number): void {
     this.moving = Math.max(0, this.moving - dt)
@@ -191,7 +200,7 @@ export class Roller {
   /** The lowest slot prints the cell below. */
   private print(): void {
     const cell = this.done++, p = this.slots[this.slotFor(cell)], load = p?.load ?? null
-    if (p) { p.slap = 0; p.cell = this.origin + cell; p.fly = 1 }
+    if (p) { p.slap = 0; p.cell = this.origin + cell; p.fly = 1; this.grip(p, false) }
     this.g.after(DOWN, () => {
       this.events.printed(cell, load)
       this.jolt(LURCH[load ?? 'hop'], !load)
@@ -225,28 +234,27 @@ export class Roller {
     // Tilting happens around the point on the road, not around the hub.
     const c = this.point(0, 0); this.root.at(c.x, c.y); this.root.rot = this.tilt
     this.drum.rot = -this.angle(0)
-    for (const p of this.slots) if (p) { if (p.slap >= 0) { p.slap += dt; if (p.slap > DOWN + LIE + UP) p.slap = -1 } this.place(p) }
+    for (const p of this.slots) if (p) { if (p.slap >= 0) { p.slap += dt; if (p.slap > DOWN + LIE + UP) { p.slap = -1; this.grip(p, true) } } this.place(p) }
     const d = this.domeSlot
     this.dome.visible = d !== null && !this.slots[d]
     if (d !== null) { const s = this.slotPoint(d); this.dome.at(s.x, s.y); this.dome.scale = 0.86 }
   }
+  private grip(p: Plug, on: boolean): void { p.art.touchable = on; if (p.grip) p.grip.enabled = on }
   private place(p: Plug): void {
     if (p.held) return
-    const s = this.slotPoint(p.slot), a = p.art
+    const s = this.slotPoint(p.slot), a = p.art, small = inDrum(p.load)
     if (p.slap >= 0) {
       const t = p.slap < DOWN ? p.slap / DOWN : p.slap < DOWN + LIE ? 1 : 1 - (p.slap - DOWN - LIE) / UP, k = Math.max(0, Math.min(1, t))
       const on = this.street.middle(p.cell), full = geo(this.g).print
       // It swings round the drum's rim like the page of a book: upside down in the slot, upright on the road.
-      a.at(lerp(s.x, on.x, k), lerp(s.y, on.y, k)); a.rot = (s.rot - 180) * (1 - k); a.sx = lerp(IN_DRUM, full, k); a.sy = lerp(-IN_DRUM, full, k)
+      a.at(lerp(s.x, on.x, k), lerp(s.y, on.y, k)); a.rot = (s.rot - 180) * (1 - k); a.sx = lerp(small, full, k); a.sy = lerp(-small, full, k)
       return
     }
     if (p.fly < 1) {
       const t = p.fly, turn = ((s.rot - p.from.rot + 540) % 360) - 180
-      a.at(lerp(p.from.x, s.x, t), lerp(p.from.y, s.y, t) - Math.sin(t * Math.PI) * 50); a.rot = p.from.rot + turn * t; a.scale = lerp(p.from.scale, IN_DRUM, t)
+      a.at(lerp(p.from.x, s.x, t), lerp(p.from.y, s.y, t) - Math.sin(t * Math.PI) * 50); a.rot = p.from.rot + turn * t; a.scale = lerp(p.from.scale, small, t)
       return
     }
-    a.at(s.x, s.y); a.rot = s.rot; a.scale = IN_DRUM
+    a.at(s.x, s.y); a.rot = s.rot; a.scale = small
   }
-  /** Burst of stars where the hub is, for a drum that is loaded well. */
-  twinkle(): void { const p = this.point(0, 0); this.g.fx.ring(p.x, p.y, 120, C.marigold) }
 }

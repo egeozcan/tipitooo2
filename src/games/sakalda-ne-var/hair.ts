@@ -36,6 +36,8 @@ export class Hair {
   fixed = false
   /** 0 … 1: pulled aside like a theatre curtain. */
   curtain = 0
+  /** 0 a dark cave, 1 a second layer of hair: when the beard is styled, no holes should gape in it. */
+  lining = 0
   /** A spot where the hair shivers. */
   tremble: (Pt & { amp: number }) | null = null
   /** Somebody pulls here: the hair around it goes along. */
@@ -83,11 +85,15 @@ export class Hair {
 
   /** What is seen where the hair is parted: a dark cave with a few deeper strands. */
   private cutInside(): void {
-    const side = (k: number) => { const pts: [number, number][] = []; for (let y = -30; y <= 270; y += 30) pts.push([k * (halfWidth(y) * 0.92 - 16), y]); return pts }
-    const bottom: [number, number][] = []
-    for (let x = 250; x >= -250; x -= 50) bottom.push([x, tipY(x) - 78])
-    const all = [...side(1), ...bottom, ...side(-1).reverse()]
-    all.forEach(([x, y], i) => (i ? this.inner.lineTo(x, y) : this.inner.moveTo(x, y)))
+    const side = (k: number) => { const pts: [number, number][] = []; for (let y = -30; y <= 210; y += 30) pts.push([k * (halfWidth(y) * 0.92 - 16), y]); return pts }
+    const right = side(1), left = side(-1).reverse(), n = 15, from = right[right.length - 1][0]
+    // The lower edge hangs down in tufts.
+    let d = `M${left[left.length - 1]}L${right.map(p => p.join(' ')).join('L')}`
+    for (let i = 0; i < n; i++) {
+      const at = (t: number, up: number) => { const x = from - (2 * from * t) / n; return `${x.toFixed(1)} ${(tipY(x * 0.9) - up).toFixed(1)}` }
+      d += `Q${at(i + 0.1, 96)} ${at(i + 0.5 + (hash(i, 13) - 0.5) * 0.3, 52 + 22 * hash(i, 14))}Q${at(i + 0.9, 96)} ${i < n - 1 ? at(i + 1, 112) : left[0].join(' ')}`
+    }
+    this.inner = new Path2D(`${d}L${left.map(p => p.join(' ')).join('L')}Z`)
     for (let i = 0; i < 17; i++) {
       const u = (i / 16) * 1.7 - 0.85, end = tipY(u * 310) - 110 - 60 * hash(i, 11)
       this.innerHair.moveTo(u * 105, 0)
@@ -185,6 +191,16 @@ export class Hair {
     return near < 2
   }
 
+  /** Groups of tips that have been combed well away from where they hang. */
+  spikes(): number {
+    let n = 0, run = 0
+    for (let s = 0; s <= LONG; s++) {
+      const k = s * NODES + NODES - 1, far = s < LONG && Math.hypot(this.sx[k], this.sy[k]) > 62
+      if (far) run++; else { if (run > 2) n++; run = 0 }
+    }
+    return n
+  }
+
   // ------------------------------------------------------------------ remembering
 
   save(): Hairstyle {
@@ -195,6 +211,8 @@ export class Hair {
     if (h?.dx?.length !== SIZE || h.dy?.length !== SIZE || h.combed?.length !== SIZE) return
     this.sx.set(h.dx); this.sy.set(h.dy); this.fluffTo.set(h.combed); this.fluff.set(h.combed)
   }
+  /** The colour between the strands. */
+  get deep(): string { return mix(P.inside, P.lining, this.lining) }
   /** Every strand as path data with its colour, for the portrait. */
   outline(): { d: string; fill: string }[] {
     return this.order.map(s => {
@@ -299,8 +317,8 @@ export class Hair {
     const c = this.paper.c
     this.paper.clear()
     c.save(); c.translate(OX, OY)
-    c.fillStyle = P.inside; c.fill(this.inner)
-    c.strokeStyle = P.under; c.lineWidth = 13; c.lineCap = 'round'; c.stroke(this.innerHair)
+    c.fillStyle = this.deep; c.fill(this.inner)
+    c.strokeStyle = mix(P.under, P.liningLight, this.lining); c.lineWidth = 13 + this.lining * 7; c.lineCap = 'round'; c.stroke(this.innerHair)
     for (const s of this.order) {
       const { tone } = this.look[s]
       c.fillStyle = this.paint(c, s, EDGES[tone]); this.lock(c, s, 2.6, 3)

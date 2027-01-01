@@ -50,7 +50,7 @@ export class Rig {
     const of = (...kinds: Part['kind'][]) => v.parts.map((p, i) => (kinds.includes(p.kind) ? group(p, i) : '')).join('')
     this.root.draw(`<clipPath id="${ID}-fold"><rect class="clip" ${box} width="10"/></clipPath><clipPath id="${ID}-pane"><rect class="paneclip" y="${-TALL - 22}" height="${TALL + 44}" rx="26"/></clipPath>
       <rect class="pane" y="${-TALL - 22}" height="${TALL + 44}" rx="26" fill="#C9F0FF" stroke="#F4FDFF" stroke-width="6"/>
-      <g id="${ID}-half" clip-path="url(#${ID}-fold)"><g class="whirl"><g ${this.half.end === 'tail' ? `transform="translate(${LEN} 0) scale(-1 1)"` : ''}>${of('ladder', 'load', 'pipe')}${v.body}${of('driver')}${of('wheel')}</g></g></g>
+      <g id="${ID}-half" clip-path="url(#${ID}-fold)"><rect x="4" y="-8" width="600" height="17" rx="8" fill="#2b2657" opacity=".16"/><g class="whirl"><g ${this.half.end === 'tail' ? `transform="translate(${LEN} 0) scale(-1 1)"` : ''}>${of('ladder', 'load', 'pipe')}${v.body}${of('driver')}${of('wheel')}</g></g></g>
       <use class="twin" href="#${ID}-half"/>
       <g clip-path="url(#${ID}-pane)"><g class="glare"><path d="M40 -300L110 -300L-30 40L-100 40ZM136 -300L160 -300L20 40L-4 40Z" fill="#fff" opacity=".34"/></g></g>`)
     const q = <T extends SVGElement>(s: string) => this.root.$<T>(s)!
@@ -62,7 +62,7 @@ export class Rig {
     })
     this.frame(0, this.g.clock.now)
   }
-  show(half: Half, k: number, load = this.load): void { this.half = { ...half }; this.load = load; this.k = clamp(k, KMIN, KMAX); this.look = {}; this.rebuild() }
+  show(half: Half, k: number, load = this.load): void { this.half = { ...half }; this.load = load; this.k = clamp(k, KMIN, KMAX); this.look = this.rest; this.rebuild() }
   set visible(v: boolean) { this.root.visible = v }
   get visible(): boolean { return this.root.visible }
 

@@ -20,14 +20,17 @@ export interface Layout {
 }
 const spread = (mid: number, step: number) => (n: number) => Array.from({ length: n }, (_, i) => mid + (i - (n - 1) / 2) * step)
 
+const row = (mid: number, gap: number) => [-2, -1, 0, 1, 2].map(i => mid + i * gap)
+
 const LANDSCAPE: Layout = {
-  k: 1, ground: 612, spots: [170, 335, 500, 665, 830], gap: 165, printY: 646, counter: { back: 574, front: 690 },
-  shelf: { y: 408, slots: spread(500, 122), scale: 0.82 }, sill: 292,
-  stand: { x: 500, y: 248, scale: 0.45 }, catchY: 380, wedding: { x: 500, y: 540, scale: 1, tall: false },
+  k: 0.92, ground: 614, spots: row(500, 152), gap: 152, printY: 648, counter: { back: 574, front: 690 },
+  shelf: { y: 408, slots: spread(500, 122), scale: 0.88 }, sill: 292,
+  stand: { x: 500, y: 232, scale: 0.45 }, catchY: 380, wedding: { x: 500, y: 548, scale: 1, tall: false },
 }
+// Narrower than a real turn of his: whatever he wears on his outer side at the ends has to stay on the screen.
 const PORTRAIT: Layout = {
-  k: 0.8, ground: 804, spots: [115, 232.5, 350, 467.5, 585], gap: 117.5, printY: 836, counter: { back: 768, front: 884 },
-  shelf: { y: 522, slots: spread(350, 143), scale: 0.84 }, sill: 396,
-  stand: { x: 350, y: 346, scale: 0.55 }, catchY: 560, wedding: { x: 350, y: 760, scale: 0.78, tall: true },
+  k: 0.75, ground: 804, spots: row(350, 110), gap: 110, printY: 834, counter: { back: 768, front: 884 },
+  shelf: { y: 522, slots: spread(350, 143), scale: 1 }, sill: 396,
+  stand: { x: 350, y: 322, scale: 0.55 }, catchY: 560, wedding: { x: 350, y: 742, scale: 0.84, tall: true },
 }
 export const layoutOf = (g: Game): Layout => g.pos(LANDSCAPE, PORTRAIT)

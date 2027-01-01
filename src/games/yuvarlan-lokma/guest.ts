@@ -7,6 +7,9 @@ import { THING_SIZE, type ThingId } from './things'
 const RAD = Math.PI / 180
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
+/** A flat thing that turns round its stem, never so thin that it disappears. */
+const spinning = (deg: number) => { const c = Math.cos(deg * RAD); return Math.abs(c) < 0.22 ? (c < 0 ? -0.22 : 0.22) : c }
+
 /** What a gag can move. Everything is at rest at these values. */
 const STILL = {
   /** Body: turn in world degrees, height above the counter, sideways, stretch. */
@@ -15,8 +18,8 @@ const STILL = {
   plant: 0,
   /** The thing in the limelight: away from the body, spinning, its own beat (phase), eyes open, size. */
   lift: 0, spin: 0, tip: 0, beat: 0, open: 0, big: 1,
-  /** Both arms up; the near hand on a part (0…1); the part itself pushed out. */
-  arms: 0, pat: 0, push: 0,
+  /** Both arms up; the near hand pats the part, or holds the thing (0…1); the part itself pushed out. */
+  arms: 0, pat: 0, hold: 0, push: 0,
 }
 export type Anim = typeof STILL
 /** A thing as the rig sees it: something that can be stuck on. */
@@ -57,6 +60,8 @@ export class Guest {
   /** Height above the counter without the gag. */
   up = 0
   golden = false
+  /** Legs that kick in the air (0…1). */
+  kicking = 0
   /** Where the syrup holds on to the counter (stage x) and to which part; null when it has snapped. */
   syrup: { x: number; part: Part; holds: boolean } | null = null
   onSnap: (x: number, y: number) => void = () => {}
@@ -80,8 +85,8 @@ export class Guest {
       return { part, outer, artEl: group(outer, partArt(part, who)), wornEl: group(outer), worn: null, size: 1, speed: 0, mount: null }
     }
     const feet = slot('feet', over), popo = slot('popo', over), head = slot('head', over), faceEl = group(over)
-    const trim = group(over, p.trim ?? ''), nose = slot('face', over), near = group(over), gold = group(over)
-    void trim
+    group(over, p.trim ?? '')
+    const nose = slot('face', over), near = group(over), gold = group(over)
     this.slots = { feet, popo, head, face: nose }
     this.el = { threads, body, shade, under, skin, light, over, face: faceEl, near, far, gold }
     this.drawFace()
@@ -178,17 +183,16 @@ export class Guest {
 
   render(dt: number): void {
     this.time += dt
-    const { anim: a, pose: { dir }, k, el: e, pastry: p } = this, turn = this.turned, reach = this.reach(turn), air = this.up + a.up
+    const { anim: a, pose: { dir }, k, el: e } = this, turn = this.turned, reach = this.reach(turn), air = this.up + a.up
     this.sprite.at(this.x + a.dx, this.ground - air)
     const spin = `rotate(${turn.toFixed(2)}) scale(${dir} 1)`, pivot = air > 30 ? reach : 0
     e.body.setAttribute('transform', `scale(${k}) translate(0 ${-pivot}) scale(${a.sx.toFixed(4)} ${a.sy.toFixed(4)}) translate(0 ${(pivot - reach).toFixed(2)})`)
     e.shade.setAttribute('transform', `translate(3 8) ${spin}`)
     for (const n of [e.under, e.skin, e.over]) n.setAttribute('transform', spin)
     for (const part of PARTS) this.renderSlot(this.slots[part], turn, reach, air / k, dt)
-    this.renderArms(dt, turn)
+    this.renderArms(dt, turn, reach + air / k)
     this.renderThreads(air)
     if (this.golden) this.renderGold()
-    void p
   }
 
   private renderSlot(s: Slot, turn: number, reach: number, air: number, dt: number): void {
@@ -200,6 +204,7 @@ export class Guest {
       const back = -a.turn * this.pose.dir * a.plant * RAD, x = ax
       ax = x * Math.cos(back) - ay * Math.sin(back); ay = x * Math.sin(back) + ay * Math.cos(back); rot += back / RAD
     }
+    if (part === 'feet' && this.kicking) rot += Math.sin(this.time * 17) * 20 * this.kicking
     const planted = part === 'feet' && a.plant ? d * (1 - a.plant) : d
     const h = m ? m.h : PART_H[part], flat = this.thickness(part), rim = Math.hypot(ax, ay)
     // The room between the body and the counter in the direction of this part, seen from its nearer edge.
@@ -214,14 +219,14 @@ export class Guest {
     const bare = !m || (part !== 'feet' || !m.soleOut)
     s.artEl.setAttribute('visibility', bare ? 'visible' : 'hidden')
     if (!m || !s.worn) return
-    const lift = lit ? a.lift : 0, big = lit ? a.big : 1, wing = lit ? Math.cos(a.spin * RAD) : 1, tip = lit ? a.tip : 0
+    const lift = lit ? a.lift : 0, big = lit ? a.big : 1, wing = lit ? spinning(a.spin) : 1, tip = lit ? a.tip : 0
     if (m.onFace) {
       // Lies flat on the face: straight, whatever the direction of the nose.
       const f = this.pastry.face, [fx, fy, fs] = m.onFace, back = -rot
       const undo = `scale(${(1 / (squeeze * push)).toFixed(4)} ${(1 / (s.size * push)).toFixed(4)}) rotate(${back.toFixed(2)}) translate(${(-ax).toFixed(2)} ${(-ay).toFixed(2)})`
       s.wornEl.setAttribute('transform', `${undo} translate(${f.x + fx} ${f.y - 10 + lift * -0.5}) rotate(${tip}) scale(${(fs * big * wing).toFixed(4)} ${(fs * big).toFixed(4)}) translate(0 ${fy})`)
     } else {
-      s.wornEl.setAttribute('transform', `translate(0 ${(-m.out - lift).toFixed(2)}) rotate(${(m.soleOut ? 180 : 0) + tip}) scale(${((m.soleOut ? 1 : 1) * big * (Math.abs(wing) < 0.06 ? 0.06 : wing)).toFixed(4)} ${big.toFixed(4)})`)
+      s.wornEl.setAttribute('transform', `translate(0 ${(-m.out - lift).toFixed(2)}) rotate(${(m.soleOut ? 180 : 0) + tip}) scale(${(big * wing).toFixed(4)} ${big.toFixed(4)})`)
     }
     if (lit) this.showBeat(s.worn, a.beat)
     const onFace = part === 'face' && s.worn.id === 'glasses'
@@ -247,21 +252,27 @@ export class Guest {
   }
 
   /** Arms hang down whichever way he is turned, and lag behind. */
-  private renderArms(dt: number, turn: number): void {
+  private renderArms(dt: number, turn: number, floor: number): void {
     const { anim: a, pastry: p, pose: { dir } } = this, [sx, sy] = p.shoulder, t = -turn * RAD
     const draw = (i: 0 | 1, x: number, y: number, to: SVGGElement) => {
       const h = this.hands[i], len = 42
       const down: Pt = { x: Math.sin(-t) * dir * len, y: Math.cos(t) * len }
-      const raised: Pt = { x: (i ? 46 : -34), y: -78 + Math.sin(this.time * 14 + i * 2) * 9 }
-      let gx = x + down.x + (raised.x - down.x) * a.arms, gy = y + down.y + (raised.y - down.y) * a.arms
-      if (!i && a.pat) {
-        const [ax, ay] = p.anchor[this.focus], o = OUTWARD[this.focus], tap = 6 + Math.abs(Math.sin(this.time * 11)) * 24
-        gx += (ax + o.x * tap - gx) * a.pat; gy += (ay + o.y * tap - gy) * a.pat
+      const R = p.round + p.box[1] * 0.7, raised: Pt = { x: R * (i ? 0.8 : -0.6), y: R * (i ? -0.86 : -1.02) + Math.sin(this.time * 14 + i * 2) * 9 }
+      let gx = x + down.x + (raised.x - x - down.x) * a.arms, gy = y + down.y + (raised.y - y - down.y) * a.arms
+      const reach = i ? 0 : Math.max(a.pat, a.hold)
+      if (reach) {
+        const [ax, ay] = p.anchor[this.focus], o = OUTWARD[this.focus], m = this.slots[this.focus].mount
+        // Patting taps on the part; holding keeps the rim of the thing between two fingers.
+        const out = a.pat ? 6 + Math.abs(Math.sin(this.time * 11)) * 24 : (m?.out ?? 0) + a.lift + 10, side = a.pat ? 0 : 42
+        gx += (ax + o.x * out - o.y * side * (this.focus === 'popo' ? 1 : -1) - gx) * reach; gy += (ay + o.y * out + o.x * side - gy) * reach
       }
+      // A hand never reaches through the counter.
+      const deep = this.fromBody(gx, gy).y / this.k - (floor - 14)
+      if (deep > 0) { const up = this.toBody({ x: 0, y: -deep * this.k }); gx += up.x; gy += up.y }
       if (h.first) { h.x = gx; h.y = gy; h.first = false }
       h.vx += ((gx - h.x) * 260 - h.vx * 20) * dt; h.vy += ((gy - h.y) * 260 - h.vy * 20) * dt
       h.x += h.vx * dt; h.y += h.vy * dt
-      const mx = (x + h.x) / 2 - (h.y - y) * 0.22, my = (y + h.y) / 2 + (h.x - x) * 0.22
+      const mx = (x + h.x) / 2 - (h.y - y) * 0.16, my = (y + h.y) / 2 + (h.x - x) * 0.16
       const d = `M${x} ${y}Q${mx.toFixed(1)} ${my.toFixed(1)} ${h.x.toFixed(1)} ${h.y.toFixed(1)}`
       if (!to.firstChild) setMarkup(to, `<path fill="none" stroke="${P.choux3}" stroke-width="15" stroke-linecap="round"/><circle r="15" fill="${P.choux3}"/><circle r="13" fill="${p.skin}"/>`)
       to.children[0].setAttribute('d', d)
@@ -306,7 +317,12 @@ export class Guest {
   }
 
   /** Every gag channel back to rest. */
-  settle(d = 0.15): void { void this.g.tween(this.anim, { ...STILL }, { d }) }
+  settle(d = 0.15): void {
+    const a = this.anim
+    a.turn = ((((a.turn + 180) % 360) + 360) % 360) - 180
+    a.spin %= 360; a.beat %= 2
+    void this.g.tween(a, { ...STILL }, { d })
+  }
   /** Turn for a place on the counter. */
   standAt(u: number): void { this.angle = angleAt(this.pose, u) }
   remove(): void { this.sprite.remove() }

@@ -35,7 +35,14 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
 
   // --- dings that come by themselves
   const dings = dingsOf(t.coming)
+  /** Dings that are counted by ear wait until nobody speaks any more, unless the child is already at the door. */
+  const silence = async () => {
+    if (!t.lace || !voice.talking) return
+    for (let s = 0; voice.talking && s < 2.5 && !wantsIn; s += 0.05) await g.wait(0.05)
+    if (!wantsIn) await g.wait(0.3)
+  }
   const play = async (again: boolean) => {
+    await silence()
     h.snd.hushed = true
     for (const [i, d] of dings.entries()) {
       while (h.reading) await g.wait(0.1)
@@ -62,7 +69,7 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
   const replay = async () => {
     if (replaying || ringing || done || h.airborne) return
     replaying = true; replayed = true; invitedToLace = false
-    if (t.lace) room.lightsOut()
+    if (t.lace) { room.lightsOut(); room.stir() }
     await play(true)
     if (t.lace) litUntil = g.clock.now + (slowChild ? 999 : 3)
     replaying = false
@@ -80,7 +87,8 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
   const ringOne = () => {
     if (h.doorOpen || h.airborne) { h.pokeBell(); return }
     const callers = t.bell ?? t.extra
-    if (!callers) { room.ring(); void replay(); return }
+    // One ding, one cushion: this bell brings nobody, so a touch only repeats what has rung, and while it rings it just clicks.
+    if (!callers) { if (ringing || replaying || done) { room.bellTik(); room.stir() } else void replay(); return }
     const kind = h.needed < callers.upTo ? callers.next() : null
     if (!kind) { room.bellTik(); full = true; return }
     room.ring(); room.glintBell(false)
@@ -118,8 +126,10 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
   await new Promise<void>(resolve => {
     h.scene = {
       jammed: () => jammed,
+      // While there are dings to be heard, nobody says how long the sofa is.
+      get mute() { return !!t.lace && (ringing || replaying) },
       bell: ringOne,
-      glass: () => { if (t.lace) void replay(); else h.pokeGlass() },
+      glass: () => { if (!t.lace) h.pokeGlass(); else if (ringing || replaying) { h.snd.pit(); room.stir() } else void replay() },
       handle: () => {
         if (done || h.airborne) return
         if (ringing || h.outside.length) { wantsIn = true; return }

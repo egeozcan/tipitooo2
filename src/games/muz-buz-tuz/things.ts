@@ -12,6 +12,11 @@ const wake = (mood: Mood | null, f: Body['face'], eyeballs = false): string => {
 const thing = (b: Omit<Body, 'draw'>, art: (mood: Mood | null) => string, eyeballs = false): Body =>
   ({ ...b, draw: mood => art(mood) + (b.alive ? '' : wake(mood, b.face, eyeballs)) })
 
+/** Cuts the mouth out of a house face, for those with a trunk or a beak in its place. */
+export const MOUTH = /<g class="mouth">.*?<\/g>/
+/** What hangs from the fly loft. Small pictures leave it out. */
+export const STRING = /<path class="string"[^>]*>/g
+
 // ------------------------------------------------------------------ UZ
 
 const muz = thing({ w: 250, h: 285, head: { x: 2, y: -278, w: 62 }, face: { x: -36, y: -206, s: 0.86 }, waist: { x: -32, y: -150, w: 96 } }, () =>
@@ -58,7 +63,7 @@ const tuz = thing({ w: 284, h: 236, head: { x: -34, y: -150, w: 130 }, face: { x
 // ------------------------------------------------------------------ İL
 
 const wheel = (x: number, r: number): string => put(x, 0, `<g class="wheel">${cut.circle(0, 0, r, C.tomato, { sh: 4 })}${dot(0, 0, r * 0.62, darken(C.tomato, 0.14))}${line(`M0 ${-r * 0.5}V${r * 0.5}M${-r * 0.5} 0H${r * 0.5}`, lighten(C.tomato, 0.3), 5)}${dot(0, 0, r * 0.26, C.lemon)}</g>`)
-const fil = thing({ w: 284, h: 246, alive: true, head: { x: 52, y: -238, w: 96 }, face: { x: 54, y: -176, s: 1.15 }, waist: { x: -4, y: -96, w: 232 } }, mood =>
+const filBody = (): string =>
   // string with a ring to pull it
   line('M92 -36Q132 -4 136 -50', C.sand, 6) + `<circle cx="137" cy="-62" r="12" fill="none" stroke="${C.marigold}" stroke-width="8"/>` +
   line('M-116 -140Q-142 -132 -136 -98', P.elephantDark, 9) + fill('M-144 -104L-128 -104L-130 -80Q-138 -74 -144 -82Z', darken(P.elephantDark, 0.2)) +
@@ -67,15 +72,18 @@ const fil = thing({ w: 284, h: 246, alive: true, head: { x: 52, y: -238, w: 96 }
   // a saddle cloth, a little too small
   cut.path('M-82 -190Q-44 -202 -6 -198L0 -138Q-44 -122 -88 -138Z', C.marigold, { sh: 3 }) + line('M-84 -146Q-44 -132 -4 -146', C.tomato, 8) +
   [-104, -86, 56, 74].map(x => oval(x, -46, 8, 6, P.elephantLight)).join('') +
-  put(0, -26, cut.rect(-124, -18, 222, 20, 10, '#C23A32', { sh: 4 }) + wheel(-80, 25) + wheel(58, 25)) +
+  put(0, -26, cut.rect(-124, -18, 222, 20, 10, '#C23A32', { sh: 4 }) + wheel(-80, 25) + wheel(58, 25))
+/** Apart from the body, because a rider sits behind it. */
+const filHead = (mood: Mood | null): string =>
   // big ears, and a head that looks at us
   cut.path('M18 -224C-24 -238 -46 -206 -38 -166C-30 -130 2 -126 20 -146Z', P.elephant) + fill('M8 -212C-16 -218 -30 -196 -24 -168C-18 -146 0 -142 10 -156Z', '#E9A9B6') +
   cut.path('M88 -224C126 -238 146 -208 140 -170C134 -136 106 -128 88 -146Z', P.elephant) + fill('M100 -212C120 -218 132 -196 126 -170C120 -150 106 -146 98 -158Z', '#E9A9B6') +
   cut.path('M54 -240C92 -240 108 -214 106 -178C104 -146 84 -130 54 -130C24 -130 4 -146 2 -178C0 -214 16 -240 54 -240Z', P.elephant) +
   fill('M30 -232C38 -238 62 -240 76 -233C66 -226 42 -226 30 -232Z', P.elephantLight) + line('M46 -240Q42 -252 32 -254M56 -241Q58 -254 68 -258', P.elephantDark, 5) +
-  put(54, -174, face(mood ?? 'happy', 1.15, { gap: 26 })) +
+  put(54, -174, face(mood ?? 'happy', 1.15, { gap: 26 }).replace(MOUTH, '')) +
   // the trunk hangs over the mouth and curls up again
-  line('M57 -120C60 -102 68 -89 87 -89C108 -89 114 -106 108 -118', P.elephantDark, 25, 'opacity=".55"') + line('M54 -160C56 -126 56 -96 84 -94C104 -94 108 -110 102 -122', P.elephant, 25) + line('M46 -144H62M48 -128H63M54 -112L68 -118', P.elephantDark, 4) + dot(101, -126, 5, P.elephantDark))
+  line('M57 -120C60 -102 68 -89 87 -89C108 -89 114 -106 108 -118', P.elephantDark, 25, 'opacity=".55"') + line('M54 -160C56 -126 56 -96 84 -94C104 -94 108 -110 102 -122', P.elephant, 25) + line('M46 -144H62M48 -128H63M54 -112L68 -118', P.elephantDark, 4) + dot(101, -126, 5, P.elephantDark)
+const fil = thing({ w: 284, h: 246, alive: true, head: { x: 52, y: -238, w: 96 }, face: { x: 54, y: -176, s: 1.15 }, waist: { x: -4, y: -96, w: 232 } }, mood => filBody() + filHead(mood))
 
 const zil = thing({ w: 264, h: 218, head: { x: 0, y: -206, w: 120 }, face: { x: -4, y: -122, s: 1.2 }, waist: { x: 0, y: -80, w: 226 } }, mood =>
   cut.stroke('M-96 -16H96', '#8C98AA', 24) + cut.rect(-134, -34, 62, 36, 15, C.tomato, { sh: 4 }) + cut.rect(72, -34, 62, 36, 15, C.tomato, { sh: 4 }) +
@@ -99,7 +107,7 @@ const pil = thing({ w: 150, h: 276, head: { x: 0, y: -254, w: 128 }, face: { x: 
 // ------------------------------------------------------------------ AY
 
 const ay = thing({ w: 218, h: 262, head: { x: -22, y: -240, w: 88 }, face: { x: -60, y: -122, s: 0.8 }, waist: { x: -40, y: -66, w: 130 } }, () =>
-  line('M6 -238V-900', '#F6E6C4', 4) + put(70, -182, line('M0 0V-700', '#F6E6C4', 3) + cut.path(star(21), P.smoke, { sh: 3 })) + put(88, -84, line('M0 0V-800', '#F6E6C4', 3) + cut.path(star(15), P.smoke, { sh: 3 })) +
+  `<path class="string" d="M6 -238V-1200M70 -182V-1200M88 -84V-1200" stroke="#F6E6C4" stroke-width="4"/>` + put(70, -182, cut.path(star(21), P.smoke, { sh: 3 })) + put(88, -84, cut.path(star(15), P.smoke, { sh: 3 })) +
   cut.path('M34 -246C-32 -262 -112 -214 -112 -130C-112 -42 -26 6 48 -22C66 -30 66 -44 48 -42C0 -40 -34 -76 -34 -128C-34 -176 -8 -212 42 -226C58 -232 54 -242 34 -246Z', P.moon) +
   fill('M48 -22C-26 6 -112 -42 -112 -130C-112 -150 -108 -166 -101 -181C-96 -96 -44 -34 48 -42C66 -44 66 -30 48 -22Z', P.moonDark) +
   dot(-58, -212, 10, P.moonDark) + dot(-34, -224, 5.500, P.moonDark) + dot(-26, -40, 7, lighten(P.moonDark, 0.15)) +
@@ -107,20 +115,22 @@ const ay = thing({ w: 218, h: 262, head: { x: -22, y: -240, w: 88 }, face: { x: 
 
 const leg = (x: number, tilt: number, c: string, sock = false): string => put(x, -104, cut.path('M-15 -6Q0 -18 15 -6L11 84Q12 96 18 102Q18 107 12 107H-14Q-20 107 -18 99L-11 84Z', c, { sh: 4 }) +
   (sock ? fill('M-13 48L-11 84H11L13 48Z', C.snow) + line('M-12 57H12M-11 69H11', C.tomato, 6) : '') + fill('M-11 90H11Q12 96 18 102Q18 107 12 107H-14Q-20 107 -18 99Z', C.cocoa) + dot(0, 0, 6, P.foalLight), `rotate(${tilt})`)
-const tay = thing({ w: 250, h: 272, alive: true, head: { x: 72, y: -256, w: 66 }, face: { x: 72, y: -206, s: 0.95 }, waist: { x: -12, y: -116, w: 200 } }, mood =>
+const tayBody = (): string =>
   // tail of wool
   cut.path('M-92 -160C-126 -168 -138 -132 -130 -98C-128 -84 -140 -78 -132 -68C-108 -70 -102 -98 -102 -120C-100 -134 -92 -138 -86 -140Z', C.tomato) +
   leg(-52, 12, P.foalDark) + leg(44, -12, P.foalDark) +
   cut.path('M-98 -134C-98 -172 -60 -182 -18 -176C6 -174 22 -190 30 -214L88 -196C88 -160 74 -130 68 -112C54 -84 10 -86 -26 -88C-70 -88 -98 -100 -98 -134Z', P.foal) +
   fill('M-98 -134C-98 -100 -70 -88 -26 -88C10 -86 54 -84 68 -112C34 -104 -64 -98 -98 -134Z', P.foalDark) +
-  leg(-76, 6, P.foal) + leg(20, -6, P.foal, true) + [[-44, -152, 9], [-22, -140, 7], [-62, -136, 6], [-36, -128, 5]].map(([x, y, r]) => dot(x, y, r, P.foalLight)).join('') +
+  leg(-76, 6, P.foal) + leg(20, -6, P.foal, true) + [[-44, -152, 9], [-22, -140, 7], [-62, -136, 6], [-36, -128, 5]].map(([x, y, r]) => dot(x, y, r, P.foalLight)).join('')
+const tayHead = (mood: Mood | null): string =>
   // mane, ears, head
   cut.path('M52 -262C22 -268 8 -244 14 -222C2 -214 0 -194 12 -184C6 -170 14 -158 28 -160C38 -176 48 -196 56 -216Z', C.tomato) +
   cut.path('M44 -250Q34 -282 50 -290Q66 -280 64 -252ZM92 -252Q94 -284 110 -286Q120 -272 106 -246Z', P.foal, { sh: 3 }) +
   cut.path('M72 -262C104 -262 116 -238 112 -206C110 -190 116 -176 116 -162C116 -138 96 -130 76 -130C54 -130 36 -140 36 -162C36 -178 38 -190 34 -208C28 -238 42 -262 72 -262Z', P.foal) +
   cut.path('M76 -176C104 -178 118 -168 116 -152C114 -134 96 -128 76 -128C54 -128 36 -136 36 -154C36 -170 52 -176 76 -176Z', P.foalLight, { sh: 0 }) +
   oval(60, -160, 5, 6.500, C.cocoa) + oval(92, -160, 5, 6.500, C.cocoa) + cut.path('M60 -264C54 -244 66 -230 80 -222C78 -234 90 -238 88 -250C86 -264 72 -272 60 -264Z', C.tomato, { sh: 2 }) +
-  put(74, -208, `<g transform="translate(0 0)">${foalFace(mood)}</g>`))
+  put(74, -208, foalFace(mood))
+const tay = thing({ w: 250, h: 272, alive: true, head: { x: 72, y: -256, w: 66 }, face: { x: 72, y: -206, s: 0.95 }, waist: { x: -12, y: -116, w: 200 } }, mood => tayBody() + tayHead(mood))
 /** The house face with the mouth down on the muzzle. */
 function foalFace(mood: Mood | null): string {
   return face(mood ?? 'smile', 0.95, { gap: 23 }).replace('<g class="mouth">', '<g class="mouth" transform="translate(2 52)">')
@@ -139,10 +149,9 @@ const çay = thing({ w: 226, h: 272, head: { x: 0, y: -226, w: 104 }, face: { x:
   put(-78, -26, cut.rect(-16, -18, 30, 24, 6, '#fff', { sh: 3 }) + put(20, -2, `<rect x="-14" y="-14" width="27" height="22" rx="6" fill="#E4E9F3"/>`, 'rotate(14)')) +
   put(86, -30, cut.stroke('M-6 6L26 -64', P.chromeDark, 7, { sh: 2 }) + cut.ellipse(-9, 10, 17, 9, P.chrome, { sh: 2, attrs: 'transform="rotate(-20 -9 10)"' })))
 
-const COILS = 5
-export const coilArt = (gap: number): string => {
+export const coilArt = (gap: number, coils = 5): string => {
   let back = '', front = ''
-  for (let i = 0; i < COILS; i++) {
+  for (let i = 0; i < coils; i++) {
     const y = -24 - i * gap
     back = `<path d="M84 ${y - gap * 0.5}C96 ${y - gap * 0.9} -88 ${y - gap * 0.8} -84 ${y - gap}" fill="none" stroke="${P.coilDark}" stroke-width="23" stroke-linecap="round"/>` + back
     front += cut.stroke(`M-84 ${y}C-92 ${y + 30} 88 ${y + 22} 84 ${y - gap * 0.5}`, P.coil, 27, { sh: 4 }) + line(`M-62 ${y + 9}Q-30 ${y + 17} 6 ${y + 14}`, lighten(P.coil, 0.45), 6)
@@ -184,8 +193,6 @@ const sal = thing({ w: 300, h: 212, head: { x: 20, y: -104, w: 180 }, face: { x:
 
 const tassels = (at: readonly (readonly [number, number])[]): string => at.map(([x, y]) => line(`M${x} ${y}l${x > 0 ? 5 : -5} 34M${x - Math.sign(x) * 12} ${y + 14}l${x > 0 ? 3 : -3} 32`, P.goldLight, 8)).join('')
 const ROSE = (x: number, y: number, s: number) => put(x, y, fill(blob(17, 17, 6, 0.14, 2), lighten(P.shawl, 0.62)) + dot(0, 0, 7.500, P.gold) + oval(-20, 12, 9, 5, C.lime, 'transform="rotate(35 -20 12)"') + oval(20, 10, 9, 5, C.lime, 'transform="rotate(-35 20 10)"'), `scale(${s})`)
-export const fringe = (x0: number, x1: number, y: (x: number) => number, n: number, len: number, c: string): string =>
-  Array.from({ length: n }, (_, i) => { const x = x0 + ((x1 - x0) * (i + 0.5)) / n; return line(`M${x.toFixed(1)} ${y(x).toFixed(1)}q${i % 2 ? 3 : -3} ${len * 0.55} 0 ${len}`, c, 7) }).join('')
 /** Draped over a tailor's stand: two ends crossing under a brooch, a point at the back, fringe all round. */
 const şal = thing({ w: 262, h: 274, head: { x: 0, y: -224, w: 110 }, face: { x: 0, y: -150, s: 1.2 }, waist: { x: 0, y: -90, w: 210 } }, mood =>
   cut.stroke('M0 -4V-70M-46 0Q0 -30 46 0', P.goldDark, 12, { sh: 3 }) + cut.stroke('M0 -230V-250', P.gold, 14, { sh: 0 }) + cut.circle(0, -258, 17, P.gold, { sh: 3 }) + dot(-5, -263, 5, P.goldLight) +
@@ -210,4 +217,4 @@ const taş = thing({ w: 284, h: 218, head: { x: -14, y: -204, w: 150 }, face: { 
   put(72, -176, fill('M-40 10Q-46 -12 -34 -16Q-26 -14 -28 0Q0 -6 28 8Q34 14 26 14H-34Q-40 14 -40 10Z', C.sand) + cut.circle(2, -8, 21, C.coral, { sh: 2 }) + line('M2 -8m-10 0a10 10 0 1 1 10 10', darken(C.coral, 0.3), 5) + line('M-38 -14L-44 -28M-32 -15L-30 -29', C.sand, 4) + dot(-44, -29, 4, C.ink) + dot(-30, -30, 4, C.ink), 'rotate(32)'), true)
 
 export const THINGS: Record<Thing, Body> = { muz, buz, tuz, fil, zil, pil, ay, tay, çay, yay, bal, sal, şal, taş }
-export { bolt, saltShaker, sparkle }
+export { bolt, filBody, filHead, saltShaker, tassels, tayBody, tayHead }

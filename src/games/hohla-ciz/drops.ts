@@ -41,7 +41,7 @@ export class Drops {
       if (d.t < 0.5) continue
       if (before < 0.5) this.onDrip(false)
       // It hesitates and runs on, as drops do.
-      const v = 150 + Math.sin(d.t * 5 + d.phase) * 95, from = { x: d.x, y: d.y }
+      const v = 115 + Math.sin(d.t * 5 + d.phase) * 75, from = { x: d.x, y: d.y }
       d.y += v * dt
       d.x += (Math.sin(d.t * 6 + d.phase) * 46 + d.side * 70 * Math.max(0, 1.6 - (d.t % 9))) * dt
       this.glass.line(from, d, WIDTH)

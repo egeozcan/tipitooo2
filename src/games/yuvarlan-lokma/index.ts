@@ -1,13 +1,32 @@
 import { defineGame } from '../../kit'
-import { Guest } from './guest'
+import { Bench } from './bench'
 import { layoutOf } from './layout'
-import { defs, hall, shop } from './scenery'
+import { Level, pickGuests, planGuest } from './plan'
+import { defs, shop } from './scenery'
+import { Stand } from './stand'
+import { NIGHT_SHOP } from './tune'
+import { wedding } from './wedding'
+
 export default defineGame(async g => {
   g.defs(defs())
   g.background(shop)
-  g.nextMove(() => null)
-  const gs = (['lokma', 'ekler'] as const).map((w, i) => { const a = new Guest(g, w); a.syrup = { x: 170, part: 'feet', holds: true }; return a })
-  let t = 0
-  ;(globalThis as any).dbg = { gs, hall: (v: boolean) => g.background(g => hall(g, v)) }
-  g.tick(dt => { t += dt; const l = layoutOf(g); gs.forEach((a, i) => { const u = i ? 4 : Math.min(4, t); a.x = l.spots[0] + u * l.gap; a.ground = l.ground; a.k = l.k; a.standAt(u); a.render(dt) }) })
+  g.music(NIGHT_SHOP)
+  const stand = new Stand(g)
+  const offLayout = g.onLayout(() => { const { x, y, scale } = layoutOf(g).stand; stand.group.at(x, y); stand.group.scale = scale })
+  g.tick(dt => stand.render(dt))
+  const bench = new Bench(g, stand), level = new Level(g), veryFirst = !g.load('played', false)
+  ;(globalThis as any).bench = bench
+  let golden = 0
+  for (const [turn, who] of pickGuests(g).entries()) {
+    g.progress(turn, 4)
+    const done = await bench.serve(planGuest(g, turn, who, level.wishes, veryFirst))
+    level.after(done.gold, done.granted)
+    if (done.gold) golden++
+    await g.cheer()
+  }
+  g.save('played', true)
+  g.progress(3, 4)
+  offLayout()
+  await wedding(g, stand, bench, golden === 3)
+  g.finish()
 })

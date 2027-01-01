@@ -1,12 +1,10 @@
 import type { Move } from '../../kit'
-import { GAP, geo, OLD, WET } from './layout'
+import { geo, OLD, SPAN, WET } from './layout'
 import { L } from './lines'
 import type { Saved } from './memory'
-import type { Kind } from './objects'
 import { Rope } from './props'
 import { handMade } from './rules'
-import { CAT_AHEAD, CAT_CELL } from './round'
-import { addCat, flood, layOwn, Show, travel } from './show'
+import { addCat, CAT_CELL, flood, layOwn, makeWay, Show, travel } from './show'
 import type { Scene, World } from './world'
 
 /** Painted stretches before the rope comes down; stretches before Tipi says what it is for. */
@@ -25,21 +23,19 @@ export class OwnRoad implements Scene {
   constructor(private w: World, private base: number) { this.show = new Show(w.g) }
 
   /** Resolves with the base of the road after the last stretch. */
-  async play(kinds: Kind[]): Promise<number> {
-    const { w } = this, { g } = w
+  async play(): Promise<number> {
     const done = new Promise<void>(r => { this.ended = r })
-    this.kinds = kinds
-    void g.instruct(L.tipi.own, { queue: true })
+    void this.w.g.instruct(L.tipi.own, { queue: true })
     await done
-    return this.base + WET + GAP + OLD
+    return this.base + SPAN
   }
-  private kinds: Kind[] = []
 
   // ------------------------------------------------------------------ touches
 
   move(): Move | null {
     const { w } = this, { roller } = w
-    if (this.painting || this.over || roller.parked || !roller.atRest) return null
+    if (this.painting || this.over || roller.parked) return null
+    if (!roller.atRest) return w.pushMove(WET - roller.pos)
     // First more road, then the way out, in turns. While nobody needs help nobody sees this, so the test robot may leave.
     if (this.rope && (w.asked ? w.asked % 2 === 0 : this.painted > ROPE_AFTER)) {
       const h = this.rope.handle
@@ -58,8 +54,8 @@ export class OwnRoad implements Scene {
   }
 
   printed(cell: number): void {
-    const { w } = this, cat = w.cats.find(c => c.onRoad && c.at === w.roller.origin + CAT_CELL)
-    if (cat && cell + 1 >= CAT_CELL - CAT_AHEAD) cat.lift()
+    const { w } = this
+    makeWay(w, cell)
     // Every second stretch one of the objects offers itself, for those who would never think of changing.
     if (cell === 2 && this.painted % 2 === 1) {
       const idle = w.tray.kinds.filter(k => !w.roller.loads.includes(k))
@@ -89,7 +85,7 @@ export class OwnRoad implements Scene {
     this.base += WET
     layOwn(w, this.base)
     if (g.rnd.chance(0.5)) addCat(w, this.base + OLD + CAT_CELL)
-    g.after(0.3, () => w.tray.set(g.rnd.shuffle(w.tray.kinds.length ? w.tray.kinds : this.kinds)))
+    g.after(0.3, () => w.tray.set(g.rnd.shuffle(w.tray.kinds)))
     await travel(w, this.base, 0.9)
     if (this.over) return
     void w.barrier.close(this.base + OLD + WET)
@@ -101,7 +97,7 @@ export class OwnRoad implements Scene {
     const { w } = this
     w.g.sfx('slideDown', { pitch: 1.4, vol: 0.5 })
     this.rope = new Rope(w.g, w.layers.rope, () => void this.leave(), () => w.touch())
-    w.ropes.push(this.rope)
+    w.rope = this.rope
   }
   /** DÜÜÜT! What is printed is painted and kept, and the mayor comes. */
   private async leave(): Promise<void> {
@@ -110,7 +106,7 @@ export class OwnRoad implements Scene {
     this.over = true
     w.letGo(); w.roller.settle(); w.roller.parked = true; w.roller.steam(14, 220); w.roller.jolt(18)
     w.street.mood('wow', 1.6)
-    void this.rope?.away()
+    void this.rope?.away().then(() => { w.rope = null })
     this.show.skip()
     if (n > 0 && !painting) { await w.g.wait(0.25); this.painting = false; await this.paint(n) } else await w.g.wait(0.6)
     this.ended()

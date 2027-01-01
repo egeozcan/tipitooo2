@@ -16,11 +16,11 @@ export function duduArt({ mouth = 'flat', look = [0.4, 0], salute = false, lever
   return cut.path(roundPoly([[-15, -10], [-2, -10], [-2, 0], [-19, 0]], 4), C.ink, { sh: 0 }) + cut.path(roundPoly([[2, -10], [15, -10], [19, 0], [2, 0]], 4), C.ink, { sh: 0 }) +
     (salute ? '' : arm('M-18 -20L-27 -10', -28, -8)) + held +
     cut.path('M-19 -28C-19 -34 19 -34 19 -28L23 -6H-23Z', P.navy, { sh: 4 }) +
-    cut.path('M-19 -28C-19 -34 -7 -33 -6 -31L-3 -6H-22ZM19 -28C19 -34 7 -33 6 -31L3 -6H22Z', P.vis, { sh: 0 }) + `<path d="M-20.5 -17H-4.300L-3.6 -11.500H-21.500ZM20.5 -17H4.300L3.6 -11.500H21.500Z" fill="${P.stripe}"/>` +
+    cut.path('M-19 -28C-19 -34 -7 -33 -6 -31L-3 -6H-22ZM19 -28C19 -34 7 -33 6 -31L3 -6H22Z', P.vis, { sh: 0 }) + `<path d="M-20.5 -17H-4.3L-3.6 -11.5H-21.5ZM20.5 -17H4.3L3.6 -11.5H21.5Z" fill="${P.stripe}"/>` +
     `<path d="M-25 -44C-32 -36 -30 -26 -20 -26H20C30 -26 32 -36 25 -44Z" fill="#5A3527"/>` +
     cut.ellipse(0, -42, 23.5, 20, P.skin, { sh: 3 }) + `<ellipse cx="-15" cy="-34" rx="5" ry="3.6" fill="${C.pink}" opacity=".8"/><ellipse cx="15" cy="-34" rx="5" ry="3.6" fill="${C.pink}" opacity=".8"/>` +
     eye(-9) + eye(9) + mouths[mouth] +
-    cut.path('M-30 -51C-36 -84 -14 -92 0 -92C14 -92 36 -84 30 -51Z', P.vis, { sh: 3 }) + `<path d="M-31 -62H31L30.5 -55H-30.500Z" fill="${P.stripe}"/><path d="M-20 -74C-18 -82 -10 -86 -4 -86" stroke="${P.visLight}" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+    cut.path('M-30 -51C-36 -84 -14 -92 0 -92C14 -92 36 -84 30 -51Z', P.vis, { sh: 3 }) + `<path d="M-31 -62H31L30.5 -55H-30.5Z" fill="${P.stripe}"/><path d="M-20 -74C-18 -82 -10 -86 -4 -86" stroke="${P.visLight}" stroke-width="5" fill="none" stroke-linecap="round"/>` +
     cut.path('M-32 -55H40C44 -55 45 -47 39 -47H-32C-36 -47 -36 -55 -32 -55Z', P.visShade, { sh: 3 }) +
     (salute ? arm('M19 -22L36 -32L26 -48', 25, -50) : lever === 'hand' ? arm('M18 -22L36 -36', 40, -42) : arm('M18 -22L32 -18', 34, -18))
 }
@@ -28,7 +28,7 @@ export function duduArt({ mouth = 'flat', look = [0.4, 0], salute = false, lever
 // ------------------------------------------------------------------ Başkan Bey
 
 export type MayorPose = 'stroll' | 'admire' | 'wary' | 'dizzy' | 'notice' | 'wonder' | 'stroke' | 'proud' | 'offer' | 'snip' | 'bow'
-interface MayorLook { mood: 'smug' | 'o' | 'squint' | 'tongue' | 'scrunch' | 'bliss'; look: [number, number]; left: [number, number, number, number]; right: [number, number, number, number]; scissors: 'shoulder' | 'open' | 'shut' | 'none'; swell?: number; tilt?: number }
+interface MayorLook { mood: 'smug' | 'o' | 'tongue' | 'scrunch' | 'bliss'; look: [number, number]; left: [number, number, number, number]; right: [number, number, number, number]; scissors: 'shoulder' | 'open' | 'shut' | 'none'; swell?: number; tilt?: number }
 /** Arms: elbow and hand, measured from the shoulder. */
 const POSES: Record<MayorPose, MayorLook> = {
   stroll: { mood: 'smug', look: [-0.6, 0], left: [-20, 22, -14, 44], right: [22, 16, 16, -16], scissors: 'shoulder' },
@@ -56,12 +56,10 @@ function mayorFace({ mood, look }: Pick<MayorLook, 'mood' | 'look'>): string {
   const [x, y] = [look[0] * 5, look[1] * 4]
   const eye = (cx: number, r = 7.5) => `<circle cx="${cx + x}" cy="${-19 + y}" r="${r}" fill="${C.ink}"/><circle cx="${cx + x + 2.4}" cy="${-21.6 + y}" r="2.5" fill="#fff"/>`
   const up = (cx: number) => line(`M${cx - 9} -15Q${cx} -28 ${cx + 9} -15`, C.ink, 5), brow = (cx: number, l: number, r: number) => line(`M${cx - 9} ${l - 5}L${cx + 9} ${r - 5}`, '#5A3527', 6)
-  const o = (rx: number, ry: number) => `<ellipse cy="31" rx="${rx}" ry="${ry}" fill="#8c2f45"/><ellipse cy="${31 + ry * 0.5}" rx="${rx * 0.55}" ry="${ry * 0.3}" fill="#ff8fa3"/>`
-  const parts = {
+    const parts = {
     smug: [eye(-19) + eye(19) + brow(-19, -27, -31) + brow(19, -33, -29), line('M-9 27Q0 33 9 27', C.ink, 4.5)],
-    o: [eye(-19, 9.5) + eye(19, 9.5) + brow(-19, -32, -37) + brow(19, -37, -32), o(9, 10)],
+    o: [eye(-19, 9.5) + eye(19, 9.5) + brow(-19, -32, -37) + brow(19, -37, -32), `<ellipse cy="31" rx="9" ry="10" fill="#8c2f45"/><ellipse cy="36" rx="5" ry="3" fill="#ff8fa3"/>`],
     bliss: [up(-19) + up(19), `<path d="M-12 25H12Q12 39 0 39Q-12 39 -12 25Z" fill="#8c2f45"/><ellipse cy="35" rx="6" ry="3" fill="#ff8fa3"/>`],
-    squint: [up(-19) + up(19), o(7, 6)],
     tongue: [eye(-19) + up(19), `<path d="M-10 26H10V30H-10Z" fill="#8c2f45"/><path d="M-4 29H10V39Q3 48 -4 39Z" fill="#ff8fa3"/>`],
     scrunch: [line('M-28 -28L-13 -21L-28 -13M28 -28L13 -21L28 -13', C.ink, 5), line('M-12 31Q-6 24 0 31Q6 38 12 31', C.ink, 4.5)],
   }[mood]
@@ -107,13 +105,13 @@ export function neighbourArt(who: Neighbour, mood: Mood = 'smile', wave = false,
     case 'cayci': return cut.path('M-44 4C-46 -28 -28 -36 0 -36C28 -36 46 -28 44 4Z', C.snow, { sh: 4 }) + `<path d="M-22 -35L-16 4M22 -35L16 4" stroke="${C.teal}" stroke-width="7"/>` + arm(-38, C.snow) +
       cut.path('M-31 -66C-31 -98 31 -98 31 -66C31 -42 18 -28 0 -28C-18 -28 -31 -42 -31 -66Z', P.skin, { sh: 4 }) + `<path d="M-32 -66C-37 -74 -33 -84 -27 -84L-25 -70ZM32 -66C37 -74 33 -84 27 -84L25 -70Z" fill="#B9B4C6"/>` +
       `<g transform="translate(0 -62)">${face(mood, 0.82, { look })}</g><path d="M-15 -52C-8 -58 8 -58 15 -52C12 -47 5 -48 0 -50C-5 -48 -12 -47 -15 -52Z" fill="#B9B4C6"/>` +
-      `<g transform="translate(36 -18)">${cut.path('M-11 -24H11C8 -14 8 -8 11 4C11 10 -11 10 -11 4C-8 -8 -8 -14 -11 -24Z', '#FFFFFF', { sh: 3 })}<path d="M-8.5 -17H8.500C6.5 -12 7 -7 9 3C9 7 -9 7 -9 3C-7 -7 -6.5 -12 -8.5 -17Z" fill="#B4402A"/>${cut.ellipse(0, 11, 17, 4.5, C.snow, { sh: 2 })}</g>`
+      `<g transform="translate(36 -18)">${cut.path('M-11 -24H11C8 -14 8 -8 11 4C11 10 -11 10 -11 4C-8 -8 -8 -14 -11 -24Z', '#FFFFFF', { sh: 3 })}<path d="M-8.5 -17H8.5C6.5 -12 7 -7 9 3C9 7 -9 7 -9 3C-7 -7 -6.5 -12 -8.5 -17Z" fill="#B4402A"/>${cut.ellipse(0, 11, 17, 4.5, C.snow, { sh: 2 })}</g>`
     case 'bigudi': return cut.path('M-46 4C-46 -28 -26 -34 0 -34C26 -34 46 -28 46 4Z', C.pink, { sh: 4 }) + `<path d="M-14 -34Q0 -14 14 -34" fill="${P.skin}"/>` + arm(38, C.pink) +
       cut.ellipse(0, -66, 38, 32, '#C8643A', { sh: 4 }) + cut.ellipse(0, -60, 29, 29, P.skin, { sh: 0 }) + [[-31, -72, -40], [-19, -91, -18], [0, -98, 0], [19, -91, 18], [31, -72, 40]].map(([x, y, r]) => `<g transform="translate(${x} ${y}) rotate(${r})">${cut.rect(-10.5, -8, 21, 16, 7, C.mint, { sh: 3 })}<path d="M-4 -8V8M4 -8V8" stroke="${darken(C.mint, 0.25)}" stroke-width="2.6"/></g>`).join('') +
       `<g transform="translate(0 -58)">${face(mood, 0.82, { look })}</g>`
     case 'cocuk': return cut.path('M-34 4C-34 -22 -20 -28 0 -28C20 -28 34 -22 34 4Z', C.lemon, { sh: 4 }) + `<path d="M-33 -10H33M-33 2H33" stroke="${C.tomato}" stroke-width="6"/>` + arm(30, C.lemon) +
       cut.circle(-31, -54, 7, P.skinShade, { sh: 0 }) + cut.circle(31, -54, 7, P.skinShade, { sh: 0 }) + cut.ellipse(0, -55, 31, 30, P.skin, { sh: 4 }) +
       cut.path('M-32 -60C-36 -92 -10 -92 0 -88C12 -96 38 -88 32 -58C26 -72 14 -74 8 -72C-4 -68 -20 -74 -32 -60Z', '#5A3527', { sh: 0 }) +
-      `<g transform="translate(0 -49)">${face(mood === 'smile' ? 'happy' : mood, 0.82, { look })}${mood === 'wow' || mood === 'sleepy' ? '' : `<path d="M-9 6.500H-1.500V11H-9ZM3 6.500H9V11H3Z" fill="#fff"/>`}</g>`
+      `<g transform="translate(0 -49)">${face(mood === 'smile' ? 'happy' : mood, 0.82, { look })}${mood === 'wow' || mood === 'sleepy' ? '' : `<path d="M-9 6.5H-1.5V11H-9ZM3 6.5H9V11H3Z" fill="#fff"/>`}</g>`
   }
 }

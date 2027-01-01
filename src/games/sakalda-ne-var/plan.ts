@@ -70,7 +70,7 @@ export function planVisit(g: Game, m: Memory): Visit {
   const items: Place[] = mine
   for (const id of rnd.shuffle(THINGS.filter(t => !items.some(i => i.id === t)))) items.push({ id, which: end(id), ...freeSpot(g, items) })
   const people = m.passenger ? [m.passenger, ...rnd.shuffle(PEOPLE.filter(p => p !== m.passenger))] : rnd.shuffle(PEOPLE)
-  const visit = m.visits + 1, bite: Nibbled = visit >= 4 && m.sharp ? 2 : 1
+  const visit = m.visits + 1, bite: Nibbled = visit < 2 ? 0 : visit >= 4 && m.sharp ? 2 : 1
   const wish = (i: number, want: ThingId, nibbled: Nibbled): Wish => ({ who: people[i], want, which: end(want), nibbled, yours: m.hidden.some(h => h.id === want) })
   return {
     wishes: [wish(0, one, 0), wish(1, two, bite), wish(2, three, visit >= 7 && m.sharp && rnd.chance(0.4) ? 3 : bite)],

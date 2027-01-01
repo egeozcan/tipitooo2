@@ -1,6 +1,6 @@
 /** Colours of the barber shop. Everything else comes from the kit's `C`. */
 export const P = {
-  beard: '#F26B1D', combed: '#FF9A3C', fluffy: '#C94A12', inside: '#5E1F12', under: '#7E2C14',
+  beard: '#F26B1D', combed: '#FF9A3C', fluffy: '#C94A12', inside: '#5E1F12', under: '#7E2C14', lining: '#A03A12', liningLight: '#B84A17',
   tile: '#2F8FB8', tileDark: '#2A83AA', tileLight: '#3A9AC2', mirror: '#BFE6F2', mirrorShine: '#DDF4FA',
   floor: '#F1E3C8', floorDark: '#DCC9A6', wood: '#B9763F', woodDark: '#96592C', woodLight: '#D39A5F',
   skin: '#FFD0AE', skinDark: '#F3B58E', cream: '#FFF3DC', gown: '#FFF6E4', gownStripe: '#8CD0C9',

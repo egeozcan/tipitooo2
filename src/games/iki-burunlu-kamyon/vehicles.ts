@@ -9,7 +9,7 @@ export type VehicleId = 'lorry' | 'fire' | 'tractor'
 export type End = 'nose' | 'tail'
 export type PartKind = 'wheel' | 'driver' | 'ladder' | 'load' | 'pipe'
 /** Something that is never cut in two: within half its width of the fold it leans over and sits exactly on it. */
-export interface Part { kind: PartKind; /** Centre, as a share of the length from the nose. */ at: number; /** Half its width, in units. */ half: number; y: number; r?: number; art: (o?: RustemLook) => string }
+export interface Part { kind: PartKind; /** Centre, as a share of the length from the nose. */ at: number; /** Half its width, in units. */ half: number; y: number; r?: number; art: (o?: RustemLook) => string; bend?: (by: number) => string }
 export interface Vehicle { id: VehicleId; hat: Hat; colour: string; body: string; parts: Part[] }
 
 // ---------------------------------------------------------------- pieces
@@ -28,10 +28,13 @@ const bigWheel = (r: number): string => {
   for (let i = 0; i < 6; i++) p += `<circle cx="0" cy="${-r * 0.36}" r="6.500" fill="${P.lorry}" transform="rotate(${i * 60})"/>`
   return cut.circle(0, 0, r - 5, P.tyre, { sh: 6 }) + `<g fill="${P.tyre}">${lugs}</g><circle r="${r * 0.74}" fill="none" stroke="#57516F" stroke-width="5"/><circle r="${r * 0.55}" fill="${P.grip}"/><circle r="${r * 0.55}" fill="none" stroke="#E39B12" stroke-width="6"/>${p}<circle r="${r * 0.15}" fill="${P.tyre}"/>`
 }
-const ladder = (h: number, rail: string, rung: string): string => {
+/** A ladder h high. `bend` curves it sideways like a fishing rod. */
+const ladder = (h: number, rail: string, rung: string) => (bend = 0): string => {
+  const at = (x: number, y: number): [number, number] => { const t = y / h, lean = (2 * bend * t) / h; return [x * (1 - lean * lean * 0.2) + bend * t * t, -y * (1 - Math.abs(bend) * t * 0.0035) + x * lean * 0.7] }
+  const side = (x: number) => 'M' + [0, 0.2, 0.4, 0.6, 0.8, 1].map(t => at(x, h * t).map(v => v.toFixed(1)).join(' ')).join('L')
   let r = ''
-  for (let y = -16; y > -h + 8; y -= 21) r += `<path d="M-22 ${y}H22" stroke="${rung}" stroke-width="8" stroke-linecap="round"/>`
-  return `${cut.stroke(`M-25 0V${-h}M25 0V${-h}`, rail, 11, { sh: 3 })}${r}<circle cx="-25" cy="${-h}" r="8" fill="${rung}"/><circle cx="25" cy="${-h}" r="8" fill="${rung}"/>`
+  for (let y = 16; y < h - 8; y += 21) r += `<path d="M${at(-22, y).join(' ')}L${at(22, y).join(' ')}" stroke="${rung}" stroke-width="8" stroke-linecap="round"/>`
+  return `${cut.stroke(side(-25) + side(25), rail, 11, { sh: 3 })}${r}${[-25, 25].map(x => { const [cx, cy] = at(x, h); return `<circle cx="${cx}" cy="${cy}" r="8" fill="${rung}"/>` }).join('')}`
 }
 /** Cab window with Rüstem leaning out of it. `driver` is swapped for another mood by redrawing it. */
 const cabDriver = (hat: Hat) => (o: RustemLook = {}): string =>
@@ -97,6 +100,7 @@ const lorry = (load: Load): Vehicle => ({
     ...[0.16, 0.66, 0.86].map((at): Part => ({ kind: 'wheel', at, half: 36, r: 36, y: -36, art: () => wheel(36, P.grip, P.lorry) })),
   ],
 })
+const fixed = (l: (bend?: number) => string) => ({ art: () => l(0), bend: l })
 const shutterBox = (x: number, w: number): string => `<rect x="${x}" y="-136" width="${w}" height="54" rx="8" fill="${P.steel}"/>${[-124, -112, -100].map(y => `<path d="M${x + 7} ${y}H${x + w - 7}" stroke="#A4B0C0" stroke-width="4" stroke-linecap="round"/>`).join('')}<rect x="${x + w / 2 - 11}" y="-91" width="22" height="6" rx="3" fill="${P.dark}"/>`
 const fire: Vehicle = {
   id: 'fire', hat: 'helmet', colour: P.fire,
@@ -113,7 +117,7 @@ const fire: Vehicle = {
     ${snout(P.fire, -78, { lamp: '#FFF6C9' })}${bumper(0, -46)}
     <path d="M26 -46A42 42 0 0 1 108 -46" stroke="${shade(P.fire)}" stroke-width="13" fill="none"/>`,
   parts: [
-    { kind: 'ladder', at: 0.65, half: 34, y: -154, art: () => ladder(98, P.gold, '#FFD77A') },
+    { kind: 'ladder', at: 0.65, half: 34, y: -154, ...fixed(ladder(98, P.gold, '#FFD77A')) },
     { kind: 'driver', at: 0.17, half: 34, y: -118, art: cabDriver('helmet') },
     ...[0.16, 0.5, 0.86].map((at): Part => ({ kind: 'wheel', at, half: 36, r: 36, y: -36, art: () => wheel(36, C.snow, P.fire) })),
   ],
@@ -135,7 +139,7 @@ const tractor: Vehicle = {
     ${snout(G, -86)}${bumper(0, -52)}
     <rect x="34" y="-136" width="74" height="13" rx="6" fill="${P.wood}"/>`,
   parts: [
-    { kind: 'ladder', at: 0.17, half: 34, y: -128, art: () => ladder(124, P.wood, '#E3A867') },
+    { kind: 'ladder', at: 0.17, half: 34, y: -128, ...fixed(ladder(124, P.wood, '#E3A867')) },
     { kind: 'pipe', at: 0.36, half: 12, y: -124, art: () => cut.path('M-9 4V-62H9V4Z', P.steel, { sh: 2 }) + `<path d="M-9 -20H9M-9 -34H9" stroke="#98A5B6" stroke-width="4"/>${cut.path('M-13 -60Q-14 -74 0 -74Q14 -74 13 -60Z', P.dark, { sh: 2 })}` },
     { kind: 'driver', at: 0.65, half: 34, y: -162, art: seatDriver },
     { kind: 'wheel', at: 0.14, half: 34, r: 34, y: -34, art: () => wheel(34, P.grip, P.lorry) },

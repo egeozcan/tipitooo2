@@ -6,7 +6,7 @@ const LAND = {
   customer: { x: 590, y: 148 }, drum: { x: 760, y: 148 }, cats: [330, 670], cat: 500, catY: 150,
   chalk: [565, 610], car: { s: 1, y: 595 }, post: [275, 590], crank: 265, grip: 625, band: [320, 570],
   bell: { x: 930, y: 640, s: 1, r: 62 }, tyres: { x: 72, y: 640 }, hang: { x: 78, y: 215 }, usta: { x: 890, y: 520 },
-  parade: [180, 500, 820].flatMap(x => [{ x, y: 270 }, { x, y: 450 }]), handle: { x: 500, y: 130 },
+  parade: [180, 500, 820].flatMap(x => [{ x, y: 276 }, { x, y: 452 }]), handle: { x: 500, y: 130 },
 }
 const PORT: typeof LAND = {
   S: 0.75, ox: 35, gy: 690, door: { x0: 120, x1: 580, y0: 150, y1: 610 }, stuck: 512, yard: 600,

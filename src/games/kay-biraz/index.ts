@@ -20,7 +20,8 @@ export default defineGame(async g => {
   // The rule turned around, for a child who has just mastered both rounds at the top level: the sofa
   // is stuck at its length, and the guests have to be made to fit it. Nobody leaves for that.
   const turned = before === 3 && b.every(o => o === 'first') && h.sofa.n >= 5 && g.load('turnNext', true)
-  if (!turned) await goodbye(h, who, L.babaanne.lace, who.level)
+  // She hangs it up while she says so.
+  if (!turned) { h.room.setLace(true); await goodbye(h, who, L.babaanne.lace, who.level) }
   const c = await visitC(h, who, turned)
   who.level = nextLevel(h.level, c)
 

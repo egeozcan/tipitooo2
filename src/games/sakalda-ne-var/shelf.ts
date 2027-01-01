@@ -9,6 +9,10 @@ export class Shelf {
   readonly slots: (Loose | null)[] = [null, null, null]
   private order: Loose[] = []
   onTap: (t: Loose) => void = () => {}
+  /** A place that is taken by something else, like Dede's comb. */
+  reserved = -1
+  /** Called for everything that lands here. */
+  onLand: (t: Loose) => void = () => {}
   /** No room: the one that has waited longest goes home. */
   onEvict: (t: Loose) => void = () => {}
   constructor(private g: Game) {
@@ -19,7 +23,7 @@ export class Shelf {
   spot(i: number): Pt { const p = layout(this.g).shelf[i]; return { x: p.x, y: p.y + 4 } }
   /** Somewhere for a while: takes the place at once, flies there, and can be touched on arrival. */
   async put(t: Loose, o: { d?: number; height?: number } = {}): Promise<void> {
-    let i = this.slots.indexOf(null)
+    let i = this.slots.findIndex((x, k) => !x && k !== this.reserved)
     if (i < 0) { const old = this.order[0]; i = this.slots.indexOf(old); this.take(old); this.onEvict(old) }
     this.slots[i] = t; this.order.push(t)
     const s = t.sprite
@@ -30,7 +34,8 @@ export class Shelf {
     const at = this.spot(i); s.at(at.x, at.y); s.scale = SMALL
     s.setHit([-155, -160, 310, 320])
     void s.squash(0.22); this.g.sfx('drop', { pitch: 0.9 + i * 0.12 })
-    if (!t.sprite.data.tap) t.sprite.data.tap = this.g.tap(s, () => { if (t.place === 'shelf') this.onTap(t) })
+    this.onLand(t)
+    if (!t.sprite.data.tap) t.sprite.data.tap = this.g.tap(s, () => { this.onTap(t) })
   }
   /** Off the shelf. */
   take(t: Loose): void {

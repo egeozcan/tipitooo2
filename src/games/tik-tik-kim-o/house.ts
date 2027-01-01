@@ -1,4 +1,4 @@
-import { C, hand, star, type Control, type DragControl, type Game, type Pt, type Sprite } from '../../kit'
+import { C, hand, star, type Control, type DragControl, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { landingPlan, type Spot } from './layout'
 import { ball as ballArt, fist as fistArt } from './scenery'
 import { P } from './palette'
@@ -22,6 +22,8 @@ export interface BallHandler {
 const HALF = 0.5
 /** So far it goes while the door is still closed, in units. */
 const STUCK = 40
+/** So long the kit's ghost hand waits, in seconds, where it may come at all. */
+const GHOST = 6.5
 
 /**
  * The whole crooked building, and the things that belong to no storey: the ball on the rail, the knocking
@@ -41,6 +43,8 @@ export class House {
   handler: BallHandler | null = null
   private fist: Sprite
   private fistRun = 0
+  /** Where the fist knocks: asked again and again, because the screen may turn meanwhile. */
+  private aim: () => Spot = () => ({ x: 0, y: 0 })
   private hand: Sprite
   private handRun = 0
 
@@ -96,8 +100,15 @@ export class House {
     this.over.at(-g.W / 2, -g.H / 2)
     const { low } = this.rail
     this.ballDrag.home = low
-    if (!this.ball.held) this.ball.stop().at(low.x, low.y)
+    // The hand lets go first, or it would roll the ball back to where the rail used to be.
+    this.hideHand()
+    if (!this.ball.held) {
+      this.ball.stop().at(low.x, low.y)
+      // It may have been stopped while it was shrinking away at the last door.
+      this.ball.scale = this.ballTap.enabled ? 1 : 0
+    }
     this.current?.layout(); this.next?.layout()
+    if (this.fist.alpha > 0) { const p = this.aim(); this.fist.at(p.x + 26, p.y + 24) }
     this.scroll()
   }
   private scroll(): void {
@@ -110,6 +121,16 @@ export class House {
   host(): Sprite { const s = this.g.add('', { parent: this.cam, back: true }); s.visible = false; return s }
   enter(floor: Floor): void { this.current = floor; this.scroll() }
   prepare(next: Floor): void { this.next = next; this.scroll() }
+
+  // ------------------------------------------------------------------ one helping hand at a time
+
+  /** We show something ourselves now: the kit's ghost hand goes away if it is there, and starts counting afresh. */
+  hush(move: () => Move | null): void {
+    const { g } = this, from = g.clock.now + 0.1
+    g.nextMove(() => (g.clock.now < from ? null : move()))
+  }
+  /** May the ghost hand come by itself? Not where the fist shows all there is to show. */
+  ghost(on: boolean): void { this.g.hintAfter = on ? GHOST : Infinity }
 
   // ------------------------------------------------------------------ the ball
 
@@ -166,6 +187,7 @@ export class House {
 
   /** A paper hand pushes the ball a third of the way up; it rolls back. */
   async showPush(): Promise<void> {
+    this.hideFist()
     const { g, hand: h, ball } = this, run = ++this.handRun, { low, high } = this.rail
     const at = (t: number): Spot => ({ x: low.x + (high.x - low.x) * t, y: low.y + (high.y - low.y) * t }), gone = () => run !== this.handRun
     h.at(low.x + 60, low.y + 90); h.scale = 1.1
@@ -181,6 +203,7 @@ export class House {
     g.tone({ wave: 'triangle', from: 230, to: 90, dur: 0.35, vol: 0.1 })
     void ball.to(low, { d: 0.45, ease: 'bounce' })
   }
+  get pushing(): boolean { return this.hand.alpha > 0 }
   private hideHand(): void {
     this.handRun++
     if (this.hand.alpha > 0) void this.hand.to({ alpha: 0 }, { d: 0.1 })
@@ -189,24 +212,26 @@ export class House {
   // ------------------------------------------------------------------ the fist
 
   /** The paper fist comes in and knocks: `onHit` for each knock. Resolves when it is done, or false when it was sent away. */
-  async knock(at: Spot, waits: readonly number[], onHit: (i: number) => void): Promise<boolean> {
+  async knock(aim: () => Spot, waits: readonly number[], onHit: (i: number) => void): Promise<boolean> {
     const { g, fist: f } = this, run = ++this.fistRun, gone = () => run !== this.fistRun
+    const by = (x: number, y: number) => { const p = aim(); return { x: p.x + x, y: p.y + y } }, from = by(190, 210)
+    this.aim = aim
     f.stop()
-    f.at(at.x + 190, at.y + 210); f.scale = 1.05; f.rot = 14
+    f.at(from.x, from.y); f.scale = 1.05; f.rot = 14
     void f.to({ alpha: 1 }, { d: 0.14 })
-    await f.to({ x: at.x + 26, y: at.y + 24, rot: 5 }, { d: 0.26, ease: 'back' })
+    await f.to({ ...by(26, 24), rot: 5 }, { d: 0.26, ease: 'back' })
     for (let i = 0; i <= waits.length; i++) {
       if (gone()) return false
       const wait = i ? waits[i - 1] : 0.16
       if (wait > 0.16) await g.wait(wait - 0.16)
       if (gone()) return false
-      void f.to({ x: at.x + 34, y: at.y + 34, rot: 9, scale: 1.12 }, { d: Math.min(0.1, wait * 0.6) })
+      void f.to({ ...by(34, 34), rot: 9, scale: 1.12 }, { d: Math.min(0.1, wait * 0.6) })
       await g.wait(Math.min(0.11, wait * 0.7))
       if (gone()) return false
-      await f.to({ x: at.x, y: at.y, rot: -4, scale: 0.96 }, { d: 0.05, ease: 'in' })
+      await f.to({ ...by(0, 0), rot: -4, scale: 0.96 }, { d: 0.05, ease: 'in' })
       if (gone()) return false
       onHit(i)
-      void f.to({ x: at.x + 16, y: at.y + 14, rot: 3, scale: 1.04 }, { d: 0.14 })
+      void f.to({ ...by(16, 14), rot: 3, scale: 1.04 }, { d: 0.14 })
     }
     await g.wait(0.22)
     if (!gone()) this.hideFist()

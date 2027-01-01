@@ -209,7 +209,7 @@ function make(kind: Kind): Look {
       const dots = [[-54, -8], [-38, 14], [-34, -22], [-14, 2], [-10, 24], [14, -14], [22, 16], [42, -18], [50, 8]] as const
       return { ...base, skin, sleeve: plum, headY: -84,
         torso: cut.path('M-17 -58Q0 -64 17 -58Q26 -44 24 -18H-24Q-26 -44 -17 -58Z', plum, { sh: 4 }),
-        legs: legs(plum, sock), soles: soles(sock, 27, -10),
+        legs: legs(plum, sock), soles: soles(sock, 27, -24),
         skull: skullOf(skin),
         hat: `<g class="hat">${cut.path('M8 -30C10 -66 40 -74 52 -56C40 -58 44 -44 34 -42C30 -34 20 -30 8 -26Z', C.mint, { sh: 3 })}${line('M14 -32Q24 -50 42 -57', darken(C.mint, 0.25), 2.5)}${cut.path('M-24 -16C-24 -40 24 -40 24 -16Z', plum, { sh: 0 })}${cut.ellipse(0, -16, 38, 8, lighten(plum, 0.12), { sh: 3 })}${cut.circle(12, -24, 6, C.lemon, flat)}</g>` + dot(-29, 14, 4, C.lemon) + dot(29, 14, 4, C.lemon),
         front: `<g class="skirt">${cut.path(blob(72, 38, 12, 0.055, 5), skirt, { sh: 6 })}${shape(smooth([[-56, -18], [-20, -32], [24, -32], [40, -26], [0, -20], [-40, -8]]), lighten(skirt, 0.18))}${dots.map(([x, y]) => dot(x, y, 6.5, WHITE)).join('')}</g>` + arm(plum, skin, [-20, -48, -48, -40, -36, -28]) + arm(plum, skin, [20, -48, 48, -40, 34, -26]),
