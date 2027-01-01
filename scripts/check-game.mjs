@@ -130,11 +130,12 @@ async function mash(view, seed) {
 }
 /**
  * Random play on anything that can be touched, for a random time; from wherever that leads, nextMove() must still find the way to the end.
+ * Odd seeds are impatient: they do the last sensible gesture over and over, without waiting for what it does.
  * Every third seed also turns the screen in between, every fourth does it in the second session, where games behave differently.
  */
 async function wild(view, seed) {
   const t = await open(id, { view, seed }), d = dice(seed * 7919 + 104729)
-  d(); d(); const span = 2 + d() * d() * 90, turns = seed % 3 === 1, again = seed % 4 === 0
+  d(); d(); const span = 2 + d() * d() * 90, turns = seed % 3 === 1, again = seed % 4 === 0, eager = seed % 2 === 1 || seed % 8 === 0
   if (again) {
     const first = await play(t)
     if (!first.finished) { summary(`first session before wild play (${view}, seed ${seed})`, first, t); return t.close() }
@@ -145,19 +146,21 @@ async function wild(view, seed) {
     for (const r of g.input.regs.values()) if (!r.sprite.removed && (r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled)) { const c = r.sprite.center(); if (Number.isFinite(c.x + c.y)) out.push(c) }
     return out
   })
-  let s = await t.state(), shape = view
-  const until = s.now + span
+  let s = await t.state(), shape = view, last = eager ? await t.move() : null
+  const begun = s.now, until = begun + (eager ? Math.max(span, 25) : span)
   while (s && !s.finished && s.now < until) {
     if (turns && d() < 0.06) { shape = shape === view ? (view === 'tablet' ? 'tablet-portrait' : 'phone') : view; await t.page.setViewportSize(VIEWS[shape]); await t.page.waitForTimeout(60); if (d() < 0.5) await t.advance(150); s = await t.state() }
     const all = await things(), any = () => (all.length && d() < 0.75 ? all[Math.floor(d() * all.length)] : { x: 20 + d() * (s.W - 40), y: 135 + d() * (s.H - 160) }), k = d()
-    if (k < 0.4) { const p = any(); await t.tap(p.x, p.y, { pace: 40 }) }
-    else if (k < 0.85) await t.drag([any(), any()], { pace: 16, cancel: d() < 0.08 })
-    else { const m = await t.move(); if (m) await t.do(m) }
-    await t.advance(d() < 0.3 ? 1200 * d() : 120 * d())
+    if (eager && last && d() < 0.85) await t.do(last, { pace: 16 + 30 * d() })
+    else if (k < (eager ? 0.2 : 0.4)) { const p = any(); await t.tap(p.x, p.y, { pace: 40 }) }
+    else if (k < (eager ? 0.4 : 0.85)) await t.drag([any(), any()], { pace: 16, cancel: d() < 0.08 })
+    else { const m = await t.move(); if (m) { last = m; await t.do(m) } }
+    if (eager && d() < 0.15) last = (await t.move()) ?? last
+    await t.advance(d() < (eager ? 0.6 : 0.3) ? (eager ? 1500 : 1200) * d() : 120 * d())
     s = await t.state()
   }
   const r = await play(t, { maxSec: 1200 })
-  summary(`wild play for ${span.toFixed(0)} s${turns ? ', turning the screen' : ''}${again ? ', second session' : ''} (${view}, seed ${seed})`, r, t)
+  summary(`${eager ? 'impatient' : 'wild'} play for ${(until - begun).toFixed(0)} s${turns ? ', turning the screen' : ''}${again ? ', second session' : ''} (${view}, seed ${seed})`, r, t)
   await t.close()
 }
 /** Turns the screen again and again while playing. */
@@ -246,5 +249,7 @@ mkdirSync(shots, { recursive: true })
 if (warn.length) say('\nWarnings (look at each):\n' + [...new Set(warn)].map(w => '  ! ' + w).join('\n'))
 if (bad.length) say('\nFAILED:\n' + [...new Set(bad)].map(b => '  ✗ ' + b).join('\n'))
 else say(`\nAll checks passed in ${((Date.now() - started) / 1000).toFixed(0)} s. Now LOOK at .shots/${id}/sheet-*.png and the single pictures beside them.`)
+const notes = join(ROOT, 'docs/design/tuning', id + '.md'), open0 = existsSync(notes) ? readFileSync(notes, 'utf8').split('\n').filter(l => l.includes('after the first build')) : []
+if (open0.length) say(`\nOpen points from docs/design/tuning/${id}.md, to be settled before the game can pass:\n` + open0.map(l => '  ' + l).join('\n'))
 writeFileSync(join(shots, 'report.json'), JSON.stringify({ ok: !bad.length, bad, warn }, null, 1))
 process.exit(bad.length ? 1 : 0)
