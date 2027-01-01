@@ -21,8 +21,8 @@ export interface Join {
   noise: (g: Game) => void
   /** Things to stand on: drawn for somebody about 190 wide. `front` hides his feet. */
   under?: { back: string; front?: string; seat: { x: number; y: number } }
-  /** Things to wear. `mark` leaves out the thing itself and shows only what it does. */
-  on?: (b: Body, mark: boolean) => { back?: string; front: string }
+  /** Things to wear. `mark` leaves out the thing itself and shows only what it does. `salted`: there is salt on his head, too. */
+  on?: (b: Body, mark: boolean, salted?: boolean) => { back?: string; front: string }
 }
 const { sin, cos, abs, PI, max, min } = Math
 /** 0 → 1 → 0 with a soft start and end, once per period. */
@@ -51,12 +51,12 @@ const COIL = 92
 
 // ------------------------------------------------------------------ to wear
 
-/** A white cap, and crumbs on the way down. */
-const saltCap = (b: Body): string => {
-  const { x, y, w } = b.head, r = w * 0.58
-  return put(x, y, cut.path(`M${-r} 14C${-r - 8} -12 ${-r * 0.66} -18 ${-r * 0.5} -30C${-r * 0.2} -50 ${r * 0.3} -48 ${r * 0.46} -28C${r * 0.8} -22 ${r + 8} -8 ${r} 12C${r * 0.86} 30 ${r * 0.72} 30 ${r * 0.62} 12C${r * 0.46} 6 ${r * 0.3} 34 ${r * 0.1} 16C${-r * 0.1} 4 ${-r * 0.3} 26 ${-r * 0.46} 20C${-r * 0.6} 8 ${-r * 0.84} 34 ${-r} 14Z`, P.salt, { sh: 4 }) +
+/** A white cap, and crumbs on the way down. As a mark it needs a blue edge: the moon, the bell and the bubble are all pale. */
+const saltCap = (b: Body, mark: boolean): string => {
+  const { x, y, w } = b.head, r = w * 0.58, grains = [[-0.9, 52, 6], [0.86, 48, 7], [-0.5, 44, 4.5], [1.12, 74, 4.5], [-1.14, 84, 5]]
+  return put(x, y, cut.path(`M${-r} 14C${-r - 8} -12 ${-r * 0.66} -18 ${-r * 0.5} -30C${-r * 0.2} -50 ${r * 0.3} -48 ${r * 0.46} -28C${r * 0.8} -22 ${r + 8} -8 ${r} 12C${r * 0.86} 30 ${r * 0.72} 30 ${r * 0.62} 12C${r * 0.46} 6 ${r * 0.3} 34 ${r * 0.1} 16C${-r * 0.1} 4 ${-r * 0.3} 26 ${-r * 0.46} 20C${-r * 0.6} 8 ${-r * 0.84} 34 ${-r} 14Z`, P.salt, { sh: 4, attrs: mark ? `stroke="${P.saltRim}" stroke-width="11" stroke-linejoin="round" paint-order="stroke"` : '' }) +
     fill(`M${r * 0.46} -28C${r * 0.8} -22 ${r + 8} -8 ${r} 12C${r * 0.94} 20 ${r * 0.84} 24 ${r * 0.74} 20C${r * 0.9} 0 ${r * 0.66} -14 ${r * 0.46} -28Z`, P.saltDark) +
-    [[-0.9, 52, 6], [0.86, 48, 7], [-0.5, 44, 4.5], [1.12, 74, 4.5], [-1.14, 84, 5]].map(([k, dy, s]) => dot(r * k, dy, s, '#fff')).join(''))
+    (mark ? [-1, 1].flatMap(s => [[16, 30, 8], [40, 58, 9], [14, 82, 7]].map(([dx, dy, k]) => dot(s * (r + dx), dy, k, '#fff', `stroke="${P.saltRim}" stroke-width="5"`))) : grains.map(([k, dy, s]) => dot(r * k, dy, s, '#fff'))).join(''))
 }
 /** Long and striped, with a bobble that hangs down one side. */
 const nightcap = (b: Body): string => {
@@ -66,8 +66,9 @@ const nightcap = (b: Body): string => {
     cut.rect(-60, 2, 120, 24, 12, C.snow, { sh: 3 }) + cut.circle(84, 14, 15, C.tomato, { sh: 3 }), `scale(${k.toFixed(3)})`)
 }
 const zzz = (x: number, y: number): string => [[0, 0, 1], [26, -30, 0.72], [44, -54, 0.5]].map(([dx, dy, s]) => put(x + dx, y + dy, line('M-11 -12H11L-11 12H11', C.snow, 8), `scale(${s}) rotate(8)`)).join('')
+/** Long drips where there is room for them: they stop above the eyes. */
 const honeyRun = (b: Body): string => {
-  const { x, y, w } = b.head, r = w * 0.56, d = max(50, b.h * 0.3)
+  const { x, y, w } = b.head, r = w * 0.56, d = max(36, min(max(50, b.h * 0.3), b.face.y - y - 17 * b.face.s))
   const d1 = `M${-r} 6C${-r - 4} -20 ${r + 4} -22 ${r} 6C${r + 4} 20 ${r * 0.92} ${d * 0.5} ${r * 0.82} ${d * 0.5}C${r * 0.66} ${d * 0.5} ${r * 0.72} 22 ${r * 0.56} 20C${r * 0.4} 20 ${r * 0.44} ${d} ${r * 0.26} ${d}C${r * 0.08} ${d} ${r * 0.16} 28 ${-r * 0.04} 26C${-r * 0.2} 26 ${-r * 0.14} ${d * 0.62} ${-r * 0.3} ${d * 0.62}C${-r * 0.46} ${d * 0.62} ${-r * 0.36} 22 ${-r * 0.56} 22C${-r * 0.7} 22 ${-r * 0.66} ${d * 0.86} ${-r * 0.82} ${d * 0.86}C${-r} ${d * 0.86} ${-r * 0.94} 22 ${-r} 6Z`
   // a dark rim, or nobody could see it on the orange battery and in its own jar
   return put(x, y, cut.path(d1, P.honey, { sh: 3, attrs: `stroke="${P.honeyRim}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"` }) +
@@ -117,7 +118,7 @@ export const JOINS: Record<Thing, Join> = {
   tuz: {
     where: 'on', mood: 'grumpy', rest: 0.16, beat: 0.5, noise: g => g.noise({ type: 'highpass', from: 5200, dur: 0.32, vol: 0.14, attack: 0.05 }),
     motion: t => ({ rider: { x: 5 * sin(t * 42), rot: 2.5 * sin(t * 31) } }),
-    on: (b, mark) => ({ front: saltCap(b) + (mark ? '' : put(b.head.x + b.head.w * 0.5 + 6, b.head.y - 92, scaled(0.58, saltShaker()), 'rotate(-142)')) }),
+    on: (b, mark) => ({ front: saltCap(b, mark) + (mark ? '' : put(b.head.x + b.head.w * 0.5 + 6, b.head.y - 92, scaled(0.58, saltShaker()), 'rotate(-142)')) }),
   },
   fil: {
     where: 'under', mood: 'joy', rest: 0.45, beat: 1.1, noise: g => g.sfx('fil', { pitch: 1.05, vol: 0.8 }),
@@ -127,9 +128,10 @@ export const JOINS: Record<Thing, Join> = {
   zil: {
     where: 'on', mood: 'joy', rest: 0.4, beat: 0.52, noise: g => { g.note('bell', 'E6', { vol: 0.2 }); g.note('bell', 'E6', { vol: 0.16, delay: 0.09 }); g.note('darbuka', 'D3', { vol: 0.4 }) },
     motion: t => ({ rider: { rot: 9 * sin(t * 6), x: 12 * sin(t * 6), y: -12 * abs(sin(t * 6)) } }),
-    on: (b, mark) => {
-      const r = b.head.w / 2
-      return { front: (mark ? '' : put(b.head.x, b.head.y + 6, mini('zil', 0.36))) + noteArt(b.head.x - r - 30, b.head.y + 24, 1, C.lemon) + noteArt(b.head.x + r + 34, b.head.y + 4, 1.15, C.snow) + (mark ? noteArt(b.head.x + 4, b.head.y - 18, 0.95, C.pink) : '') }
+    on: (b, mark, salted) => {
+      // The third note hangs over the head, or it moves over for the salt there, to the side with more room.
+      const { x, y, w } = b.head, r = w / 2 + (salted ? 26 : 0), side = x > 10 ? -1 : 1
+      return { front: (mark ? '' : put(x, y + 6, mini('zil', 0.36))) + noteArt(x - r - 30, y + 24, 1, C.lemon) + noteArt(x + r + 34, y + 4, 1.15, C.snow) + (!mark ? '' : salted ? noteArt(x + side * (r + 84), y + (side > 0 ? 46 : -12), 0.95, C.pink) : noteArt(x + 4, y - 18, 0.95, C.pink)) }
     },
   },
   pil: {

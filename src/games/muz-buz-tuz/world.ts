@@ -100,6 +100,8 @@ export class World {
     this.bubble = new Bubble(g, this.boards)
     this.zuhtu = new Actor(g, this.crew, ZUHTU, this.l.zuhtu)
     this.zuhtu.rider.idle('breathe')
+    // However thin he makes himself, a finger still finds him.
+    this.zuhtu.root.setHit([-98, -330, 196, 330])
     const velvet = g.add('')
     this.curtain = new Curtain(g, velvet, this.snd, () => { this.touch(); this.ripple() }, p => this.encore(p))
     const front = g.add('')
@@ -145,10 +147,19 @@ export class World {
     const { l, pile, side, blown } = this
     const fit = (a: Actor, at: Pt, sx: number, sy: number) => { if (d) { void a.root.to({ sx, sy }, { d, ease: 'back' }); void a.walk(at, d) } else { a.root.stop(); a.root.sx = sx; a.root.sy = sy; a.stand(at) } }
     if (side) { const s = side.fit(l.side.w, l.side.h); fit(side, l.side, s, s) }
+    this.makeWay(d)
     if (!pile) return
     const s = pile.fit(l.pile.w, l.pile.h), f = (l.portrait ? [1, 1.15, 1.3] : [1, 1.25, 1.5])[blown], tall = s * pile.height()
     fit(pile, { x: l.podium.x - (l.portrait ? 0 : blown * 24), y: l.podium.y }, s * f, Math.min(s * f, (s * Math.max(tall, l.podium.y - 24)) / tall))
-    if (this.zuhtu.place.x > 0) { void this.zuhtu.root.to({ sx: l.zuhtu.s * (1 - blown * 0.16), sy: l.zuhtu.s * (1 + blown * 0.05) }, { d: d || 0.01 }); if (d) void this.zuhtu.walk({ x: l.zuhtu.x - blown * (l.portrait ? 12 : 26), y: l.zuhtu.y }, d) }
+  }
+  /** Zühtü's own place. Next to a blown-up thing there is less of it. */
+  private room(): Pt { const { l, blown } = this; return { x: l.zuhtu.x - blown * (l.portrait ? 12 : 26), y: l.zuhtu.y } }
+  /** He makes himself thin for a blown-up thing, and gets his width back as soon as it is gone. Whoever lies on the floor does so when he gets up. */
+  private makeWay(d: number): void {
+    const { l, blown, zuhtu: z } = this
+    if (this.slipping || z.place.x <= 0) return
+    void z.root.to({ sx: l.zuhtu.s * (1 - blown * 0.16), sy: l.zuhtu.s * (1 + blown * 0.05) }, { d: d || 0.01 })
+    if (d) void z.walk(this.room(), d); else z.stand(this.room())
   }
   /** Tapped: bigger, bigger still, and pıt, back to normal. */
   blow(): void {
@@ -156,13 +167,17 @@ export class World {
     if (!pile) return
     this.blown = (this.blown + 1) % 3
     this.refit(0.28)
-    if (!this.blown) { g.sfx('pop', { pitch: 1.6 }); void pile.rider.squash(0.3); return }
+    if (!this.blown) { this.startle(false); g.sfx('pop', { pitch: 1.6 }); void pile.rider.squash(0.3); return }
     g.sfx('slideUp', { pitch: 1 + this.blown * 0.2, vol: 0.6 })
     void this.zuhtu.rider.wobble(-9)
-    if (this.blown === 2) this.zuhtu.setMood('wow'); else this.zuhtu.setMood(null)
+    this.startle(this.blown === 2)
     this.show(pile)
   }
-  private deflate(): void { if (!this.blown) return; this.blown = 0; this.zuhtu.setMood(null); this.refit(0.2) }
+  /** Under the eyebrow he stays furious. */
+  private startle(on: boolean): void { if (this.brow.on !== this.zuhtu) this.zuhtu.setMood(on ? 'wow' : null) }
+  /** The blown-up thing leaves, or is about to shrink: Zühtü breathes again, whether anything follows or not. */
+  private release(): void { if (!this.blown) return; this.blown = 0; this.startle(false); this.makeWay(0.2) }
+  private deflate(): void { if (!this.blown) return; this.release(); this.refit(0.2) }
   /** Does all its tricks once more. */
   show(a: Actor): void {
     for (const j of a.joins) a.again(j, 1.4)
@@ -279,7 +294,7 @@ export class World {
     const a = this.pile
     if (!a) return
     this.brow.desert(a, this.zuhtu)
-    this.pile = null; this.blown = 0
+    this.pile = null; this.release()
     a.loud = false
     a.root.stop(); a.root.moveTo(this.hole)
     a.lift = 0; a.stand({ x: 0, y: 0 })
@@ -302,10 +317,10 @@ export class World {
     if (old) {
       this.brow.desert(old, this.zuhtu)
       old.loud = false
-      void old.rider.to({ rot: 14 }, { d: 0.16 })
+      void old.lean(14, 0.16)
       void old.walk({ x: -330, y: old.place.y }, 0.5, 'in').then(() => old.remove())
     }
-    this.side = pile; this.pile = null; this.blown = 0
+    this.side = pile; this.pile = null; this.release()
     if (!pile) return
     pile.loud = false
     pile.root.moveTo(this.sides)
@@ -376,26 +391,32 @@ export class World {
     await g.wait(1.5); if (over()) return
     z.setPose('idle')
   }
+  /** From the moment he leans on the ice until he stands again nobody else may push him about. */
+  private slipping = false
   /** He leans on the big cube, oh so casually, and slides off: vıjjt … pat. */
   private async slideOffIce(over: () => boolean): Promise<void> {
     // The screen may turn on the way: ask for the places again after every pause.
-    const { g, zuhtu: z } = this, home = () => this.l.zuhtu, { podium } = this.l
+    const { g, zuhtu: z } = this, { podium } = this.l
+    this.slipping = true
     z.setPose('proud')
-    await z.hopTo({ x: podium.x - 190, y: podium.y + 30 }, 50, 0.3); if (over()) return this.back()
-    await z.rider.to({ rot: 15 }, { d: 0.2, ease: 'back' }); await g.wait(0.12); if (over()) return this.back()
+    await z.hopTo({ x: podium.x - 220, y: podium.y + 30 }, 50, 0.3); if (over()) return this.back()
+    await z.lean(15, 0.2, 'back'); await g.wait(0.12); if (over()) return this.back()
     z.setPose('shocked'); this.flipHat()
     g.noise({ type: 'highpass', from: 1400, to: 5600, dur: 0.5, vol: 0.16, attack: 0.1 }); g.sfx('slideDown', { vol: 0.7 })
-    void z.walk({ x: home().x - 6, y: home().y + 8 }, 0.42, 'in')
+    // Both with the same ease: the feet shoot off to the side, and his head drops where it was.
+    void z.walk(this.l.fall, 0.42, 'in'); void z.lean(0, 0.3)
     await z.root.to({ rot: -84 }, { d: 0.42, ease: 'in' })
     this.snd.pat(); void z.rider.squash(0.3)
-    this.puff({ x: home().x - 70, y: home().y - 6 }, 0.42, 5)
-    await g.wait(0.5); if (over()) return this.back()
+    // Dust where he has sat down, and none in front of his face.
+    this.puff({ x: this.l.fall.x + 4, y: this.l.fall.y - 6 }, 0.42, 5)
+    await g.wait(0.5)
     await this.back()
   }
   private async back(): Promise<void> {
-    const { zuhtu: z, l } = this
-    void z.rider.to({ rot: 0 }, { d: 0.15 })
-    void z.walk(l.zuhtu, 0.25)
+    const { zuhtu: z } = this
+    this.slipping = false
+    this.makeWay(0.25)
+    void z.lean(0, 0.15)
     await z.root.to({ rot: 0 }, { d: 0.28, ease: 'back' })
   }
   /** Nobody knows what a Fuz is. It bows, pops, and its letter falls out. */
@@ -405,10 +426,10 @@ export class World {
     g.sfx('vahvah', { vol: 0.9 })
     a?.rider.idle(id === 'vil' ? 'sway' : 'breathe', id === 'day' ? 2.4 : 3.2, id === 'vil' ? 0.24 : 0.7)
     await g.wait(1.35); if (over() || !a) return
-    a.setMood('happy'); void a.rider.to({ rot: 24 }, { d: 0.25 }).then(() => a.rider.to({ rot: 0 }, { d: 0.3, ease: 'back' }))
+    a.setMood('happy'); void a.lean(24).then(() => a.lean(0, 0.3, 'back'))
     z.setPose('proud'); this.say.soon(L.zuhtu.lump, 0.7)
     await g.wait(1.25); if (over()) return
-    if (a === this.side) this.side = null; else this.pile = null
+    if (a === this.side) this.side = null; else { this.pile = null; this.release() }
     g.sfx('pop', { pitch: 0.7 })
     this.puff({ x: a.place.x, y: a.place.y - 90 }, 0.8, 6)
     void a.root.to({ sx: 1.5, sy: 1.5, alpha: 0 }, { d: 0.14 }).then(() => a.remove())

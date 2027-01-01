@@ -10,6 +10,8 @@ const teaGlass = (x: number, y: number) => `<g transform="translate(${x} ${y})">
 const scarf = `<path d="M-32 -58C-26 -84 26 -84 32 -58C16 -68 -16 -68 -32 -58Z" fill="${C.tomato}"/><circle cx="-12" cy="-71" r="3.5" fill="${C.lemon}"/><circle cx="10" cy="-72" r="3.5" fill="${C.lemon}"/>`
 
 /** The family at tea, deep in the beard. */
-const family = `<g transform="translate(0 -22)"><g transform="translate(-42 4)">${mouseArt('grumpy', [0.4, 0], scarf)}</g><g transform="translate(44 4) scale(.84)">${mouseArt('wow', [-0.5, -0.3])}</g>
+const family = (mother: string, child: string) => `<g transform="translate(0 -22)"><g transform="translate(-42 4)">${mother}</g><g transform="translate(44 4) scale(.84)">${child}</g>
   ${cut.ellipse(0, -8, 62, 17, C.snow, { sh: 3 })}<path d="M-62 -8V50H62V-8Q0 16 -62 -8Z" fill="${C.snow}"/><path d="M-50 -2V50M-24 4V50M0 6V50M24 4V50M50 -2V50" stroke="${C.coral}" stroke-width="9"/>${teaGlass(-24, -6)}${teaGlass(22, -5)}<path d="M-9 -12C-10 -22 8 -22 8 -12Q0 -8 -9 -12Z" fill="${C.lemon}"/><circle cx="-3" cy="-15" r="2" fill="${C.marigold}"/><circle cx="3" cy="-13" r="1.8" fill="${C.marigold}"/></g>`
-export const miceLodger = uprightLodger(family, 'mice', 120)
+export const miceLodger = uprightLodger(family(mouseArt('grumpy', [0.4, 0], scarf), mouseArt('wow', [-0.5, -0.3])), 'mice', 120)
+/** Somebody has touched them. */
+export const miceStartled = family(mouseArt('wow', [0, -0.4], scarf), mouseArt('grumpy', [0, -0.4]))

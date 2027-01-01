@@ -49,6 +49,7 @@ export class ShopWindow {
   private stale = true
   private closed = false
   private turns = 0
+  private asked = false
   private done!: () => void
 
   constructor(private s: Stage) {}
@@ -210,7 +211,9 @@ export class ShopWindow {
   /** Tipi, touched again and again: a swap, then Naciye, then the strap, even if it is not there yet. */
   private help(): void {
     const { g, guide, wall, talk } = this.s
-    if (this.closed || !wall.calm || wall.locked) return
+    if (this.closed) return
+    // In the middle of a pat or a throw the answer comes as soon as that is over.
+    if (!wall.calm || wall.locked) { if (!this.asked) { this.asked = true; g.after(0.2, () => { this.asked = false; this.help() }) } return }
     const turn = this.turns++ % 3
     if (turn === 0) { void g.say(L.tipi.mix); guide.demo(this.plan ?? this.swapMove()) }
     else if (turn === 1) { void g.say(L.tipi.pan); guide.demo({ tap: wall.find('naciye', 'body')!.s.sprite }) }
@@ -249,26 +252,33 @@ export class ShopWindow {
       onMiss: () => { const short = this.along() < 0.3; g.sfx('creak', { pitch: 1.5 }); if (short) g.after(0.4, () => void this.showStrap()) },
     }))
     g.tap(s, () => { void s.wobble(8); g.sfx('creak', { pitch: 1.3, vol: 0.6 }); void this.showStrap() })
-    g.onLayout(() => { if (this.closed) return; const a = strapAt(g); ctl.home = { x: a.x, y: a.from }; s.stop(); s.at(a.x, a.from); this.pull(0) })
+    g.onLayout(() => { if (this.closed) return; if (this.shows) this.shows++; const a = strapAt(g); ctl.home = { x: a.x, y: a.from }; s.stop(); s.at(a.x, a.from); this.pull(0) })
     g.tick(() => { if (!this.closed && !s.held) this.pull(this.along()); this.chainS.draw(chain(g, s.y)) })
   }
   private along(): number { const a = strapAt(this.s.g); return Math.max(0, Math.min(1, (this.strapS!.y - a.from) / (a.to - a.from))) }
   /** Pulled down a little, and it rolls back by itself. With `hand` the helping hand does the pulling, twice, as it does with every other drag. */
   private async showStrap(hand = false): Promise<void> {
-    const s = this.strapS!, { g, guide } = this.s, a = strapAt(g), run = ++this.shows, low = a.from + (a.to - a.from) * (hand ? 0.45 : 0.3)
-    const on = () => run === this.shows && !s.held && !this.closed && !(hand && g.input.busy)
+    const s = this.strapS!, { g, guide } = this.s, a = strapAt(g), low = a.from + (a.to - a.from) * (hand ? 0.45 : 0.3)
+    // The helping hand leaves as soon as a finger is at work.
+    const alone = () => !(hand && g.input.busy)
+    if (s.held || this.closed || !alone()) return
+    const run = ++this.shows, mine = () => run === this.shows && !s.held && !this.closed
     this.shownAt = g.clock.now
-    if (!on()) return
     if (hand) guide.demo({ drag: [{ x: a.x, y: a.from }, { x: a.x, y: low }] })
     for (let i = 0; i < (hand ? 2 : 1); i++) {
       // In step with the hand: it comes, presses, pulls at its own speed and lets go.
-      if (hand) { await g.wait(0.59); if (!on()) return; g.sfx('creak', { vol: 0.6 }) }
+      if (hand) {
+        await g.wait(0.59)
+        if (!mine()) return
+        if (!alone()) { void s.to({ y: a.from }, { d: 0.3 }); return }
+        g.sfx('creak', { vol: 0.6 })
+      }
       await s.to({ y: low }, { d: hand ? (low - a.from) / 380 : 0.55, ease: 'inOut' })
-      if (!on()) return
-      if (hand) { await g.wait(0.12); if (!on()) return }
+      if (!mine()) return
+      if (hand) { await g.wait(0.12); if (!mine()) return }
       g.sfx('creak', { pitch: 1.4, vol: 0.6 })
       await s.to({ y: a.from }, { d: 0.59, ease: 'back' })
-      if (!on()) return
+      if (!mine() || !alone()) return
     }
   }
   private pull(t: number): void {
@@ -292,7 +302,8 @@ export class ShopWindow {
     await g.tween(v, { t: 1 }, { d: 0.35, ease: 'bounce', onUpdate: () => this.pull(v.t) })
     g.sfx('thud'); wall.jolt(0.6)
     const [bun, ...rest] = this.passers
-    rest.forEach((p, i) => { p.show('back'); p.do('walk'); void g.wait(0.3 + i * 0.2).then(() => p.walk(1100, 2.6)) })
+    // Whoever stands nearest to the corner goes first, so that nobody walks through anybody.
+    rest.reverse().forEach((p, i) => g.after(0.3 + i * 0.25, () => p.leave()))
     void bun.walk(g.portrait ? 80 : 0, 0.35)
     await g.wait(0.35)
     bun.show('front'); bun.do('knees')

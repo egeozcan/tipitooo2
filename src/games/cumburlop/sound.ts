@@ -27,6 +27,8 @@ export class Sound {
       case 'takla': for (let i = 0; i < 6; i++) g.tone({ wave: 'triangle', from: (330 + i * 70) * k, to: (430 + i * 90) * k, dur: 0.05, vol: 0.2 * vol, delay: i * 0.045 }); g.noise({ from: 700, to: 2400, dur: 0.3, vol: 0.12 * vol, q: 3 })
     }
   }
+  /** How high somebody giggles and chirps. */
+  pitch(who: Who): number { return 2 ** (VOICE[who] / 12) }
   /** Çıt. */
   clip(): void { this.g.sfx('click', { pitch: 1.2 }); this.g.note('wood', 79, { vol: 0.5, delay: 0.02 }) }
   /** Fıt! Through a hole without touching it; one note higher every time. */

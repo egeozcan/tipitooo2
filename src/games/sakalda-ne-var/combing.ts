@@ -31,11 +31,18 @@ export class Combing {
   /** The comb moves: in beard units, and whether it goes up and down rather than sideways. */
   onComb: (b: Pt, upright: boolean, tap: boolean) => void = () => {}
   onStroke: (length: number) => void = () => {}
+  /** The mice are out and somebody bothers them: with a finger, or by combing over their heads. */
+  onMice: (h: Hidden, touched: boolean) => void = () => {}
+  /** Something in front of the beard that answers a mere touch. A finger that lands there and moves on wants to comb. */
+  gold: { at: (p: Pt) => boolean; press: () => void; tap: () => void } | null = null
   private fist: Sprite
   private finger: Pt | null = null
   private tilt = 0
   private grip: Grip | null = null
   private near: Hidden | null = null
+  /** This touch began on the mice: they have answered it, and the rest of it leaves them in peace. */
+  private patted = false
+  private pressed = false
   private travelled = 0
   private sinceNote = 0
   private lastNote = -1
@@ -44,7 +51,7 @@ export class Combing {
   constructor(private g: Game, private hair: Hair, private nest: Nest, private strain: (v: number) => void) {
     this.comb = g.add(combArt(), { inert: true })
     this.fist = g.add('', { inert: true })
-    g.surface({ down: p => this.down(p), move: (p, q) => this.move(p, q), up: () => this.up() })
+    g.surface({ down: p => this.down(p), move: (p, q) => this.move(p, q), up: (_p, cancelled) => this.up(cancelled) })
     g.onLayout(() => {
       const s = this.side
       this.fist.draw(fistArt(s)); this.fist.at(layout(g).comb.x + s * 22, layout(g).comb.y + 16)
@@ -80,10 +87,13 @@ export class Combing {
   private down(p: Pt): void {
     const b = toBeard(this.g, p)
     this.hair.lift(); this.nest.lift()
-    this.travelled = 0; this.sinceNote = 0; this.near = null
+    this.travelled = 0; this.sinceNote = 0; this.near = null; this.patted = this.pressed = false
+    if (this.gold?.at(p)) { this.pressed = true; this.gold.press(); return }
     if (inBeard(b, 30) && this.onTouch(b)) return
     const held = this.nest.at(b, GRIP)
     if (held) return this.seize(held, b)
+    const mice = this.nest.miceAt(b)
+    if (mice) { this.patted = true; this.onComb(b, false, true); this.onMice(mice, true); return }
     this.near = this.nest.at(b, NEAR)
     if (!this.near && !inBeard(b, 50)) {
       // The comb may also be taken out of Dede's hand.
@@ -101,7 +111,8 @@ export class Combing {
     const b = toBeard(this.g, p), a = toBeard(this.g, prev), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy)
     this.travelled += len
     if (this.grip) return this.stretch(b)
-    if (this.near && this.travelled < 16) return
+    if (this.pressed) { if (this.travelled >= 16 && !this.gold?.at(p)) this.down(p); return }
+    if ((this.near || (this.patted && !this.finger)) && this.travelled < 16) return
     this.near = null
     if (inBeard(b, 50)) this.take(p); else if (this.finger) this.finger = p
     if (!this.finger || len < 0.5) return
@@ -116,10 +127,11 @@ export class Combing {
       if (this.grip) return
     }
   }
-  private up(): void {
+  private up(cancelled: boolean): void {
     const { grip, near } = this
     this.grip = this.near = null
     this.quiet()
+    if (this.pressed) { this.pressed = false; if (!cancelled) this.gold?.tap(); return }
     if (grip) this.letGo(grip)
     else if (near && !this.onPull(near, true)) this.hold(near)
     // It was a tap: what it has uncovered stays out.
@@ -131,7 +143,9 @@ export class Combing {
   private pass(b: Pt, upright: boolean, tap: boolean): void {
     this.onComb(b, upright, tap)
     for (const h of this.nest.passed(b, 80)) {
-      if (h.easy) {
+      if (h.id === 'mice' && (h.poke || this.patted)) {
+        if (!this.patted) this.onMice(h, false)
+      } else if (h.easy) {
         h.strokes++
         this.nest.show(h)
         if (h.strokes >= 3) this.onPull(h, true)

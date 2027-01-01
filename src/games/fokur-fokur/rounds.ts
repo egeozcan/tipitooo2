@@ -31,6 +31,8 @@ export async function newSoup(k: Kitchen, tummy: number): Promise<void> {
 async function fillPot(k: Kitchen, order: readonly Kind[], seen: (kind: Kind) => boolean): Promise<void> {
   const { g } = k, from = k.g.portrait ? { x: 760, y: 420 } : { x: 1060, y: 470 }
   const crew = order.map((kind, i) => k.spawn(kind, i, 'pot'))
+  // The soup it starts with is only a muddle; nobody asks for its show.
+  k.served = true
   let n = 0
   for (const it of crew) if (seen(it.kind)) { const delay = n++ * 0.16; g.after(delay, () => { it.sprite.at(from.x, from.y); it.feel('joy', 1); k.send(it, 'pot', { d: 0.6, h: 210, spin: -720 }) }) }
   if (n) await g.wait(0.6 + (n - 1) * 0.16 + 0.1)
@@ -76,7 +78,7 @@ export async function rascalRound(k: Kitchen, sheep: Sheep, order: readonly Kind
       },
       // A pot that boils over throws its rascals out, too.
       hung: it => { if (isRascal(it.kind)) toBasket() },
-      sunk: check,
+      sunk: check, cooked: check,
       grabbed: it => { if (isRascal(it.kind) && sheep.here) sheep.hungry(true) },
       dropped: (it, near) => {
         sheep.hungry(false)
@@ -134,8 +136,8 @@ export async function recipeRound(k: Kitchen, puzzle: Puzzle): Promise<number> {
   target.forEach((kind, i) => line.hang(i, kind, !puzzle.blank[i], 0.25 + i * 0.16))
   talk.say(secret ? L.dondu.forgot : L.dondu.mixedUp); k.dondu.feel('wow', 2)
   const baby = puzzle.baby ? new Baby(k, target, 0.4, secret) : null, place = baby && g.onLayout(() => baby.at(k.l.baby))
-  const demo = () => baby?.perform({ vol: k.stirring ? 0.4 : 1, onStep: i => line.cheer(i) })
-  let asked = !secret, others = 0, judged = false, swapSoon = false, won = false, ready = false
+  const demo = () => { demoed = true; baby?.perform({ vol: k.stirring ? 0.4 : 1, onStep: i => line.cheer(i) }) }
+  let asked = !secret, others = 0, judged = false, swapSoon = false, won = false, ready = false, demoed = false
   if (baby) { const s = baby.pot.sprite; s.at(k.l.offstage, k.l.baby.y); void s.leap(k.l.baby.x, k.l.baby.y, { d: 0.7, height: 170 }); g.sfx('minik-kikir') }
 
   const right = (it: Ingredient) => target[it.slot] === it.kind, home = (it: Ingredient) => target.indexOf(it.kind)
@@ -151,6 +153,7 @@ export async function recipeRound(k: Kitchen, puzzle: Puzzle): Promise<number> {
     if (ready || !all.some(it => it.place === 'line') || !all.every(it => known(it.slot))) return
     ready = true; talk.task(L.tipi.cook, talk.dondu, () => ready && !won)
   }
+  const patience = () => { g.hintAfter = !demoed || baby?.performing ? 14 : 6.5 }
   const winner = new Promise<void>(finish => {
     const look = (it: Ingredient) => { judgePlace(it); if (!won) announce() }
     const judgePlace = (it: Ingredient) => {
@@ -176,16 +179,21 @@ export async function recipeRound(k: Kitchen, puzzle: Puzzle): Promise<number> {
       judged = true
       if (k.members.every(right)) { won = true; finish(); return }
       others++; asked = !secret
+      // To be seen, not only heard: the pot is taken aback, and every kerchief that got something else hangs its head.
+      pot.flash('wow', 1.4); g.sfx('slideDown', { pitch: 1.3, vol: 0.35 })
+      for (const it of k.members) if (right(it)) line.cheer(it.slot); else line.droop(it.slot)
       if (others % 3 === 0) swapSoon = true
       k.dondu.feel('wow', 1.6); g.miss(undefined, { quiet: true })
       ready = false; talk.say(L.dondu.another); talk.task(L.tipi.back, QUEUED, () => k.isCooked && !won)
       // What was right is settled: the picture appears by itself.
       for (const it of k.members) if (right(it) && !known(it.slot)) { line.print(it.slot); g.sfx('snap'); g.hit() }
     }
+    /** Somebody's turn in the show. His own picture hops, another's flaps: not me! A blank one gives nothing away yet. */
+    const turnOf = (it: Ingredient | undefined) => { if (!it) return; if (known(it.slot) && !right(it)) line.flap(it.slot); else line.cheer(it.slot) }
     const perform = () => {
       judged = false
       if (k.members.every(right) && baby) baby.perform({ vol: 0.5 })
-      k.perform(k.recipe, { onStep: (_kind, i) => line.cheer(k.members[i]?.slot ?? i), onEnd: judge })
+      k.perform(k.recipe, { onStep: (_kind, i) => turnOf(k.members[i]), onEnd: judge })
     }
     k.rules = {
       pegs: n,
@@ -215,8 +223,16 @@ export async function recipeRound(k: Kitchen, puzzle: Puzzle): Promise<number> {
   })
   g.onHelp(() => { if (!won) talk.quietTask(task()) })
   k.paused = false
-  if (baby) { talk.task(L.tipi.copyBaby, QUEUED); g.after(1.1, () => { if (!won) demo() }) } else talk.task(L.tipi.pictures, QUEUED)
+  if (baby) {
+    // "Look what the baby does!" `still` is asked at the very moment when that line begins, and then it does it. If something else is said instead, it does it anyway,
+    // unless a quick child is already watching a soup of her own.
+    const first = () => { if (demoed || won) return; if (k.performing) demoed = true; else demo() }
+    talk.task(L.tipi.copyBaby, QUEUED, () => { g.after(0.3, first); return true }); g.after(5.5, first)
+    // One thing at a time: the hand waits until the baby has finished.
+    k.extras.add(patience)
+  } else talk.task(L.tipi.pictures, QUEUED)
   await winner
+  k.extras.delete(patience); g.hintAfter = 6.5
   k.paused = true; k.rules = { hint: () => null }
   for (let i = 0; i < n; i++) { line.print(i); line.cheer(i); line.tie(i, true) }
   k.dondu.twirl(); k.dondu.feel('joy', 2.4); pot.feel('joy')
@@ -305,7 +321,9 @@ export async function inventRound(k: Kitchen, lid: Lid, o: { sure: Kind | null }
         if (k.performing) return k.show!.elapsed > 3 ? k.circle(1) : null
         if (k.cur || k.in('line').length) return k.circle(1)
         const it = nearest(), inside = k.in('pot').length, exit: Move = { drag: [lid.sprite, pot.mouth] }
-        if (inside >= 3 && lidReady && lid.place === 'grass' && (!it || inside >= 5 || askedFor > 0 || g.clock.now - k.lastTouch > LID_AFTER)) return exit
+        // Nobody else fits in, so the cloth is no way on: either the soup still owes its show, or it is time for the lid.
+        if (inside >= 5) return !lidReady ? { tap: k.middle } : lid.place === 'grass' ? exit : null
+        if (inside >= 3 && lidReady && lid.place === 'grass' && (!it || askedFor > 0 || g.clock.now - k.lastTouch > LID_AFTER)) return exit
         return it ? { drag: [it.sprite, pot.mouth] } : null
       },
     }

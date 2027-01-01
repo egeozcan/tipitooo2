@@ -33,7 +33,7 @@ export class Folk {
   private ducked = 0
   private readonly phase: number
 
-  constructor(private g: Game, private world: World, readonly who: Bather, private index: number, private tapped: () => void) {
+  constructor(private g: Game, private world: World, readonly who: Bather, private index: number, private tapped: (a: Actor) => boolean) {
     this.actor = new Actor(g, world, who, world.deckSlot, this.deck)
     this.phase = index * 1.7
     this.prop = g.add('', { parent: this.actor.sprite }); this.brolly = g.add('', { parent: this.actor.sprite, inert: true })
@@ -68,12 +68,20 @@ export class Folk {
   mood(m: Mood, look: [number, number] = [0, 0]): void { this.actor.fig.express(m, look) }
 
   private duck(): void {
-    this.tapped()
-    if (this.away) return
-    this.ducked = 1
+    if (this.tapped(this.actor)) return
     this.g.sfx('squeak', { pitch: [0.7, 1.5, 1.1][this.index] })
+    if (this.away) { this.shakeOff(); return }
+    this.ducked = 1
     void this.actor.sprite.squash(0.34)
     this.mood('wow', this.lookingUp ? [0, -1] : [0, 0])
+  }
+  /** Somebody who waits in a queue hops and shakes the water off, like a dog. */
+  shakeOff(): void {
+    const { g, actor: a } = this, p = a.glass()
+    void a.sprite.hop(24, 0.34); void a.sprite.wobble(16)
+    this.mood('joy'); this.ducked = 1.2
+    g.burst(p.x, p.y - 20, { n: this.wet > 0.04 ? 14 : 5, shape: 'drop', colors: this.world.pool.splashColours(), power: 330, angle: -90, spread: 170, gravity: 900, life: 0.6, size: 15 })
+    this.wet *= 0.6
   }
   /** Something enormous hangs in the sky. */
   gaze(): void { this.lookingUp = true; this.mood('wow', [0, -1]); if (this.who !== 'amca') this.actor.act('stand') }
@@ -102,7 +110,7 @@ export class Folk {
 
   tick(dt: number, now: number): void {
     const t = now + this.phase, a = this.actor
-    if (this.ducked > 0 && (this.ducked -= dt * 1.4) <= 0 && !this.lookingUp && !this.away) this.mood('smile')
+    if (this.ducked > 0 && (this.ducked -= dt * 1.4) <= 0 && !this.lookingUp) this.mood('smile')
     if (!this.away) {
       a.tilt = Math.sin(t * 1.1) * 1.6
       a.up = this.ducked > 0 ? -Math.sin(Math.min(1, this.ducked) * Math.PI) * 14 : Math.abs(Math.sin(t * 1.5)) * 1.5

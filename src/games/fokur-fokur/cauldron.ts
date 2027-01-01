@@ -1,7 +1,7 @@
 import { cut, el, heart, mix, setMarkup, type Game, type Pt, type Sprite } from '../../kit'
 import { RASCALS, type Kind, type Rascal } from './ingredient-art'
 import { P, SOUP } from './palette'
-import { GIRTH, MOUTH, SOUP_RX, SOUP_RY, SOUP_Y, bandArt, flameArt, foamArt, frostArt, hearthArt, littleLid, potBack, potFace, potFront, potPatch, potRim, soupArt, spillArt, type PotMood } from './pot-art'
+import { GIRTH, MOUTH, SOUP_RX, SOUP_RY, SOUP_Y, bandArt, flameArt, foamArt, frostArt, hearthArt, hollowArt, littleLid, potBack, potFace, potFront, potPatch, potRim, soupArt, spillArt, type PotMood } from './pot-art'
 import { puffArt } from './scenery'
 import { spoonArt } from './people-art'
 import type { Tune } from './tune'
@@ -31,6 +31,8 @@ export class Cauldron {
   readonly rig: Sprite
   /** Whoever bobs in the soup stands in here, cut off at the surface. */
   readonly bobs: SVGGElement
+  /** The darkness inside an empty pot, behind its front rim; whoever hides in there stands in it. */
+  readonly hollow: SVGGElement
   /** How strongly each habit is wanted, 0…1, and how strong it is now. */
   readonly want = none()
   readonly amp = none()
@@ -60,7 +62,7 @@ export class Cauldron {
     this.jet = g.add([[-158, 14, 42], [158, 14, 42], [-86, 2, 56], [86, 2, 56], [0, 6, 62]].map(([x, y, r]) => `<g transform="translate(${x} ${y})">${puffArt(r, P.steam)}</g>`).join(''), { parent: this.sprite, inert: true, alpha: 0 })
     this.rig = g.add(this.markup(id), { parent: this.sprite })
     const find = (s: string) => this.rig.$<SVGGElement>(s)!
-    this.bobs = find('.bobs'); this.face = find('.face'); this.patch = find('.patch'); this.frost = find('.frost'); this.soup = find('.soup'); this.eddy = find('.eddy')
+    this.bobs = find('.bobs'); this.hollow = find('.hollow'); this.face = find('.face'); this.patch = find('.patch'); this.frost = find('.frost'); this.soup = find('.soup'); this.eddy = find('.eddy')
     for (const [x, y] of [[-112, -14], [-58, 26], [20, -36], [128, 22], [-20, 2]]) {
       const b = el('g', { transform: `translate(${x} ${SOUP_Y + y}) scale(0)` }, find('.bubbles'))
       setMarkup(b, `<ellipse rx="17" ry="13" fill="#fff" opacity=".5"/><ellipse cx="-5" cy="-4" rx="6" ry="4" fill="#fff" opacity=".8"/>`)
@@ -73,7 +75,7 @@ export class Cauldron {
   }
   private markup(clip: string): string {
     const { little } = this.o
-    return potBack() + soupArt(SOUP.water) + `<g class="bubbles"></g>${little ? '' : `<g class="spoon">${spoonArt()}</g>`} <g class="wake" opacity="0"><ellipse cy="${SOUP_Y + 10}" rx="74" ry="21" fill="none" stroke="#fff" stroke-width="7" opacity=".5"/></g>
+    return potBack() + soupArt(SOUP.water) + `<g class="hollow" visibility="hidden">${hollowArt()}</g><g class="bubbles"></g>${little ? '' : `<g class="spoon">${spoonArt()}</g>`} <g class="wake" opacity="0"><ellipse cy="${SOUP_Y + 10}" rx="74" ry="21" fill="none" stroke="#fff" stroke-width="7" opacity=".5"/></g>
       <clipPath id="${clip}"><path class="water"/></clipPath><g class="bobs" clip-path="url(#${clip})"></g><g class="foam" visibility="hidden">${foamArt()}</g><g class="belly">${potFront(0)}</g>${little?.band ? bandArt(little.band) : ''}
       <g class="patch" visibility="hidden">${potPatch()}</g><g class="face"></g>${potRim()}<g class="frost" opacity="0">${frostArt()}</g><g class="spill" visibility="hidden">${spillArt()}</g>`
   }
@@ -119,6 +121,8 @@ export class Cauldron {
     if (level > 0.03) heap.setAttribute('transform', `translate(0 ${(SOUP_Y + 18 - level * 34).toFixed(1)}) scale(${(0.35 + level * 0.8).toFixed(3)} ${(0.2 + level * 1.05).toFixed(3)})`)
     if (over > 0.25) spill.setAttribute('transform', `translate(0 ${(MOUTH.y + 24 * over - 20).toFixed(1)}) scale(1 ${Math.min(1, over).toFixed(3)})`)
   }
+  /** Shows nothing but darkness inside, or the tin again. */
+  darken(on: boolean): void { this.hollow.setAttribute('visibility', on ? 'visible' : 'hidden') }
   /** Rings round whoever bobs. */
   wake(on: boolean): void { this.rig.$('.wake')!.setAttribute('opacity', on ? '1' : '0') }
 

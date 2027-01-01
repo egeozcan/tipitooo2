@@ -17,12 +17,15 @@ export class Drop {
     this.sprite.visible = false
     g.tap(this.sprite, () => { if (this.hanging) this.poked() })
   }
+  /** Touched before it may fall: it only trembles. */
+  tremble(): void { this.wob = 2.4; this.g.sfx('bubble', { pitch: 0.8, vol: 0.6 }) }
   get target(): Pt { return this.below() }
   get spot(): Pt { return dropSpot(this.g.portrait, this.when) }
   /** `below`: what it will fall on. */
   appear(when: 'puzzle' | 'show' | 'party', below: () => Pt): void {
     this.when = when; this.below = below; this.hanging = true; this.now.fall = 0; this.now.size = 0.35; this.wob = 1
     this.sprite.visible = true
+    this.sprite.at(this.spot.x, this.spot.y); this.sprite.scale = this.now.size
     void this.g.tween(this.now, { size: 1 }, { d: 0.7, ease: 'elastic' })
   }
   /** It lets go: a stretch, then down on everybody. Resolves when it hits them. */

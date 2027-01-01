@@ -9,6 +9,8 @@ export class Usta {
   private o: UstaLook = {}
   /** Away from her post on purpose: a turn of the screen must not send her back. */
   private busy = false
+  /** Counts her walks: whoever wants to send her home later can see whether she has been called elsewhere meanwhile. */
+  errand = 0
   constructor(private g: Game, onTap: () => void) {
     this.s = g.add(usta(), { hitRect: [-60, -300, 120, 300] }).idle('breathe', 0.5, 4.5)
     g.tap(this.s, onTap)
@@ -23,7 +25,7 @@ export class Usta {
   brow(): void { this.pose({ brow: true, look: [0, 0.2] }, 2.2); void this.s.squash(-0.04) }
   /** Walks with two heavy steps. */
   async go(x: number, y: number, d = 0.45, scale = 1): Promise<void> {
-    this.busy = true
+    this.busy = true; this.errand++
     void this.s.to({ scale }, { d })
     this.g.note('tom', 38, { vol: 0.5 }); this.g.note('tom', 36, { vol: 0.5, delay: d / 2 })
     await this.s.leap(x, y, { d: d / 2, height: 0 }); await this.s.to({ x, y }, { d: d / 2 })

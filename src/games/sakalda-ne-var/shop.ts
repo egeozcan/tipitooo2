@@ -6,7 +6,7 @@ import { Dede } from './dede'
 import { Hair } from './hair'
 import { fromBeard, layout } from './layout'
 import { Loose } from './loose'
-import { miceLodger } from './mice'
+import { miceLodger, miceStartled } from './mice'
 import { Nest, type Hidden } from './nest'
 import { P } from './palette'
 import { pokeDefs } from './poke'
@@ -61,6 +61,8 @@ export class Shop implements Stage {
 
     this.combing.onPull = (h, sure) => this.pull(h, sure)
     this.nest.onShow = this.onShow
+    this.nest.onHide = h => { if (h.id === 'mice') { this.hair.shut(h, 130); this.hair.kick(h, 200); g.sfx('swish') } }
+    this.combing.onMice = (h, touched) => this.bother(h, touched)
     this.shelf.onTap = t => { void t.sprite.hop(30); g.sfx('tap') }
     this.shelf.onEvict = t => this.goHome(t)
     g.tap(this.cologne, () => this.spray())
@@ -157,12 +159,21 @@ export class Shop implements Stage {
       }
     })
   }
+  /** Tea time is over: the mice complain, and after a moment they pull their curtain. */
   private scold(h: Hidden): void {
+    this.g.sfx('kitir', { pitch: 1.5 })
+    this.talk.say(L.fare.draught)
+    h.until = this.g.clock.now + 1.7
+  }
+  /** A comb over their heads makes them duck and squeak. Somebody who pokes them gets a piece of their mind, and the curtain at once. */
+  private bother(h: Hidden, touched: boolean): void {
     const { g } = this
+    g.sfx('squeak', { pitch: 1.6 }); g.after(0.1, () => g.sfx('squeak', { pitch: 2.1, vol: 0.8 }))
+    h.poke?.duck(miceStartled)
+    if (!touched) return
     g.sfx('kitir', { pitch: 1.5 })
     this.talk.say(L.fare.draught)
-    h.until = g.clock.now + 1.7
-    g.after(1.7, () => { this.hair.shut(h, 130); this.hair.kick(h, 200); g.sfx('swish') })
+    h.until = Math.min(h.until, g.clock.now + 0.6)
   }
 
   // ------------------------------------------------------------------ hints

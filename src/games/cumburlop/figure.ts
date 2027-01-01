@@ -29,7 +29,8 @@ export class Figure {
   private j: number[]
   private mood: Mood = 'smile'
   private look: [number, number] = [0, 0]
-  private hat: Who | null
+  /** Whose hat is on this head. */
+  hat: Who | null
   private g: Record<'armL' | 'armR' | 'legL' | 'legR' | 'footL' | 'footR' | 'torso' | 'skirt' | 'head' | 'face' | 'hat' | 'top' | 'hands', SVGGElement>
   private order = ''
   /** Number of the latest change of pose; an older one stops. */

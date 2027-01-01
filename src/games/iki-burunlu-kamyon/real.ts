@@ -3,7 +3,7 @@ import type { Place } from './layout'
 import { type RustemLook } from './people'
 import { ID, P } from './palette'
 import { covers, FIRST, horn, loadSound } from './rig'
-import { type Double, doubleArt, doubleBody, FLAG, LEN, type Part, placed, SKY, skyClip, vehicle } from './vehicles'
+import { type Double, doubleArt, doubleBody, FLAG, LEN, type Part, placed, skyClip, skyOf, vehicle } from './vehicles'
 import { garland } from './props'
 
 let decks = 0
@@ -20,16 +20,19 @@ export class Real {
   private hub: Sprite | null = null
   private upper: Sprite | null = null
   gone = false
+  /** Where its two decks meet, if it has two. */
+  private sky: number
 
   /** Stands with its middle on x, y. */
   constructor(private g: Game, readonly d: Double, o: { x: number; y: number; scale: number; parent?: Sprite }) {
+    this.sky = skyOf(d.id)
     this.root = this.deck = g.add('', { x: o.x, y: o.y, scale: o.scale, parent: o.parent })
     g.add(`<rect x="${4 - this.w}" y="-8" width="${2 * this.w - 8}" height="17" rx="8" fill="#2b2657" opacity=".16"/>`, { parent: this.root, inert: true })
     if (d.sky) {
       const id = `${ID}-deck${++decks}`
-      this.hub = g.add('', { parent: this.root, y: SKY })
+      this.hub = g.add('', { parent: this.root, y: this.sky })
       this.upper = g.add('', { parent: this.hub, inert: true, sy: -1 })
-      this.deck = g.add(skyClip(id), { parent: this.hub, y: -SKY })
+      this.deck = g.add(skyClip(id, this.sky), { parent: this.hub, y: -this.sky })
       this.deck.el.setAttribute('clip-path', `url(#${id})`)
       this.topDeck()
     }
@@ -45,7 +48,7 @@ export class Real {
   /** The mirrored upper half, upside down. */
   private topDeck(looks?: RustemLook[]): void {
     const id = `${ID}-deck${++decks}`
-    this.upper?.draw(`${skyClip(id)}<g transform="translate(0 ${-SKY})"><g clip-path="url(#${id})">${doubleArt({ ...this.d, sky: false }, looks)}</g></g>`)
+    this.upper?.draw(`${skyClip(id, this.sky)}<g transform="translate(0 ${-this.sky})"><g clip-path="url(#${id})">${doubleArt({ ...this.d, sky: false }, looks)}</g></g>`)
   }
   /** Turns of the screen so far. A drive that is under way goes on along the turned path. */
   private turns: ((p: Place) => Place)[] = []
@@ -93,7 +96,7 @@ export class Real {
   /** A finger on it, wherever it is on its way: that part honks, spins or jumps, and its twin half a beat later. False if the finger is beside it. */
   touch(p: Pt): boolean {
     if (this.gone) return false
-    const c = this.root, x = (p.x - c.x) / c.sx, far = (p.y - c.y) / c.sy, y = this.d.sky && far < SKY ? 2 * SKY - far : far
+    const c = this.root, x = (p.x - c.x) / c.sx, far = (p.y - c.y) / c.sy, y = this.d.sky && far < this.sky ? 2 * this.sky - far : far
     if (Math.abs(x) > this.w + 12 || y > 20) return false
     const b = [...this.bits].sort((a, b) => FIRST.indexOf(a.part.kind) - FIRST.indexOf(b.part.kind)).find(b => covers(b.part, x - b.x, y - b.part.y))
     if (!b) {

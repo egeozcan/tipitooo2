@@ -108,11 +108,11 @@ async function birth(k: Kitchen, lid: Lid, recipe: readonly Kind[]): Promise<Bab
       if (busy) return
       busy = true; since = 0; rattled = 0; turned = 0
       if (++knocks < 3) void (knocks === 1 ? blink() : toot()).then(() => { busy = false; since = 0 })
-      else { k.extras.delete(gape); finish() }
+      else { k.extras.delete(gape); pot.darken(false); finish() }
     }
     const blink = async () => {
       // Somebody looks out of the dark.
-      const eyes = g.add(`<ellipse rx="176" ry="58" fill="${P.copperDeep}"/><g class="eyes">${[62, 124].map(x => `<circle cx="${x}" cy="-8" r="27" fill="#fff"/><circle cx="${x + 3}" cy="-3" r="15" fill="#2b2657"/><circle cx="${x + 9}" cy="-9" r="5.5" fill="#fff"/>`).join('')}</g>`, { parent: pot.bobs, y: MOUTH.y + 2, inert: true })
+      const eyes = g.add(`<g class="eyes">${[62, 124].map(x => `<circle cx="${x}" cy="-8" r="27" fill="#fff"/><circle cx="${x + 3}" cy="-3" r="15" fill="#2b2657"/><circle cx="${x + 9}" cy="-9" r="5.5" fill="#fff"/>`).join('')}</g>`, { parent: pot.hollow, y: MOUTH.y + 2, inert: true })
       lid.rattle(); g.sfx('creak', { pitch: 1.3, vol: 0.6 })
       await g.tween(open, { v: 1.9 }, { d: 0.25, ease: 'back' })
       const e = eyes.$('.eyes')!
@@ -128,7 +128,7 @@ async function birth(k: Kitchen, lid: Lid, recipe: readonly Kind[]): Promise<Bab
       await g.tween(open, { v: 0 }, { d: 0.2, ease: 'bounce' })
       lid.rattle(); await g.wait(0.15)
     }
-    k.extras.add(gape)
+    k.extras.add(gape); pot.darken(true)
     lid.rattle(); pot.flash('wow', 1); k.dondu.feel('wow', 2)
     talk.say(L.dondu.whoRattles); talk.task(L.tipi.whoIsIt, QUEUED)
     k.rules = { done: true, touched: knock, emptyStir: deg => { if ((turned += Math.abs(deg)) > 240) knock() }, hint: () => (busy ? null : { tap: pot.mouth }) }

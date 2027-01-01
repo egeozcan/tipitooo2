@@ -8,7 +8,7 @@ import { P } from './palette'
 import { keep, roomFor, type Memory, type Place } from './plan'
 import { portraitArt } from './portrait'
 import { frameArt, frameRim } from './props'
-import { FRAME_HIT, type Shop } from './shop'
+import type { Shop } from './shop'
 import { voiceOf } from './sound'
 import type { ThingId } from './things'
 
@@ -44,6 +44,8 @@ export class Play {
     for (const t of shelf.things) if (t.place === 'shelf') { this.letDrag(t); t.touch(true) }
     combing.onTouch = b => this.touchHair(b)
     combing.onStroke = () => this.stroke()
+    // A stroke may come in from the wall or the floor.
+    combing.onComb = () => this.liftFrame()
     shop.onFrame = () => this.touchFrame()
     g.tap(combing.comb, () => { if (this.held) this.putBack() })
     this.hangUp()
@@ -198,40 +200,50 @@ export class Play {
   private get ripe(): boolean { return this.worth && this.shop.g.clock.now - this.since > 60 }
   private around(): Pt { const { g } = this.shop, b = layout(g).beard; return { x: b.x, y: b.y + (g.portrait ? 145 : 110) } }
   private touchFrame(): void {
-    const { g, frame, dede, talk } = this.shop
+    const { g, frame, dede, talk, combing } = this.shop
     this.touched()
-    // A finger that drums on the frame should not end the game before the picture was seen.
-    if (this.frame === 'down') { if (g.clock.now - this.framedAt > 1.5) this.hang(); else { void frame.wobble(2); g.sfx('ding') } return }
-    if (this.frame === 'hung') return
+    if (this.frame !== 'wall') return
     if (!this.worth) { void frame.wobble(14); g.sfx('ding', { pitch: 0.8 }); return }
     if (this.held) this.putBack()
     this.frame = 'down'; this.still = 0; this.framedAt = g.clock.now
     frame.data.down = true
     frame.draw(frameRim(GOLD)).toFront()
-    // Only the lower edge can be touched now; the beard inside is still for combing.
-    frame.setHit([-75, 64, 150, 24])
+    // Now the hair shines through it, and the finger belongs to the comb: only a tap on the gold hangs it up.
+    frame.touchable = false
+    let seen = false
+    combing.gold = {
+      at: q => this.onGold(q),
+      // A finger that drums on the frame should not end the game before the picture was seen.
+      press: () => { seen = g.clock.now - this.framedAt > 1.5; void frame.wobble(2); g.sfx('ding') },
+      tap: () => { if (seen) this.hang() },
+    }
     const p = this.around()
     void frame.to({ x: p.x, y: p.y, scale: BIG }, { d: 0.5, ease: 'back' })
     g.sfx('whoosh', { pitch: 0.8 })
     g.after(0.38, () => { if (this.frame !== 'down') return; g.sfx('bell'); dede.mood('cheeky'); talk.wait(L.dede.handsome) })
   }
+  /** On the gold, or just below it where nothing else is. Hair that hangs over it is hair. */
+  private onGold(q: Pt): boolean {
+    const c = this.around(), x = Math.abs(q.x - c.x) / BIG, y = (q.y - c.y) / BIG
+    return x < 80 && y > -84 && y < 98 && (x > 65 || y < -70 || y > 64) && !inBeard(toBeard(this.shop.g, q))
+  }
   /** Touching the hair takes the frame away again: play goes on. */
   private liftFrame(): void {
     if (this.frame !== 'down') return
-    const { g, frame, dede } = this.shop, l = layout(g).frame
+    const { g, frame, dede, combing } = this.shop, l = layout(g).frame
     this.frame = 'wall'
-    frame.data.down = false
-    frame.draw(frameArt(this.shop.portrait)); frame.setHit(FRAME_HIT)
+    frame.data.down = false; frame.touchable = true; combing.gold = null
+    frame.draw(frameArt(this.shop.portrait))
     void frame.to({ x: l.x, y: l.y, scale: 1 }, { d: 0.35, ease: 'back' })
     g.sfx('swish'); dede.mood('smile')
   }
   private hang(): void {
-    const { g, frame, hair, dede, talk } = this.shop, l = layout(g).frame, p = this.guest.person
+    const { g, frame, hair, dede, talk, combing } = this.shop, l = layout(g).frame, p = this.guest.person
     this.frame = 'hung'
+    combing.gold = null
     talk.clear()
     this.save(true)
-    frame.data.down = false
-    frame.setHit(FRAME_HIT)
+    frame.data.down = false; frame.touchable = true
     frame.draw(frameArt((this.shop.portrait = portraitArt(hair, dede.curls, this.places(true)))))
     g.sfx('sparkle'); g.sfx('snap')
     g.burst(frame.x, frame.y, { n: 18, shape: 'star', colors: [P.goldLight, C.snow, P.gold], power: 520 })

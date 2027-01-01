@@ -21,10 +21,12 @@ interface Fall { states: State[]; torn: number[] }
 type Pass = (sec: number, fn?: (u: number) => void) => Promise<void>
 /** Slow at both ends: a beat of hanging in the air at every sheet. */
 const glide = (u: number) => u - (Math.sin(u * Math.PI * 2) / (Math.PI * 2)) * 0.82
-/** Seconds of being stuck, of squeezing aside and of a last look: the joke in full, a little shorter on another try, and every further tear of the same dive. */
-const JAM = { first: [0.6, 0.2, 0.1], again: [0.42, 0.2, 0.05], more: [0.2, 0.12, 0] } as const
-/** Once something has torn nobody has to watch closely any more: seconds per sheet. */
-const TUMBLE = (sheets: number) => (sheets > 3 ? 0.48 : 0.58)
+/** Seconds of being stuck, of squeezing aside and of a last look: the joke in full, shorter where many sheets follow or on another try, and every further tear of the same dive. */
+const JAM = { first: [0.6, 0.2, 0.1], tall: [0.5, 0.18, 0.06], again: [0.4, 0.18, 0.04], more: [0.16, 0.1, 0] } as const
+/** Once something has torn nobody has to watch closely any more: seconds per sheet, and less after every further tear. */
+const TUMBLE = (sheets: number, torn: number) => (sheets > 3 ? 0.4 : 0.5) * (torn > 1 ? 0.8 : 1)
+/** Touches make a fall faster in two steps. */
+const HASTE = [1, 1.7, 2.4] as const
 export type Diver = (typeof DIVERS)[number]
 
 /** The whole place with everybody in it, and the things that happen in every puzzle as well as in the show. */
@@ -50,8 +52,11 @@ export class Beach {
   onRow: (row: number) => void = () => {}
   onPlan: (row: number, pic: Pic | null) => void = () => {}
   onSkip: () => void = () => {}
+  onReturned: () => void = () => {}
   /** While this is set, every touch counts, whatever it hits. */
   onAnywhere: (() => void) | null = null
+  /** What a scene does with a person who is touched. True if nothing else has to happen. */
+  onPerson: ((a: Actor) => boolean) | null = null
   move: () => Move | null = () => null
   /** Beads at the top. */
   total = 4
@@ -63,16 +68,19 @@ export class Beach {
   private heard = new Set<string>()
   /** Resolves when the latest of those lines is over. */
   spoken: Promise<void> = Promise.resolve()
+  /** Somebody has fallen through the sheets in this visit. Nobody has to watch that in full twice. */
+  seen = false
   /** Somebody is falling, and a touch may make it faster. */
-  private hurry: (() => void) | null = null
+  hurry: (() => void) | null = null
 
   constructor(readonly g: Game) {
     const layer = () => g.add('')
+    this.seen = g.session > 0
     this.sound = new Sound(g)
     const strings = layer()
     this.parasolLayer = layer()
     const column = layer(), rack = (this.rackLayer = layer()), over = layer(), veil = layer()
-    const wet = layer()
+    const swag = layer(), wet = layer()
     this.front = layer()
     this.world = new World(g, column, over)
     this.scenery = new Scenery(g, this.world, veil)
@@ -80,6 +88,7 @@ export class Beach {
       changed: (row, pic) => { this.touch(); this.changed(row, pic) },
       tapped: row => this.tapRow(row),
       touched: () => this.touch(),
+      returned: () => this.onReturned(),
     })
     for (const who of DIVERS) {
       const a = (this.divers[who] = new Actor(g, this.world, who, this.world.liftSlot, this.onLift))
@@ -87,9 +96,9 @@ export class Beach {
       g.tap(a.sprite, () => this.tapDiver(a))
     }
     this.diver = this.divers.nine
-    this.folk = BATHERS.map((who, i) => new Folk(g, this.world, who, i, () => this.touch()))
+    this.folk = BATHERS.map((who, i) => new Folk(g, this.world, who, i, a => { this.touch(); return this.onPerson?.(a) ?? false }))
     this.drop = new Drop(g, wet, () => this.world.pool.tint, () => { this.touch(); this.onDrop() })
-    this.garland = new Garland(g, strings, this.front, g.load<Doll[]>('garland', []).filter(d => DIVERS.includes(d?.who as Diver) || BATHERS.includes(d?.who as never)))
+    this.garland = new Garland(g, strings, swag, g.load<Doll[]>('garland', []).filter(d => DIVERS.includes(d?.who as Diver) || BATHERS.includes(d?.who as never)), () => this.touch())
     this.world.rows.forEach((r, i) => g.tap(r.hit, () => this.tapRow(i)))
     g.surface({ yields: true, down: p => { if (!this.onAnywhere) this.splashAbout(p); this.touch() } })
     g.music(BEACH)
@@ -101,7 +110,8 @@ export class Beach {
       for (const f of this.folk) f.tick(dt, now)
       this.drop.tick(now); this.garland.tick(dt, now)
       // A diver is easy to poke however small the tower is.
-      const r = Math.round(Math.max(84, 64 / this.world.cam.s))
+      // In the close-up they are big, and sit side by side.
+      const r = this.world.near > 0.5 ? Math.round(Math.max(62, 58 / this.world.cam.s)) : Math.round(Math.max(84, 64 / this.world.cam.s))
       if (r !== hit) { hit = r; for (const who of DIVERS) this.divers[who].sprite.setHit(r) }
     })
   }
@@ -135,11 +145,12 @@ export class Beach {
 
   private tapDiver(a: Actor): void {
     this.touch()
-    if (a !== this.diver) return
-    if (this.ready) { if (this.g.clock.now - this.readyAt > 0.4) { this.ready = false; this.onPoke() } return }
-    this.onSkip(); this.wink(a)
+    if (this.onPerson?.(a)) return
+    if (a === this.diver && this.ready && this.g.clock.now - this.readyAt > 0.4) { this.ready = false; this.onPoke(); return }
+    if (a === this.diver && !this.ready) this.onSkip()
+    this.wink(a)
   }
-  wink(a: Actor): void { a.fig.express('cheeky'); void a.sprite.pop(1.08); this.g.sfx('chirp', { pitch: 0.8, vol: 0.6 }) }
+  wink(a: Actor): void { a.fig.express('cheeky'); void a.sprite.pop(1.08); this.g.sfx('chirp', { pitch: 0.85 * this.sound.pitch(a.who), vol: 0.6 }) }
   tapRow(row: number): void {
     this.touch()
     if (this.pics.offer(row)) return
@@ -201,22 +212,20 @@ export class Beach {
   /**
    * Somebody falls through all sheets and reads the plan on the way. `row`: seconds per sheet; `dx`: lane beside the
    * fall line; `lead`: the camera and the whistle follow this one; `again`: not the first try at this puzzle, so there
-   * is less to wait for, and any touch makes it faster. On a first try touches do so once something has torn.
+   * is less to wait for; `tempo`: how fast time passes, for somebody else to change. A touch makes it faster as soon as
+   * something has torn. Whoever has seen one fall need not watch the next ones in full either.
    */
-  async fall(a: Actor, plan: readonly Hook[], holes: readonly Hole[], o: { row: number; dx?: number; lead?: boolean; camera?: boolean; again?: boolean; cut?: (s: State, row: number, at: { x: number; y: number }) => void }): Promise<Fall> {
+  async fall(a: Actor, plan: readonly Hook[], holes: readonly Hole[], o: { row: number; dx?: number; lead?: boolean; camera?: boolean; again?: boolean; tempo?: { k: number }; cut?: (s: State, row: number, at: { x: number; y: number }) => void }): Promise<Fall> {
     const { g, world: w, sound } = this, lane = o.dx ?? 0, f = { p: -1, dx: lane }, n = plan.length, torn: number[] = [], states: State[] = []
-    let s = START, stuck = false, nth = 0, pace = 1
-    const begun = g.clock.now
-    const pass: Pass = (sec, fn) => new Promise(done => {
-      let t = 0
-      const stop = g.tick(dt => { t = Math.min(1, t + (dt * pace) / sec); fn?.(t); if (t >= 1) { stop(); done() } })
-    })
+    let s = START, stuck = false, nth = 0, haste = 0
+    const begun = g.clock.now, known = this.seen, pace = () => HASTE[haste] * (o.tempo?.k ?? 1)
+    const pass = this.timed(pace)
     const hurry = () => {
       // The poke itself is often a double one.
-      if (pace > 1 || !(o.again || torn.length) || g.clock.now - begun < 0.4) return
-      pace = 1.7; g.sfx('whoosh', { pitch: 1.3 }); void a.sprite.squash(-0.18)
+      if (haste > 1 || !(known || torn.length) || g.clock.now - begun < 0.4) return
+      haste++; g.sfx('whoosh', { pitch: 1 + haste * 0.3 }); void a.sprite.squash(-0.18)
     }
-    if (o.lead) this.hurry = hurry
+    if (o.lead && !o.tempo) this.hurry = hurry
     this.acting++
     a.upright(0.15, 'flail'); a.fig.express('wow'); void a.sprite.squash(0.3)
     w.bounceBoard(11); g.sfx('boing', { pitch: o.lead ? 1 : 1.3, vol: 0.8 })
@@ -231,10 +240,10 @@ export class Beach {
     for (let i = 0; i < n; i++) {
       const hook = plan[i], sheet = w.rows[i].sheet
       s = next(s, hook); states.push(s)
-      const now = s, d = (torn.length ? Math.min(o.row, TUMBLE(n)) : o.row) * (i ? 1 : 0.92)
+      const now = s, d = (torn.length ? Math.min(o.row, TUMBLE(n, torn.length)) : o.row) * (i ? 1 : 0.92)
       void pass(d * 0.2).then(() => {
         w.flashRow(i); this.pics.flash(i)
-        a.strike(now, Math.min(0.24, (d * 0.45) / pace)); sound.pose(this.soundOf(plan, i), a.who, o.lead ? 0.9 : 0.55)
+        a.strike(now, Math.min(0.24, (d * 0.45) / pace())); sound.pose(this.soundOf(plan, i), a.who, o.lead ? 0.9 : 0.55)
         a.fig.express(now.flip ? 'wow' : 'happy')
       })
       if (a.who === 'topac') void this.pirouette(a, d * 0.86, pass)
@@ -247,7 +256,7 @@ export class Beach {
         else { void sheet.front.squash(-0.035); g.fx.ring(at().x, at().y, 90 * w.cam.s, C.snow, 0.35) }
         o.cut?.(s, i, at())
       } else {
-        const [jam, slip, look] = JAM[torn.length ? 'more' : o.again ? 'again' : 'first'], nr = torn.length
+        const [jam, slip, look] = JAM[torn.length ? 'more' : o.again ? 'again' : n > 2 ? 'tall' : 'first'], nr = torn.length
         torn.push(i); stuck = true
         sheet.bulge(); sound.jam(nr); void a.sprite.squash(0.16); a.fig.express('wow'); w.shake(6)
         await pass(jam)
@@ -263,12 +272,20 @@ export class Beach {
       a.in(sheet.slot)
     }
     if (f.dx !== lane) void g.tween(f, { dx: lane }, { d: 0.26, ease: 'inOut' })
-    if (o.lead && plan.every(h => h === null) && w.scene === 'show') await this.readOnTheWay(a, f, n)
-    else await pass(torn.length ? 0.28 : 0.34, u => { f.p = n - 1 + u })
+    if (o.lead && plan.every(h => h === null) && w.scene === 'show') await this.readOnTheWay(a, f, n, pass)
+    else await pass(torn.length ? 0.26 : 0.3, u => { f.p = n - 1 + u })
     off(); sound.quiet()
     if (this.hurry === hurry) this.hurry = null
+    this.seen = true
     a.in(w.poolSlot)
     return { states, torn }
+  }
+  /** Time that runs `pace()` times as fast, asked anew on every frame. */
+  timed(pace: () => number): Pass {
+    return (sec, fn) => new Promise(done => {
+      let t = 0
+      const stop = this.g.tick(dt => { t = Math.min(1, t + (dt * pace()) / sec); fn?.(t); if (t >= 1) { stop(); done() } })
+    })
   }
   /** Topaç turns like a top between two sheets and faces us at the next. */
   private async pirouette(a: Actor, d: number, pass: Pass): Promise<void> {
@@ -276,11 +293,11 @@ export class Beach {
     a.whirl = 1
   }
   /** No pictures at all: there is time to read the paper. It carries her like a parachute. */
-  private async readOnTheWay(a: Actor, f: { p: number; dx: number }, n: number): Promise<void> {
+  private async readOnTheWay(a: Actor, f: { p: number; dx: number }, n: number, pass: Pass): Promise<void> {
     const { g } = this
     a.upright(0.15, 'hold'); a.fig.express('yum').paper(true); g.sfx('rustle')
     const off = g.tick((_, now) => { a.tilt = Math.sin(now * 5) * 9 })
-    await g.tween(f, { p: n }, { d: 1.25, ease: 'linear' })
+    await pass(1.05, u => { f.p = n - 1 + u })
     off(); a.tilt = 0; a.fig.paper(false)
   }
 
@@ -292,9 +309,9 @@ export class Beach {
     this.sound.plip(); w.pool.rough = 0.12
     g.fx.ring(at().x, at().y, 60, C.snow, 0.5)
     a.act('ball', 0.12)
-    await a.go(() => ({ x: 0, y: w.waterY + 64, s: 1 }), { d: 0.14 })
+    await a.go(() => ({ x: 0, y: w.waterY + 64, s: 1 }), { d: 0.12 })
     g.burst(at().x, at().y + 20, { n: 5, shape: 'bubble', colors: [C.snow], power: 90, gravity: -160, life: 0.5, size: 16 })
-    await g.wait(show ? 0.32 : 0.46)
+    await g.wait(show ? 0.28 : 0.4)
     this.boom(false, show)
     a.upright(0.16, 'sit'); a.fig.express('wow', [0, -1])
     void a.go(this.sitting(), { d: 0.22, ease: 'bounce' })
@@ -325,6 +342,18 @@ export class Beach {
     off(); s.remove()
     a.fig.lolly(true); this.sound.lop(); void a.sprite.squash(0.3); a.fig.express('sleepy')
     g.after(0.25, () => { if (a.fig.act === 'sit') a.fig.express('wow', [0, -1]) })
+  }
+  /**
+   * The drop is about to hang there: it falls when it is poked, or by itself some time after `soon`. Every drop has
+   * timers of its own, so that one that was poked never tugs at the next. `shut`: it can't be poked yet.
+   */
+  hang(): { readonly fell: boolean; poked: Promise<void>; soon: (sec: number) => void; shut: boolean } {
+    const timers: (() => void)[] = []
+    let go = () => {}
+    const d = { fell: false, shut: false, poked: new Promise<void>(done => { go = done }), soon: (sec: number) => { if (!d.fell) timers.push(this.g.after(sec, fall)) } }
+    const fall = () => { if (d.fell) return; d.fell = true; for (const off of timers) off(); go() }
+    this.onDrop = () => { if (d.shut) this.drop.tremble(); else fall() }
+    return d
   }
   /** Foooş! The drop comes down on everybody, and the pool is full again. */
   async drench(after?: () => void): Promise<void> {

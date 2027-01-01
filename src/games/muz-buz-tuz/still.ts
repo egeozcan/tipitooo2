@@ -21,17 +21,18 @@ export function stackHeight(b: Body, joins: readonly Thing[]): number {
 /** The newest trick that leaves an expression decides the face; who sleeps, sleeps on. */
 export const moodOf = (joins: readonly Thing[]): Mood | null => (joins.includes('ay') ? 'sleepy' : joins.length ? JOINS[joins[joins.length - 1]].mood : null)
 
-/** The whole pile as one drawing: for bubbles, posters, and the backs of the blocks. Stands on 0,0. */
-export function still(b: Body, joins: readonly Thing[], o: { marks?: boolean; brow?: boolean; mood?: Mood | null; pose?: Pose } = {}): string {
-  const k = footing(b), ons = joins.filter(j => JOINS[j].on), worn = ons.map(j => JOINS[j].on!(b, !!o.marks))
+/** The whole pile as one drawing: for bubbles, posters, and the backs of the blocks. Stands on 0,0. `part` may change the drawing of each thing, null being the one that is stood on and worn on. */
+export function still(b: Body, joins: readonly Thing[], o: { marks?: boolean; brow?: boolean; mood?: Mood | null; pose?: Pose; part?: (t: Thing | null, art: string) => string } = {}): string {
+  const k = footing(b), part = o.part ?? ((_t, art) => art), ons = joins.filter(j => JOINS[j].on)
+  const worn = ons.map(j => { const { back, front } = JOINS[j].on!(b, !!o.marks, joins.includes('tuz')); return { back: back && part(j, back), front: part(j, front) } })
   const mood = o.brow ? 'grumpy' : o.mood !== undefined ? o.mood : moodOf(joins)
   const doze = joins.includes('ay') ? 'rotate(8)' : ''
-  let art = `<g transform="${doze}">${worn.map(w => w.back ?? '').join('')}${b.draw(mood, o.pose ?? 'idle')}${worn.map(w => w.front).join('')}${o.brow ? put(b.face.x, b.face.y - 37 * b.face.s, browArt(), `scale(${(b.face.s * 0.62).toFixed(2)})`) : ''}</g>`
+  let art = `<g transform="${doze}">${worn.map(w => w.back ?? '').join('')}${part(null, b.draw(mood, o.pose ?? 'idle'))}${worn.map(w => w.front).join('')}${o.brow ? put(b.face.x, b.face.y - 37 * b.face.s, browArt(), `scale(${(b.face.s * 0.62).toFixed(2)})`) : ''}</g>`
   for (const j of joins) {
     const u = JOINS[j].under
     if (!u) continue
-    if (o.marks) { art = `<g transform="scale(${k.toFixed(3)})">${springPrints()}</g>${put(0, -62, art)}`; continue }
-    art = `<g transform="scale(${k.toFixed(3)})">${u.back}</g>${put(u.seat.x * k, u.seat.y * k, art)}${u.front ? `<g transform="scale(${k.toFixed(3)})">${u.front}</g>` : ''}`
+    if (o.marks) { art = `<g transform="scale(${k.toFixed(3)})">${part(j, springPrints())}</g>${put(0, -62, art)}`; continue }
+    art = `<g transform="scale(${k.toFixed(3)})">${part(j, u.back)}</g>${put(u.seat.x * k, u.seat.y * k, art)}${u.front ? `<g transform="scale(${k.toFixed(3)})">${part(j, u.front)}</g>` : ''}`
   }
   return art
 }

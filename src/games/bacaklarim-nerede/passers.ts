@@ -105,6 +105,13 @@ export class Passer {
     await g.tween(this.away, { x: 0 }, { d: Math.max(0.3, -x / 400), ease: t => t * (1.3 - 0.3 * t) })
     if (way === this.ways) this.do('stand')
   }
+  /** Trudges off to the right. */
+  leave(): void {
+    this.ways++
+    this.act = this.was = 'walk'
+    this.show('side')
+    void this.g.tween(this.away, { x: this.away.x + 1300 }, { d: 3, ease: t => t * (0.7 + 0.3 * t) })
+  }
   /** Turn round, with a quick flip. */
   show(v: 'back' | 'side' | 'front', now = false): void {
     if (v === this.view && !now) return

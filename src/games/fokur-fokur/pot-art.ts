@@ -29,6 +29,8 @@ const ear = (side: number): string => `<g transform="translate(${side * 238} -19
 
 /** Ears, the far rim and the tin inside. */
 export const potBack = (): string => ear(-1) + ear(1) + oval(0, MOUTH.y, 218, 94, P.copper) + oval(0, MOUTH.y - 3, 211, 86, P.shine) + oval(0, MOUTH.y, 196, 76, P.tinDark) + oval(0, MOUTH.y + 10, 190, 68, P.tin)
+/** An empty pot with its lid ajar: all dark inside. */
+export const hollowArt = (): string => oval(0, MOUTH.y, 196, 76, P.copperDeep) + oval(0, MOUTH.y + 10, 190, 68, darken(P.copperDeep, 0.22))
 
 /** The soup, its eddies (`.eddy`) and the place where the bubbles go (`.bubbles`). */
 export const soupArt = (colour: string): string => `<g class="soup">${oval(0, SOUP_Y, SOUP_RX, SOUP_RY, colour)}</g>

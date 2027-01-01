@@ -36,7 +36,7 @@ export class Scenery {
     this.night.draw(`<rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" fill="url(#cumburlop-dusk)"/>${Array.from({ length: 16 }, (_, i) => `<circle cx="${v.x + ((i * 0.618) % 1) * v.w}" cy="${v.y + ((i * 0.377) % 1) * v.h * 0.4}" r="${2 + (i % 3)}" fill="#fff" opacity=".85"/>`).join('')}${this.lights()}`)
     this.veil.draw(`<rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" fill="#5A3FA0"/>`)
     const puffs = this.g.pos([[250, 150, 170], [840, 330, 150], [1160, 120, 210], [-110, 260, 200], [520, -160, 220], [60, -330, 170], [900, -420, 200]], [[560, 250, 170], [60, 470, 150], [330, 60, 180], [630, 560, 130], [250, -200, 200], [600, -380, 170]])
-    this.clouds.draw(puffs.map(([x, y, w]) => `<g transform="translate(${x} ${y})" opacity=".8">${cloud(w, C.snow, { sh: 0 })}</g>`).join('') + this.g.pos(gull(560, 108, 0.62, -8) + gull(-120, 140, 0.8, 6) + gull(1120, 300, 0.7, -5), gull(300, 210, 0.75, -6) + gull(410, 268, 0.5, 8) + gull(200, -40, 0.9, 5)))
+    this.clouds.draw(puffs.map(([x, y, w]) => `<g transform="translate(${x} ${y})" opacity=".8">${cloud(w, C.snow, { sh: 0 })}</g>`).join('') + this.g.pos(gull(676, 268, 0.6, -8) + gull(-120, 140, 0.8, 6) + gull(1120, 300, 0.7, -5), gull(226, 92, 0.7, -6) + gull(318, 66, 0.45, 8) + gull(200, -40, 0.9, 5)))
     const waves = Array.from({ length: 14 }, (_, i) => { const x = l + ((i * 0.618) % 1) * (r - l), y = -82 + (i % 4) * 14; return `<path d="M${x} ${y}q9 -6 18 0t18 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>` }).join('')
     const huts = this.g.portrait
       ? hut(40, 104, '#F7A99C') + hut(112, 118, '#FBD98A') + hut(186, 100, '#A6DDE0') + shade(688, 92, '#F4B3C8', P.cream)

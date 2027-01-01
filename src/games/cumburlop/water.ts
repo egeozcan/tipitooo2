@@ -99,8 +99,8 @@ export class Pool {
     const j = (this.jets = { rise: 0, leave: 0, to })
     void this.g.tween<Pool>(this, { level: 0 }, { d: 0.28, ease: 'out' })
     this.rough = 0
-    await this.g.tween(j, { rise: 1 }, { d: 0.42, ease: 'out' })
-    await this.g.tween(j, { leave: 1 }, { d: 0.42, ease: 'in' })
+    await this.g.tween(j, { rise: 1 }, { d: 0.36, ease: 'out' })
+    await this.g.tween(j, { leave: 1 }, { d: 0.36, ease: 'in' })
     this.jets = null; this.spray.art.replaceChildren()
   }
   /** The water is back: it overshoots and sloshes. */

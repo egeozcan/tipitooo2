@@ -66,6 +66,8 @@ export class Pictures {
     /** A finger on a hanging picture. */
     tapped: (row: number) => void
     touched: () => void
+    /** A picture was lifted out of the rack, carried about and put back. */
+    returned: () => void
   }) {
     this.board = g.add('', { parent, inert: true })
     this.layer = g.add('', { parent })
@@ -153,7 +155,7 @@ export class Pictures {
     if (!this.usable(p)) return
     const row = this.rowAt(this.aim)
     if (row >= 0) return this.hang(p, row)
-    if (p.hook === null || !this.hasRack) { this.g.sfx('swish', { vol: 0.6 }); return }
+    if (p.hook === null || !this.hasRack) { this.g.sfx('swish', { vol: 0.6 }); this.on.returned(); return }
     const from = p.hook
     this.hooks[from] = null; p.hook = null
     this.toRack(p); this.g.sfx('swish'); this.settle(from, null)
@@ -254,14 +256,8 @@ export class Pictures {
   private rackOffset(): Pt { const k = 1 - this.shown; return this.g.portrait ? { x: 0, y: k * 420 } : { x: k * (this.g.view.x + this.g.view.w - 680), y: 0 } }
   hookSpot(row: number): Pt { return this.world.toGlass({ x: TOWER, y: this.world.rowY(row) }) }
   cellSpot(cell: number): Pt { const c = rackCells(this.g.portrait, Math.max(1, this.cells.length))[Math.max(0, cell)] ?? { x: 860, y: 424 }, o = this.rackOffset(); return { x: c.x + o.x, y: c.y + o.y } }
-  /** Somewhere on the tower, between two hooks. */
-  get between(): Pt { const { world: w } = this; return w.toGlass({ x: TOWER, y: w.gap * Math.max(1, Math.floor(w.count / 2)) }) }
-  /** Along the pictures in the rack, for a hand that means "one of these". `but`: kinds that are not meant. */
-  along(but: readonly Hook[] = []): Pt[] {
-    // Two columns are walked like a snake.
-    const order = this.g.portrait || this.cells.length <= 3 ? [0, 1, 2, 3, 4] : [0, 1, 3, 2, 4], all = order.map(i => this.cells[i]).filter(p => !!p), some = all.filter(p => !but.includes(p.pic))
-    return (some.length ? some : all).map(p => this.homeOf(p))
-  }
+  /** Past every hook and back to where it lay, for a hand that means "this one, somewhere here". */
+  past(p: Picture): Pt[] { return [this.homeOf(p), ...this.hooks.map((_, i) => this.hookSpot(i)), this.homeOf(p)] }
   homeOf(p: Picture): Pt { return p.hook !== null ? this.hookSpot(p.hook) : this.cellSpot(p.cell) }
 
   tick(dt: number, now: number): void {

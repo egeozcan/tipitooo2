@@ -14,6 +14,8 @@ export interface Kerchief {
   sprite: Sprite; ribbon: Sprite
   /** How far it still is above its place while it drops in. */
   off: number
+  /** One of its pegs has slipped: 0 = hangs straight, 1 = hangs its head. */
+  limp: number
 }
 
 /** The washing line: a rope that gives, elastics, clothes pegs, and the kerchiefs with the recipe. */
@@ -41,7 +43,7 @@ export class Washing {
     this.drop(i)
     const sprite = this.g.add(kerchiefArt(printed ? kind : null), { parent: this.group }), ribbon = this.g.add(bowArt(TINT[kind]), { parent: this.over, scale: 0.01, inert: true })
     ribbon.visible = false
-    const k: Kerchief = { kind, printed, bow: false, sprite, ribbon, off: -520 }
+    const k: Kerchief = { kind, printed, bow: false, sprite, ribbon, off: -520, limp: 0 }
     this.kerchiefs[i] = k
     this.g.after(delay, () => { this.g.sfx('swish', { pitch: 0.9 + i * 0.1, vol: 0.5 }); void this.g.tween(k, { off: 0 }, { d: 0.42, ease: 'in' }).then(() => { if (this.kerchiefs[i] === k) { this.tug(i, 260); void sprite.squash(0.16); this.g.sfx('snap', { pitch: 0.8 + i * 0.07, vol: 0.5 }) } }) })
   }
@@ -69,6 +71,16 @@ export class Washing {
   }
   /** "Not mine": it flaps. */
   flap(i: number): void { const k = this.kerchiefs[i]; if (!k) return; void k.sprite.wobble(16); void k.sprite.squash(-0.14); this.g.sfx('rustle', { pitch: 0.9 }); this.tug(i, 50) }
+  /** "That wasn't me": one peg slips, it hangs its head for a while and then pulls itself together. */
+  droop(i: number): void {
+    const k = this.kerchiefs[i]
+    if (!k) return
+    const face = (mood: 'sad' | 'smile') => { if (k.printed && !k.sprite.removed) k.sprite.draw(kerchiefArt(k.kind, mood)) }
+    face('sad')
+    void this.g.tween(k, { limp: 1 }, { d: 0.5, ease: 'bounce' })
+    void this.g.tween(k, { limp: 0 }, { d: 0.35, delay: 2, ease: 'back' })
+    this.g.after(2, () => face('smile'))
+  }
   /** "My turn!" */
   cheer(i: number): void { const k = this.kerchiefs[i]; if (!k) return; void k.sprite.hop(22, 0.36); void k.sprite.pop(1.16) }
   /** The kerchief under a finger. */
@@ -86,7 +98,7 @@ export class Washing {
     l.pegs.forEach((p, i) => {
       const k = this.kerchiefs[i], top = this.top(i), it = hanging[i], cord = this.cords[i]
       if (k) {
-        k.sprite.at(p.x, top + LINE - KERCHIEF + k.off); k.sprite.rot = Math.sin(this.time * 1.7 + i) * 1.6 + this.pull[i] * 0.02
+        k.sprite.at(p.x + k.limp * 6, top + LINE - KERCHIEF + k.off + k.limp * 16); k.sprite.rot = Math.sin(this.time * 1.7 + i) * 1.6 + this.pull[i] * 0.02 + k.limp * 20
         k.ribbon.at(p.x, p.y - 45 + this.sag[i] * 0.6)
       }
       this.pegs[i].visible = !k; this.pegs[i].at(p.x, top + 4)

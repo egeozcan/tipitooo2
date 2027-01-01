@@ -116,10 +116,10 @@ export const hookOf = (kind: Kind): number => DESIGN[kind].top
 // ---------------------------------------------------------------- kerchiefs
 
 /** A kerchief, 104 × 84, centred on 0,0. Printed with a picture, or blank. */
-export function kerchiefArt(kind: Kind | null): string {
+export function kerchiefArt(kind: Kind | null, mood: Look = 'smile'): string {
   const cloth = 'M-52 -40Q-26 -35 0 -37Q26 -39 52 -40Q49 0 53 40Q26 45 0 42Q-26 39 -53 42Q-50 0 -52 -40Z', edge = kind ? mix(TINT[kind], P.linen, 0.25) : P.linenDark
   return cut.path(cloth, P.linen) + `<path d="${cloth}" fill="none" stroke="${edge}" stroke-width="7" transform="scale(.9 .88)" stroke-dasharray="${kind ? '9 5' : '3 9'}" stroke-linecap="round"/>` +
-    (kind ? `<g transform="translate(0 3) scale(.66)">${ingredientArt(kind, 'smile')}</g>` : '') +
+    (kind ? `<g transform="translate(0 3) scale(.66)">${ingredientArt(kind, mood)}</g>` : '') +
     [-38, 38].map(x => clothesPeg(x, -42)).join('')
 }
 /** Ties a kerchief and its ingredient together. */

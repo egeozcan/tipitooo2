@@ -14,6 +14,9 @@ const dollArt = (d: Doll) => {
   return `<g transform="scale(.5)${d.flip ? ' rotate(180)' : ''}"><g opacity=".16" transform="translate(3 9)">${silhouette(d.who, d.pose, P.navy, 5)}</g>${silhouette(d.who, d.pose, c, 5)}${maskFace(d.who, d.pose, P.cream, darken(c, 0.45))}</g><g transform="translate(0 -46)">${cut.rect(-5, -9, 10, 20, 3, P.wood, { sh: 1.5 })}</g>`
 }
 
+/** Small and sideways there is a gap in the row, because the diver on the board stands right below: four on the left, five on the right. */
+const apart = (i: number) => (i < 4 ? 0.055 + i * 0.083 : 0.55 + (i - 4) * 0.085)
+
 /** The string with the last nine cut-outs. Kept from visit to visit. */
 export class Garland {
   /** 0 = small, overhead; 1 = full size in front of everything. */
@@ -23,14 +26,22 @@ export class Garland {
   private playing = false
 
   /** `parent`: behind the tower, `front`: where it hangs while it is big. */
-  constructor(private g: Game, private parent: Sprite, private front: Sprite, saved: Doll[]) {
+  constructor(private g: Game, private parent: Sprite, private front: Sprite, saved: Doll[], touched: () => void) {
     this.root = g.add('', { parent })
     this.string = g.add('', { parent: this.root, inert: true })
     for (const d of saved.slice(-MOST)) this.hang(d)
     this.root.visible = false
-    this.root.setHit([-700, -40, 2400, 320])
+    // As far down as the dolls reach. The drop hangs in front of it.
+    g.onLayout(() => this.root.setHit([-700, -40, 2400, g.pos(385, 440)]))
     this.root.touchable = false
-    g.tap(this.root, () => void this.play())
+    // Every doll is a key: touch one, or sweep along all of them. A mere touch is followed by the whole tune.
+    let last: unknown = null
+    const key = (x: number) => {
+      const d = this.dolls.reduce<(typeof this.dolls)[number] | null>((a, e) => (!a || Math.abs(e.sprite.x - x) < Math.abs(a.sprite.x - x) ? e : a), null)
+      if (d && d !== last) { last = d; this.strike(d) }
+    }
+    g.drag(this.root, { home: false, keep: true, quiet: true, lift: 1, front: false, limit: () => ({ x: 0, y: 0 }), onGrab: p => { touched(); last = null; key(p.x) }, onMove: p => { touched(); key(p.x) } })
+    g.tap(this.root, () => { g.after(0.25, () => void this.play()) })
   }
   show(on: boolean): void { this.root.visible = on }
   get list(): Doll[] { return this.dolls.map(d => d.doll) }
@@ -49,13 +60,17 @@ export class Garland {
     await this.g.tween<Garland>(this, { big: down ? 1 : 0 }, { d: down ? 0.9 : 0.5, ease: down ? 'bounce' : 'inOut' })
     if (!down) this.root.moveTo(this.parent)
   }
+  private strike(d: { doll: Doll; sprite: Sprite; spin: number }): void {
+    d.spin += 300; void d.sprite.hop(26, 0.3)
+    this.g.note('marimba', TUNE[d.doll.pose] + (d.doll.flip ? -12 : 0), { vol: 0.6 }); this.g.note('bell', TUNE[d.doll.pose] + 12, { vol: 0.14 })
+  }
   /** Every doll is a note. */
   async play(): Promise<void> {
     if (this.playing || this.big < 0.9) return
     this.playing = true
     for (const d of [...this.dolls]) {
-      d.spin += 300; void d.sprite.hop(26, 0.3)
-      this.g.note('marimba', TUNE[d.doll.pose] + (d.doll.flip ? -12 : 0), { vol: 0.6 }); this.g.note('bell', TUNE[d.doll.pose] + 12, { vol: 0.14 })
+      if (this.big < 0.9) break
+      this.strike(d)
       await this.g.wait(0.2)
     }
     this.playing = false
@@ -74,7 +89,7 @@ export class Garland {
     this.string.draw(`<path d="${smooth(line.slice(0, 5), false)}${smooth(line.slice(4), false)}" fill="none" stroke="${P.magenta}" stroke-width="${4 + k * 2}" stroke-linecap="round"/>`)
     const room = (B.x - A.x) / (MOST + 0.6), full = Math.min(1.5, (room * 1.28) / 92)
     this.dolls.forEach((d, i) => {
-      const u = (i + 0.8 + (MOST - n) / 2) / (MOST + 0.6), p = at(u), s = 0.62 + (full - 0.62) * k
+      const even = (i + 0.8 + (MOST - n) / 2) / (MOST + 0.6), u = even + (this.g.portrait ? 0 : apart(i + ((MOST - n) >> 1)) - even) * (1 - k), p = at(u), s = 0.62 + (full - 0.62) * k
       d.spin += (-d.swing * 60 - d.spin * 2.2) * dt; d.swing += d.spin * dt
       const t = d.fly, x = d.x + (p.x - d.x) * t, y = d.y + (p.y + 44 * s - d.y) * t - Math.sin(t * Math.PI) * 60
       d.sprite.at(x, y); d.sprite.scale = s * (1 + Math.sin(t * Math.PI) * 0.9)

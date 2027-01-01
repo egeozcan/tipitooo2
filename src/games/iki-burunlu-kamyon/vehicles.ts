@@ -138,9 +138,9 @@ const tractor: Vehicle = {
     ${[96, 116, 136].map(x => `<path d="M${x} -96V-76" stroke="${shade(shade(G))}" stroke-width="8" stroke-linecap="round"/>`).join('')}${rose(178, -84, 15, '#FFF3D9', P.grip, '#1E6A3A')}
     <path d="M208 -120L226 -150" stroke="${P.dark}" stroke-width="8" stroke-linecap="round"/><path d="M211 -158L242 -142" stroke="${P.tyre}" stroke-width="10" stroke-linecap="round"/>
     ${snout(G, -86)}${bumper(0, -52)}
-    <rect x="34" y="-136" width="74" height="13" rx="6" fill="${P.wood}"/>`,
+    <rect x="34" y="-136" width="74" height="13" rx="6" fill="${P.plum}"/>`,
   parts: [
-    { kind: 'ladder', at: 0.17, half: 34, y: -128, ...fixed(ladder(124, P.wood, '#E3A867')) },
+    { kind: 'ladder', at: 0.17, half: 34, y: -128, ...fixed(ladder(124, P.plum, '#FFDDA6')) },
     { kind: 'pipe', at: 0.36, half: 12, y: -124, art: () => cut.path('M-9 4V-62H9V4Z', P.steel, { sh: 2 }) + `<path d="M-9 -20H9M-9 -34H9" stroke="#98A5B6" stroke-width="4"/>${cut.path('M-13 -60Q-14 -74 0 -74Q14 -74 13 -60Z', P.dark, { sh: 2 })}` },
     { kind: 'driver', at: 0.65, half: 34, y: -162, art: seatDriver },
     { kind: 'wheel', at: 0.14, half: 34, r: 34, y: -34, art: () => wheel(34, P.grip, P.lorry) },
@@ -160,10 +160,10 @@ export interface Double extends Half {
   /** Doubled upwards too, by the mirror under the ceiling. */
   sky?: boolean
 }
-/** Where the ceiling mirror hangs, measured from the ground. */
-export const SKY = -TALL * 0.7
+/** Where the ceiling mirror hangs, measured from the ground: on the hat of whoever drives. The one on the tractor sits out in the open, high up. */
+export const skyOf = (id: VehicleId): number => (id === 'tractor' ? -251 : -TALL * 0.7)
 /** Height and width of a finished double, in its own units. */
-export const sizeOf = (d: Double): { w: number; h: number } => ({ w: 2 * d.k * LEN, h: d.sky ? -2 * SKY : TALL - 20 })
+export const sizeOf = (d: Double): { w: number; h: number } => ({ w: 2 * d.k * LEN, h: d.sky ? -2 * skyOf(d.id) : TALL - 20 })
 
 /** Where the uncut parts of a double stand, measured from the fold (left is negative), and which way they face. */
 export function placed(d: Double): { part: Part; x: number; flip: 1 | -1 }[] {
@@ -192,8 +192,8 @@ export function doubleArt(d: Double, looks: RustemLook[] = []): string {
   }).join('')
   const low = draw(['ladder', 'load', 'pipe']) + doubleBody(d) + draw(['driver']) + draw(['wheel'])
   if (!d.sky) return low
-  const id = `${ID}-sky${++clips}`
-  return `${skyClip(id)}<g id="${id}-low" clip-path="url(#${id})">${low}</g><use href="#${id}-low" transform="translate(0 ${2 * SKY}) scale(1 -1)"/>`
+  const id = `${ID}-sky${++clips}`, sky = skyOf(d.id)
+  return `${skyClip(id, sky)}<g id="${id}-low" clip-path="url(#${id})">${low}</g><use href="#${id}-low" transform="translate(0 ${2 * sky}) scale(1 -1)"/>`
 }
 /** Everything below the ceiling mirror. */
-export const skyClip = (id: string): string => `<clipPath id="${id}"><rect x="-700" y="${SKY - 1}" width="1400" height="${80 - SKY}"/></clipPath>`
+export const skyClip = (id: string, sky: number): string => `<clipPath id="${id}"><rect x="-700" y="${sky - 1}" width="1400" height="${80 - sky}"/></clipPath>`

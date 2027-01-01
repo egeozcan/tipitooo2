@@ -7,43 +7,45 @@ import type { Real } from './real'
 
 type Alive = () => boolean
 /** Says a line and gives it the time it takes, but never waits longer than `max` seconds for it. */
-const spoken = (g: Game, line: string, max = 2.2): Promise<void> => Promise.race([g.say(line), g.wait(max)])
-/** A spin round the yard without any customer. Resolves when it is nearly out of the door; the rest happens by itself. */
-export async function testDrive(h: Garage, real: Real, alive: Alive): Promise<void> {
+const spoken = (g: Game, line: string, max: number): Promise<void> => Promise.race([g.say(line), g.wait(max)])
+/** "Aaa! İkizim varmış!" is shouted in the very moment of the POF, so that nobody has to wait for it. Only on the first drive of a visit. */
+export function shout(h: Garage, real: Real): void {
+  if (!h.talks && real.drivers.length === 2 && !real.d.sky) h.shouted = spoken(h.g, SAY.rustem.twin, 1.6)
+}
+/** A spin round the yard without any customer. Resolves when it is nearly out of the door; the rest happens by itself. A push of the mirror (`cut`) hurries it. */
+export async function testDrive(h: Garage, real: Real, alive: Alive, cut: Promise<void>): Promise<void> {
   const n = real.drivers.length
-  if (!(await (real.d.sky ? twoDecks : n === 2 ? twoDrivers : n === 1 ? oneDriver : nobody)(h, real, alive))) return
+  if (!(await (real.d.sky ? twoDecks : n === 2 ? twoDrivers : n === 1 ? oneDriver : nobody)(h, real, alive, cut))) return
+  h.leaving = 'now'
   const out = h.goOut(real, undefined, alive).then(ok => { if (ok && alive()) void h.away(real) })
-  await Promise.race([out, h.g.wait(real.d.sky ? 1.2 : 0.85)])
+  await Promise.race([out, h.g.wait(real.d.sky ? 1.2 : 0.75)])
 }
 /** "Bu yana!" "O yana!" Each wants to go his own way, so they go neither: sideways it is. */
-async function twoDrivers(h: Garage, real: Real, alive: Alive): Promise<boolean> {
+async function twoDrivers(h: Garage, real: Real, alive: Alive, cut: Promise<void>): Promise<boolean> {
   // The very first time it is a scene of its own. Whoever comes back gets the twin, two honks and off, and the shouting on the next drive.
   const { g } = h, first = h.talks === 0, words = h.talks < 2 && (!first || h.firstVisit), root = real.root, x = root.x
   h.talks++
   h.whole = first && h.firstVisit
   if (first) {
     // The twin stops copying: a wink, and that was the last thing they did in step.
-    const line = spoken(g, SAY.rustem.twin)
     real.face([{ mood: 'wow', look: [1, 0] }, { mood: 'cheeky' }])
     void real.drivers[1].s.hop(18, 0.3)
-    await g.wait(0.85); if (!alive()) return false
+    await g.wait(0.55); if (!alive()) return false
     real.face([{ mood: 'joy', look: [1, 0] }, { mood: 'joy', look: [-1, 0] }])
     void real.drivers[0].s.hop(18, 0.3)
-    await line; if (!alive()) return false
+    await h.shouted; if (!alive()) return false
   } else real.face([{ mood: 'happy' }, { mood: 'cheeky' }])
   for (const side of [0, 1]) {
-    const dir = side ? 1 : -1, line = words ? spoken(g, side ? SAY.rustem.thatWay : SAY.rustem.thisWay, 1.6) : g.wait(0.35)
-    const tug = (far: number) => {
-      g.note('brass', side ? 57 : 53, { dur: words ? 0.2 : 0.3, vol: 0.28 })
-      void real.drivers[side].s.squash(-0.2)
-      void root.to({ rot: dir * (3 + far * 0.11), x: x + dir * far }, { d: 0.26, ease: 'back' })
-    }
+    const dir = side ? 1 : -1, far = words ? 28 : 18
+    if (words) void g.say(side ? SAY.rustem.thatWay : SAY.rustem.thisWay)
     real.face(side ? [{ mood: 'grumpy', look: [1, 0] }, { mood: 'joy' }] : [{ mood: 'joy' }, { mood: 'grumpy', look: [-1, 0] }])
     h.usta.look(side ? 'front' : 'left')
-    tug(18)
-    // A shout takes as long as it takes: time enough to pull a second time, harder.
-    if (words) { await g.wait(0.5); if (!alive()) return false; tug(32) }
-    await line; if (!alive()) return false
+    g.note('brass', side ? 57 : 53, { dur: words ? 0.2 : 0.3, vol: 0.28 })
+    void real.drivers[side].s.squash(-0.2)
+    void root.to({ rot: dir * (3 + far * 0.11), x: x + dir * far }, { d: 0.26, ease: 'back' })
+    // Both have pulled: whoever wants the mirror back now gets it, and off they go at once.
+    if (side) { h.whole = false; h.leaving = 'soon' }
+    await (side ? Promise.race([g.wait(words ? 0.72 : 0.35), cut]) : g.wait(words ? 0.72 : 0.35)); if (!alive()) return false
   }
   void root.to({ rot: 0, x }, { d: 0.16 })
   real.face({ mood: 'joy' }); real.honk({ dur: 0.35 })

@@ -1,3 +1,5 @@
+import { mix } from '../../kit'
+
 /** The misty village meadow. */
 export const P = {
   mist: '#DCE6DA', haze: '#F3F4E6', hill0: '#C9D7C2', hill1: '#A9BFA0', hill2: '#8CAA78', moss: '#6B8E4E', mossDark: '#43623A', mossLight: '#86A863',
@@ -12,3 +14,9 @@ export const P = {
 
 /** What the soup looks like with each vegetable as the last one in. */
 export const SOUP = { water: '#DDE6C0', pea: '#7DB53C', carrot: '#F08A24', tomato: '#D9342B' } as const
+/** Peas halfway to tomato or carrot would be mud: green gets there through gold. */
+const GOLD = '#F4C542'
+export function blend(a: string, b: string, t: number): string {
+  if (a === b || (a !== SOUP.pea && b !== SOUP.pea) || a === SOUP.water || b === SOUP.water) return mix(a, b, t)
+  return t < 0.5 ? mix(a, GOLD, t * 2) : mix(GOLD, b, t * 2 - 1)
+}

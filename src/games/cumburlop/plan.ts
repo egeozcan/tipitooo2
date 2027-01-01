@@ -124,11 +124,13 @@ export interface Help {
   /** Where it belongs. `rack`: this hook has to be bare. */
   to: 'rack' | number
 }
+/** The next correction, and the whole plan it leads to. */
+export interface Way extends Help { goal: readonly Hook[] }
 /**
  * The next correction on the way to the fitting plan that is closest to what hangs: the topmost hook that differs.
  * `all`: every picture there is, hung or not (only matters when they are not endless).
  */
-export function needed(hooks: readonly Hook[], holes: readonly Hole[], rack: readonly Pic[], endless: boolean): Help | null {
+export function needed(hooks: readonly Hook[], holes: readonly Hole[], rack: readonly Pic[], endless: boolean): Way | null {
   const stock = [...rack, ...hooks.filter(h => h !== null)], kinds: Hook[] = [...new Set<Hook>([...stock, null])]
   const enough = (p: readonly Hook[]) => endless || PICS.every(k => count(p, h => h === k) <= count(stock, h => h === k))
   // Without a rack every picture has to find a hook.
@@ -142,7 +144,7 @@ export function needed(hooks: readonly Hook[], holes: readonly Hole[], rack: rea
   if (!best || least < 1) return null
   const goal = best, i = goal.findIndex((h, k) => h !== hooks[k]), pic = goal[i]
   const strayAt = (kind: Pic) => hooks.findIndex((h, k) => h === kind && goal[k] !== kind)
-  if (pic !== null) return { from: endless || rack.includes(pic) ? 'rack' : strayAt(pic), pic, to: i }
+  if (pic !== null) return { from: endless || rack.includes(pic) ? 'rack' : strayAt(pic), pic, to: i, goal }
   const away = hooks[i] as Pic, k = goal.findIndex((h, n) => h === away && hooks[n] !== away)
-  return { from: i, pic: away, to: k >= 0 ? k : 'rack' }
+  return { from: i, pic: away, to: k >= 0 ? k : 'rack', goal }
 }

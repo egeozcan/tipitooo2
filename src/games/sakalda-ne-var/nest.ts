@@ -24,6 +24,8 @@ export class Nest {
   /** Art of lodgers that are not things. */
   readonly art: Partial<Record<LodgerId, Lodger>> = {}
   onShow: (h: Hidden) => void = () => {}
+  /** Whoever was only out for a moment has gone inside again. */
+  onHide: (h: Hidden) => void = () => {}
   private group: Sprite
   constructor(private g: Game) {
     this.group = g.add('', { inert: true })
@@ -50,8 +52,15 @@ export class Nest {
     }
     return best
   }
+  /** The mice, if they are out and `p` is on one of them, on their table or on their hole. */
+  miceAt(p: Pt): Hidden | null {
+    const h = this.find('mice')
+    return h?.poke && Math.abs(p.x - h.x) < 92 && p.y > h.y - 112 && p.y < h.y + 40 ? h : null
+  }
   /** Out it comes, and stays out until the beard goes "pof"; or only for a glimpse. */
   show(h: Hidden, glimpse = false, dark = false): void {
+    // The mice come and go as they please: nobody holds their curtain open.
+    if (h.poke && h.id === 'mice') return
     h.until = glimpse ? this.g.clock.now + GLIMPSE : 0
     if (h.poke) return
     const lodger = this.art[h.id] ?? thingLodger(h.id as ThingId, h.which)
@@ -61,7 +70,7 @@ export class Nest {
     if (h.id !== 'mice' && h.id !== 'bumper') voiceOf(this.g, h.id, glimpse ? 0.5 : 1)
     this.onShow(h)
   }
-  private slipBack(h: Hidden): void { void h.poke?.hide(); h.poke = null; h.until = 0; this.g.sfx('swish', { pitch: 1.5, vol: 0.5 }) }
+  private slipBack(h: Hidden): void { void h.poke?.hide(); h.poke = null; h.until = 0; this.g.sfx('swish', { pitch: 1.5, vol: 0.5 }); this.onHide(h) }
   /** The comb is at `p`. Returns whatever it passes over anew. */
   passed(p: Pt, half: number): Hidden[] {
     return this.items.filter(h => {

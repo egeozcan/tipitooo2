@@ -189,7 +189,7 @@ export const raftArt = (flag: boolean): string =>
   (flag ? cut.stroke('M-78 -80V-206', P.logDark, 11, { sh: 3 }) + cut.path('M-72 -206Q-30 -214 -8 -186Q-36 -176 -72 -164Z', C.tomato, { sh: 3 }) + line('M-70 -196Q-40 -198 -24 -187', lighten(C.tomato, 0.35), 5) : '') +
   logs() + cut.stroke('M-84 -98L-80 -14M70 -98L74 -14', C.sand, 11, { sh: 3 }) +
   put(-4, 0, wave(-16, C.sky, 6, 1)) + put(4, 2, wave(-2, lighten(C.sky, 0.42), 5, 0))
-const sal = thing({ w: 300, h: 212, head: { x: 20, y: -104, w: 180 }, face: { x: 6, y: -60, s: 1.15 }, waist: { x: 0, y: -46, w: 280 } }, () => raftArt(true))
+const sal = thing({ w: 300, h: 212, head: { x: 20, y: -104, w: 180 }, face: { x: 2, y: -49, s: 1.08 }, waist: { x: 0, y: -46, w: 280 } }, () => raftArt(true))
 
 const tassels = (at: readonly (readonly [number, number])[]): string => at.map(([x, y]) => line(`M${x} ${y}l${x > 0 ? 5 : -5} 34M${x - Math.sign(x) * 12} ${y + 14}l${x > 0 ? 3 : -3} 32`, P.goldLight, 8)).join('')
 const ROSE = (x: number, y: number, s: number) => put(x, y, fill(blob(17, 17, 6, 0.14, 2), lighten(P.shawl, 0.62)) + dot(0, 0, 7.500, P.gold) + oval(-20, 12, 9, 5, C.lime, 'transform="rotate(35 -20 12)"') + oval(20, 10, 9, 5, C.lime, 'transform="rotate(-35 20 10)"'), `scale(${s})`)

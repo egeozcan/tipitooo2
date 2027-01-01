@@ -43,11 +43,11 @@ export class FreeStage implements Mode {
     w.browLanded = (a, hard) => this.landed(a, hard)
     w.onCord = () => void this.close()
     w.onSign = () => this.knock()
-    guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), loose: true, after: () => this.patience() })
+    guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), task: () => this.task(), loose: true, after: () => this.patience() })
     if (w.guest) { w.guest.setPose('idle'); w.guest.setMood(null); w.guest.clear() }
     if (w.pile && isThing(w.pile.root.data.word)) this.things = 1 + w.pile.joins.length; else w.sink()
     if (m.letters.some(l => !realLetters(m.ending).includes(l))) m.add(realLetters(m.ending))
-    w.say.task = ''
+    w.say.task = L.zuhtu.stage
     w.say.soon(L.zuhtu.stage, 6)
     w.zuhtu.setPose('proud'); g.after(2, () => this.calmDown())
     void this.surprise()
@@ -88,7 +88,8 @@ export class FreeStage implements Mode {
     this.phase = 'falling'
     g.musicLevel(0, 0.2)
     w.busy(3)
-    w.say.forget()
+    // Nobody says a word until it has landed, not even Tipi.
+    w.say.forget(); w.say.task = ''
     w.zuhtu.setPose('magic')
     g.sfx('drumroll')
     await g.wait(1.15)
@@ -234,7 +235,7 @@ export class FreeStage implements Mode {
     await w.brow.poke(); if (!still()) return
     await w.curtain.paste(mem.data.posters[0]); if (!still()) return
     g.sfx('alkis')
-    w.say.now(L.tipi.guide.poster)
+    w.say.now(w.say.task = L.tipi.guide.poster)
     w.quiet = 0
     // A child who shows his poster around gets all the time he wants. Who has closed it twice wants to go home.
     const from = g.clock.now
@@ -257,7 +258,7 @@ export class FreeStage implements Mode {
     const { w } = this
     if (this.phase !== 'curtain' || this.done) return
     this.closing++
-    this.phase = 'brow'
+    this.phase = 'brow'; w.say.task = ''
     this.sinceCord = 0
     w.curtain.closed = false
     void w.brow.fling({ high: true })
@@ -281,6 +282,12 @@ export class FreeStage implements Mode {
     const line = !this.lifted ? guide.lift : !this.spun ? guide.ending : w.cord.out ? guide.cord : null
     if (line !== this.told) { this.told = line ?? ''; this.shows = 0 }
     return this.shows++ % 2 && line !== guide.cord ? null : line
+  }
+  /** Tipi was tapped: his sentence goes with what the hand shows then. */
+  private task(): string | null {
+    const { w } = this, { guide } = L.tipi, m = this.move(), on = m && ('drag' in m ? m.drag[0] : 'tap' in m ? m.tap : null)
+    if (!on || this.phase === 'curtain') return null
+    return on === w.brow.sprite ? guide.lift : on === w.cord.sprite ? guide.cord : on === w.machine.endingSprite ? guide.ending : this.phase === 'pile' ? L.zuhtu.stage : guide.other
   }
   move(): Move | null {
     const { w } = this, { machine: m, brow, cord, l } = w

@@ -43,6 +43,7 @@ export class Round implements Mode {
     w.mode = this
     this.lead()
     const spins = m.ending !== first && !plan.play
+    w.say.task = spins ? L.tipi.guide.turned : ''
     // An act begins with an empty podium, and nothing that stands there may be read with the wrong ending.
     if (spins || this.isAct) { if (m.letter) { m.eject(true); await g.wait(0.3) } w.sink() }
     if (spins) {
@@ -165,7 +166,8 @@ export class Round implements Mode {
       w.bubble.got()
       g.sfx('ding', { pitch: o.got.length > 1 ? 1.25 : 1 })
       if (!missing(o).length) void this.grant(word)
-      else if (!o.riddle) w.say.soon(L.tipi.piles[word], 1)
+      // Nothing has joined anything yet: the lines of the piles would not be true.
+      else if (missing(o).length === 1) w.say.soon(L.tipi.guide.other, 1)
     }
     w.busy(stand + (last ? 1 : 0.1))
     if (this.swaps >= HASTY) { counts(); return }
@@ -193,13 +195,14 @@ export class Round implements Mode {
       if (gift === 'yay' && !this.isAct) void w.outOfSight(guest)
     }
     w.refit()
-    w.say.forget()
+    // The old wish has come true: Tipi must not go on asking for it.
+    w.say.forget(); w.say.task = L.misafir.relief
     if (!this.isAct) void w.say.cheer(L.misafir.relief); else { g.sfx('good'); w.say.soon(L.misafir.relief, 4) }
     const { x, y } = w.l.guest
     g.burst(x, y - 220, { n: 16, shape: ['heart', 'star'], power: 320, life: 0.9 })
     void w.bubble.close()
     await g.wait(0.9)
-    w.zuhtu.setPose('proud'); void w.zuhtu.rider.to({ rot: 16 }, { d: 0.25 }).then(() => w.zuhtu.rider.to({ rot: 0 }, { d: 0.3, ease: 'back' }))
+    w.zuhtu.setPose('proud'); void w.zuhtu.lean(16).then(() => w.zuhtu.lean(0, 0.3, 'back'))
     const until = g.clock.now + 4.4
     this.offer(guest)
     await g.wait(1.3)

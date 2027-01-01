@@ -12,6 +12,8 @@ export interface Led {
   /** What the ghost hand shows and the line that goes with it. */
   move: () => Move | null
   line: () => string | null
+  /** What Tipi says when he is tapped, where that changes with every move. Null: what he said last still holds. */
+  task?: () => string | null
   /** Gives the helper of a riddle away, faintly. True if there was something to tell. */
   tell?: () => boolean
   /** Nobody waits for anything: only the hand may help, nothing turns round. */
@@ -52,7 +54,7 @@ export class Guide {
     g.hintAfter = Infinity
     g.tick(dt => this.tick(dt))
     // Tipi was tapped. In the middle of a show the hand has nothing to point at: it comes later by itself.
-    g.onHelp(() => { if (this.level < 2 && !this.led?.move()) w.say.repeat(); else this.stronger(); return true })
+    g.onHelp(() => { w.say.task = this.led?.task?.() ?? w.say.task; if (this.level < 2 && !this.led?.move()) w.say.repeat(); else this.stronger(); return true })
     // A second tap right behind the one that did it must not undo it.
     w.helped = () => g.clock.now - this.doneAt < TWICE || this.finish()
   }

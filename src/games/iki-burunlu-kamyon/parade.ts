@@ -7,7 +7,7 @@ import { bell, drumCart } from './props'
 import { Real } from './real'
 import { horn } from './rig'
 import { shutterArt, square } from './scenery'
-import { type Double, sizeOf, TALL } from './vehicles'
+import { type Double, sizeOf } from './vehicles'
 
 const handle = (): string => `<path d="M0 -60V-30" stroke="${P.dark}" stroke-width="12" stroke-linecap="round"/>` + cut.path('M-58 -32H58Q66 -32 64 -22Q56 44 0 46Q-56 44 -64 -22Q-66 -32 -58 -32ZM-34 -10Q-26 20 0 20Q26 20 34 -10Z', P.lorry, { sh: 6, attrs: 'fill-rule="evenodd"' }) + `<path d="M-46 -20H46" stroke="#FF9A8C" stroke-width="8" stroke-linecap="round"/>`
 const lights = (g: Game): string => {
@@ -125,7 +125,7 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
       if (closing) return
       const p = spot(i), r = new Real(g, d, { x: g.W / 2 + (p.x - g.W / 2) * 0.35, y: g.pos(238, 274), scale: size(d) * 0.16, parent: box })
       dancers.push(r); busy.add(r)
-      const wide = Math.max(r.w, 62 / size(d)), tall = Math.max(TALL + 10, 120 / size(d))
+      const wide = Math.max(r.w, 62 / size(d)), tall = Math.max(sizeOf(d).h + 30, 120 / size(d))
       r.root.setHit([-wide, 20 - tall, 2 * wide, tall])
       const ctl = g.tap(r.root, () => tapped(r))
       ctl.enabled = false

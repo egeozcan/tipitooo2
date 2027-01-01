@@ -155,13 +155,13 @@ export class Cats implements TroubleView {
     this.mood('plead')
   }
   private howl() { this.mood('howl'); this.h.g.sfx('ulu'); this.cats.forEach((s, i) => void s.to({ rot: i ? 10 : -10 }, { d: 0.3, ease: 'back' }).then(() => s.to({ rot: 0 }, { d: 0.4, delay: 0.5 }))) }
-  /** Each cat leaps to the top of a ladder of its own, slides down it and stays aboard. */
-  async board(real: Real, grow: number) {
+  /** Each cat leaps to the top of a ladder of its own, slides down it and stays aboard. `there`: the vehicle is still moving until then. */
+  async board(real: Real, grow: number, there?: Promise<unknown>) {
     const { g } = this.h
     this.aboard()
     real.grow(grow, 0.25)
     g.sfx('slideUp', { pitch: 1.2, vol: 0.6 })
-    await g.wait(0.22)
+    await Promise.all([g.wait(0.22), there])
     const s = real.root.scale
     await Promise.all(real.ladders.slice(0, this.n).map(async (b, i) => {
       const c = this.cats[i], x = real.root.x + b.x * s, top = real.root.y + (b.part.y - (b.part.y < -140 ? 98 : 124) * grow) * s, size = 0.8 * s
@@ -216,7 +216,7 @@ export class Nap implements TroubleView {
     for (const b of real.drivers) { void b.s.to({ y: b.part.y, rot: 0 }, { d: 0.4, ease: 'back' }); void b.s.hop(34, 0.35) }
     void real.root.hop(40, 0.4); g.sfx('boing', { pitch: 1.2 })
     void g.say(SAY.rustem.awake)
-    await g.wait(1)
+    await g.wait(0.8)
   }
   /** Out of the picture and into the hammock: that is where a Rüstem belongs who is not at the wheel. */
   async bed(x: number, y: number) { await this.h.hang.tuckIn(x, y) }
@@ -364,7 +364,7 @@ export class Gap implements TroubleView {
       }
       this.flash()
     }
-    await g.wait(0.75)
+    await g.wait(0.5)
     this.mood('calm')
   }
   /** A little to the left, a little to the right for as long as Gülbahar directs, and in it goes, squeezed to the millimetre. Three horns, one chord. */

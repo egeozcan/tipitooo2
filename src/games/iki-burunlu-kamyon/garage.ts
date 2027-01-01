@@ -1,6 +1,6 @@
 import { C, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { Ceiling } from './ceiling'
-import { testDrive } from './drives'
+import { shout, testDrive } from './drives'
 import { Sleeper } from './hill'
 import { foldX, type Layout, layout, midDoor, turned } from './layout'
 import { L as SAY } from './lines'
@@ -63,8 +63,12 @@ export class Garage {
   private bellAgain = false
   private want: ((w: Wish) => void) | null = null
   private cut: (() => void) | null = null
-  /** The very first "Bu yana! O yana! Yan yan!" is played to its end: nothing cuts it short. */
+  /** The very first "Bu yana! O yana!" is not cut short: both of them must have had their say. */
   whole = false
+  /** How far a test drive is. 'soon': a push makes it hurry out. 'now': it is on its way out, and the mirror is the child's again. */
+  leaving: '' | 'soon' | 'now' = ''
+  /** "Aaa! İkizim varmış!", for as long as it takes. */
+  shouted: Promise<void> = Promise.resolve()
   /** Nobody had ever rung the bell before this visit. */
   readonly firstVisit: boolean
   /** Somebody outside was fetched while a vehicle was still on its way: comes as soon as the garage is free. */
@@ -221,19 +225,21 @@ export class Garage {
   private callBack(): void { this.cut?.(); this.cut = null }
   /** A bell with no customer: a test drive, and straight back to the toy. */
   private async tryOut(): Promise<void> {
-    const real = await this.ring()
-    this.sinceCustomer++; this.whole = false
+    const real = await this.ring(real => shout(this, real))
+    this.sinceCustomer++; this.whole = false; this.leaving = ''
     this.phase = 'drive'
     let on = true
-    await Promise.race([testDrive(this, real, () => on), new Promise<void>(r => { this.cut = r })])
+    const cut = new Promise<void>(r => { this.cut = r })
+    await Promise.race([testDrive(this, real, () => on, cut), cut])
     const cutShort = this.cut === null
     this.cut = null
-    if (cutShort) { on = false; void real.root.to({ alpha: 0, scale: real.root.scale * 0.7, y: real.root.y - 60 }, { d: 0.2 }).then(() => real.remove()); void this.usta.home(0.3) }
+    // Whoever is on his way out goes on, behind the next one's back. Everybody else makes room at once.
+    if (cutShort && !this.leaving) { on = false; void real.root.to({ alpha: 0, scale: real.root.scale * 0.7, y: real.root.y - 60 }, { d: 0.2 }).then(() => real.remove()); void this.usta.home(0.3) }
     await this.back(cutShort)
     this.newcomers()
   }
-  /** ÇANG, POF! The picture turns real. */
-  async ring(): Promise<Real> {
+  /** ÇANG, POF! The picture turns real. `pof` is called in that very moment, a little before it has landed. */
+  async ring(pof?: (real: Real) => void): Promise<Real> {
     const { g, rig, mirror, L } = this, x = rig.foldX
     this.slide.on = false
     this.bells++; this.saved.rings++; this.save()
@@ -252,6 +258,7 @@ export class Garage {
     g.burst(x, L.gy - 130 * L.S, { n: 26, shape: ['star', 'paper'], power: 560 })
     void real.root.hop(40 * 1.2, 0.42); void real.root.squash(-0.16)
     real.face([{ mood: 'wow' }, { mood: 'wow' }])
+    pof?.(real)
     await g.wait(0.42)
     real.dust(); g.sfx('thud', { pitch: 1.2, vol: 0.7 })
     return real
@@ -281,7 +288,14 @@ export class Garage {
   /** Tipi calls the child to somebody outside, and the next hand will mean the same. */
   private call(who: Sleeper, line: string): void {
     this.called = who; this.hinted = null
+    this.unveil(who)
     void this.g.instruct(line)
+  }
+  /** A tractor on two decks is so tall that it hides the hill behind it: nobody is pointed at whom the child cannot see, so the ceiling mirror goes up. */
+  private unveil(who: Sleeper): void {
+    const { L, rig, ceiling } = this
+    if (!ceiling.on || rig.sky == null || L.gy + 2 * rig.sky * L.S > who.s.y || who.s.x - 50 > L.ox + 2 * rig.k * LEN * L.S) return
+    ceiling.on = false; void ceiling.up()
   }
   /** Once cart and customer are parked and nobody is talking, Tipi calls to the drum, if it is party time, and until then to the customer. Each of the two only once in a visit. */
   private invite(): void {
@@ -443,6 +457,7 @@ export class Garage {
     if (this.deaf || !this.canPlay) return
     this.news.tyres = 0
     const list = VEHICLES.filter(v => this.saved.vehicles.includes(v) || v === rig.half.id), id = list[(list.indexOf(rig.half.id) + 1) % list.length]
+    this.ceiling.fit(id)
     void this.turnOver(rig.swap(id, g.rnd.pick(LOAD_NAMES)))
   }
   /** Crank and tyres stay deaf until 0.4 s after the landing, so that mashing shows every result for a moment. */
@@ -504,6 +519,8 @@ export class Garage {
     return { tap: this.bell }
   }
   private move(): Move | null {
+    // The vehicle is as good as out of the door: a push brings the mirror down at once.
+    if (this.phase === 'drive' && this.leaving === 'now' && this.cut && !this.g.input.frozen) { const L = this.L, { k } = this.rig; return { drag: [{ x: foldX(L, k), y: L.grip }, { x: foldX(L, k > 0.6 ? 0.36 : 0.84), y: L.grip }] } }
     if (!this.canPlay || this.deaf || this.g.input.frozen) return null
     return this.phase === 'round' && this.puzzle ? this.step(this.puzzle) : this.suggest()
   }
@@ -521,6 +538,7 @@ export class Garage {
     if (this.phase === 'free') { if (this.hinted === 'called') this.called = null; else if (this.hinted === 'turn') this.swapped = !this.swapped; else if (this.hinted) news[this.hinted] = Math.max(0, news[this.hinted] - 1) }
     const m = this.move()!, t = 'tap' in m ? m.tap : null, awake = t === customer.s ? customer.waiting : t === drum.s && drum.waiting
     const line = t === this.bell ? SAY.tipi.bell : t === this.mirror.crank ? SAY.tipi.crank : t === this.tyres ? SAY.tipi.tyres : t === customer.s ? (awake ? SAY.tipi.again : SAY.tipi.customer) : t === drum.s ? SAY.tipi.drum : null
+    if (t === drum.s || t === customer.s) this.unveil(t === drum.s ? drum : customer)
     if (awake) (t === drum.s ? drum : customer).call()
     this.hinted = awake ? null : t === this.called?.s ? 'called' : t === this.mirror.crank && news.crank ? 'crank' : t === this.tyres && news.tyres ? 'tyres' : 'turn'
     void this.g.showHint()

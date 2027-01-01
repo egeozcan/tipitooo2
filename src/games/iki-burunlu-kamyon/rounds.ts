@@ -33,26 +33,36 @@ export async function playRound(h: Garage): Promise<void> {
     if (!h.misses) return
     views.forEach((v, i) => { const now = ok(v.t); if (now !== was[i]) v.answer(now); was[i] = now })
   }
-  let help = false
+  /** Gülbahar at work, after the third miss. */
+  let help: Promise<void> | null = null
   for (;;) {
     h.phase = 'round'; h.newTry()
     await h.next()
-    const real = await h.ring(), bad = views.find(v => !ok(v.t))
+    let directed: Promise<unknown> | null = null, riders: Promise<unknown> | null = null
+    const bad = views.find(v => !ok(v.t)), gap = view(Gap), nap = view(Nap), cats = view(Cats)
+    // For a gap much has to happen, and it begins while the vehicle is still in the air: the cats get ready to jump on, because that one never goes out to them, and Gülbahar directs.
+    const real = await h.ring(real => {
+      if (bad || !gap) return
+      if (cats) riders = g.wait(0.15).then(() => cats.board(real, 1.15))
+      if (!nap) directed = Promise.race([g.say(SAY.gulbahar.reverse), g.wait(1.7)])
+    })
     if (!bad) {
       g.hit()
       if (!h.misses) { h.rung[h.rung.length - 1].flag = true; real.wave(); h.usta.brow() }
-      await succeed(h, real, { door: view(Door), cats: view(Cats), nap: view(Nap), gap: view(Gap) })
+      await succeed(h, real, { door: view(Door), cats, nap, gap }, riders, directed)
       break
     }
     h.misses++; g.miss(undefined, { quiet: true })
     await bad.gag(real)
+    was = views.map(v => ok(v.t))
+    // The third time Gülbahar takes care of it, while the vehicle is still on its way back: nobody has to wait for her.
+    if (h.misses >= 3) help = lift(h, views.filter((_, i) => !was[i]))
     await h.comeBack(real)
     real.remove(); rig.settle(); rig.rebuild(); rig.visible = true; h.follow(); rig.thump()
     void mirror.land(0.2)
-    was = views.map(v => ok(v.t))
-    if (h.misses >= 3) { help = true; await lift(h, views.filter(v => !ok(v.t))); break }
-    if (!(bad instanceof Nap)) void g.instruct(bad.line)
+    if (!help && !(bad instanceof Nap)) void g.instruct(bad.line)
     await g.wait(0.2)
+    if (help) break
   }
   // What was learned, and what comes next.
   const first = h.misses === 0, hand = h.misses === 2
@@ -64,54 +74,57 @@ export async function playRound(h: Garage): Promise<void> {
   else if (hand) saved.level--
   saved.top = Math.max(saved.top, saved.level)
   h.save()
-  views.forEach(v => v.leave())
-  rig.mood(rig.rest)
+  const leave = () => { views.forEach(v => v.leave()); rig.mood(rig.rest) }
+  if (help) void help.then(leave); else leave()
   h.puzzle = null; h.nudge = null; h.onChange = null; h.misses = 0
   if (!help) { await h.back() }
   h.drum.hide(false)
   h.showTyres()
 }
 
-/** Gülbahar steps in and takes the troubles away, with one hand. */
+/** Gülbahar steps in and takes the troubles away, all at once and with one hand. The child has the mirror again before she has put it down. */
 async function lift(h: Garage, bad: TroubleView[]): Promise<void> {
   const { g, usta, rig, L } = h
   // Whoever has just been woken by his own horn may finish his sentence.
   void Promise.race([g.until(() => !g.isTalking), g.wait(1)]).then(() => g.say(SAY.gulbahar.done))
-  await usta.go(Math.min(g.W - 60, rig.foldX + rig.k * LEN * L.S + 84), L.usta.y + 10, 0.4)
+  await usta.go(Math.min(g.W - 98, rig.foldX + rig.k * LEN * L.S + 84), L.usta.y + 10, 0.36)
   usta.pose({ arm: 'lift', look: [0, -1] })
-  await Promise.all(bad.map(async (v, i) => {
-    await g.wait(i * 0.4)
+  const errand = usta.errand
+  await Promise.all(bad.map(async v => {
     const at = v.where()
     await v.lifted()
     g.sfx('good'); g.burst(at.x, at.y, { n: 14, shape: 'star' })
   }))
-  await usta.home(0.4)
+  await g.wait(0.3)
+  // Unless somebody has rung the bell meanwhile and she is pushing a vehicle out already.
+  if (usta.errand === errand) void usta.home(0.4)
 }
 
 interface Views { door?: Door; cats?: Cats; nap?: Nap; gap?: Gap }
 /** Everything fits: whoever is tired goes to bed, and off it goes, each trouble solved in passing. */
-async function succeed(h: Garage, real: Real, { door, cats, nap, gap }: Views): Promise<void> {
+async function succeed(h: Garage, real: Real, { door, cats, nap, gap }: Views, riders: Promise<unknown> | null, directed: Promise<unknown> | null): Promise<void> {
   const { g, usta } = h, L = h.L
   const line = gap ? SAY.gulbahar.fits : nap ? SAY.gulbahar.hush : SAY.gulbahar.done
   const off = () => { if (real.drivers.length) real.honk({ up: 5 }) }
   if (nap) {
     void nap.bed(real.root.x, real.root.y - 130 * L.S)
-    await g.wait(0.25)
+    await g.wait(0.12)
+    await usta.go(Math.min(g.W - 30, real.root.x + real.w * L.S + 96), L.gy + 12, 0.3)
+    await riders
     // Nobody at the wheel. One finger is enough.
-    await usta.go(Math.min(g.W - 30, real.root.x + real.w * L.S + 96), L.gy + 12, 0.34)
-    usta.pose({ arm: 'push', look: [1, 0] }); g.sfx('tap', { pitch: 1.4 }); void real.root.to({ rot: -2.5 }, { d: 0.12, delay: 0.12 })
-    await g.wait(0.34)
+    usta.pose({ arm: 'push', look: [1, 0] }); g.sfx('tap', { pitch: 1.4 }); void real.root.to({ rot: -2.5 }, { d: 0.12, delay: 0.06 })
+    await g.wait(0.26)
     void real.root.to({ rot: 0 }, { d: 0.5, ease: 'elastic' })
   } else { real.face({ mood: 'joy' }); real.honk() }
   if (gap) {
-    const directed = nap ? null : Promise.race([g.say(SAY.gulbahar.reverse), g.wait(2.05)])
     void usta.home(0.5)
-    if (cats) await cats.board(real, 1.15)
+    await riders
     await gap.park(real, directed)
     void g.cheer(line)
-    await g.wait(nap ? 0.3 : 0.4)
+    await g.wait(0.35)
+    // The next one rolls up while this one is still leaving, as after every test drive.
     void h.goOut(real, 0.7).then(() => { off(); void h.away(real) })
-    await g.wait(0.3)
+    await g.wait(0.2)
   } else {
     void usta.home(0.5)
     if (door) {
@@ -126,12 +139,16 @@ async function succeed(h: Garage, real: Real, { door, cats, nap, gap }: Views): 
       void real.root.to({ sx: 0.68 * L.S, sy: 0.68 * L.S }, { d: 0.5, ease: 'elastic' })
       await door.open()
       g.sfx('thud', { pitch: 1.4 })
-    } else await h.goOut(real, 0.6)
-    if (cats) await cats.board(real, 1.5)
+    } else {
+      const out = h.goOut(real, 0.6)
+      if (cats) { await g.wait(0.3); await cats.board(real, 1.5, out) } else await out
+    }
     void g.cheer(line)
-    await g.wait(cats ? 0.3 : 0.25)
+    // Much has happened already if somebody had to be put to bed first: then it does not linger in the door.
+    const linger = nap ? 0.18 : 0.25
+    await g.wait(linger)
     off()
     void h.away(real)
-    await g.wait(0.35)
+    await g.wait(linger)
   }
 }

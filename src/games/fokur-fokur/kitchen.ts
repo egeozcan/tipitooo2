@@ -4,7 +4,7 @@ import { Ingredient, SIZE, type Place } from './ingredient'
 import { L } from './lines'
 import { RASCALS, TINT, isRascal, type Kind, type Rascal } from './ingredient-art'
 import { GHOST_R, layoutOf, type Layout } from './layout'
-import { P, SOUP } from './palette'
+import { P, SOUP, blend } from './palette'
 import { Dondu, placeSpoon } from './people'
 import { MOUTH, SOUP_Y } from './pot-art'
 import { scenery } from './scenery'
@@ -27,6 +27,10 @@ const PEG_REACH = 95, SOUP_REACH = 60
 const NEARLY = 0.65, ALMOST = 0.75, SHY = 30
 /** How strongly the habits show while the soup is only standing there. */
 const MILD = 0.32
+/** To and fro: a turn back counts after so many degrees, and three of them within so many seconds mean that she rocks. */
+const SWEEP = 40, ROCKING = 5
+/** So long a cooked soup may wait for its show, and so long a finger that lies still holds up the next round. */
+const SERVE_AFTER = 0.5, STILL = 0.4
 const JOKES: Partial<Record<Kind, string>> = { trumpet: L.dondu.tooting, top: L.dondu.spinning, ice: L.dondu.shivering, balloon: L.dondu.floating, feather: L.dondu.giggling }
 
 /** What a round decides; the kitchen does the rest. */
@@ -38,7 +42,7 @@ export interface Rules {
   sunk?: (it: Ingredient) => void
   hung?: (it: Ingredient) => void
   grabbed?: (it: Ingredient) => void
-  /** Nothing hangs any more and nothing bobs. */
+  /** Nothing hangs any more and nothing bobs. Comes again every now and then until the soup has had its show. */
   cooked?: () => void
   /** Let go over something that belongs to this round. Return true if it is dealt with. */
   dropped?: (it: Ingredient, near: (p: Pt, r: number) => boolean) => boolean
@@ -77,6 +81,8 @@ export class Kitchen {
   cur: Ingredient | null = null
   p = 0
   show: Show | null = null
+  /** This soup has had its show, right to the end. */
+  served = false
   /** More things that live by the frame: sheep, little pots. */
   readonly extras = new Set<(dt: number) => void>()
   /** Between rounds: nothing to do, and stirring only throws sparkles. */
@@ -95,6 +101,11 @@ export class Kitchen {
   private stroke = { turn: 0, done: false, lifted: false }
   private boast: { kind: Rascal; until: number } | null = null
   private vel = 0; private lastWay = 0; private scratched = 0; private strain = 0; private whirl = 0; private whirlWay = 1
+  /** Half circles to and fro, added up: where the finger is, where this sweep began and how far it came, and when it turned back. */
+  private sweep = { at: 0, from: 0, to: 0, way: 0, turns: [] as number[], helped: false }
+  /** Degrees that whoever was stirring when a show ended may stir on before the pot boils over. */
+  private grace = 0
+  private unserved = 0; private movedAt = 0
   private restless = 0; private slosh = 0; private net = 0; private gone = 0; private bubbled = 0; private hummed = 0; private tiptoe = 1
 
   constructor(readonly g: Game) {
@@ -248,7 +259,7 @@ export class Kitchen {
     this.rules.popped?.(it)
   }
   /** Somebody is all the way in or out. Whatever the tape was doing by itself is over: the next one is left alone. */
-  private arrived(): void { this.auto = null; this.stroke.done = true }
+  private arrived(): void { this.auto = null; this.stroke.done = true; if (this.sweep.helped) this.sweep.turns = [] }
   private launch(it: Ingredient, o: { d: number; h: number; spin: number }): void {
     if (this.rules.launch) this.rules.launch(it, o); else this.send(it, 'line', { ...o, land: () => this.rules.hung?.(it) })
   }
@@ -266,6 +277,7 @@ export class Kitchen {
     if (Math.floor(from / NOTE_EVERY) !== Math.floor(this.spoon / NOTE_EVERY)) this.tune.note(null, Math.abs(Math.floor(this.spoon / NOTE_EVERY)), way < 0)
     if (!this.members.length) { this.rules.emptyStir?.(deg * way); return }
     if (way < 0 && !this.in('line').some(it => !this.rules.cling || !isRascal(it.kind))) return
+    if (way > 0 && this.grace > 0) { const free = Math.min(this.grace, deg); this.grace -= free; deg -= free; if (deg <= 0) return }
     if (this.strain * way < 0) this.strain = 0
     this.strain += (way * deg) / PAST_END
     if (way < 0 && this.g.clock.now - this.hummed > 0.55) { this.hummed = this.g.clock.now; this.g.sfx('kikir', { pitch: 1 + Math.abs(this.strain) * 0.4, vol: 0.7 }); this.pot.flash('joy', 0.7); void this.pot.rig.wobble(5) }
@@ -307,7 +319,7 @@ export class Kitchen {
   // ------------------------------------------------------------------ the finger on the meadow
 
   private down(p: Pt): void {
-    this.touched(); this.rules.touched?.(p)
+    this.touched(); this.rules.touched?.(p); this.movedAt = this.g.clock.now; this.grace = 0
     this.finger = { start: p, at: p, way: 0 }
     this.reader.start(p); this.stroke = { turn: 0, done: false, lifted: false }
     this.g.fx.ring(p.x, p.y, 44, '#ffffff', 0.35)
@@ -317,7 +329,7 @@ export class Kitchen {
   private move(p: Pt): void {
     const f = this.finger
     if (!f) return
-    f.way += Math.hypot(p.x - f.at.x, p.y - f.at.y); f.at = p
+    f.way += Math.hypot(p.x - f.at.x, p.y - f.at.y); f.at = p; this.movedAt = this.g.clock.now
     this.stir(this.reader.move(p))
   }
   private up(p: Pt, cancelled: boolean): void {
@@ -329,9 +341,10 @@ export class Kitchen {
   }
   private touched(): void { this.lastTouch = this.g.clock.now }
   /** Adds so many degrees to what the tape still has to do. */
-  private stir(deg: number): void {
-    if (!deg) return
+  private stir(turned: number): void {
+    if (!turned) return
     this.touched()
+    const deg = this.unrock(turned)
     if (this.auto?.settling) this.auto = null
     if (this.pending * deg < 0) this.pending = 0
     this.pending = Math.max(-150, Math.min(150, this.pending + deg))
@@ -340,6 +353,22 @@ export class Kitchen {
     this.lastWay = way
     this.net += deg; this.stroke.turn += deg
   }
+  /**
+   * Half circles to and fro cancel each other out: none is long enough to bring anybody all the way in or out. Whoever has turned back three times like that
+   * is heard all the same: every sweep counts, the way the hint hand would circle, until somebody has arrived. One longer sweep, and she is stirring properly.
+   */
+  private unrock(deg: number): number {
+    const s = this.sweep, now = this.g.clock.now
+    s.at += deg; s.way ||= Math.sign(deg)
+    if ((s.at - s.to) * s.way >= 0) s.to = s.at
+    else if (Math.abs(s.at - s.to) > SWEEP) { s.turns.push(now); s.from = s.to; s.to = s.at; s.way = -s.way }
+    s.turns = Math.abs(s.to - s.from) < this.perStep ? s.turns.filter(t => now - t < ROCKING) : []
+    const way = this.rules.way?.() ?? 1
+    s.helped = s.turns.length >= 3 && !this.idle && !!(this.cur ?? this.in(way > 0 ? 'line' : 'pot')[0])
+    return s.helped ? Math.abs(deg) * way : deg
+  }
+  /** The middle of its belly, where it is tapped. */
+  get middle(): Pt { return this.pot.at(0, -130) }
   /** Is this point on the cauldron? */
   onPot(p: Pt): boolean { const q = this.pot.local(p); return (q.x / 265) ** 2 + ((q.y + 140) / 165) ** 2 < 1 || ((q.x / 225) ** 2 + ((q.y - MOUTH.y) / 100) ** 2 < 1) }
   private tapMeadow(p: Pt): void {
@@ -372,7 +401,7 @@ export class Kitchen {
   }
   private carry(it: Ingredient, p: Pt): void {
     const b = it.before
-    it.finger = p
+    it.finger = p; this.movedAt = this.g.clock.now
     if (!b) return
     // Circled round about the soup for half a turn: she wants to stir, not to carry.
     if (b.place !== 'surface' || this.idle) return
@@ -446,11 +475,12 @@ export class Kitchen {
   halfOut(it: Ingredient): void { this.cur = it; this.p = 0.5; it.place = 'surface'; this.fitHit(it); it.sprite.scale = SIZE.surface; this.enterBobs(it) }
   /** Bobs half out. It trades turns with the one that was next, and pushes under whoever bobs already. */
   intoSoup(it: Ingredient): void {
+    // No place for a sixth one. Whoever bobs goes on bobbing, and a show goes on, as if nothing had happened.
+    if (it.slot < 0 && this.members.length >= 5) { this.refuse(it); return }
     this.interrupt()
     if (this.cur !== it) this.dunk()
     const next = this.in('line').find(x => x !== it)
     if (it.slot < 0) {
-      if (this.members.length >= 5) { this.refuse(it); return }
       const last = this.in('pot').at(-1)?.slot ?? -1
       if (next && next.slot > last) { it.slot = next.slot; next.slot = this.firstFree(next.slot) >= 0 ? this.firstFree(next.slot) : this.firstFree(); this.send(next, 'line', { d: 0.4, h: 60 }) }
       else {
@@ -492,12 +522,20 @@ export class Kitchen {
       // A joke that only two can make takes its time, even if she stirs on.
       savour: both('top', 'balloon') || both('ice', 'trumpet'),
       onStep: (k, i) => { if (isRascal(k)) this.joke(k); o.onStep?.(k, i) },
+      onEnd: () => { this.served = true; this.grace = PAST_END; o.onEnd?.() },
       onTogether: () => {
         if (both('top', 'balloon')) this.pot.wearWig(true)
         o.onTogether?.()
       },
     })
     return this.show
+  }
+  /** However it came to be cooked, no soup is left without its show: if nobody else calls for it, it comes by itself. */
+  private serve(dt: number): void {
+    if (!this.isCooked) this.served = false
+    const waits = this.isCooked && !this.served && !this.performing && !this.idle && !this.stirring && this.whirl <= 0 && !this.in('pot').some(it => it.flying)
+    this.unserved = waits ? this.unserved + dt : 0
+    if (this.unserved > SERVE_AFTER) { this.unserved = 0; this.rules.cooked?.() }
   }
   /** Döndü has something to say about every habit, once a session. */
   private joke(kind: Kind): void { const line = JOKES[kind]; if (line) this.talk.once(line) }
@@ -510,8 +548,8 @@ export class Kitchen {
     for (let i = 0; i <= 26; i++) { const a = -Math.PI / 2 + (way * i * Math.PI * 2) / 24; pts.push({ x: grip.x + Math.cos(a) * GHOST_R, y: grip.y + Math.sin(a) * GHOST_R }) }
     return { path: pts }
   }
-  /** Waits until no finger is down, but not for long: a child who stirs on and on wants the next soup, too. */
-  async handsOff(): Promise<void> { const until = this.g.clock.now + 2.5; await this.g.until(() => !this.g.input.busy || this.g.clock.now > until) }
+  /** Waits until no finger is at work, but not for long: a child who stirs on and on wants the next soup, too. A thumb that only lies there holds nothing up. */
+  async handsOff(): Promise<void> { const { clock, input } = this.g, until = clock.now + 1.2; await this.g.until(() => !input.busy || clock.now - this.movedAt > STILL || clock.now > until) }
 
   // ------------------------------------------------------------------ sound and light of stirring
 
@@ -533,7 +571,7 @@ export class Kitchen {
     const veg = (list: Ingredient[]) => { const v = list.filter(it => !isRascal(it.kind)).at(-1)?.kind; return v ? SOUP[v as keyof typeof SOUP] : SOUP.water }
     const inside = this.in('pot'), without = veg(inside)
     if (!this.cur || isRascal(this.cur.kind)) return without
-    return mix(without, veg([...inside, this.cur].sort((a, b) => a.slot - b.slot)), Math.max(0, Math.min(1, 1.15 - this.p * 1.3)))
+    return blend(without, veg([...inside, this.cur].sort((a, b) => a.slot - b.slot)), Math.max(0, Math.min(1, 1.15 - this.p * 1.3)))
   }
 
   // ------------------------------------------------------------------ every frame
@@ -567,6 +605,7 @@ export class Kitchen {
     if (this.cur && !this.stirring && !this.finger && !this.auto) this.p += (0.5 - this.p) * Math.min(1, dt * 5)
 
     if (this.show) { this.show.speed += (1 - this.show.speed) * Math.min(1, dt * (Math.abs(this.vel) > 60 ? 0 : 4)); this.show.update(dt) }
+    this.serve(dt)
     if (!this.performing) this.mild()
     const back = this.vel < -25
     this.world.update(dt, Math.abs(this.vel) < 25 ? 1 : back ? -1.5 + this.vel / 110 : 1.5 + this.vel / 110)

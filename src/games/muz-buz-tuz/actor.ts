@@ -84,6 +84,8 @@ export class Actor {
     void this.g.tween(this.tilt, { rot: -6 * (this.gaze ?? 0) }, { d: 0.22, ease: 'back' })
     this.look()
   }
+  /** Leans over, or takes a bow, and stays like that until he is told to stand straight again. Turning `rider` itself does nothing: the tricks set it anew in every frame. */
+  lean(rot: number, d = 0.25, ease: 'out' | 'in' | 'back' = 'out'): Promise<void> { return this.g.tween(this.tilt, { rot }, { d, ease }) }
   private look(): void {
     this.mood = this.forced ?? moodOf(this.joins)
     const key = `${this.mood}|${this.pose}|${this.gaze}`

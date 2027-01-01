@@ -1,4 +1,4 @@
-import { C, type Move } from '../../kit'
+import { C, ease, type Move } from '../../kit'
 import { Actor, type Spot } from './actor'
 import type { Beach } from './beach'
 import { STANDING, TOWER } from './layout'
@@ -13,7 +13,7 @@ const LANES = [-150, 0, 150] as const
 /** Three blank sheets and every picture there is, as often as the child likes. Resolves when the pool has closed. */
 export async function playShow(b: Beach, firstDiver: number): Promise<void> {
   const { g, world: w, pics, sound } = b
-  let dives = 0, parties = 0, queue = 0, closing = false, phase: 'set' | 'stand' | 'fall' | 'drop' | 'queue' | 'rest' = 'set'
+  let dives = 0, parties = 0, queue = 0, closing = false, phase: 'set' | 'stand' | 'fall' | 'drop' | 'lift' | 'queue' | 'rest' = 'set'
   /** What the ghost hand hangs next: always something else, first of all a somersault. */
   let idea: { pic: Hook; row: number } | null = { pic: 'takla', row: 1 }
   let closed: () => void = () => {}
@@ -39,36 +39,37 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     else { const row = g.rnd.int(0, 2); idea = { pic: g.rnd.pick(options.filter(p => p !== plan[row])), row } }
   }
   b.move = (): Move | null => {
-    if (phase === 'queue' && jump) return { tap: jump }
+    if ((phase === 'queue' || phase === 'lift') && jump) return { tap: jump }
     if (phase === 'rest') return b.drop.hanging ? { tap: b.drop.spot } : null
     // The way out is shown only to somebody who has stopped playing, and to those who have seen everything twice.
     const idle = g.clock.now - b.touchedAt
     if (parasol.isFree && !closing && phase === 'stand' && (parties >= 4 || (idle > 17 && idle % 25.5 > 17))) return { drag: parasol.path }
     if (phase === 'drop') return b.drop.hanging ? { tap: b.drop.spot } : null
-    if (phase !== 'stand' || !b.ready) return null
+    // The next plan can be hung while somebody is still on the way down, or up.
+    if ((phase !== 'stand' && phase !== 'fall') || closing || !pics.enabled || pics.shown < 0.99 || w.near > 0.01) return null
     if (pics.selected) return { tap: pics.hookSpot(Math.max(0, pics.hooks.findIndex(h => !h))) }
     const from = idea?.pic ? pics.find('rack', idea.pic) : null
-    return idea && from ? { drag: [pics.homeOf(from), pics.hookSpot(idea.row)] } : { tap: b.diver.glass() }
+    if (idea && from) return { drag: [pics.homeOf(from), pics.hookSpot(idea.row)] }
+    return phase === 'stand' && b.ready ? { tap: b.diver.glass() } : null
   }
   let jump: { x: number; y: number } | null = null
   b.onPlan = () => { idea = null }
 
-  await g.wait(0.6)
+  await g.wait(0.55)
   void g.instruct(L.tipi.show, { queue: true })
-  pics.enabled = true
+  pics.enabled = true; phase = 'stand'
+  b.touchedAt = g.clock.now
   let who = firstDiver % 3
   await b.arrive(DIVERS[who], true)
-  b.touch()
-  phase = 'stand'
 
   /** One dive of the show. */
   const dive = async () => {
     const a = b.diver, plan = pics.plan, states = simulate(plan)
-    phase = 'fall'; pics.select(null)
+    phase = 'fall'; pics.select(null); think()
     for (const r of w.rows) r.sheet.set([])
     g.musicLevel(0, 0.1)
     if (worthKeeping(plan)) { g.save('own', plan); if (isPlain(plan)) g.save('ownPlain', plan) }
-    await b.fall(a, plan, [null, null, null], { row: 0.72, lead: true, cut: (s, _row, at) => b.garland.add({ who: a.who, pose: s.pose, flip: s.flip }, at) })
+    await b.fall(a, plan, [null, null, null], { row: plan.every(h => !h) ? 0.5 : dives ? 0.58 : 0.64, lead: true, cut: (s, _row, at) => b.garland.add({ who: a.who, pose: s.pose, flip: s.flip }, at) })
     b.keepDolls(); g.earn()
     const all = (pose: string) => states.every(s => s.pose === pose)
     if (all('ball')) await bounceBack(a)
@@ -80,30 +81,35 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     dives++
     const mate = b.folk.filter(f => !f.away)[0]
     b.folk.forEach(f => { if (tea) { f.carry('glass'); f.actor.act('teapot'); f.mood('yum', [0, -1]) } else if (!f.away) f.surrender() })
-    let fell = false
-    const release = new Promise<void>(go => { b.onDrop = () => { if (!fell) { fell = true; go() } } })
-    g.after(1.2, () => b.onDrop())
-    await release
+    const drop = b.hang()
+    drop.soon(1.2)
+    await drop.poked
     phase = 'fall'
     g.musicLevel(1, 0.8)
     const last = queue === 2
+    // Before the big dive nobody needs another plan.
+    if (last) idea = null
     await b.drench(() => { if (tea) for (const f of b.folk) f.mood('joy') })
     if (tea) b.once(L.amca.tea); else b.brag(a.who)
+    // The third one and the last bather go straight to the heap on the lift.
+    if (last && !closing) { queue++; await everybody(); return }
     void b.leave(a)
     // The parasol was shut during this dive: no more divers.
     if (closing) return
-    const queued = line(mate, queue++)
-    if (!last) { who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand' } else { await queued; await everybody() }
+    void line(mate, queue++)
+    who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); phase = 'stand'
   }
-  /** Three balls: she bounces off the water, all the way up, twice. */
+  /** Three balls: she bounces off the water, all the way up, twice. A touch makes it faster. */
   const bounceBack = async (a: Actor) => {
-    const f = { y: 0 }, y0 = a.at.y, high = [y0 + 40, (y0 + 40) * 0.55]
+    const f = { y: 0 }, y0 = a.at.y, pace = { k: 1 }, pass = b.timed(() => pace.k)
+    b.hurry = () => { if (pace.k === 1) { pace.k = 1.9; g.sfx('whoosh', { pitch: 1.3 }) } }
     a.in(w.topSlot); a.put(() => ({ x: 0, y: y0 - f.y, s: 1 }))
-    for (const h of high) {
+    for (const [h, sec] of [[y0 + 40, 0.76], [(y0 + 40) * 0.5, 0.56]]) {
       g.sfx('boing', { pitch: 1.1 }); void a.sprite.squash(0.3); w.pool.rough = 0.4
-      void g.tween(a, { tilt: 360 }, { d: 0.9, ease: 'linear' }).then(() => { a.tilt = 0 })
-      await g.tween(f, { y: h }, { d: 0.45, ease: 'out' }); await g.tween(f, { y: 0 }, { d: 0.42, ease: 'in' })
+      await pass(sec, u => { f.y = h * (1 - Math.abs(2 * u - 1) ** 2.6); a.tilt = u * 360 })
+      a.tilt = 0
     }
+    b.hurry = null
     a.in(w.poolSlot); a.put(() => ({ x: 0, y: w.waterY + 50, s: 1 }))
   }
   /** Every drenching sends one more bather to the foot of the tower. */
@@ -136,15 +142,25 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
       a.in(w.overSlot); a.turn = a.tilt = a.up = 0; a.whirl = 1
       a.fig.topping('').tutu(0).wear(a.who).express(i % 2 ? 'joy' : 'happy'); a.act(i < 5 ? 'hold' : 'cheer')
       const heap: Spot = () => ({ x: TOWER + [-30, 30, -24, 24, -12, 8][i], y: w.liftY + STANDING - [0, 0, 62, 62, 124, 190][i], s: 0.95 })
-      const here = a.sprite.visible && a.who !== DIVERS[who]
+      const here = a.sprite.visible
       a.show(true)
       if (here) void a.go(heap, { d: 0.45, arc: 150 }); else a.put(heap)
     })
     g.sfx('boing', { pitch: 0.8 })
-    await g.wait(0.6)
+    // Six people are heavy. Whoever touches the glass helps to pull them up, one jerk at a time.
+    const lift = { t: 0, pace: 1 }
+    let nudged = 0
+    b.onAnywhere = () => {
+      lift.pace = Math.min(3.4, lift.pace + 0.8); g.sfx('creak', { pitch: 0.8 + lift.pace * 0.25 })
+      void w.lift.squash(-0.2); void crew[nudged++ % 6].sprite.hop(18, 0.28)
+    }
+    b.onPerson = a => { b.wink(a); return true }
+    const heapAt = g.tick(() => { jump = w.toGlass({ x: TOWER, y: w.liftY - 120 }) })
+    jump = w.toGlass({ x: TOWER, y: w.liftY - 120 }); phase = 'lift'
+    await g.wait(0.35)
     g.sfx('creak', { pitch: 0.7 }); g.after(0.5, () => g.sfx('creak', { pitch: 0.9 }))
-    await g.tween(w, { liftAt: 1 }, { d: 1.1, ease: 'inOut' })
-    sound.ready()
+    await new Promise<void>(up => { const stop = g.tick(dt => { lift.t = Math.min(1, lift.t + dt * lift.pace); w.liftAt = ease.inOut(lift.t); if (lift.t >= 1) { stop(); up() } }) })
+    heapAt(); sound.ready()
     w.lift.moveTo(w.liftSlot); w.lift.scale = 1; w.lift.toBack()
     for (const r of w.rows) r.sheet.set([])
     // In a row on the board; the front one is next.
@@ -152,31 +168,33 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     for (const a of [...waiting].reverse()) a.sprite.toFront()
     places()
     w.bounceBoard(8)
-    await g.wait(0.25)
     g.musicLevel(0, 0.2)
     const falls: Promise<unknown>[] = []
-    let since = g.clock.now
+    /** As long as somebody waits, they fall in their own time: it is a round for six voices. Afterwards a touch makes it faster. */
+    const tempo = { k: 1 }
+    let since = g.clock.now, pushed: Actor | null = null
     const push = () => {
-      const a = waiting.shift()
+      const a = (pushed = waiting.shift() ?? null)
       if (!a) return
       since = g.clock.now
       const k = crew.indexOf(a)
-      falls.push(b.fall(a, plan, [null, null, null], { row: 0.4, dx: LANES[k % 3], lead: k === 0 }).then(() => { w.pool.rough = 0.3; sound.plip(); a.upright(0.15); void a.go(b.floating(LANES[k % 3], 0.95), { d: 0.2 }) }))
+      falls.push(b.fall(a, plan, [null, null, null], { row: 0.4, dx: LANES[k % 3], lead: k === 0, tempo }).then(() => { w.pool.rough = 0.3; sound.plip(); a.upright(0.15); void a.go(b.floating(LANES[k % 3], 0.95), { d: 0.2 }) }))
       if (waiting.length) places()
     }
     const front = () => { jump = waiting[0]?.glass() ?? null }, point = g.tick(front)
     front()
     b.onAnywhere = push
+    b.onPerson = a => { if (a !== pushed) b.wink(a); return true }
     b.ready = false
-    for (const a of crew) a.sprite.touchable = false
     phase = 'queue'
     while (waiting.length) { await g.wait(0.1); if (g.clock.now - since > 2.5) push() }
-    b.onAnywhere = null; point(); jump = null; phase = 'fall'
+    point(); jump = null; phase = 'fall'
+    b.onAnywhere = () => { if (tempo.k === 1) { tempo.k = 1.8; g.sfx('whoosh', { pitch: 1.3 }) } }
     await Promise.all(falls)
-    for (const a of crew) a.sprite.touchable = true
+    b.onAnywhere = null
 
     // Silence. Then the biggest one of all.
-    await g.wait(0.55)
+    await g.wait(0.5)
     w.pool.setTea(simulate(plan).every(s => s.pose === 'teapot'))
     b.boom(true); g.confetti()
     parasol.show(false)
@@ -184,24 +202,40 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     const seats = [...crew].sort((p, q) => p.at.x - q.at.x || crew.indexOf(p) - crew.indexOf(q))
     seats.forEach((a, i) => { a.upright(0.15, 'sit'); a.fig.express('wow'); void a.go(b.sitting(l + step * (i + 0.5), 0.78), { d: 0.3, ease: 'bounce' }) })
     await w.pool.blow(() => { const p = w.toColumn(b.drop.spot); return { x: p.x, y: p.y - w.waterY } })
+    // Whoever is still tapping away must not miss this: the drop only trembles at first.
+    const drop = b.hang(), hung = g.clock.now
+    drop.shut = true
     b.drop.appear('party', () => w.toGlass({ x: 0, y: w.waterY + 40 })); sound.lop()
     // Whose hat is this?
     seats.forEach((a, i) => { a.fig.wear(seats[(i + 1) % 6].who); void a.sprite.pop(1.15); a.fig.express(i % 2 ? 'wow' : 'cheeky') })
-    await g.wait(0.55)
-    const last = seats[3], drip = last.glass(); g.sfx('drip'); g.burst(drip.x, drip.y - 50, { n: 5, shape: 'drop', colors: w.pool.splashColours(), power: 120, size: 16, life: 0.5 })
-    void last.sprite.squash(0.25)
-    await g.wait(0.45)
-    g.sfx('gulus'); seats.forEach((a, i) => { a.fig.express('joy'); g.after(i * 0.07, () => void a.sprite.hop(20, 0.36)); g.after(0.5 + i * 0.06, () => void a.sprite.hop(14, 0.34)) })
+    // And whoever is touched swaps with the neighbour. With some patience everybody gets the right one back.
+    b.onPerson = a => {
+      const i = seats.indexOf(a)
+      if (i < 0) return false
+      const c = seats[i < 5 ? i + 1 : 4], hat = a.fig.hat
+      a.fig.wear(c.fig.hat); c.fig.wear(hat)
+      void a.sprite.hop(26, 0.34); void c.sprite.pop(1.12); g.sfx('sapka', { pitch: 1.2 })
+      let home = false
+      for (const p of [a, c]) { const own = p.fig.hat === p.who; home ||= own; p.fig.express(own ? 'joy' : p === a ? 'cheeky' : 'wow') }
+      if (home) g.sfx('ding', { vol: 0.7 }); else g.sfx('giggle', { pitch: sound.pitch(a.who) })
+      return true
+    }
+    g.after(0.5, () => {
+      if (drop.fell) return
+      const last = seats[3], drip = last.glass(); g.sfx('drip'); g.burst(drip.x, drip.y - 50, { n: 5, shape: 'drop', colors: w.pool.splashColours(), power: 120, size: 16, life: 0.5 })
+      void last.sprite.squash(0.25)
+    })
+    g.after(0.95, () => { if (!drop.fell) { g.sfx('gulus'); seats.forEach((a, i) => { a.fig.express('joy'); g.after(i * 0.07, () => void a.sprite.hop(20, 0.36)); g.after(0.5 + i * 0.06, () => void a.sprite.hop(14, 0.34)) }) } })
+    await g.wait(0.6)
     parties++; parasol.free()
     if (parties === 1) g.progress(b.total, b.total)
     if (parties === 2) b.once(L.amca.parasol, { queue: true })
     void b.garland.drop(true).then(() => b.garland.play())
-    let fell = false
-    const release = new Promise<void>(go => { b.onDrop = () => { if (!fell) { fell = true; go() } } })
-    phase = 'rest'
-    g.after(8, () => b.onDrop())
-    await release
-    phase = 'fall'
+    drop.shut = false; phase = 'rest'
+    // It falls by itself once nobody has touched anything for a while: there are hats to swap and dolls to play.
+    const idle = g.every(0.25, () => { if (g.clock.now - Math.max(b.touchedAt, hung) > 8) drop.soon(0) })
+    await drop.poked
+    idle(); b.onPerson = null; phase = 'fall'
     void b.garland.drop(false)
     w.pool.setTea(false)
     await b.drench()
@@ -235,7 +269,7 @@ async function close(b: Beach, parasol: Parasol): Promise<void> {
   b.ready = false; pics.enabled = false
   void g.tween(pics, { shown: 0 }, { d: 0.4, ease: 'in' })
   g.music('night')
-  w.focus('deck', 1)
+  w.focus('deck', 1); parasol.stepOut()
   // The divers take a last bath together, with the duck in between.
   void g.tween(w.pool, { duckFrom: 303 }, { d: 1, ease: 'inOut' })
   DIVERS.forEach((d, i) => {

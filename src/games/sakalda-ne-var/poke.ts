@@ -49,6 +49,7 @@ export class Poke {
   readonly sprite: Sprite
   private slot = { out: -1 }
   private pull = { x: 0, y: 0 }
+  private ducks = 0
   constructor(private g: Game, parent: Sprite, private lodger: Lodger, at: Pt, tilt: number, dark: boolean) {
     this.sprite = g.add(pokeArt(lodger, dark, Math.round(at.x + at.y)), { parent, x: at.x, y: at.y, rot: tilt, inert: true, scale: 0.3 })
     this.apply()
@@ -62,6 +63,7 @@ export class Poke {
     return this.slide(0, 0.45, 'back')
   }
   async hide(): Promise<void> {
+    this.ducks++
     await this.slide(-1.15, 0.2, 'in')
     await this.sprite.to({ sx: 0.2, sy: 0.05 }, { d: 0.12 })
     this.sprite.remove()
@@ -75,4 +77,12 @@ export class Poke {
   }
   release(): void { void this.g.tween(this.pull, { x: 0, y: 0 }, { d: 0.7, ease: 'elastic', onUpdate: this.apply }) }
   wiggle(): void { void this.sprite.wobble(9) }
+  /** Ducks for a moment and comes up with another face. */
+  duck(markup: string): void {
+    const end = this.sprite.$('.end')
+    if (end) end.innerHTML = markup
+    void this.sprite.squash(0.22); void this.sprite.wobble(8)
+    const n = ++this.ducks
+    void this.slide(-0.3, 0.07, 'out').then(() => { if (n === this.ducks) void this.slide(0, 0.24, 'back') })
+  }
 }

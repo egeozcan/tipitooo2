@@ -16,6 +16,8 @@ export class Parasol {
   private shiver = 0
   /** The markup on the screen; redrawn only when something about it has changed. */
   private drawn = ''
+  /** 0…1: how far it has stepped out from behind the tower, which comes closer at closing time. Only upright, where there is no room between them. */
+  out = 0
   /** Water on top after many drenchings. */
   private readonly puddle = { left: 1 }
 
@@ -55,16 +57,21 @@ export class Parasol {
     this.g.sfx('thud', { pitch: 1.4 }); void this.handle.squash(0.2)
     this.on.closed()
   }
+  stepOut(): void { void this.g.tween<Parasol>(this, { out: 1 }, { d: 0.8, ease: 'inOut' }) }
+  private get middle(): number {
+    const { portrait, view } = this.g, { x } = ring(portrait)
+    return x + (portrait ? Math.max(0, Math.min(46, view.x + view.w - 32 - x)) : 0) * this.out
+  }
   /** The last water slides off the folded canopy. */
   async pour(): Promise<void> { await this.g.tween(this.puddle, { left: 0 }, { d: 0.35, ease: 'in' }) }
-  get top(): { x: number; y: number } { const r = ring(this.g.portrait); return { x: r.x, y: r.top - 120 } }
+  get top(): { x: number; y: number } { const r = ring(this.g.portrait); return { x: this.middle, y: r.top - 120 } }
 
   tick(dt: number, now: number): void {
     if (!this.root.visible) return
     const r = ring(this.g.portrait), f = Math.max(-0.12, this.fold), foot = this.g.pos(598, 748)
-    if (!this.handle.held) this.handle.at(r.x, r.top + (r.bottom - r.top) * Math.max(0, this.fold))
+    if (!this.handle.held) this.handle.at(this.middle, r.top + (r.bottom - r.top) * Math.max(0, this.fold))
     this.shiver = this.shiver < 0.01 ? 0 : this.shiver * Math.exp(-dt * 4)
-    const sh = Math.sin(now * 50) * this.shiver * 5, w = 118 - 92 * f, rim = r.top - 62 + 74 * f, tip = r.top - 168, x = r.x
+    const sh = Math.sin(now * 50) * this.shiver * 5, w = 118 - 92 * f, rim = r.top - 62 + 74 * f, tip = r.top - 168, x = this.middle
     // Five gores between the tip and the scalloped rim; they close up as the ring comes down.
     const gores = Array.from({ length: 5 }, (_, i) => {
       const x0 = x - w + (i * 2 * w) / 5, x1 = x0 + (2 * w) / 5, dome = (1 - f) * 0.9
