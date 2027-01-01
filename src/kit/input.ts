@@ -15,8 +15,8 @@ export interface DragOpts<T extends Target = Target> {
   onMove?: (pt: Pt, near: T | null) => void
   /** Let go outside every target. */
   onMiss?: () => void
-  /** Whenever the finger lets go, before onDrop / onMiss. */
-  onEnd?: () => void
+  /** Whenever the finger lets go, before onDrop / onMiss. `cancelled`: the system took the touch away (palm, swipe, call), the child did not let go. */
+  onEnd?: (cancelled: boolean) => void
   /** Where it glides back to. Default: where it was grabbed. `false`: it stays where it is dropped. */
   home?: Pt | false
   /** Limit or bend the movement: gets the wanted position (in the sprite's parent units), returns the real one. */
@@ -30,12 +30,12 @@ export interface DragOpts<T extends Target = Target> {
   front?: boolean
 }
 export interface DragControl extends Control { home: Pt | false | undefined }
-export interface HoldOpts { onStart?: () => void; onTick?: (dt: number, sec: number) => void; onEnd?: (sec: number) => void }
+export interface HoldOpts { onStart?: () => void; onTick?: (dt: number, sec: number) => void; onEnd?: (sec: number, cancelled: boolean) => void }
 export interface SurfaceOpts {
   down?: (p: Pt) => void
   /** Called for every sampled point, also those between two frames. */
   move?: (p: Pt, prev: Pt) => void
-  up?: (p: Pt) => void
+  up?: (p: Pt, cancelled: boolean) => void
   /** A finger that lands a few millimetres beside a touchable sprite goes to the sprite. Off by default, so that painting is never interrupted. */
   yields?: boolean
 }
@@ -247,7 +247,7 @@ export class Input {
       if (r.drag?.ctl.enabled && !this.active) return this.startDrag(r, e, base)
       if (r.hold?.ctl.enabled && !this.active) {
         const h = r.hold
-        this.begin({ ...base, kind: 'hold', reg: r, end: () => h.o.onEnd?.(clock.now - base.at) })
+        this.begin({ ...base, kind: 'hold', reg: r, end: cancelled => h.o.onEnd?.(clock.now - base.at, cancelled) })
         h.o.onStart?.()
         return
       }
@@ -261,7 +261,7 @@ export class Input {
       trace.move(p)
     } else if (surface) {
       this.host.touched(p, true)
-      const a: Active = { ...base, kind: 'surface', surface: surface.o, end: () => surface.o.up?.(a.last) }
+      const a: Active = { ...base, kind: 'surface', surface: surface.o, end: cancelled => surface.o.up?.(a.last, cancelled) }
       this.begin(a)
       surface.o.down?.(p)
     } else this.host.touched(p, false)
@@ -285,7 +285,7 @@ export class Input {
         s.held = false
         delete s.data.__scale
         void s.to({ scale: a.scale! }, { d: 0.18 })
-        o.onEnd?.()
+        o.onEnd?.(cancelled)
         // A mere touch is a tap, never a drop.
         const isTap = a.moved < 14
         if (isTap && !cancelled && r.tap?.ctl.enabled) this.fire(r)

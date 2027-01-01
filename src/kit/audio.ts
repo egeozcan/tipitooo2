@@ -354,7 +354,9 @@ export interface Song {
   scale: readonly number[]
   /** One scale degree (0-based) per bar. */
   chords: readonly number[]
-  /** 8 steps per bar. Strings: `x` plays, `.` rests. */
+  /** Steps per bar, default 8. 9 makes a 9/8 dance: give the patterns 9 characters. */
+  steps?: number
+  /** One character per step: `x` plays, `.` rests. */
   bass?: string; arp?: string; hat?: string; kick?: string; snare?: string
   /** Chance per step that the melody plays. */
   lead?: number
@@ -392,6 +394,7 @@ export function music(what: string | Song | null): void {
   out.gain.value = (song.vol ?? 1) * 0.32
   out.connect(musicBus); songGain = out
   const stepDur = 60 / song.bpm / 2
+  const bar = song.steps ?? 8
   let step = 0, next = c.currentTime + 0.15, last = 4
   const deg = (d: number, oct = 0) => {
     const n = song.scale.length, o = Math.floor(d / n)
@@ -403,7 +406,7 @@ export function music(what: string | Song | null): void {
     if (c.state !== 'running') return
     if (next < c.currentTime) next = c.currentTime + 0.05
     while (next < c.currentTime + 0.25) {
-      const i = step % 8, chord = song.chords[Math.floor(step / 8) % song.chords.length]
+      const i = step % bar, chord = song.chords[Math.floor(step / bar) % song.chords.length]
       if (on(song.bass, i)) play(I.bass ?? 'bass', hz(deg(chord, -1)), next, I.bass ? stepDur * 7 : undefined, 0.45, out)
       if (on(song.arp, i)) play(I.arp ?? 'kalimba', hz(deg(chord + [0, 2, 4, 2][Math.floor(i / 2) % 4])), next, stepDur * 1.6, 0.3, out)
       if (on(song.hat, i)) play(I.hat ?? 'hat', 440, next, undefined, 0.22, out)

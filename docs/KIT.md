@@ -46,7 +46,8 @@ You work in **stage units**, never pixels. The design area is `0…1000 × 0…7
 (`g.W`, `g.H`, `g.portrait`). It is always fully visible and centred; the screen shows more around it
 (`g.view = {x, y, w, h}`, e.g. x −260…1260 on a phone held sideways), so **scenery must bleed**: draw backgrounds at least over
 x −700…1700, y −700…1700, or use `g.view`. Everything the child needs stays inside the design area and out of the top corners
-(130 × 130: home button left, Tipi right; captions appear left of Tipi, along the top 90 units).
+(130 × 130: home button left, Tipi right; captions appear left of Tipi, along the top 90 units). The progress beads hang in the middle of the top edge:
+keep the top 40 units free of anything that matters between x 350 and 650 (portrait: 200 and 500). On a phone lying down they look biggest.
 On a phone 110 units are about 8 mm: that is the minimum size of anything touchable.
 
 - `g.onLayout(fn)` runs `fn` now and after every change of size or orientation. **Reposition from state; never reset progress.**
@@ -66,11 +67,11 @@ On a phone 110 units are about 8 mm: that is the minimum size of anything toucha
 | | |
 |---|---|
 | `at(x, y)` | jump there |
-| `to({x, y, rot, scale, sx, sy, alpha}, { d: 0.35, ease: 'out', delay })` | tween (seconds). Promise. A newer tween on the same property wins. Eases: `linear in out inOut back inBack elastic bounce` or a function |
+| `to({x, y, rot, scale, sx, sy, alpha}, { d: 0.35, ease: 'out', delay })` | tween (seconds). Promise. A newer tween on the same property wins; one with a `delay` lets the running one go on until it starts itself. Eases: `linear in out inOut back inBack elastic bounce` or a function |
 | `leap(x, y, { d, height })` | jump there in an arc and squash; `rot` and `scale` tweens go on, a newer movement or a grab ends it |
 | `pop() squash() wobble(deg) shake() hop(height)` | reactions layered over any movement; safe to spam |
 | `idle('breathe' \| 'bob' \| 'sway' \| 'pulse', amount, period)`, `calm()` | endless idle motion |
-| `draw(markup)` | replace the art, keep position and handlers |
+| `draw(markup)` | replace the art, keep position and handlers. Child sprites inside it are thrown away too: give a part that is redrawn its own sprite beside them |
 | `toFront() toBack() moveTo(parent) stop() remove()` | |
 | `center()` | position in stage units, also when nested |
 | `touchable = false`, `visible = false` | |
@@ -89,7 +90,8 @@ All of these return `{ enabled, off() }`.
   and the drag switches off unless `keep`. Anything else glides it home. `home`: where it returns to (default: where it was grabbed; update
   `ctl.home` in `onLayout`; `false` = it stays where dropped). `limit(p)` constrains the movement (rails, sliders: `limit: p => ({ x: p.x, y: 300 })`).
   A held sprite comes to the front of its siblings; `front: false` leaves the order alone. A touch without movement is a tap, not a drop.
-- `g.hold(sprite, { onStart, onTick(dt, sec), onEnd(sec) })`: press and hold.
+- `g.hold(sprite, { onStart, onTick(dt, sec), onEnd(sec, cancelled) })`: press and hold. `onEnd` of a drag and `up` of a surface also say `cancelled`:
+  true when the system took the touch away (palm, swipe, phone call) and the child did not let go.
 - `g.surface({ down(p), move(p, prev), up(p), yields })`: raw finger wherever no sprite takes the touch (painting, steering, scrubbing). Points between
   frames are delivered too, so lines are smooth. A surface also takes near misses beside small sprites; with `yields: true` those go to the sprite.
 - `g.trace({ path | points, tolerance: 75, onProgress(t, p), onDone })`: follow a line. Draws nothing. Lifting keeps the progress. `trace.rest()` → points for `nextMove`.
@@ -135,7 +137,7 @@ While `fn` returns `null` the hand disappears and the waiting time starts again.
 - `g.tone({ wave, from, to, dur, vol, delay, vib: [rate, depth], lp })`, `g.noise({ type, from, to, q, dur, vol, delay })`: build your own noises. Keep `vol` ≤ 0.35.
 - `const s = g.steady({ wave: 'triangle' | 'wind' | …, pitch, vol })`, `s.set({ pitch, vol })`, `s.stop()`: a sound that follows a finger. Always stop it when the finger lifts.
 - `g.music('calm' | 'bouncy' | 'silly' | 'sneaky' | 'dreamy' | 'sea' | 'market' | 'kitchen' | 'parade' | 'night' | Song | null)`: quiet, generated, ducks under the voice.
-  If the game itself makes music, stop it or use a drums-only `Song`. A background tune that you play yourself with `g.note` needs `music: true`: then the
+  A `Song` has 8 steps per bar; `steps: 9` makes a 9/8 dance. If the game itself makes music, stop it or use a drums-only `Song`. A background tune that you play yourself with `g.note` needs `music: true`: then the
   music switch silences it and it ducks under the voice. Notes that answer the child's touch don't, because they are the game.
 - `g.musicLevel(0.3, sec?)`: make the music quieter for a while (listening, careful steering, a tense moment), `1` brings it back.
 

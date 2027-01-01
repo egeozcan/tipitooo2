@@ -99,6 +99,7 @@ export class Clock {
   private advance(w: Tween, dt: number): void {
     if (w.done) return
     if (w.delay > 0) { w.delay -= dt; if (w.delay > 0) return }
+    if (!w.props) this.stop(w.target, Object.keys(w.goal), o => !!o.props)
     if (!w.props) w.props = Object.entries(w.goal).map(([key, to]) => ({ key, from: +w.target[key] || 0, to }))
     w.t = Math.min(1, w.t + dt / Math.max(0.001, w.d))
     const e = w.t >= 1 ? 1 : w.ease(w.t)
@@ -109,11 +110,12 @@ export class Clock {
 
   /**
    * Animate numeric properties of any object. A newer tween on the same property replaces the
-   * older one (whose promise then resolves). Resolves when finished.
+   * older one (whose promise then resolves). One with a delay replaces another that is still waiting
+   * at once, but a running one only when it starts itself. Resolves when finished.
    */
   tween<T extends object>(target: T, goal: { [K in keyof T]?: number }, o: TweenOpts = {}): Promise<void> {
     if (this.dead) return new Promise(() => {})
-    this.stop(target, Object.keys(goal))
+    this.stop(target, Object.keys(goal), w => !o.delay || w.delay > 0)
     const e = typeof o.ease === 'function' ? o.ease : ease[o.ease ?? 'out']
     return new Promise(resolve => {
       this.tweens.push({
@@ -123,8 +125,8 @@ export class Clock {
     })
   }
   /** Stop the tweens of a target where they are, all or only those of some properties. Their promises resolve. */
-  stop(target: object, keys?: string[]): void {
-    for (const w of this.tweens.filter(w => w.target === target)) {
+  stop(target: object, keys?: string[], which: (w: Tween) => boolean = () => true): void {
+    for (const w of this.tweens.filter(w => w.target === target && which(w))) {
       for (const k of keys ?? []) {
         delete w.goal[k]
         if (w.props) w.props = w.props.filter(p => p.key !== k)
