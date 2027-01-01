@@ -35,6 +35,16 @@ function ensure(): AudioContext | null {
   sfxBus.gain.value = 0.85; voiceBus.gain.value = 1.25
   musicGate = ctx.createGain(); musicBus.connect(musicGate)
   for (const b of [sfxBus, musicGate, voiceBus]) b.connect(master)
+  // A small warm room around notes and effects. The voices stay dry, so that every word is clear.
+  const room = ctx.createConvolver(), send = ctx.createGain(), n = Math.round(ctx.sampleRate * 0.9), air = ctx.createBuffer(2, n, ctx.sampleRate)
+  for (const ch of [0, 1]) {
+    const d = air.getChannelData(ch)
+    let soft = 0
+    for (let i = 0; i < n; i++) { const t = i / ctx.sampleRate; soft += (Math.random() * 2 - 1 - soft) * (0.55 * Math.exp(-t * 3) + 0.08); d[i] = soft * Math.exp(-t * 6.5) * Math.min(1, t / 0.012) }
+  }
+  room.buffer = air; send.gain.value = 0.3
+  for (const b of [sfxBus, musicGate]) b.connect(send)
+  send.connect(room).connect(master)
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
   const d = noiseBuf.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -101,10 +111,14 @@ export async function playLine(id: string, text: string): Promise<{ stop: () => 
   duck(cut[1] + 0.2)
   return { stop: () => { try { s.stop() } catch { /* already over */ } }, ended }
 }
-/** Lower the music while somebody talks. */
+/** Lower the music, and the effects a little, while somebody talks. */
 export function duck(sec: number): void {
-  if (!ctx || !settings.music) return
-  const g = musicBus.gain, t = ctx.currentTime
+  if (!ctx) return
+  const g = musicBus.gain, t = ctx.currentTime, e = sfxBus.gain
+  e.cancelScheduledValues(t)
+  e.setTargetAtTime(0.58, t, 0.06)
+  e.setTargetAtTime(0.85, t + sec, 0.25)
+  if (!settings.music) return
   g.cancelScheduledValues(t)
   g.setTargetAtTime(0.2, t, 0.08)
   g.setTargetAtTime(0.5, t + sec, 0.35)
@@ -310,7 +324,7 @@ export function sfx(name: string, o: { pitch?: number; vol?: number; game?: stri
     const buf = id ? ready.get(id) : undefined
     if (!cut || !buf) continue
     const s = ctx!.createBufferSource(), g = ctx!.createGain()
-    s.buffer = buf; s.playbackRate.value = p; g.gain.value = 0.8 * v
+    s.buffer = buf; s.playbackRate.value = p; g.gain.value = 0.7 * v
     s.connect(g).connect(sfxBus); s.start(0, cut[0], cut[1])
     return
   }

@@ -97,6 +97,11 @@ function cutLoop(file, { from, to, alike }, out) {
     while (Math.abs(x[a]) < 0.004) a++
     while (Math.abs(x[b]) < 0.004) b--
     from = a / RATE; to = Math.min(b / RATE + 0.5, x.length / RATE)
+    // Long enough: it may end where it is quietest, between two phrases.
+    if (to - from > 100) {
+      let calm = Infinity
+      for (let t = from + 70; t < from + 99; t += 0.1) { let e = 0; for (let i = 0; i < RATE; i += 7) e += x[Math.round(t * RATE) + i] ** 2; if (e < calm) { calm = e; to = t + 1 } }
+    }
     const last = 2.5 * RATE, e = Math.round(to * RATE)
     for (let i = 0; i < last; i++) x[e - 1 - i] *= i / last
   }

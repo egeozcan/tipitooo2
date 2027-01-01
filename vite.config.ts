@@ -13,10 +13,11 @@ const offline = (): Plugin => ({
     walk(root)
     const list = files.filter(f => f !== 'sw.js').sort()
     const hash = createHash('sha1')
-    for (const f of list) hash.update(f).update(readFileSync(join(root, f)))
+    for (const f of list) if (!f.endsWith('.mp3')) hash.update(f).update(readFileSync(join(root, f)))
     const sw = readFileSync('scripts/sw.template.js', 'utf8')
       .replace('__VERSION__', hash.digest('hex').slice(0, 10))
-      .replace('__FILES__', JSON.stringify(['./', ...list.map(f => './' + f)]))
+      .replace('__FILES__', JSON.stringify(['./', ...list.filter(f => !f.endsWith('.mp3')).map(f => './' + f)]))
+      .replace('__AUDIO__', JSON.stringify(Object.fromEntries(list.filter(f => f.endsWith('.mp3')).map(f => ['./' + f, createHash('sha1').update(readFileSync(join(root, f))).digest('hex').slice(0, 10)]))))
     writeFileSync(join(root, 'sw.js'), sw)
   },
 })

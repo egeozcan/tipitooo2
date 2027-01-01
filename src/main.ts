@@ -72,4 +72,6 @@ document.addEventListener('gesturestart', e => e.preventDefault())
 document.addEventListener('dblclick', e => e.preventDefault())
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol.startsWith('http') && window.top === window) {
   navigator.serviceWorker.register('./sw.js').catch(() => {})
+  // Once everything is quiet, the sounds of all games come in for playing without a network.
+  void navigator.serviceWorker.ready.then(r => setTimeout(() => r.active?.postMessage('sounds'), 10000))
 }
