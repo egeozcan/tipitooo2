@@ -147,21 +147,27 @@ export function densify(pts, step = 40) {
 }
 
 /** Things that can be checked on any frame: covered corners, tiny targets, heavy scenes. */
-export const inspect = page => page.evaluate(() => {
+export const inspect = (page, move) => page.evaluate(move => {
   const T = window.__tipi, stage = document.querySelector('.stage')
   if (!T || !stage) return null
   const u = T.g.toClient(1, 0).x - T.g.toClient(0, 0).x, small = []
   // Whatever is popping in or out just now has no size of its own yet.
   const growing = T.g.clock.tweens.filter(w => w.target.el && ['scale', 'sx', 'sy'].some(k => k in w.goal)).map(w => w.target.el)
   for (const [e, r] of T.g.input.regs) {
-    if (!(r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled) || !e.isConnected) continue
+    if (!(r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled) || !e.isConnected || e.closest('[pointer-events=none]')) continue
     if (growing.some(el => el.contains(e))) continue
     const b = e.getBoundingClientRect()
     if (b.width < 1 || b.height < 1) continue // hidden or scaled away: nobody can touch it
     if (b.width / u < 100 || b.height / u < 100) { const c = r.sprite.center(); small.push(`${Math.round(b.width / u)}×${Math.round(b.height / u)} near (${Math.round(c.x / 20) * 20}, ${Math.round(c.y / 20) * 20})`) }
   }
-  return { nodes: stage.querySelectorAll('*').length, small }
-})
+  // A stroke is for a surface or a ribbon. If it begins on something that is only tapped or held, the finger never gets to it.
+  let taken = null
+  if (move?.kind === 'path') {
+    const at = move.points[0], el = document.elementFromPoint(at.x, at.y), r = el && stage.contains(el) ? T.g.input.hit({ target: el }) : null
+    if (r && !r.drag?.ctl.enabled) taken = `(${Math.round(move.raw[0].x)}, ${Math.round(move.raw[0].y)})`
+  }
+  return { nodes: stage.querySelectorAll('*').length, small, taken }
+}, move)
 
 /** Lets the robot play to the end. Returns a report; never throws for a stuck game. */
 export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, rnd = Math.random } = {}) {
@@ -191,7 +197,8 @@ export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, rnd 
     if (far.length) report.problems.add(`${m.kind} leaves the ${s.W}×${s.H} safe area, e.g. (${far[0].x.toFixed(0)}, ${far[0].y.toFixed(0)})`)
     const a = m.raw[0]
     if (a && a.y < 125 && (a.x < 125 || a.x > s.W - 125)) report.problems.add(`${m.kind} at (${a.x.toFixed(0)}, ${a.y.toFixed(0)}) lies in a corner reserved for the home button or Tipi`)
-    const look = await inspect(t.page)
+    const look = await inspect(t.page, m)
+    if (look?.taken) report.problems.add(`the suggested stroke starts on another control at ${look.taken}, which takes the touch: move its start or make that control's touch area smaller`)
     if (look?.small.length) report.problems.add(`touch targets under 100 units: ${[...new Set(look.small)].slice(0, 5).join(', ')}`)
     if (look && look.nodes > 3000) report.problems.add(`heavy scene: ${look.nodes} SVG nodes`)
     await onStep?.(m, s, report)
