@@ -48,7 +48,7 @@ class Party {
   /** The shop fades into the night sky while the stand grows. */
   async open(): Promise<void> {
     const { g, stand } = this, sky = g.add(hall(g, this.golden), { layer: 'back', inert: true, alpha: 0 })
-    const look = () => { const w = layoutOf(g).wedding; stand.reshape(w.tall ? { ry: 120, tiers: 2, foot: 84, guests: 1.2 } : { ry: 84, tiers: 1, foot: 84, guests: 1.06 }); return w }
+    const look = () => { const w = layoutOf(g).wedding; stand.reshape(w.tall ? { ry: 120, tiers: 2, foot: 84, guests: 1.14, seat: 240 } : { ry: 84, tiers: 1, foot: 84, guests: 1.06, seat: 266 }); return w }
     const w = look()
     if (this.golden) stand.gild()
     g.sfx('magic'); g.sfx('slideUp', { vol: 0.5 })

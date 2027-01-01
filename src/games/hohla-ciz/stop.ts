@@ -33,6 +33,10 @@ export class Stop implements Scene {
   private index = 0
   private measure: (() => void) | null = null
   private hopping = false
+  /** Somebody is breathing wiped glass full of fog. */
+  private steaming = false
+  /** The last guest of this stop is on the way out. */
+  private over = false
   private photos: HTMLCanvasElement[] = []
   private anyBare = false
   private sheetOut: { close: () => void; at: Pt } | null = null
@@ -40,6 +44,8 @@ export class Stop implements Scene {
   constructor(private r: Ride, private kinds: readonly Kind[], private used: Set<Reaction>, private patterns: Pattern[]) {}
 
   get bellLit(): boolean { return this.ready }
+  /** The mitten has been everywhere: no fog to be seen in, no drawing to wear. */
+  private get clean(): boolean { const { glass } = this.r; return glass.page.wiped && glass.wipedShare > 0.5 }
   private place(h: Head): Place { return { x: h.x, y: h.y, rot: h.rot, scale: h.scale, gap: h.look.gap } }
 
   async run(): Promise<void> {
@@ -55,7 +61,6 @@ export class Stop implements Scene {
       await this.farewell(i === kinds.length - 1)
     }
     if (kinds.length > 1) await this.showPhotos()
-    r.guests = []
   }
 
   // ------------------------------------------------------------------ coming and going
@@ -77,10 +82,10 @@ export class Stop implements Scene {
   }
   private async welcome(kind: Kind, i: number): Promise<void> {
     const { r } = this, { g } = r
-    this.ready = this.landed = this.knocking = false; this.presses = 0
+    this.ready = this.landed = this.knocking = this.steaming = false; this.presses = 0
     const u = this.umbrella = this.peeking ?? this.umbrellaAt(i)
     this.peeking = null
-    const guest = this.guest = new Guest(kind, g), squash = i === 0 && kind !== 'short' && r.glass.wipedShare > 0.5
+    const guest = this.guest = new Guest(kind, g), squash = kind !== 'short' && (i ? this.clean : r.glass.wipedShare > 0.5)
     this.actors = actorsFor(g, guest, u)
     guest.stand(squash ? { x: 360, y: 285, rot: kind === 'upside' ? 180 : 0, scale: guest.heads.length > 1 ? 0.62 : 1, gap: MIDDLE_GAP } : this.find(kind))
     guest.hideAway(i ? 'right' : 'below')
@@ -89,7 +94,7 @@ export class Stop implements Scene {
     if (!i) await g.wait(0.3)
     r.guests.push(guest)
     g.sfx(i ? 'whoosh' : 'slideUp', { pitch: 1.1, vol: 0.5 })
-    if (squash) { await this.squash(); return }
+    if (squash) { await this.squash(true, i > 0); this.settle(1.6); return }
     await guest.arrive(ENTER)
     this.landed = true
     for (const h of guest.heads) { h.sx = 1.06; h.sy = 0.94; void g.tween(h, { sx: 1, sy: 1 }, { d: 0.5, ease: 'elastic' }) }
@@ -113,29 +118,37 @@ export class Stop implements Scene {
   }
   private async farewell(last: boolean): Promise<void> {
     const { r, guest } = this, { g, bus } = r, h = guest.heads[0], many = this.kinds.length > 1
-    this.ready = this.landed = this.knocking = false; this.measure?.(); this.measure = null
+    this.ready = this.landed = this.knocking = this.steaming = false; this.over = last; this.measure?.(); this.measure = null
     if (guest.kind === 'short') { this.hopping = false; g.clock.stop(h); void g.tween(h, { oy: 0 }, { d: 0.24 }); await g.wait(0.28) }
     const f = r.glass.read(), wide = Math.max(400, Math.min(GW, (guest.heads.length > 1 ? 520 : 470 * h.scale)))
-    if (guest.heads.some(h => onHead(f, this.place(h)).share < 0.03)) this.anyBare = true
+    const clean = this.clean, bare = guest.heads.map(h => clean || onHead(f, this.place(h)).share < 0.03)
+    if (bare.includes(true)) this.anyBare = true
+    this.actors.forEach((a, k) => a.pose(bare[k]))
+    r.repaint()
     const photo = r.snap(guest.x, guest.y - 10, wide)
     if (many) { this.photos.push(photo); g.sfx('deklansor') } else {
       const at = bus.toStage({ x: Math.max(wide / 2, Math.min(GW - wide / 2, guest.x)), y: guest.y })
       void bus.pin(photo.toDataURL('image/jpeg', 0.8), at, (wide * bus.lay.glass.k) / CARD_W)
     }
-    for (const a of this.actors) a.rest()
-    const u = this.umbrella
-    void guest.leave(0.5).then(() => { r.guests = r.guests.filter(q => q !== guest); r.out.umbrellas = r.out.umbrellas.filter(v => v !== u) })
-    void g.tween(u, { x: -760, rot: u.rot - 1.4 }, { d: 0.55, ease: 'in' })
-    g.sfx('swish')
-    // The bus pulls away while the last one is still waving; in a queue the drawing hangs there alone for a moment.
-    await g.wait(last ? (many ? 0.55 : 0.2) : 0.4)
+    // Whoever has the stop to himself waves, and slides out of the picture as the bus pulls away.
+    const u = this.umbrella, late = many ? 0 : 0.3
+    if (!many && guest.kind !== 'giant') this.actors.forEach((a, k, all) => void a.wave(all.length > 1 ? (k ? 1 : -1) : guest.x < GW / 2 ? 1 : -1))
+    void guest.leave(0.5, late).then(() => { r.guests = r.guests.filter(q => q !== guest); r.out.umbrellas = r.out.umbrellas.filter(v => v !== u) })
+    void g.tween(u, { x: -760, rot: u.rot - 1.4 }, { d: 0.55, delay: late, ease: 'in' })
+    g.after(late, () => g.sfx('swish'))
+    // In a queue the drawing hangs there alone for a moment.
+    await g.wait(last ? (many ? 0.55 : 0.35) : 0.4)
   }
 
   // ------------------------------------------------------------------ what they think of it
   private greet(first: boolean): void {
     const { r, guest, actors } = this, { speech } = r, f = r.glass.read()
+    // Clear glass is nothing to have an opinion about: first the fog has to come back.
+    const clean = this.clean
+    if (clean && guest.kind !== 'short') { if (!this.steaming && !r.fingers.drawing) void this.squash(false, true, first); return }
     const hello = first ? HELLO[guest.kind] : undefined
     if (hello) speech.say(hello, { ride: true, now: true })
+    if (clean) return
     guest.heads.forEach((h, k) => {
       const a = actors[k], thought = react(f, this.place(h)), bare = thought === 'bare'
       if (guest.thing) {
@@ -148,34 +161,46 @@ export class Stop implements Scene {
       } else void a.show()
     })
   }
-  /** Clean glass has nothing to wear: the nose goes flat, and the breath brings the fog (and a hidden picture) back. */
-  private async squash(): Promise<void> {
-    const { r, guest } = this, { g, glass } = r
-    for (const h of guest.heads) { h.crisp = 1; h.look.eyes = 'open' }
-    await guest.arrive(0.42)
-    for (const h of guest.heads) { h.look.eyes = 'wide'; h.look.mouth = 'oh'; void g.tween(h, { sx: 1.2, sy: 0.88 }, { d: 0.16 }); void g.tween(h.look, { flat: 1 }, { d: 0.12 }) }
-    g.sfx('viyk'); r.speech.say(L.yuz.squash, { ride: true, now: true })
+  /**
+   * Clean glass has nothing to wear: the nose goes flat, and the breath brings the fog (and a hidden picture) back.
+   * Arriving, or on the spot when the pane is wiped before their eyes; `quick` in the queue. Things have no breath, so the girl lends hers.
+   */
+  private async squash(arriving: boolean, quick: boolean, first = true): Promise<void> {
+    const { r, guest } = this, { g, glass } = r, { heads, thing } = guest, gone = () => guest !== this.guest || !this.landed
+    this.steaming = true
+    if (!arriving) for (const a of this.actors) a.rest()
+    for (const h of heads) { h.crisp = 1; h.look.eyes = 'open' }
+    if (arriving) await guest.arrive(0.42)
+    for (const h of heads) { h.look.eyes = 'wide'; h.look.mouth = 'oh'; void g.tween(h, { sx: 1.2, sy: 0.88 }, { d: 0.16 }); void g.tween(h.look, { flat: 1 }, { d: 0.12 }) }
+    g.sfx('viyk')
+    const told = !thing && r.speech.say(L.yuz.squash, { ride: true, now: true })
     this.landed = true
-    await g.wait(0.9)
-    for (const d of [-1, 1, -1]) { for (const h of guest.heads) void g.tween(h, { tilt: d * 5 }, { d: 0.25, ease: 'inOut' }); g.sfx('squeak', { pitch: 0.7, vol: 0.5 }); await g.wait(0.27) }
-    for (const h of guest.heads) { h.look.eyes = 'shut'; h.look.mouth = 'blow'; void g.tween(h, { tilt: 0, sx: 1.05, sy: 0.98 }, { d: 0.2 }) }
-    g.sfx('hoh', { pitch: 0.8 })
-    glass.breathe(guest.heads.map(h => h.on(0, 85))); r.drops.clear()
+    await g.wait(quick ? 0.55 : 0.9)
+    if (gone()) return
+    if (!quick) for (const d of [-1, 1, -1]) { for (const h of heads) void g.tween(h, { tilt: d * 5 }, { d: 0.25, ease: 'inOut' }); g.sfx('squeak', { pitch: 0.7, vol: 0.5 }); await g.wait(0.27) }
+    for (const h of heads) { h.look.eyes = 'shut'; h.look.mouth = 'blow'; void g.tween(h, { tilt: 0, sx: 1.05, sy: 0.98 }, { d: 0.2 }) }
+    // Somebody else may have breathed meanwhile.
+    if (!glass.rolling && glass.wipedShare > 0.5) {
+      if (thing) { await r.girlBlows(); if (gone()) return } else { g.sfx('hoh', { pitch: 0.8 }); glass.breathe(heads.map(h => h.on(0, 85))); r.drops.clear() }
+    }
     await g.wait(1.15)
-    const p = this.find(guest.kind), q = guest.places(p)
-    guest.heads.forEach((h, i) => {
-      h.crisp = 0; h.look.eyes = 'open'; h.look.mouth = 'smile'; h.look.flat = 0; h.look.gap = p.gap
-      void g.tween(h, { x: q[i].x, y: q[i].y, rot: q[i].rot, scale: q[i].scale, sx: 1, sy: 1 }, { d: 0.45, ease: 'back' })
+    if (gone()) return
+    const f = glass.read(), stay = !arriving && heads.some(h => onHead(f, this.place(h)).share >= 0.03), p = stay ? null : this.find(guest.kind), q = p && guest.places(p)
+    heads.forEach((h, i) => {
+      h.crisp = 0; h.look.eyes = 'open'; h.look.mouth = 'smile'; h.look.flat = 0
+      if (p) h.look.gap = p.gap
+      void g.tween(h, { ...(q && { x: q[i].x, y: q[i].y, rot: q[i].rot, scale: q[i].scale }), sx: 1, sy: 1 }, { d: 0.45, ease: 'back' })
     })
-    void g.tween(this.umbrella, { x: p.x, y: Math.min(330, p.y) }, { d: 0.45 })
+    if (p) void g.tween(this.umbrella, { x: p.x, y: Math.min(330, p.y) }, { d: 0.45 })
     await g.wait(0.75)
-    this.greet(false)
-    this.settle(1.6)
+    if (gone()) return
+    this.steaming = false
+    this.greet(first && !told)
   }
   /** Tık tık: here is still room for something. */
-  private knock(): void {
+  private knock(asked = false): void {
     const { r } = this, h = this.bareHead, a = this.actors[this.guest.heads.indexOf(h)], s = SPOTS[this.bareSpot(h)]
-    r.speech.say(L.tipi.hat, { times: 2, instruct: true })
+    r.speech.say(L.tipi.hat, { times: 2, instruct: true, asked })
     // First the knuckles, then the ghost finger on the same spot.
     void a.knock(s.x, s.y, () => r.snd.knock()).then(() => { if (this.knocking) r.showMove() })
   }
@@ -195,9 +220,14 @@ export class Stop implements Scene {
     g.sfx('boing', { pitch: 1.3 })
     void g.tween(h, { oy: 0 }, { d: 0.28, ease: 'out' }).then(async () => {
       if (!this.hopping) return
-      if (this.r.g.rnd.chance(0.5)) void this.actors[0].show()
+      if (this.clean && !r.glass.rolling && !r.fingers.drawing) {
+        // Up here is time for one breath.
+        h.look.eyes = 'shut'; h.look.mouth = 'blow'; g.sfx('hoh', { pitch: 1.15 })
+        r.changeSheet([h.on(0, 78)])
+      } else if (g.rnd.chance(0.5) && !this.clean) void this.actors[0].show()
       await g.wait(0.9)
       if (!this.hopping) return
+      if (h.look.mouth === 'blow') { h.look.eyes = 'open'; h.look.mouth = 'smile' }
       await g.tween(h, { oy: guest.low }, { d: 0.26, ease: 'in' })
       if (!this.hopping) return
       this.hopping = false; r.snd.tok()
@@ -219,7 +249,7 @@ export class Stop implements Scene {
     this.measure?.()
     this.measure = this.r.g.after(1, () => {
       this.measure = null
-      if (!this.landed || this.r.fingers.drawing) return
+      if (!this.landed || this.steaming || this.r.fingers.drawing) return
       if (!this.knocking && !this.hopping) this.greet(false)
     })
   }
@@ -238,12 +268,15 @@ export class Stop implements Scene {
     const h = this.bareHead
     return { path: onFace((x, y) => h.on(x, y), this.bareSpot(h)).map(p => r.bus.toStage({ x: Math.max(8, Math.min(GW - 8, p.x)), y: Math.max(8, Math.min(GH - 8, p.y)) })) }
   }
-  hint(): boolean {
-    const { r } = this, { g } = r
-    if (this.sheetOut || !this.move()) return false
-    if (this.knocking) { this.knock(); return false }
-    const last = this.index === this.kinds.length - 1
-    r.speech.say(last ? L.tipi.ringEnd : L.tipi.ring, { times: 2, instruct: true })
+  hint(asked: boolean): boolean {
+    const { r } = this, { g } = r, can = !this.sheetOut && !!this.move(), last = this.index === this.kinds.length - 1
+    if (!can && !asked) return false
+    if (this.knocking) { this.knock(asked); return false }
+    // Whoever asks between two tasks hears what is coming next: the fresh pane, the bare spot, or the bell.
+    const soon = this.over ? L.tipi.draw : !can && !this.index && !r.drawnOnFace && this.guest.kind !== 'short' ? L.tipi.hat : last ? L.tipi.ringEnd : L.tipi.ring
+    r.speech.say(soon, { times: 2, instruct: true, asked })
+    this.sheetOut?.close()
+    if (!can) return false
     void r.bus.bell.wobble(16)
     if (this.peeking) { const u = this.peeking; void g.tween(u, { x: GW + 500 }, { d: 0.2 }).then(() => g.tween(u, { x: GW + 565 }, { d: 0.6, ease: 'elastic' })) }
     return true

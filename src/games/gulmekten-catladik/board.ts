@@ -89,6 +89,8 @@ export class Board {
   get solved(): boolean {
     return this.settled && this.g.clock.now > this.busyUntil + 0.5 && allContent(this.nuts.map(n => n.kind), this.places, this.mode)
   }
+  /** The round is still to be won: nothing that is said about it has become untrue. */
+  get open(): boolean { return !this.lockedNow && !!this.best() }
   /** Drops to go. */
   get left(): number { return this.solver?.left(this.places) ?? 0 }
   get locked(): boolean { return this.lockedNow }

@@ -2,7 +2,7 @@ import { type Game, type Mood, type Pt, Sprite, setMarkup, el } from '../../kit'
 import { P } from './palette'
 import { angleAt, awayFromDown, OUTWARD, PARTS, type Part, type Pose, wrap } from './parts'
 import { ballLight, guestFace, partArt, PASTRY, type FaceMood, type Pastry, type PastryId } from './pastries'
-import { THING_SIZE, type ThingId } from './things'
+import { THING_HULL, THING_SIZE, type ThingId } from './things'
 
 const RAD = Math.PI / 180
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -65,6 +65,8 @@ export class Guest {
   /** Where the syrup holds on to the counter (stage x) and to which part; null when it has snapped. */
   syrup: { x: number; part: Part; holds: boolean } | null = null
   onSnap: (x: number, y: number) => void = () => {}
+  /** How far he has come in from the edge of the screen so that all he wears can be seen. */
+  lean = 0
   private face: FaceMood = { mood: 'smile' }
   private faceKey = ''
   private passing: FaceMood | null = null
@@ -172,6 +174,29 @@ export class Guest {
     if (!s.mount) return this.partPoint(part)
     if (s.mount.onFace) { const c = this.centre(), f = this.pastry.face, v = this.fromBody(f.x + s.mount.onFace[0], f.y); return { x: c.x + v.x, y: c.y + v.y } }
     return this.partPoint(part, s.mount.out + (s.mount.h - s.mount.out) * 0.5 * s.size)
+  }
+  /** From one side to the other: the body and everything it wears, in the units of the parent. */
+  private sides(): { left: number; right: number } {
+    const { anim: a, pastry: { box: [w, h], round } } = this, c = this.centre().x, s = Math.abs(Math.sin(this.turned * RAD)), n = Math.abs(Math.cos(this.turned * RAD))
+    const half = (w * n + h * s + round) * this.k
+    let left = -half, right = half
+    for (const { part, thing } of this.worn) {
+      const { mount, size } = this.slots[part], lit = this.focus === part
+      if (!mount || mount.onFace) continue
+      const [ax, ay] = this.pastry.anchor[part], r = OUTWARD[part].rot * RAD, flip = mount.soleOut ? -1 : 1, big = lit ? a.big : 1, out = mount.out + (lit ? a.lift : 0)
+      for (const [px, py] of THING_HULL[thing.id]) {
+        const x = px * flip * big, y = (py * flip * big - out) * size, v = this.fromBody(ax + x * Math.cos(r) - y * Math.sin(r), ay + x * Math.sin(r) + y * Math.cos(r)).x
+        left = Math.min(left, v); right = Math.max(right, v)
+      }
+    }
+    return { left: c + left * a.sx, right: c + right * a.sx }
+  }
+  /** The edge of the screen pushes him in, just far enough for everything he wears. `still`: his feet are busy, so he does not go back. */
+  keepIn(from: number, to: number, dt: number, still = false): void {
+    const { left, right } = this.sides(), want = left < from ? from - left : right > to ? to - right : 0
+    // As fast as a quick roll, so that he stops right at the edge; only after a landing it takes a moment.
+    if (!still || want * this.lean < 0 || Math.abs(want) > Math.abs(this.lean)) this.lean += clamp(want - this.lean, -700 * dt, 700 * dt)
+    this.x += this.lean
   }
   /** Is the point on his body, give or take `margin`? */
   inside(p: Pt, margin = 0): boolean {

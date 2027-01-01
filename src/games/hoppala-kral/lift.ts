@@ -33,8 +33,8 @@ export class Lift {
   /** Called on every change of size while the finger is up, and with null when it is over. */
   onSize: (size: Size | null) => void = () => {}
   onRelease: (size: Size, height: number) => void = () => {}
-  /** The tassel was touched or pulled sideways, not lifted. */
-  onTickle: () => void = () => {}
+  /** The tassel was touched or pulled sideways, not lifted; `row`: how often without a lift in between. */
+  onTickle: (row: number) => void = () => {}
   enabled = true
   private cord: SVGPathElement
   private cordShade: SVGPathElement
@@ -44,6 +44,7 @@ export class Lift {
   private travel = 0
   private full = FULL
   private since = 0
+  private pats = 0
   private v = 0
   private vx = 0; private vy = 0; private spin = 0
   private swing = REST
@@ -89,9 +90,13 @@ export class Lift {
     this.move(p)
     // The system took a resting thumb away: that was nothing. A lift that it took away is a lift all the same.
     if (cancelled && this.sizeOf(this.high) === 0) { this.cancel(); return }
-    const sank = ((this.high - this.travel) / this.full) * FULL > SANK, size = this.sizeOf(sank ? this.travel : this.high), height = this.carpet.held
+    const sank = ((this.high - this.travel) / this.full) * FULL > SANK, height = this.carpet.held
+    let size = this.sizeOf(sank ? this.travel : this.high)
     this.cancel()
-    if (size === 0) this.onTickle()
+    // Small children pat things first. Every third pat in a row makes a small wave, so that this leads to breakfast, too.
+    if (size) this.pats = 0
+    else if (++this.pats % 3) this.onTickle(this.pats)
+    else size = 1
     this.onRelease(size, Math.max(height, HEIGHT[size] * 0.35))
   }
   /** Let go without a wave. */

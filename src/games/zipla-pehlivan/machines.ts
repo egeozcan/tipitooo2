@@ -14,10 +14,11 @@ export class Pin {
   private h = 0; private v = 0; private roll = 0
   constructor(private g: Game) { this.sprite = g.add(pinArt(), { inert: true }) }
   tick(dt: number, wheel: Wheel): void {
-    const l = layoutFor(this.g.portrait), deg = l.pinAngle * this.side.n, floor = Math.max(-20, wheel.height(deg))
+    // Swung away, it lies further down the rim, behind the front of the stage: no screen is so wide or so tall that it shows there.
+    const l = layoutFor(this.g.portrait), deg = (l.pinAngle + this.away.n * 62) * this.side.n, floor = Math.max(-20, wheel.height(deg))
     this.v += ((floor - this.h) * 600 - this.v * 22) * dt; this.h = Math.max(floor - 4, this.h + this.v * dt)
-    const p = onWheel(l, deg, l.R + 20 + this.h + this.away.n * 420)
-    this.sprite.at(p.x, p.y); this.sprite.rot = deg; this.sprite.scale = l.portrait ? 0.86 : 1
+    const p = onWheel(l, deg, l.R + 20 + this.h)
+    this.sprite.at(p.x, p.y); this.sprite.rot = deg; this.sprite.scale = l.portrait ? 0.86 : 1; this.sprite.visible = this.away.n < 1
     this.roll = (this.roll + wheel.turned * l.R * 0.0175) % 40
     this.sprite.$('.grain')?.setAttribute('transform', `translate(0 ${this.roll.toFixed(1)})`)
   }

@@ -66,6 +66,11 @@ export const THING_SIZE: Record<ThingId, { h: number; mid: number; flat: number 
   hat: { h: 98, mid: -48, flat: 28 }, bow: { h: 72, mid: -36, flat: 22 }, shoes: { h: 70, mid: -30, flat: 26 },
   moustache: { h: 54, mid: -28, flat: 18 }, glasses: { h: 68, mid: -34, flat: 20 },
 }
+/** The outermost points of the art, to know how much room a thing needs. */
+export const THING_HULL: Record<ThingId, readonly (readonly [number, number])[]> = {
+  hat: [[-68, 2], [68, 2], [-50, -48], [-40, -80], [26, -101], [58, -108], [60, -94]], bow: [[-70, -4], [70, -4], [-70, -70], [70, -70]], shoes: [[-66, 2], [74, 2], [-62, -65], [70, -48]],
+  moustache: [[-71, -6], [71, -6], [-71, -50], [71, -50]], glasses: [[-74, -4], [74, -4], [-74, -66], [74, -66]],
+}
 
 /** What a part leaves on the counter; centred, about 110 × 80. Also the sign inside the halo of a wish. */
 export function printArt(part: Part, color: string = PART_COLOR[part]): string {

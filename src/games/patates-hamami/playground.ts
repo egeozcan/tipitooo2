@@ -31,7 +31,9 @@ export async function playground(bath: Bath, hints: Hints, pics: Wear[], stars: 
   g.save('pictures', three)
 
   const shut = () => { if (doorOpen) { doorOpen = false; bath.setDoor(finales ? 0.2 : 0); g.sfx('knock', { pitch: 1.2, vol: 0.4 }) } }
-  const acted = () => { sinceFinale++; shut() }
+  /** The rope of somebody whom the child would like to see in the water. */
+  let wish: Rope | null = null
+  const acted = () => { sinceFinale++; wish = null; shut() }
   const nearest = (list: Potato[], x: number) => [...list].sort((a, b) => Math.abs(a.sprite.x - x) - Math.abs(b.sprite.x - x))[0]
   const without = (w: Wear) => bath.standing.filter(p => !p.wears.includes(w))
 
@@ -40,6 +42,7 @@ export async function playground(bath: Bath, hints: Hints, pics: Wear[], stars: 
   const best = (): Move | null => {
     if (!bath.live || bath.running || busy || bath.spares.some(s => s.flying)) return null
     if (doorOpen) return g.clock.now - tappedAt > SURE + 0.05 ? { tap: bath.exit } : null
+    if (wish && bath.gang(wish).some(p => p.state === 'up')) return down(wish)
     if (finales && sinceFinale >= GIFTS_BEFORE_DOOR) return { tap: bath.exit }
     if (!finales && gifts && pulls) return down(bath.golden)
     if (gifts > pulls) {
@@ -83,6 +86,7 @@ export async function playground(bath: Bath, hints: Hints, pics: Wear[], stars: 
       if (all && !together) { bath.say(L.patates.sameTeam); for (const x of bath.standing) x.after(x.door * 0.07, () => x.cheer()) }
       together = all
     },
+    tugged: p => { wish = bath.nearRopes(p)[0] ?? null },
     spareTapped: (s: Spare) => {
       if (!s.hovering) return offer(bath, s)
       const p = nearest(without(s.wear), s.sprite.x)
@@ -98,7 +102,7 @@ export async function playground(bath: Bath, hints: Hints, pics: Wear[], stars: 
     const pose: PoseName = stars && !finales ? 'star' : POSES[nextPose++ % POSES.length]
     g.save('pose', nextPose % POSES.length)
     await finale.run({ first: !finales, pose })
-    finales++; sinceFinale = 0; lastGift = null
+    finales++; sinceFinale = 0; lastGift = wish = null
     bath.setDoor(0.2)
     guide()
     if (finales > 1) return

@@ -134,9 +134,12 @@ export const saziyeArt = (): string =>
   `<path d="M-38 -8C-34 -28 -14 -32 0 -24C14 -32 34 -28 38 -8C24 -20 8 -20 0 -18C-8 -20 -24 -20 -38 -8Z" fill="#F28A3C"/><ellipse cx="-27" cy="12" rx="8" ry="5.500" fill="${C.pink}" opacity=".75"/><ellipse cx="27" cy="12" rx="8" ry="5.500" fill="${C.pink}" opacity=".75"/><circle cx="18" cy="21" r="2.600" fill="#7A3B2A"/>` +
   `<circle cx="-40" cy="22" r="6" fill="${K.bulb}"/><circle cx="40" cy="22" r="6" fill="${K.bulb}"/><g class="face">${saziyeFace('poker')}</g></g>` +
   `<g class="tickets">${[[-35, 42, -38], [-20, 50, -20], [0, 53, 0], [20, 50, 20], [35, 42, 38]].map(([x, y, r], i) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-9" y="-6" width="18" height="12" rx="2.500" fill="${i % 2 ? K.umbrella : K.bulb}"/><path d="M0 -4V4" stroke="#fff" stroke-width="2" stroke-dasharray="2 2"/></g>`).join('')}</g>`
-/** The curl that springs out of her bun, drawn to a length of 0…1. */
-export function curlArt(len: number): string {
-  const pts: [number, number][] = []
-  for (let i = 0; i <= 30; i++) { const a = (i / 30) * Math.PI * 7; pts.push([16 + (i * 1.9 + Math.cos(a) * 9) * len, -74 + (-i * 0.5 + Math.sin(a) * 9) * len]) }
-  return inkLine(smooth(pts, false), 5.5, '#E8722C')
+/**
+ * The curl that springs out of her bun, drawn to a length of 0…1. `sideways`: out of the window and past its frame, because in
+ * landscape the awning and the peel hide everything above her head.
+ */
+export function curlArt(len: number, sideways: boolean): string {
+  const pts: [number, number][] = [], [x, y, dx, dy, r] = sideways ? [30, -30, 2.8, 0.1, 13] : [16, -74, 1.9, -0.5, 9]
+  for (let i = 0; i <= 30; i++) { const a = (i / 30) * Math.PI * 7; pts.push([x + (i * dx + Math.cos(a) * r) * len, y + (i * dy + Math.sin(a) * r) * len]) }
+  return inkLine(smooth(pts, false), sideways ? 6.5 : 5.5, '#E8722C')
 }

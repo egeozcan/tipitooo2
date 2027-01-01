@@ -22,7 +22,8 @@ export interface Layout {
   hollows: Pt[]
   /** Places on the counter for `n` waiting nuts. */
   waiting: (n: number) => Pt[]
-  dede: Pt & { scale: number }
+  /** He stands on the shelf; his size keeps his brows below the progress beads. */
+  dede: { x: number; scale: number }
   jars: Pt[]; jarScale: number
   /** The board the jars stand on. */
   shelfY: number
@@ -36,7 +37,7 @@ export interface Layout {
 const wide: Layout = {
   tray: { x: 500, y: 365, w: 730, h: 390 }, hollows: WIDE,
   waiting: n => (n === 1 ? [500] : n === 2 ? [400, 600] : [300, 500, 700]).map(x => ({ x, y: 630 })),
-  dede: { x: 500, y: 100, scale: 0.62 }, jars: [195, 315, 685, 805].map(x => ({ x, y: 88 })), jarScale: 1, shelfY: 146, counter: [520, 712],
+  dede: { x: 500, scale: 0.56 }, jars: [195, 315, 685, 805].map(x => ({ x, y: 88 })), jarScale: 1, shelfY: 146, counter: [520, 712],
   last: { x: 62, y: 365 }, weight: { x: 932, y: 300 }, hook: { x: 932, y: 186 }, window: { x: 935, y: 345 },
   finale: {
     jars: [200, 400, 600, 800].map(x => ({ x, y: 606 })), dede: { x: 500, y: 285 }, pans: [{ x: 232, y: 420 }, { x: 768, y: 420 }],
@@ -48,7 +49,7 @@ const wide: Layout = {
 const tall: Layout = {
   tray: { x: 350, y: 510, w: 390, h: 700 }, hollows: TALL,
   waiting: n => (n === 1 ? [350] : n === 2 ? [240, 460] : [150, 350, 550]).map(x => ({ x, y: 932 })),
-  dede: { x: 350, y: 98, scale: 0.56 }, jars: [168, 242, 458, 532].map(x => ({ x, y: 95 })), jarScale: 0.68, shelfY: 137, counter: [838, 1014],
+  dede: { x: 350, scale: 0.56 }, jars: [168, 242, 458, 532].map(x => ({ x, y: 95 })), jarScale: 0.68, shelfY: 137, counter: [838, 1014],
   last: { x: 75, y: 510 }, weight: { x: 625, y: 300 }, hook: { x: 625, y: 186 }, window: { x: 626, y: 345 },
   finale: {
     jars: [95, 265, 435, 605].map(x => ({ x, y: 905 })), dede: { x: 350, y: 400 }, pans: [{ x: 120, y: 600 }, { x: 580, y: 600 }],

@@ -175,7 +175,7 @@ export class Show {
         if (dough) { this.wheel.drag(p); return }
         const dx = p.x - from.x, dy = p.y - from.y, far = Math.hypot(dx, dy)
         r.tug(...([dx, dy].map(v => (v / (far || 1)) * Math.min(26, far * 0.25)) as [number, number]))
-        if (far > 34 && !warned) { warned = true; g.sfx('creak', { pitch: 0.8 }); this.talk.chat(L.husmen.pulled); if (!r.busy) { r.puppet.take('shrug', 'sorry'); r.keep(1.1) } }
+        if (far > 34 && !warned) { warned = true; g.sfx('creak', { pitch: 0.8 }); this.talk.chat(L[r.who].pulled); if (!r.busy) { r.puppet.take('shrug', 'sorry'); r.keep(1.1) } }
       },
       onEnd: () => { if (dough) { this.letGo(); return } if (warned) g.sfx('boing', { vol: 0.6 }); r.tug(0, 0); r.kick(warned ? 300 : 0) },
     })
@@ -373,6 +373,20 @@ export class Show {
   /** Called when sugar has hopped into a glass: in the first visit somebody is hiding below the tray. */
   sweetened: (r: Rider, tray: Tray) => Promise<void> = async () => {}
 
+  /** The round is over. Dough that was still on its way sinks back, pof, before it can lift anybody for nothing. */
+  sink(): void {
+    const { g, wheel } = this
+    let n = 0
+    for (const lump of wheel.lumps) {
+      const { shape } = lump, deg = this.forward(wheel.angle(lump))
+      // What everybody has ridden on already belongs to the rolling pin.
+      if (!shape || lump === wheel.hold?.lump || (lump.ridden && deg > this.end(shape))) continue
+      const at = wheel.knob(lump)
+      wheel.shape(lump, null)
+      if (Math.abs(deg) > 62) continue
+      g.after(n++ * 0.08, () => { g.sfx('pop', { pitch: 0.55, vol: 0.7 }); g.noise({ from: 900, to: 300, dur: 0.16, vol: 0.12 }); g.burst(at.x, at.y, { n: 8, shape: 'dot', colors: ['#FFF7E6', K.dough], power: 170, size: 17, life: 0.5, angle: -90, spread: 170 }) })
+    }
+  }
   /** Fresh dough: the wheel whirls round once below the pin. */
   async smooth(sec = 0.9): Promise<void> {
     const { g, wheel } = this

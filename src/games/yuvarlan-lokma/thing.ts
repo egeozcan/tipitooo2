@@ -29,6 +29,14 @@ export class Thing implements Wearable {
   /** The ring would hide whoever wears the thing; the sign stays as long as the wish is open. */
   showHalo(on: boolean): void { if (this.ring) this.ring.visible = on && !this.granted; if (this.sign) this.sign.visible = !this.granted }
   grant(): void { this.granted = true; this.showHalo(false) }
+  /** He leaves the counter: whatever he was wishing for, now it is right as it is. True if there was a sign to take off. */
+  forgetWish(): boolean {
+    const s = this.sign
+    if (!s?.visible) return false
+    this.sign = null
+    void s.to({ scale: 1.3 }, { d: 0.08 }).then(() => s.to({ scale: 0 }, { d: 0.12, ease: 'in' })).then(() => s.remove())
+    return true
+  }
   /** "Here I am": for a wish, or under a finger. */
   hop(): void { void this.sprite.hop(26, 0.36); if (this.ring) void this.ring.pop(1.16) }
   /** Jump to a new place in an arc. Resolves when it has landed; a newer flight or a grab ends this one. */

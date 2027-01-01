@@ -1,7 +1,8 @@
 import type { Cast } from '../../kit'
 
 /**
- * Everybody but Tipi who speaks. The keys are the same as in L.
+ * Everybody but Tipi who speaks. The keys are the same as in L. What any of the three wrestlers may say (`peek`, `finger`, `bell`, `ahem`,
+ * `pulled`) each says in his own words, because one line can have only one voice: pick it with L[rider.who].
  * Hüsmen has two voices: his grave one, and `civik`, the toddler's that slips out of whoever is up in the air.
  */
 export const CAST: Cast = {
@@ -32,6 +33,9 @@ export const L = {
   husmen: {
     ahem: 'Öhöm! Pehlivan dediğin ciddi olur!',
     pulled: 'Pehlivan çekilmez, hamur çekilir!',
+    peek: 'Ce-eee! Ben buradayım!',
+    finger: 'Olmadı! Azıcık daha yükseğe!',
+    bell: 'Hay Allah! Çan kafamda kalmış!',
   },
   civik: {
     hoppa: 'Hoppaaa! Daha yükseğe!',
@@ -42,10 +46,17 @@ export const L = {
     lick: 'Dur, yalama! O benim dondurmam!',
     finger: 'Tüh! Bir parmak kaldı!',
     bell: 'Ay! Çanı da götürmüşüm!',
+    peek: 'Ce-eee! Gördün mü beni?',
+    ahem: 'Öhöm! Ben hiç bağırmadım ki!',
+    pulled: 'Beni değil, hamuru çek!',
   },
   minik: {
     reveal: 'Ce-eee! Ben hep buradaydım ki!',
     peek: 'Ce-eee!',
     umbrella: 'Sıkı tutunun, şemsiye bende!',
+    finger: 'Hay aksi! Az daha tutuyordum!',
+    bell: 'Aaa! Çan da benimle mi gelmiş?',
+    ahem: 'Öhöm! Kim bağırdı öyle?',
+    pulled: 'Dur dur! Beni değil, hamuru!',
   },
 } as const

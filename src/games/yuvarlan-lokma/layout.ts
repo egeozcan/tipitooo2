@@ -27,10 +27,13 @@ const LANDSCAPE: Layout = {
   shelf: { y: 408, slots: spread(500, 122), scale: 0.88 }, sill: 292,
   stand: { x: 500, y: 232, scale: 0.45 }, catchY: 380, wedding: { x: 500, y: 548, scale: 1, tall: false },
 }
-// Narrower than a real turn of his: whatever he wears on his outer side at the ends has to stay on the screen.
+// Narrower than a real turn of his: what he wears on his outer side at the ends needs room. For the biggest outfits he comes in a little further by himself (`Guest.keepIn`).
 const PORTRAIT: Layout = {
-  k: 0.75, ground: 804, spots: row(350, 110), gap: 110, printY: 834, counter: { back: 768, front: 884 },
+  k: 0.72, ground: 804, spots: row(350, 97), gap: 97, printY: 834, counter: { back: 768, front: 884 },
   shelf: { y: 522, slots: spread(350, 143), scale: 1 }, sill: 396,
   stand: { x: 350, y: 322, scale: 0.55 }, catchY: 560, wedding: { x: 350, y: 742, scale: 0.84, tall: true },
 }
+/** Whatever somebody wears stays this far away from the edge of the screen. */
+const EDGE = 8
+export const edges = ({ view }: Game): { left: number; right: number } => ({ left: view.x + EDGE, right: view.x + view.w - EDGE })
 export const layoutOf = (g: Game): Layout => g.pos(LANDSCAPE, PORTRAIT)

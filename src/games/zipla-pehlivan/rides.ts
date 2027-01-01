@@ -1,6 +1,7 @@
 import { setMarkup } from '../../kit'
 import { L } from './lines'
 import type { Bell, Goal, Gull, Tray } from './goals'
+import { KNOCK } from './layout'
 import { bellArt } from './props'
 import type { Rider } from './rider'
 import type { Shape } from './shapes'
@@ -47,7 +48,7 @@ async function dip(show: Show, r: Rider): Promise<void> {
   g.sfx('drop', { pitch: 0.8 })
   await g.wait(quick ? 0.2 : 0.7)
   p.take('high', 'grin', 0.16)
-  if (!quick && !(show.goalOf(r)?.wish === 'gull')) show.talk.chat(L.minik.peek)
+  if (!quick && !(show.goalOf(r)?.wish === 'gull')) show.talk.chat(L[r.who].peek, 6, 'peek')
   g.sfx('pop', { pitch: 1.3 }); r.kick(260)
   await g.tween(p.at, { y: 0 }, { d: 0.35, ease: 'back' })
   r.keep(quick ? 0 : 0.45); r.busy = false
@@ -76,26 +77,30 @@ function land(show: Show, r: Rider, hard: boolean): void {
   g.burst(at.x, at.y + 92, { n: 6, shape: 'dot', colors: ['#FFF4E0', '#F6DDB0'], power: 170, size: 14, life: 0.5, angle: -90, spread: 170 })
 }
 
-/** One good toss, 0.9 s: the head just reaches a low bell, and the hand does not quite reach a high one. */
+/** How much longer an arm gets for the last finger's breadth, and what is still missing then. */
+const STRETCH = 20, SHORT = 14
+/** One good toss, 0.9 s: the head knocks a low bell up, and the hand does not quite reach a high one. */
 async function bump(show: Show, r: Rider, goal: Goal | null): Promise<void> {
-  const { g, l } = show, p = r.puppet, b = p.b, high = goal?.wish === 'high'
+  const { g, l } = show, p = r.puppet, b = p.b, high = goal?.wish === 'high' ? (goal as Bell) : null
+  let low = goal?.wish === 'low' ? (goal as Bell) : null
   r.backIn = 0.95
   await leave(show, r)
   squeal(show, r)
-  const top = r.home.y - b.top * l.size, reach = b.headR + 52 + b.hand * 2 - (b.top + b.headY - b.headR)
-  const rim = high ? (goal as Bell).rim + reach * l.size + 14 : goal?.wish === 'low' ? (goal as Bell).rim - 8 : l.lowBell[r.seat] + 42
-  const rise = top - rim, t = { n: 0 }
+  // How high his crown goes. For a high bell: as high as the tip of his finger, stretched as far as it will go, allows.
+  const line = high ? high.rim + SHORT + (16 + STRETCH + b.hand * 2.1) * l.size : l.low[r.seat] - KNOCK
+  const rise = r.home.y - b.top * l.size - line, t = { n: 0 }
   show.watch(() => r.head, 0.9)
   if (high) g.after(0.2, () => { if (r.airborne) p.take('reach', 'strain', 0.12) })
-  const up = () => { p.at.y = -Math.max(40, (rise - r.raised) / l.size) * (1 - (1 - t.n) ** 2) }
-  await g.tween(t, { n: 1 }, { d: 0.42, ease: 'linear', onUpdate: up })
-  if (goal?.wish === 'low') { (goal as Bell).ring(); p.stretch.y = 0.86; void g.tween(p.stretch, { y: 1 }, { d: 0.3 }) }
-  else if (high) {
-    // Hangs in the air a moment longer than physics allows, stretching for that last finger's breadth.
-    await g.tween(p.p, { ry: p.p.ry - 9 }, { d: 0.22 })
-    show.talk.say(L.dursun.finger)
-  }
-  if (goal?.wish !== 'high' && show.cheeky()) show.talk.chat(L.civik.hoppa)
+  const up = () => { p.at.y = -Math.max(high ? 12 : 40, (rise - r.raised) / l.size) * (1 - (1 - t.n) ** 2) }
+  const knock = () => { low?.ring(); low = null; p.stretch.y = 0.86; void g.tween(p.stretch, { y: 1 }, { d: 0.3 }) }
+  await g.tween(t, { n: 1 }, { d: 0.42, ease: 'linear', onUpdate: () => { up(); if (low && r.crown.y < low.rim - 8) knock() } })
+  if (low) knock()
+  if (high) {
+    // Hangs in the air a moment longer than physics allows, stretching for that last finger's breadth, while his bucket sinks away below him.
+    const arm = p.p.ry, s = { n: 0 }
+    await g.tween(s, { n: 1 }, { d: 0.26, onUpdate: () => { p.p.ry = arm - STRETCH * s.n; up() } })
+    show.talk.say(L[r.who].finger)
+  } else if (show.cheeky()) show.talk.chat(L.civik.hoppa)
   const from = p.at.y
   t.n = 0
   await g.tween(t, { n: 1 }, { d: 0.4, ease: 'linear', onUpdate: () => { p.at.y = from * (1 - t.n ** 2) } })
@@ -136,14 +141,14 @@ async function spike(show: Show, r: Rider, goal: Goal | null): Promise<void> {
   land(show, r, false)
   if (bell?.gone) {
     p.take('sheepish', 'sorry'); r.keep(1.1)
-    show.talk.say(L.dursun.bell)
+    show.talk.say(L[r.who].bell)
     setHat(r, false)
     const c = r.crown
     await bell.giveBack({ x: c.x, y: c.y - 84 })
     return
   }
   p.take('tidy', 'solemn', 0.2); r.keep(0.9)
-  if (show.cheeky()) show.talk.chat(L.husmen.ahem, 14)
+  if (show.cheeky()) show.talk.chat(L[r.who].ahem, 14, 'ahem')
 }
 /** Down from `height` (in the puppet's units) on an umbrella, swaying. */
 export async function sail(show: Show, r: Rider, sec: number, height: number): Promise<void> {

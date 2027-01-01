@@ -9,8 +9,8 @@ import type { Lump } from './shelf'
 import { RANK } from './speech'
 import type { Floor } from './tower'
 
-/** The pin shows itself after this many quilts whipped here. */
-const WHIPS = 10
+/** The pin shows itself after this many quilts whipped here, but not before the child has put so many lumps in or so many seconds have gone by. */
+const WHIPS = 10, CHOSEN = 3, LONG = 60
 /** So many floors the hand builds before it starts to whip. */
 const FLOORS = 4
 /** For so long after the pin has opened a pull only makes the mattress flap: it may be nothing but habit. */
@@ -48,8 +48,9 @@ export class Building {
   private stopTune: (() => void) | null = null
   /** Until then the tower plays its tune, or is about to. */
   private tuneEnd = -1
-  /** The child has sent somebody in. */
-  private own = false
+  /** So many lumps the child has sent in. */
+  private own = 0
+  private began: number
   private lastDive = -9
   private over = false
   private resolve!: (dir: number) => void
@@ -58,6 +59,7 @@ export class Building {
 
   constructor(private p: Play, private first: boolean) {
     const { g } = p
+    this.began = g.clock.now
     this.dream = new Dream(p)
     this.expert = g.load('dream', 0) > 0
     this.dream.onTrue = () => {
@@ -163,7 +165,7 @@ export class Building {
       up: t => {
         s.held = false
         if (l.where !== 'shelf') return
-        if (!carried || t.speed > 420 || this.near(t.p)) { this.own = true; this.send(l); return }
+        if (!carried || t.speed > 420 || this.near(t.p)) { this.own++; this.send(l); return }
         const home = p.shelf.spot(l.id)
         p.shelf.look(l, 'smile')
         g.sfx('swish', { vol: 0.5 })
@@ -242,7 +244,7 @@ export class Building {
     const { p } = this
     this.phase = 'up'; this.rest = false
     if (p.stork) p.storkLeaves()
-    if (p.bed.pin === 'hidden' && this.whips >= WHIPS) { void this.showPin(); return }
+    if (p.bed.pin === 'hidden' && this.whips >= WHIPS && (this.own >= CHOSEN || p.g.clock.now - this.began > LONG)) { void this.showPin(); return }
     if (p.bed.pin === 'shut') this.pinTurn = !this.pinTurn
     this.showJolt = !this.jolts
   }

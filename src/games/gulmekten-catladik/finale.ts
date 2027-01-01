@@ -205,11 +205,10 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
     g.tap(s, () => { void s.pop(1.1); if (x.nut.mood === 'sleep') { x.nut.peepEye(); talk.remark(L.badem.resting, 6) } else x.nut.laugh(0.8) })
     return g.drag(s, {
       keep: true, home: false, quiet: true, lift: 1.1,
-      // Dropped on Dede himself, a nut takes the nearest free pan.
+      // Dropped on Dede himself or on somebody who sits there already, a nut takes the nearest free pan.
       targets: () => {
-        const open = free().map(k => ({ ...layout(g).finale.pans[k], r: 140, k })), d = layout(g).finale.dede
-        const nearest = [...open].sort((a, b) => dist(a, s) - dist(b, s))[0]
-        return nearest ? [...open, { ...d, r: 150, k: nearest.k }] : []
+        const l = layout(g).finale, open = free(), nearest = open.sort((a, b) => dist(l.pans[a], s) - dist(l.pans[b], s))[0]
+        return nearest == null ? [] : [...l.pans.map((p, k) => ({ ...p, r: 140, k: open.includes(k) ? k : nearest })), { ...l.dede, r: 150, k: nearest }]
       },
       onGrab: () => {
         g.sfx('grab'); void g.tween(x.nut.body, { lift: 1 }, { d: 0.12 })
@@ -219,16 +218,14 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
       onMiss: () => { back(x); g.sfx('swish', { vol: 0.5 }) },
       onDrop: tgt => {
         if (locked || g.input.frozen) { back(x); return true }
-        x.pan = tgt.k as number
-        const p = onPan(x.pan)
-        void s.to({ x: p.x, y: p.y + 20, scale: 0.8 }, { d: 0.12 }).then(() => sit(tgt.k as number, true))
-        tak(g, x.nut); g.sfx('ding', { pitch: 0.7 + (tgt.k as number) * 0.2 }); void s.squash(0.2)
+        const k = x.pan = tgt.k as number, p = onPan(k), far = dist(p, s) > 170
+        const land = () => { if (x.pan !== k || s.held) return; sit(k, true); tak(g, x.nut); g.sfx('ding', { pitch: 0.7 + k * 0.2 }); void s.squash(0.2); if (x.nut.kind !== 'badem') raise(brows()) }
+        void s.to({ scale: 0.8 }, { d: 0.12 })
+        if (far) { g.sfx('whoosh', { pitch: 1.2, vol: 0.5 }); void s.leap(p.x, p.y + 20, { d: 0.42, height: 130 }).then(land) } else void s.to({ x: p.x, y: p.y + 20 }, { d: 0.12 }).then(land)
         if (x.nut.kind === 'badem') sendOff(x)
         else {
           x.nut.laugh()
-          const n = brows()
-          raise(n)
-          if (n === 2) { locked = true; won = true }
+          if (brows() === 2) { locked = true; won = true }
         }
         return true
       },

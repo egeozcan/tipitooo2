@@ -109,9 +109,9 @@ async function succeed(h: Garage, real: Real, { door, cats, nap, gap }: Views): 
     if (cats) await cats.board(real, 1.15)
     await gap.park(real, directed)
     void g.cheer(line)
-    await g.wait(nap ? 0.3 : 0.5)
+    await g.wait(nap ? 0.3 : 0.4)
     void h.goOut(real, 0.7).then(() => { off(); void h.away(real) })
-    await g.wait(0.4)
+    await g.wait(0.3)
   } else {
     void usta.home(0.5)
     if (door) {

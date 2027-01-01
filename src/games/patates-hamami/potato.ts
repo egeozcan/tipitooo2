@@ -13,7 +13,8 @@ export type State = 'up' | 'gulp' | 'fall' | 'pool' | 'climb' | 'show'
 /** How much each accessory swings behind the body. */
 const LOOSE: Record<Wear, number> = { hat: 1, flower: 0.8, glasses: 0.45, moustache: 0.35, bow: 0.4 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
-const DEEP = 150
+/** How far below the surface nothing of him shows any more, not even his hat. */
+const DEEP = 170, HATTED = 220
 const REST = { armL: 8, armR: 8, legL: 0, legR: 0, long: 0, spin: 0, sx: 1, sy: 1, dy: 0, face: 0, lean: 0, point: 0 }
 
 /**
@@ -44,6 +45,8 @@ export class Potato {
   private look: Look = 'smile'; private dir: [number, number] = [0, 0]; private drawn = ''
   private t: number; private lastY = 0; private lag = 0; private lagV = 0
   private beard = false; private fright = 0
+  /** Landed, and not up again yet. */
+  private under = false
 
   constructor(readonly g: Game, private scene: Scene, private machine: Machine, private hall: Hall, readonly kind: number) {
     this.sprite = g.add(`<g data-p="shade">${shadow(42, 7, 1)}</g>` + potatoArt(kind), { parent: scene.on.stand, hitRect: [-57, -152, 114, 152] })
@@ -55,13 +58,13 @@ export class Potato {
   get state(): State { return this.now }
   /** Only those who stand or swim can be touched. */
   set state(s: State) { this.now = s; this.sprite.touchable = s === 'up' || s === 'pool' }
-  private get at() { const l = layoutOf(this.g); return { x: l.doors[this.door], plank: l.plank + 3, pool: l.pool } }
+  private get at() { const l = layoutOf(this.g); return { x: l.doors[this.door], plank: l.plank + 3, pool: l.pool, deep: l.pool + (this.wears.includes('hat') ? HATTED : DEEP) } }
   /** Where he belongs right now; called when the screen turns. */
   place(): void {
     if (this.state === 'show') return
-    const { x, plank, pool } = this.at
+    const { x, plank, pool, deep } = this.at
     this.sprite.stop()
-    this.sprite.at(x, this.state === 'up' || this.state === 'gulp' ? plank : pool)
+    this.sprite.at(x, this.state === 'up' || this.state === 'gulp' ? plank : this.state === 'fall' && this.under ? deep : pool)
     this.lastY = this.sprite.y
   }
 
@@ -177,6 +180,12 @@ export class Potato {
   }
   /** Runs only if nothing bigger happened to him meanwhile. */
   after(sec: number, fn: () => void): void { const my = this.turn; this.g.after(sec, () => { if (my === this.turn) fn() }) }
+  /** A finger that catches him in mid-somersault ends his leap: then he must not hang in the air, in front of the ropes. */
+  dropBack(): void {
+    if (this.state !== 'pool') return
+    const { x, pool } = this.at, far = Math.hypot(x - this.sprite.x, pool - this.sprite.y)
+    if (far > 1) void this.sprite.to({ x, y: pool }, { d: 0.12 + far / 1100, ease: 'inOut' })
+  }
   /** A swimmer who is touched ducks under. */
   duck(): void {
     if (this.pose.dy > 4) return
@@ -249,7 +258,7 @@ export class Potato {
   /** Through the open trapdoor (or off the cord) into the foam. Resolves when he is under. */
   async fall(): Promise<void> {
     const my = ++this.turn, { g, pose: m, sprite: s } = this, hung = this.state === 'gulp'
-    this.state = 'fall'; this.begging = false; this.bearded(false)
+    this.state = 'fall'; this.begging = this.under = false; this.bearded(false)
     s.stop(); s.moveTo(this.scene.on.fall)
     this.mood('wow')
     void g.tween(m, { sx: 0.9, sy: 1.15, armL: 142, armR: 142, legL: 16, legR: 16, lean: 0, point: 0, face: 0 }, { d: 0.1 })
@@ -258,7 +267,8 @@ export class Potato {
     const { x, pool } = this.at, far = Math.max(60, pool - s.y)
     await s.to({ x, y: pool }, { d: hung ? 0.45 : 0.18 + far / 1500, ease: t => t * t }); if (my !== this.turn) return
     this.splash()
-    await s.to({ y: this.at.pool + DEEP }, { d: 0.1, ease: 'linear' })
+    this.under = true
+    await s.to({ y: this.at.deep }, { d: 0.12, ease: 'linear' })
     this.glow(null)
   }
   private splash(): void {
@@ -282,7 +292,7 @@ export class Potato {
     if (this.muddy) { this.muddy = false; this.drawWash(); g.fx.burst(s.x, this.at.pool - 90, { n: 5, shape: 'star', colors: ['#fff', P.light], power: 200, gravity: 0, size: 20, life: 0.6 }) }
     this.bearded(!!o.beard)
     s.moveTo(this.scene.on.pool)
-    s.at(o.x ?? this.at.x, this.at.pool + DEEP)
+    s.at(o.x ?? this.at.x, this.at.deep)
     Object.assign(m, { spin: 0, legL: 0, legR: 0, sx: 0.92, sy: 1.1, armL: 130, armR: 130 })
     this.mood('joy')
     void g.tween(m, { sx: 1, sy: 1 }, { d: 0.6, ease: 'elastic' })

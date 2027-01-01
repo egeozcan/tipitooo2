@@ -15,6 +15,7 @@ export class Finale implements Scene {
   private on = false
   private touches = 0
   private touchedAt = 0
+  private askedAt = -9
   private over: (() => void) | null = null
   constructor(private r: Ride) {}
 
@@ -26,7 +27,7 @@ export class Finale implements Scene {
     g.sfx('fren'); void out.brake()
     out.startBay()
     // Glass wiped clean has no lines to light: everybody breathes, and what hides in the fog comes back.
-    if (glass.wipedShare > 0.7 || glass.ink < 60) {
+    if (glass.wipedShare > (glass.hidden && glass.page.wiped ? 0.45 : 0.7) || glass.ink < 60) {
       const fog = () => { g.sfx('hoh', { pitch: 0.85 }); r.changeSheet(NAMES.map(n => bus.toGlass(bus.crew[n].mouth))) }
       NAMES.forEach((n, i) => g.after(0.2 + i * 0.05, () => void bus.breath(n, i ? {} : { onBlow: fog })))
     } else bus.sway(1)
@@ -73,8 +74,14 @@ export class Finale implements Scene {
     this.launch({ x: Math.max(60, Math.min(GW - 60, at.x)), y: q ? q.y : Math.max(90, Math.min(300, at.y * 0.4)) })
   }
   drawn(): void { this.touchedAt = this.r.g.clock.now }
-  move(): Move | null { return this.on && this.touches < 5 ? { tap: this.r.bus.toStage({ x: 180 + this.touches * 90, y: 180 + (this.touches % 2) * 130 }) } : null }
-  hint(): boolean { this.r.speech.say(L.tipi.fireworks, { times: 2, instruct: true }); return true }
+  move(): Move | null { return this.on && (this.touches < 5 || this.r.g.clock.now - this.askedAt < 4) ? { tap: this.r.bus.toStage({ x: 180 + (this.touches % 5) * 90, y: 180 + (this.touches % 2) * 130 }) } : null }
+  hint(asked: boolean): boolean {
+    const now = this.r.g.clock.now
+    // Whoever asks wants more, so the show goes on.
+    if (asked) this.askedAt = this.touchedAt = now
+    this.r.speech.say(this.on ? L.tipi.fireworks : L.tipi.lastStop, { times: 2, instruct: true, asked })
+    return this.on
+  }
 
   /** Pat! The window is a postcard. */
   private postmark(): void {

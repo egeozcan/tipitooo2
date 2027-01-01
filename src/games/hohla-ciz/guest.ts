@@ -1,6 +1,6 @@
 import type { Game, Pt } from '../../kit'
 import { ART, features, freshLook, handArt, mistOf, parasol, type Look, type Who } from './heads'
-import { paint } from './shapes'
+import { paint, sheet } from './shapes'
 import type { Place } from './reading'
 import { GH, GW } from './glass'
 
@@ -13,6 +13,8 @@ const isThing = (k: Kind): boolean => (THINGS as readonly Kind[]).includes(k)
 const WHO: Partial<Record<Kind, Who>> = { upside: 'boy', twins: 'boy', giant: 'uncle', short: 'hood' }
 export const MOUSE_SIZE = 0.52, TOO_LOW = 330
 
+let half: CanvasRenderingContext2D | null = null
+
 /** One head behind the glass. All numbers are free to be tweened. */
 export class Head {
   x = GW / 2; y = 290; rot = 0; scale = 1
@@ -23,6 +25,8 @@ export class Head {
   roll = 0
   /** Squashed against clean glass, and so not misty at all. */
   crisp = 0
+  /** How much of the head shows through the pane as it is, because the glass before it is wide open, 0…1; and where that is going. */
+  seen = 0; clear = 0
   /** A hood pulled over the face, 0…1. */
   shy = 0
   /** Turn of the moon's little umbrella. */
@@ -65,6 +69,17 @@ export class Head {
     if (this.roll) c.rotate((this.roll * Math.PI) / 180)
     paint(c, head, alpha); c.restore()
   }
+  /** Behind the pane: seen wherever it is clear, hidden wherever there is fog. */
+  paintSeen(c: CanvasRenderingContext2D): void {
+    const k = this.crisp ? 0 : this.seen, art = ART[this.who]
+    if (k > 0.98) this.flesh(c, art.body, art.head)
+    else if (k > 0.02) {
+      // As one picture, so that hair and coat do not show through the face.
+      const s = (half ??= sheet(GW, GH, 1))
+      s.clearRect(0, 0, GW, GH); this.flesh(s, art.body, art.head)
+      c.globalAlpha = k; c.drawImage(s.canvas, 0, 0, GW, GH); c.globalAlpha = 1
+    }
+  }
   paintMisty(c: CanvasRenderingContext2D): void { if (!this.crisp) { const m = mistOf(this.who); this.flesh(c, m.body, m.head) } }
   /** Only the outline, as it shows before anybody has stopped. */
   paintShadow(c: CanvasRenderingContext2D, alpha: number): void { const m = mistOf(this.who); this.flesh(c, m.bodyShade, m.headShade, alpha) }
@@ -83,6 +98,8 @@ export class Head {
     c.restore()
     if (this.hand.show > 0) {
       const h = this.hand
+      // The arm belongs to the body, and that may hang from above.
+      if (Math.abs(this.rot) > 90) c.rotate(Math.PI)
       c.translate(h.x, h.y + (1 - h.show) * 460); c.rotate((h.rot * Math.PI) / 180)
       paint(c, handArt(art.glove, art.sleeve))
     }
@@ -119,8 +136,8 @@ export class Guest {
     this.heads.forEach((h, i) => { void this.g.tween(h, { ox: 0, oy: this.low }, { d, delay: i * 0.08, ease: 'back' }) })
     return this.g.wait(d + (this.heads.length - 1) * 0.08)
   }
-  leave(d: number): Promise<void> {
-    for (const h of this.heads) { this.g.clock.stop(h); void this.g.tween(h, { ox: -h.x - 260 * h.scale }, { d, ease: 'in' }) }
-    return this.g.wait(d)
+  leave(d: number, delay = 0): Promise<void> {
+    for (const h of this.heads) { this.g.clock.stop(h); void this.g.tween(h, { ox: -h.x - 300 * h.scale }, { d, delay, ease: 'in' }) }
+    return this.g.wait(d + delay)
   }
 }

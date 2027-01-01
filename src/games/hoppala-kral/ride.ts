@@ -26,6 +26,8 @@ export interface Track {
 }
 /** Waves let go within this time of each other become one. */
 const MERGE = 2
+/** A wave whose top is not further past him than this can still pick him up. */
+const GRASP = 130
 /** A new portrait each time; the third one upside down. */
 const PORTRAITS: PoseName[] = ['noble', 'beauty', 'squashed', 'glad']
 const FLIPPED = 2
@@ -61,7 +63,7 @@ export class Ride {
 
   constructor(private w: Palace) {
     const { g, carpet } = w
-    carpet.onMerge = h => this.merged(h)
+    carpet.onMerge = (big, small) => this.merged(big, small)
     g.tick(dt => this.live(dt))
     g.onLayout(() => this.relayout())
   }
@@ -79,7 +81,7 @@ export class Ride {
   }
   /** Waves on the carpet can still do something for him. */
   get rolling(): boolean { return this.carpet.humps.some(h => h.size > 0 && !h.spent) }
-  /** A second wave now would melt into the last one. */
+  /** A second wave now would melt into the last one: one that he rides, or that is still on its way to him. */
   get canMerge(): boolean { const h = this.lastSent; return !!h && !h.spent && this.carpet.humps.includes(h) && (h.after ?? h).size < 4 && this.g.clock.now - this.sentAt < MERGE }
 
   // ------------------------------------------------------------------ waves
@@ -95,8 +97,9 @@ export class Ride {
     this.onWave(size, merging)
     return h
   }
-  private merged(h: Hump): void {
+  private merged(h: Hump, small: Hump): void {
     const { g, carpet } = this, y = carpet.top(h.x)
+    if (small === this.hump) this.hump = h
     this.w.sound.merge(h.size)
     g.burst(h.x, y + 10, { n: 14, shape: ['dot', 'star'], colors: [P.goldLight, P.ivory, P.rubyLight], power: 300, gravity: 420, size: 16, life: 0.6 })
     g.fx.ring(h.x, y, 90, P.goldLight, 0.4)
@@ -106,11 +109,13 @@ export class Ride {
   // ------------------------------------------------------------------ riding
 
   private live(dt: number): void {
-    const { king } = this.w, k = king.root
+    const { king } = this.w, k = king.root, here = this.x(this.state.pos)
+    // What rolled past him while he hung in a frame or ran can do nothing for him any more. It must not swallow the next wave either.
+    for (const h of this.carpet.humps) if (h !== this.hump && h.x >= here + GRASP * this.w.p.slim) h.spent = true
     if (this.doing === 'busy') return
     if (this.doing === 'sit') {
-      const here = this.x(this.state.pos)
-      if (!this.parked) for (const h of this.carpet.humps) if (h.size > 0 && !h.spent && h.x >= here && h.x < here + 130) { this.pickUp(h); break }
+      // At the door there is nowhere to go: waves only bounce him there.
+      if (!this.parked && this.state.pos < DOOR) for (const h of this.carpet.humps) if (h.size > 0 && !h.spent && h.x >= here) { this.pickUp(h); break }
       const up = this.carpet.lift(here)
       if (this.doing === 'sit') {
         // A wave too small, or one that rolls on under him, bounces him a little.
@@ -118,14 +123,15 @@ export class Ride {
         this.bounced = up
       }
     }
-    if (this.doing === 'ride') this.carry()
+    if (this.doing === 'ride') { if (this.carpet.humps.includes(this.hump!)) this.carry(); else this.drop() }
     if (this.doing !== 'ride' && this.doing !== 'sit') return
     const x = this.doing === 'ride' && this.hump ? this.hump.x : this.x(this.state.pos)
     k.at(x, this.carpet.top(x) + 4)
     king.lean += (clamp(this.carpet.slope(x), -15, 15) + (this.doing === 'ride' ? Math.sin(this.g.clock.now * 9) * 3 : 0) - king.lean) * (1 - Math.exp(-dt * 14))
   }
   private pickUp(h: Hump): void {
-    this.doing = 'ride'; this.hump = h
+    // Later waves may still come to this one, but it goes to nobody any more.
+    this.doing = 'ride'; this.hump = h; h.after = null
     this.ridden = { from: this.state.pos, missed: [], over: false }
     this.w.king.pose(h.size > 2 ? 'rideWild' : 'ride', 0.18)
     this.w.king.jolt(120 + h.size * 60)
@@ -174,6 +180,8 @@ export class Ride {
     void king.body.squash(0.14)
     this.onStop({ from: r.from, to: s.pos, size: h?.size ?? 1, missed: r.missed, through })
   }
+  /** The ride breaks off: he sits on the last stop that counts. */
+  private drop(): void { if (this.ridden.over) this.state.pos = this.ridden.from; this.sit() }
   sit(): void { this.doing = 'sit'; this.hump = null; this.w.king.pose(this.rest()) }
 
   // ------------------------------------------------------------------ jokes
@@ -263,7 +271,7 @@ export class Ride {
     const { finish } = this
     this.act++; this.finish = null
     if (finish) finish()
-    else if (this.doing === 'ride') { if (this.ridden.over) this.state.pos = this.ridden.from; this.sit() }
+    else if (this.doing === 'ride') this.drop()
     this.w.king.settle()
   }
 }

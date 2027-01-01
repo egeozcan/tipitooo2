@@ -1,4 +1,5 @@
 import type { Game, Move } from '../../kit'
+import { TwoLifts } from './hint'
 import { L } from './lines'
 import type { Palace } from './palace'
 import type { Ride, Stop } from './ride'
@@ -16,6 +17,7 @@ const HALL_RIDES = 4
 export class Journey {
   /** How many lump rooms were done in the fewest lifts. */
   exact = 0
+  /** Not there yet while the view moves into the very first room. */
   private room!: Room
   private nr = 0
   private plan: Plan = {}
@@ -29,8 +31,14 @@ export class Journey {
   private lifts = 0
   private lumps = 0
   private idle = 0
+  /** Touches of the king since the last wave. */
+  private pokes = 0
+  /** When a patting child was last told how to lift. */
+  private taught = -99
+  private twice: TwoLifts
 
   constructor(private w: Palace, private r: Ride, private saved: Saved) {
+    this.twice = new TwoLifts(w.g)
     w.g.tick(dt => this.live(dt))
   }
   private get g(): Game { return this.w.g }
@@ -39,15 +47,15 @@ export class Journey {
   async play(plans: Plan[], from = false): Promise<void> {
     const { g, w, r } = this
     w.lift.onSize = size => this.onSize(size)
-    w.lift.onTickle = () => this.tickle()
+    w.lift.onTickle = row => this.tickle(row)
     w.onKingTap = () => this.touchKing()
     r.onPickUp = size => this.pickedUp(size)
     r.onMiss = (what, times) => { if (times < 3) w.talk.remark(what === 'arch' ? L.kral.frame : L.kral.step) }
-    r.onWave = size => this.waved(size)
+    r.onWave = (size, merging) => this.waved(size, merging)
     r.onStop = s => this.stopped(s)
     r.rest = () => this.restPose()
     g.nextMove(() => this.move())
-    g.hintAfter = HELP
+    g.onHelp(() => this.help())
     for (let i = 0; i < plans.length; i++) {
       g.progress(i, plans.length)
       await this.enter(plans[i], i, i > 0 || from)
@@ -58,15 +66,16 @@ export class Journey {
   }
 
   private async enter(plan: Plan, nr: number, pan: boolean): Promise<void> {
-    const { w, r, g } = this, room = new Room(w, plan, nr)
+    const { w, r } = this, room = new Room(w, plan, nr)
     if (pan) { await this.travel(room) } else w.enter(room)
     this.room = room; this.plan = plan; this.nr = nr
-    this.missed = null; this.lifts = 0; this.idle = 0; g.hintAfter = HELP
+    this.missed = null; this.lifts = 0; this.idle = 0
     this.lumps = nr && this.saved.sessions + 1 >= LUMPS_FROM ? liftsNeeded(plan) : 0
     room.rifki.setLumps(this.lumps)
     room.rifki.onLanded = () => this.hopped()
     this.open = true
     r.begin(room)
+    this.patience(HELP)
     w.talk.prepare(this.advice())
     if (!nr) { if (!pan) this.welcome(); return }
     if (this.lumps && nr === 1) w.talk.instruct(L.tipi.lumps, { queue: true })
@@ -145,7 +154,7 @@ export class Journey {
   private letGo(h: Parameters<Ride['board']>[0]): void {
     const { w, r, room } = this, { king, carpet } = w, k = king.root
     const still = r.borrow(() => { this.hanging = false; r.state.pos = DOOR; r.sit(); this.stopped({ from: 3, to: DOOR, size: 1, missed: [], through: null }) })
-    h.spent = true
+    h.spent = true; h.after = null
     void room.chandelier!.to({ rot: 0 }, { d: 1.6, ease: 'elastic' }); room.jingle(5)
     king.pose('glad', 0.1); w.sound.slide()
     const fall = { t: 0 }, y0 = k.y
@@ -197,12 +206,18 @@ export class Journey {
 
   // ------------------------------------------------------------------ what happens
 
-  private waved(size: Size): void {
+  private waved(size: Size, merging: boolean): void {
     if (!this.open || !size) return
     this.lifts++
     if (this.lumps) void this.room.rifki.sweeten(); else this.w.talk.obeyed()
     this.room.shine(null, false)
-    this.g.hintAfter = HELP
+    this.pokes = 0; this.patience(HELP)
+    // At the stairs a second one has to follow at once.
+    if (this.best === 4 && !merging) this.g.after(0.2, () => {
+      if (!this.open || this.w.lift.active || !this.r.canMerge) return
+      this.w.lift.beckon()
+      if (this.r.state.misses.step) void this.g.showHint()
+    })
   }
   private pickedUp(size: Size): void {
     this.rides++
@@ -236,7 +251,9 @@ export class Journey {
       void r.run(s.from)
     }
     if (first) w.talk.instruct(first === 'crown' ? L.tipi.crown : this.advice(), { queue: true })
-    if (second) { g.hintAfter = 0.6 }
+    this.patience(second ? 0.6 : HELP)
+    // Nobody can guess that two waves make a bigger one, so the stairs show it after the first miss.
+    if (first && this.best === 4) g.after(0.6, () => this.show())
   }
   private finishRoom(): void {
     this.open = false
@@ -249,23 +266,28 @@ export class Journey {
   // ------------------------------------------------------------------ touches and poses
 
   private hopped(): void { if (this.open || this.r.parked) this.w.talk.remark(L.rifki.hop, 11) }
-  private tickle(): void {
-    const { w } = this
+  /** Patting the tassel is fun once. From the second time on the child is shown what else it can do. */
+  private tickle(row: number): void {
+    const { w, g } = this
     if (this.hanging || this.r.doing !== 'sit') return
-    w.king.tickle(); this.g.sfx('kikir', { vol: 0.8 })
-    w.talk.remark(L.kral.tickled, 12)
+    w.king.tickle(); g.sfx('kikir', { vol: 0.8 })
+    if (row === 1) { w.talk.remark(L.kral.tickled, 30); return }
+    if (g.clock.now - this.taught > 12 && !w.talk.teaching) { this.taught = g.clock.now; w.talk.instruct(L.tipi.start) }
+    void g.showHint()
   }
   private touchKing(): void {
-    const { w, r } = this
+    const { w, r, g } = this, nr = ++this.pokes
     w.king.jolt(220)
-    if (r.doing === 'sit') { w.king.pose('pointBack', 0.18); this.g.after(1.3, () => { if (r.doing === 'sit' && w.king.name === 'pointBack') w.king.pose(this.restPose()) }) }
-    void w.king.body.squash(0.16); this.g.sfx('squeak', { pitch: 0.7 })
+    if (r.doing === 'sit') { w.king.pose('pointBack', 0.18); g.after(1.3, () => { if (nr === this.pokes && r.doing === 'sit' && w.king.name === 'pointBack') w.king.pose(this.restPose()) }) }
+    void w.king.body.squash(0.16); g.sfx('squeak', { pitch: 0.7 })
     w.talk.remark(L.kral.notMe, 7)
     w.lift.beckon()
+    // He has said it and pointed there; now the hand shows it, as soon as the finger is away.
+    if (nr % 3 === 0) g.after(0.4, () => this.show())
   }
   private onSize(size: Size | null): void {
     const { w, r } = this, { king } = w
-    if (size === null) { this.room.shine(null, false); king.relax(); return }
+    if (size === null) { this.room?.shine(null, false); king.relax(); return }
     w.sound.swell(size)
     if (this.hanging || r.doing === 'busy') return
     const right = this.nr > 0 && !!this.missed && this.open && size > 0 && size === Math.min(3, this.best)
@@ -286,6 +308,19 @@ export class Journey {
   // ------------------------------------------------------------------ help
 
   private get best(): Size { return this.nr ? rightLift(this.plan, this.r.state) : 2 }
+  /** The kit's hand comes by itself after so many quiet seconds. It can't show two quick lifts; `live` does that. */
+  private patience(sec: number): void { this.g.hintAfter = this.best === 4 ? Infinity : sec }
+  /** The hand, now. */
+  private show(): void {
+    const { w, r } = this
+    if (this.best !== 4 || r.canMerge) { void this.g.showHint(); return }
+    if (this.move()) void this.twice.show(w.p.knot, w.lift.goal(3))
+  }
+  private help(): boolean {
+    if (!this.open || this.best !== 4) return false
+    this.w.talk.instruct(this.advice()); this.show()
+    return true
+  }
   private advice(): string { return this.nr ? L.tipi.lift[this.best as 1 | 2 | 3 | 4] : L.tipi.start }
   private move(): Move | null {
     const { w, r } = this
@@ -297,10 +332,11 @@ export class Journey {
   private live(dt: number): void {
     const { w, r } = this
     this.room?.live()
+    if (this.twice.on && (w.quiet < 0.05 || !this.move())) this.twice.hide()
     if (!this.open || w.quiet < 0.05 || w.lift.active || (r.doing !== 'sit' && !this.hanging) || r.rolling) { this.idle = 0; return }
     const before = this.idle
     this.idle += dt
     if (before < NUDGE && this.idle >= NUDGE) { w.lift.beckon(); w.lift.beckon(); if (!this.hanging) w.king.pose(this.nr ? this.restPose() : 'pointBack', 0.2) }
-    if (before < HELP && this.idle >= HELP) { w.talk.instruct(this.advice()); this.idle = NUDGE - 6 }
+    if (before < HELP && this.idle >= HELP) { w.talk.instruct(this.advice()); if (this.best === 4) this.show(); this.idle = NUDGE - 6 }
   }
 }

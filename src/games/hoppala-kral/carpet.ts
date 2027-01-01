@@ -39,7 +39,7 @@ export class Carpet {
   medallions: () => { x: number; glow: number }[] = () => []
   shift = () => 0
   /** An earlier wave has swallowed a later one. */
-  onMerge: (big: Hump) => void = () => {}
+  onMerge: (big: Hump, small: Hump) => void = () => {}
   private paths: SVGPathElement[]
   private medals: SVGGElement
   private was = ''
@@ -122,7 +122,7 @@ export class Carpet {
         if (big.x - h.x < 55) {
           this.humps.splice(this.humps.indexOf(h), 1)
           big.size = Math.min(4, big.size + h.size) as Size; big.goal = HEIGHT[big.size]
-          this.onMerge(big)
+          this.onMerge(big, h)
         }
       }
       this.stand(h)

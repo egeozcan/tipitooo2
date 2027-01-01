@@ -35,7 +35,7 @@ export function pose(name: PoseName, b: Build, lolly = false): Pose {
     rock: { lx: -sx * 0.34, ly: sy + 40, lb: -0.7, rx: r * 0.08, ry: hy + r * 0.66, rb: 0.8, hx: -4, hr: -9, hy: 5, must: -10 },
     duck: { lx: -r * 0.56, ly: hy - r * 0.72 + 12, lb: -0.55, rx: r * 0.56, ry: hy - r * 0.72 + 12, rb: 0.55, hy: 14, by: 8, must: 4 },
     fly: { lx: -sx - 27, ly: hy - r * 0.55, lb: -0.2, rx: sx + 27, ry: hy - r * 0.55, rb: 0.2, hy: -4, must: 21 },
-    reach: { lx: -sx * 0.9, ly: sy + 44, lb: -0.3, rx: sx * 0.45, ry: hy - r - 52, rb: 0.02, hy: -3, hr: 7, lean: 3, must: 10 },
+    reach: { lx: -sx * 0.9, ly: sy + 44, lb: -0.3, rx: sx * 0.45, ry: hy - r - 16, rb: 0.02, hy: -3, hr: 7, lean: 3, must: 10 },
     umbrella: { lx: -sx - 16, ly: sy + 34, lb: -0.3, rx: sx * 0.72, ry: hy - r - 4, rb: 0.3, must: 3 },
     tidy: { lx: -r * 0.66, ly: hy + r * 0.3, lb: -0.7, rx: r * 0.66, ry: hy + r * 0.3, rb: 0.7, must: 7 },
     cover: { lx: -r * 0.2, ly: hy + r * 0.66, lb: -0.75, rx: r * 0.24, ry: hy + r * 0.56, rb: 0.75, hy: 5, must: 2 },

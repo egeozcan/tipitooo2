@@ -1,10 +1,12 @@
 import { Bell, Gull, Tray, type Goal } from './goals'
-import { Helper } from './hints'
+import { harms, Helper } from './hints'
 import { L } from './lines'
 import { order, type Round, type Seat } from './plan'
 import { sail, squeal } from './rides'
 import type { Rider } from './rider'
+import type { Shape } from './shapes'
 import type { Show } from './show'
+import type { Lump } from './wheel'
 
 /** Hops into place from wherever he was, bucket and all. */
 async function hopTo(show: Show, r: Rider, seat: number, d = 0.55): Promise<void> {
@@ -88,9 +90,12 @@ export async function playRound(show: Show, round: Round, { index, last, twist, 
   g.nextMove(() => null)
   show.onWasted = () => {}
   const { goal, lump } = show.lastLit!
-  // The lump that lit the last bulb goes on to everybody behind it.
-  await Promise.race([g.until(() => !lump || !lump.shape || show.forward(show.wheel.angle(lump)) > show.end(lump.shape) + 2), g.wait(2.2)])
+  // The lump that lit the last bulb goes on to everybody behind it, unless that would spoil somebody's wish when all is done.
+  const soon = g.clock.now + 0.5, at = (l: Lump) => show.forward(show.wheel.angle(l))
+  const spoils = (l: Lump, s: Shape) => show.riders.some(r => harms(show.goalOf(r), s) && !l.served.has(r.seat) && show.forward(show.seatAngle(r.seat, s)) > at(l))
+  await Promise.race([g.until(() => !lump?.shape || at(lump) > show.end(lump.shape) + 2 || (g.clock.now > soon && spoils(lump, lump.shape))), g.wait(2.2)])
   show.live = false
+  show.sink()
   await payoff(show, goal, first)
   if (last && !show.goals.some(x => x instanceof Bell && x.gone)) return
   // Nobody is left in the air, and a bell that has been carried off is back on its rope.
@@ -158,7 +163,7 @@ function watchCrossing(show: Show): () => void {
     if (show.messes > messes) g.save('crossed', false)
     if (!armed || held) return
     const n = show.upcoming(), goal = n && show.goalOf(n.rider)
-    if (!n || !goal || goal.lit || (goal.wish !== 'tray' && goal.wish !== 'gull') || n.lump.shape === goal.wants || !n.lump.luck.lucky || n.deg > 26 || show.wheel.hold) return
+    if (!n || !goal || (goal.wish !== 'tray' && goal.wish !== 'gull') || n.lump.shape === goal.wants || (goal.lit && !harms(goal, n.lump.shape!)) || !n.lump.luck.lucky || n.deg > 26 || show.wheel.hold) return
     held = true; armed = false
     show.waiting = { lump: n.lump, rider: n.rider }; show.tapHint = { lump: n.lump, shape: goal.wants }
     void g.instruct(L.tipi.cross)
@@ -202,7 +207,7 @@ async function handshake(show: Show): Promise<void> {
   const { g } = show
   await g.until(() => show.riders.every(r => !r.airborne))
   const row = [...show.riders].sort((a, b) => a.seat - b.seat)
-  const cheer = g.cheer(L.husmen.ahem)
+  const cheer = g.cheer(L[(show.rider('husmen') ?? row[0]).who].ahem)
   row.forEach((r, i) => {
     r.busy = true
     const left = row[i - 1], right = row[i + 1]

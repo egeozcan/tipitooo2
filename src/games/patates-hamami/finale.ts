@@ -4,7 +4,7 @@ import type { Hints } from './hints'
 import { layoutOf } from './layout'
 import { L } from './lines'
 import { P } from './palette'
-import type { Potato } from './potato'
+import { Potato } from './potato'
 import { foamBand, puffArt } from './props-art'
 import { nineEight, SLEEPY } from './sound'
 import type { Tellak } from './tellak'
@@ -182,11 +182,12 @@ export class Finale {
   }
   /** How high above his heart a puff can still hide something of somebody: what he wears on his head is how the child knows him. Tellak's leaves do not count. */
   private reach(a: Actor): number {
-    const { tellak } = this.bath, on = (w: Wear) => (a === tellak ? tellak.copy === w : (a as Potato).wears.includes(w))
-    return (a === tellak ? 275 : on('flower') ? 225 : 200) + (on('hat') ? (a === tellak ? 45 : 80) : 0)
+    const { tellak } = this.bath
+    return a === tellak ? (this.wearing(a, 'hat') ? 320 : 275) : this.wearing(a, 'hat') ? 280 : this.wearing(a, 'flower') ? 225 : 200
   }
+  private wearing(a: Actor, w: Wear): boolean { return a instanceof Potato ? a.wears.includes(w) : a.copy === w }
   /** Whether a puff would still hide part of somebody who is out. */
-  private covers(f: Puff, a: Actor): boolean { const h = this.heart(a), dy = f.y - h.y; return Math.abs(f.x - h.x) < 125 && dy < 150 && dy > -this.reach(a) }
+  private covers(f: Puff, a: Actor): boolean { const h = this.heart(a), dy = f.y - h.y; return Math.abs(f.x - h.x) < (dy < -90 && this.wearing(a, 'hat') ? 150 : 125) && dy < 150 && dy > -this.reach(a) }
   private free(a: Actor): void {
     if (!this.hidden.delete(a)) return
     const { g, bath } = this, h = this.heart(a), spot = this.row(a), n = this.cast.length - this.hidden.size

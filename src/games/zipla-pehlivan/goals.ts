@@ -29,7 +29,7 @@ export abstract class Goal {
   }
 }
 
-/** A bell, low (one good toss) or high (half off the screen). Hangs on a rope and swings. */
+/** A bell, low (one good toss) or high (only a spike gets there). Hangs on a rope and swings. */
 export class Bell extends Goal {
   readonly sprite: Sprite
   private readonly rope: SVGLineElement
@@ -41,7 +41,7 @@ export class Bell extends Goal {
 
   constructor(show: Show, readonly high: boolean, rider: Rider) {
     super(show, high ? 'high' : 'low', rider, 1)
-    this.size = high ? 1.2 : 1
+    this.size = high ? 1.1 : 1
     this.rope = el('line', { stroke: '#8E5A3C', 'stroke-width': 7, 'stroke-linecap': 'round', 'pointer-events': 'none' }, show.behind)
     this.sprite = this.g.add(bellArt(), { parent: show.behind, scale: this.size })
     this.g.tap(this.sprite, () => { if (this.gone) return; this.speed = 260; this.g.sfx('bell', { pitch: high ? 1.2 : 0.8, vol: 0.7 }) })
@@ -51,16 +51,18 @@ export class Bell extends Goal {
   protected lamps() { return this.sprite.el.querySelectorAll('.bulb') }
   /** The knot it hangs from. */
   private get knot(): Pt {
-    const { l } = this.show, x = l.seatX[this.rider.seat]
-    return { x, y: this.high ? l.highRim - 86 * this.size : l.lowBell[this.rider.seat] - 45 }
+    return { x: this.show.l.seatX[this.rider.seat], y: this.rim - 86 * this.size }
   }
   /** Lower rim: what a head or a hand has to reach. */
-  get rim(): number { return this.knot.y + 86 * this.size }
+  get rim(): number { const { l } = this.show; return (this.high ? l.high : l.low)[this.rider.seat] }
   tick(dt: number): void {
     this.speed += (-this.swing * 130 - this.speed * 2.4) * dt; this.swing += this.speed * dt
-    const k = this.knot, x = k.x + this.off.x, y = k.y + this.off.y
+    const k = this.knot, x = k.x + this.off.x, head = this.rider.crown
+    // A head below it pushes it up: somebody is tossed against it, or held up high on the dough. Who shoots past a high one leaves it alone.
+    const pushed = !this.gone && !(this.high && this.rider.airborne) && Math.abs(head.x - x) < 60
+    const y = Math.min(k.y + this.off.y, pushed ? head.y + 6 - 86 * this.size : Infinity)
     this.sprite.at(x, y); this.sprite.rot = this.swing
-    this.sprite.setHit(this.high ? [-58, 0, 116, Math.max(96, (112 - k.y) / this.size)] : [-56, -8, 112, 112])
+    this.sprite.setHit([-56, -8, 112, 112])
     for (const [a, v] of [['x1', k.x], ['y1', this.g.view.y - 20], ['x2', x], ['y2', y - 8]] as const) this.rope.setAttribute(a, v.toFixed(1))
   }
   /** DAN! */
@@ -95,6 +97,8 @@ export class Gull extends Goal {
   /** Flight away from the swing, in stage units. */
   private readonly fly = { x: 0, y: 0, rot: 0 }
   private readonly m = { wings: 0, beak: 0, tongue: 0, tilt: 0 }
+  /** How far Dursun's head lifts the swing while the dough holds him up. */
+  private push = 0
   private flying = false
   private gone = false
   private mood = ''
@@ -110,7 +114,7 @@ export class Gull extends Goal {
     this.tick(0)
   }
   protected lamps() { return this.swing.el.querySelectorAll('.bulb') }
-  private get bar(): Pt { const { l } = this.show; return { x: l.seatX[this.rider.seat], y: l.lowBell[this.rider.seat] + 46 } }
+  private get bar(): Pt { const { l } = this.show; return { x: l.seatX[this.rider.seat], y: l.low[this.rider.seat] + 5 } }
   private face(mood: 'sly' | 'eager' | 'baffled' | 'happy'): void {
     if (mood === this.mood) return
     this.mood = mood
@@ -121,7 +125,9 @@ export class Gull extends Goal {
     setMarkup(this.sprite.$('.face')!, cheeks + art)
   }
   tick(dt: number): void {
-    const b = this.bar, t = this.g.clock.now, sway = this.flying ? 0 : Math.sin(t * 1.5) * 5, y = b.y + this.off.y
+    const b = this.bar, t = this.g.clock.now, sway = this.flying ? 0 : Math.sin(t * 1.5) * 5
+    this.push += ((this.flying || this.rider.airborne ? 0 : Math.max(0, b.y + 16 - this.rider.crown.y)) - this.push) * Math.min(1, dt * 16)
+    const y = b.y + this.off.y - this.push
     this.swing.at(b.x + sway, y)
     const top = this.g.view.y - 20
     this.ropes.setAttribute('d', `M${b.x - 54} ${top}L${b.x - 54 + sway} ${y}M${b.x + 54} ${top}L${b.x + 54 + sway} ${y}`)

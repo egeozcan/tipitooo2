@@ -175,6 +175,10 @@ export class Feast implements Scene {
   /** The child's own glass of tea, while it waits to be drunk. */
   private own: Sprite | null = null
   private treated = false
+  /** When the last tea was finished. */
+  private drunkAt = Infinity
+  /** The big lift was shown once more to a child who has only watched so far. */
+  private reminded = false
   // The door.
   private door = { open: 1 }
   private over = false
@@ -293,7 +297,7 @@ export class Feast implements Scene {
     g.after(2, () => { if (!this.waves) w.talk.instruct(L.tipi.start, { queue: true }) })
     g.hintAfter = 9
     g.nextMove(() => (this.waves || lift.active ? null : { path: [{ ...w.p.knot }, lift.goal(2)] }))
-    const h = await new Promise<Hump>(res => { lift.onRelease = (size, height) => { if (!this.waves++) res(this.r.send(size, height)) } })
+    const h = await new Promise<Hump>(res => { lift.onRelease = (size, height) => { const wave = this.r.send(size, height); if (!this.waves++) res(wave) } })
     await g.until(() => h.x > king.root.x - 60 || !w.carpet.humps.includes(h))
     h.spent = true
     // Off it comes, and the crown goes back where it belongs.
@@ -497,6 +501,7 @@ export class Feast implements Scene {
     await rifki.drink(); if (act !== this.act) return
     if (explains) w.talk.remark(wears, 0, true)
     w.king.express(MOODS[this.order[0]], 2)
+    this.drunkAt = g.clock.now
     if (this.o.treat && !this.treated) await this.offer(act)
   }
   /** All three sugar sums were right: this tea is for the child. */
@@ -577,7 +582,14 @@ export class Feast implements Scene {
     this.glow()
     const s = this.leaf; s.sx = 1 - 0.75 * this.door.open
     if (this.phase === 'air') this.wait()
-    if (this.still && this.sips && !this.over && !this.mentioned && (w.quiet > 10 || this.sips > 1) && !g.isTalking && w.lift.enabled) { this.mentioned = this.showDoor = true; g.hintAfter = 20; w.talk.instruct(L.tipi.exit); void g.showHint() }
+    if (this.still && this.sips && !this.over && !this.mentioned && !this.own && !g.isTalking && w.lift.enabled) this.suggest(Math.min(w.quiet, now - this.drunkAt))
+  }
+  /** After tea the door is mentioned once; who has only watched so far hears first that it can all go up again. */
+  private suggest(rest: number): void {
+    const { g, w } = this
+    if (this.sips === 1 && !this.arranged && !this.reminded) {
+      if (rest > 4) { this.reminded = true; this.drunkAt = g.clock.now; w.talk.instruct(L.tipi.lift[3]); void g.showHint() }
+    } else if (this.sips > 1 || rest > 10) { this.mentioned = this.showDoor = true; g.hintAfter = 20; w.talk.instruct(L.tipi.exit); void g.showHint() }
   }
   private riseAll(): void {
     const { w } = this, h = this.wave, { feast } = w.p, xs = [...feast.x, this.onThrone ? feast.x[THRONE] + 20 : feast.rifki.x], gone = !h || !w.carpet.humps.includes(h)
@@ -689,6 +701,7 @@ export class Feast implements Scene {
       return lift.enabled ? pull(1) : null
     }
     if (!this.still || !lift.enabled) return null
+    if (this.own?.touchable) return { tap: { x: this.own.x, y: this.own.y - 20 } }
     if (this.showDoor) { const y = p.line - 44 - p.door.h * 0.45; return { path: [{ x: p.door.x + p.door.w * 0.2, y }, { x: p.door.x + p.door.w * 0.2 - DOOR_WAY - 12, y }] } }
     return pull(3)
   }

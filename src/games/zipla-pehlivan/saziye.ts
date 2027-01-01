@@ -55,7 +55,7 @@ export class Saziye {
     else if (level === 2) {
       g.sfx('pufkur', { pitch: 0.8 }); g.sfx('boing', { pitch: 1.5 })
       const k = { n: 0 }
-      if (curl) void g.tween(k, { n: 1 }, { d: 0.5, ease: 'elastic', onUpdate: () => setMarkup(curl, curlArt(k.n)) })
+      if (curl) void g.tween(k, { n: 1 }, { d: 0.5, ease: 'elastic', onUpdate: () => setMarkup(curl, curlArt(k.n, !g.portrait)) })
     } else {
       g.sfx('kahkaha'); this.face('laugh')
       for (let i = 0; i < 5; i++) { void sprite.hop(14, 0.2); g.burst(sprite.x, sprite.y - 60, { n: 7, shape: 'dot', colors: ['#fff', K.cream], power: 240, size: 18, angle: -90, spread: 120, gravity: 260 }); await g.wait(0.24) }

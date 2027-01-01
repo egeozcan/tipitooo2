@@ -1,6 +1,7 @@
 import { hand, type Move, type Pt, type Sprite } from '../../kit'
 import { onWheel, radiusOf } from './layout'
 import type { Goal } from './goals'
+import type { Rider } from './rider'
 import type { Shape } from './shapes'
 import type { Show } from './show'
 import type { Lump } from './wheel'
@@ -22,57 +23,67 @@ export function pullPath(show: Show, deg: number, shape: Shape): Pt[] {
 /** Where the dough comes into sight, in degrees of travel. Before that no finger gets at it. */
 const FIRST_DEG = -49
 
-/** The best thing to do in a round: the shape that the first unfulfilled wish wants, right before that seat. */
+/** Does this shape make a mess below somebody with this wish? A bell flies off, tea is spilled, the lolly gets licked, even when his bulb is lit. */
+export const harms = (goal: Goal | null, shape: Shape): boolean =>
+  goal?.wish === 'tray' ? shape === 'bump' || shape === 'spike' : goal?.wish === 'gull' ? shape !== 'dip' : goal?.wish === 'low' && shape === 'spike'
+
+/** The best thing to do in a round. Whoever does just what the hand shows makes every wish come true, and no mess. */
 export class Helper {
   private hand: Sprite | null = null
   private running = 0
   constructor(private show: Show) {}
 
-  /** Seats for which a fitting lump is already on its way need nothing. */
-  private needy(): { goal: Goal; served: Lump | null } | null {
-    const { show } = this, open = show.row.map(r => show.goalOf(r)).filter((x): x is Goal => !!x && !x.lit)
-    let covered: { goal: Goal; served: Lump } | null = null
-    for (const goal of open) {
-      const seat = show.forward(show.seatAngle(goal.rider.seat, goal.wants))
-      const lump = show.wheel.lumps.find(l => { const at = show.forward(show.wheel.angle(l)); return l.shape === goal.wants && !l.served.has(goal.rider.seat) && at < seat + 1 && at > -130 })
-      if (!lump) return { goal, served: null }
-      covered ??= { goal, served: lump }
-    }
-    return covered
+  /** The lump already on its way that will make this wish come true. */
+  private served(goal: Goal): Lump | undefined {
+    const { show } = this, seat = show.forward(show.seatAngle(goal.rider.seat, goal.wants))
+    return show.wheel.lumps.find(l => { const at = show.forward(show.wheel.angle(l)); return l.shape === goal.wants && !l.served.has(goal.rider.seat) && at < seat + 1 && at > -130 })
   }
-  move(): Move | null {
-    const { show } = this, { wheel } = show
+  /** Which dough to turn into what. */
+  private next(): { deg: number; shape: Shape } | null {
+    const { show } = this, { wheel } = show, n = show.upcoming(), meets = n && show.goalOf(n.rider)
+    // The lump that gets to somebody next is wrong for him: it can be given another shape while it rolls on, so that one lump serves everybody.
+    if (n && meets && n.lump.shape !== meets.wants && show.forward(wheel.angle(n.lump)) > FIRST_DEG - 3 && (harms(meets, n.lump.shape!) || (!meets.lit && n.deg < 40))) return { deg: wheel.angle(n.lump), shape: meets.wants }
+    const row = show.row, open = row.map(r => show.goalOf(r)).filter((x): x is Goal => !!x && !x.lit), free = open.filter(x => !this.served(x))
+    if (!free.length) {
+      // While one fitting lump rolls on, a second one is all there is to wish for, and only where it can do no harm.
+      if (!open.length || show.eta < 1.3 || show.visit > 0 || wheel.lumps.filter(l => l.shape).length > 1) return null
+      const deg = this.spot(open[0])
+      return wheel.nearest(deg).shape ? null : { deg, shape: open[0].wants }
+    }
+    // First the wishes whose lump does no mischief further on, for a child who copies the hand once and then only watches.
+    const goal = free.find(x => !row.slice(row.indexOf(x.rider) + 1).some(r => harms(show.goalOf(r), x.wants))) ?? free[0]
+    // That button may be on its way to somebody else just now: wait until it has gone by.
+    const deg = this.spot(goal), there = wheel.nearest(deg)
+    return open.some(x => x !== goal && this.served(x) === there) ? null : { deg, shape: goal.wants }
+  }
+  /** The finger's way for it. */
+  private path(): Pt[] | null {
+    const { show } = this
     if (!show.live || show.open) return null
     const held = show.waiting
-    if (held) { const goal = show.goalOf(held.rider); return goal ? { drag: pullPath(show, wheel.angle(held.lump), goal.wants) } : null }
-    const need = this.needy()
-    if (!need) return null
-    // While one fitting lump rolls on, a second one is all there is to wish for, and only where it can do no harm.
-    if (need.served && (show.eta < 1.3 || show.visit > 0 || wheel.lumps.filter(l => l.shape).length > 1)) return null
-    const deg = this.spot(need.goal)
-    return wheel.nearest(deg) === need.served ? null : { drag: pullPath(show, deg, need.goal.wants) }
+    if (held) { const goal = show.goalOf(held.rider); return goal && pullPath(show, show.wheel.angle(held.lump), goal.wants) }
+    const next = this.next()
+    return next && pullPath(show, next.deg, next.shape)
   }
-  /** Where to take the dough for this wish. */
+  move(): Move | null { const drag = this.path(); return drag && { drag } }
+  /** Where to take smooth dough for this wish: half-way between him and whoever sits before him, so that it gets to him first. */
   private spot(goal: Goal): number {
-    const { show } = this, n = show.upcoming(), seat = show.forward(show.seatAngle(goal.rider.seat, goal.wants))
-    // A lump of the wrong shape is about to get there: that one.
-    if (n && n.rider === goal.rider && n.lump.shape !== goal.wants && n.deg < 40 && n.deg > 9) return show.wheel.angle(n.lump)
-    const first = show.row[0] === goal.rider
-    return show.dir * Math.max(FIRST_DEG, first && seat > -20 ? seat - 40 : seat - 20)
+    const { show } = this, { row } = show, at = (r: Rider) => show.forward(show.seatAngle(r.seat, goal.wants)), seat = at(goal.rider), before = row[row.indexOf(goal.rider) - 1]
+    return show.dir * (before ? (at(before) + seat) / 2 : Math.max(FIRST_DEG, seat > -20 ? seat - 40 : seat - 20))
   }
   /** The ghost hand does it itself: takes the dough and shapes it. The child can take over at any moment. */
   async demonstrate(): Promise<void> {
-    const { show } = this, { g, wheel } = show, need = this.needy()
-    if (!need || this.running || wheel.hold || !show.live) return
+    const { show } = this, { g, wheel } = show, first = this.running || wheel.hold ? null : this.path()?.[0]
+    if (!first) return
     const run = (this.running = g.clock.now + 0.001), alive = () => this.running === run
     const h = (this.hand ??= g.add(hand(), { layer: 'front', inert: true, alpha: 0 }))
-    const path = () => pullPath(show, this.spot(need.goal), need.goal.wants)
-    const first = path()[0]
     h.at(first.x + 40, first.y + 80); h.scale = 1.12
     void h.to({ alpha: 0.95 }, { d: 0.2 })
     await h.to(first, { d: 0.4, ease: 'inOut' })
-    if (!alive() || wheel.hold) return this.stop()
-    const [a, b] = path(), t = { n: 0 }
+    // The wheel has gone on: what is best now?
+    const now = alive() && !wheel.hold ? this.path() : null
+    if (!now) return this.stop()
+    const [a, b] = now, t = { n: 0 }
     wheel.grab(a); g.sfx('squish')
     void h.to({ scale: 0.98 }, { d: 0.12 })
     await g.tween(t, { n: 1 }, { d: 0.75, ease: 'inOut', delay: 0.15, onUpdate: () => { if (!alive()) return; const p = { x: a.x + (b.x - a.x) * t.n, y: a.y + (b.y - a.y) * t.n }; h.at(p.x, p.y); wheel.drag(p) } })

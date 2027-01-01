@@ -2,6 +2,7 @@ import type { Game, Move, Pt, Sprite } from '../../kit'
 import type { Placed } from './board'
 import { layout } from './layout'
 import { L } from './lines'
+import type { Nut } from './nut'
 import type { Kind } from './nut-art'
 import { bracketArt, chain, weightArt, type Seated } from './props'
 import { content, moodsOf, WAITING } from './rules'
@@ -12,7 +13,7 @@ export type OwnTray = Seated[]
 /** Nine guests; three of them wait on the counter at any time. */
 const GUESTS: Kind[] = ['leblebi', 'fistik', 'ceviz', 'badem', 'findik', 'leblebi', 'kestane', 'fistik', 'ceviz']
 /** The weight comes after this many playings. Early enough to end a visit, late enough that nobody ends it by accident. */
-const PLAYS_BEFORE_WEIGHT = 3
+const PLAYS_BEFORE_WEIGHT = 5
 /** How far the weight must come down, and how much of the finger's way it follows: pulling it is work, unlike a carried nut. */
 const PULL = 150, GIVE = 0.68
 
@@ -20,18 +21,23 @@ const PULL = 150, GIVE = 0.68
 export async function freePlay(stage: Stage, opened: OwnTray | null): Promise<void> {
   const { g, board, shop, talk, memory } = stage
   let plays = 0, turn = 0, busyUntil = 0, weight: Weight | null = null, done = false
+  /** Who stands on the counter, the longest waiting first: a hand that showed the same two over and over would be no idea. */
+  let counter: Nut[] = []
+  /** What the hand shows once the weight hangs there. */
+  let show: 'trade' | 'chain' = 'chain'
   board.locked = true
   board.free = true
   shop.setNight(false); shop.face(); shop.watchOnly()
   g.music(null)
 
-  const looks = [5, 4, 3, 2, 1, 0].filter(l => l < memory.met && !opened?.some(o => o.kind === 'fistik' && o.look === l))
-  const queue: Placed[] = GUESTS.map(kind => ({ kind, seat: WAITING, ...(kind === 'fistik' && { look: looks.pop() }) }))
+  const queue: Placed[] = GUESTS.map(kind => ({ kind, seat: WAITING }))
+  for (const o of opened ?? []) {
+    const i = queue.findIndex(q => q.kind === o.kind)
+    if (i >= 0) queue.splice(i, 1)
+  }
+  const looks = [5, 4, 3, 2, 1, 0].filter(l => l < memory.met && !opened?.some(o => o.kind === 'fistik' && (o.look ?? 0) === l))
+  for (const q of queue) if (q.kind === 'fistik') q.look = looks.pop()
   if (opened) {
-    for (const o of opened) {
-      const i = queue.findIndex(q => q.kind === o.kind)
-      if (i >= 0) queue.splice(i, 1)
-    }
     board.deal([...opened.map(o => ({ ...o })), ...queue.splice(0, 3)], 'day', { slots: 3 })
     void stage.last?.open()
   } else board.deal(queue.splice(0, 3), 'day', { slots: 3 })
@@ -52,20 +58,22 @@ export async function freePlay(stage: Stage, opened: OwnTray | null): Promise<vo
     if (plays === 1 && !opened) { talk.task(L.tipi.swap); if (!board.held) void g.showHint() }
     if (plays >= PLAYS_BEFORE_WEIGHT && !weight && !done) {
       weight = new Weight(g, () => { done = true })
-      talk.task(L.tipi.chain, [], { after: true })
-      g.hintAfter = 22
+      talk.task(L.tipi.chain, [], { after: true, still: () => !done })
+      g.hintAfter = Infinity // From here on `help` decides which of the two things the hand shows.
     }
   }
   board.onTap = () => {}
   board.onDrop = d => {
+    show = 'chain'
     if (!d.trade && queue.length && board.waiting.length < 3) board.bring(queue.shift()!, 0.25)
+    counter = [...counter.filter(n => n.seat === WAITING), ...board.waiting.filter(n => !counter.includes(n))]
     if (board.seated.length === 6) { busyUntil = Infinity; void playTray() }
   }
 
   const nextMove = (): Move | null => {
     if (board.locked || board.held || done || g.clock.now < busyUntil) return null
-    if (weight) return { drag: [weight.sprite, weight.goal] }
-    const hollows = layout(g).hollows, n = board.waiting[0], full = board.seated.length === 6
+    if (weight && show === 'chain') return { drag: [weight.sprite, weight.goal] }
+    const hollows = layout(g).hollows, n = counter.find(m => m.seat === WAITING) ?? board.waiting[0], full = board.seated.length === 6
     if (!n?.arrived) return null
     // The seat that makes most of them happy, so the hand always shows something worth copying.
     const options = [0, 1, 2, 3, 4, 5].filter(h => full || !board.at(h))
@@ -77,6 +85,18 @@ export async function freePlay(stage: Stage, opened: OwnTray | null): Promise<vo
   }
   g.nextMove(nextMove)
   g.hintAfter = 8
+  /**
+   * With the weight there are two things to show: how to go on playing and how to stop. Tipi shows them in turn when he
+   * is tapped. The hand that comes by itself shows a trade first, and the chain to whoever still does nothing.
+   */
+  let taps = 0, idle = 0, hands = 0
+  const help = (what: typeof show) => { show = what; idle = 0; talk.task(what === 'trade' ? L.tipi.swap : L.tipi.chain); void g.showHint() }
+  g.onHelp(() => { if (weight && !done) { help(taps++ % 2 ? 'chain' : 'trade'); return true } })
+  g.tick(dt => {
+    if (g.input.busy) hands = 0
+    if (!weight || g.input.busy || !nextMove()) { idle = 0; return }
+    if ((idle += dt) > 22) help(hands++ ? 'chain' : 'trade')
+  })
 
   await g.wait(0.6)
   board.locked = false

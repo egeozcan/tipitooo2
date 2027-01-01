@@ -144,7 +144,8 @@ export class King {
     this.feet[0].rot = p.fl; this.feet[1].rot = p.fr
     this.arms[0].rot = p.al + wig * 10 - (this.running ? run * 0.5 : breath * 1.5); this.arms[1].rot = p.ar + wig * 10 - (this.running ? run * 0.5 : -breath * 1.5)
     this.arms[0].sy = this.arms[1].sy = p.reach
-    this.head.rot = this.tilt.to(p.tilt + this.lean * -0.35 + wig * 8, dt) + breath * 0.8
+    // The head stays a little more upright than he does; upside down in a picture it goes along with him.
+    this.head.rot = this.tilt.to(p.tilt + clamp(this.lean, -20, 20) * -0.35 + wig * 8, dt) + breath * 0.8
     this.head.y = JOINT.head[1] + p.squat * 46 + breath * 1.2
     body.y = -p.up + (this.running ? -Math.abs(Math.sin(this.running * 30)) * 7 : 0)
     body.sy = 1 - p.squat + breath * 0.012; body.sx = 1 + p.squat * 0.6 - breath * 0.008

@@ -20,6 +20,22 @@ export class Actor {
   }
   /** Stop acting, for instance to leave. */
   rest(): void { this.start() }
+  /** Still for the photo, this very moment: nothing before the face, and proud of what it wears (or not). */
+  pose(bare: boolean): void {
+    this.start()
+    const { h } = this
+    this.g.clock.stop(h)
+    Object.assign(h, { tilt: 0, sx: 1, sy: 1, shy: 0, roll: 0 })
+    Object.assign(h.look, { swell: 1, lid: 0, flat: 0 })
+    if (bare) this.face('cross', 'wavy'); else this.face('open', 'grin')
+  }
+  /** Bye-bye, on the right (1) or on the left (-1) of the face. */
+  async wave(side: number): Promise<void> {
+    const { g, h } = this, alive = this.start()
+    this.face('happy', 'grin')
+    Object.assign(h.hand, { x: side * 226, y: -70, rot: side * -14, show: 0 }); void g.tween(h.hand, { show: 1 }, { d: 0.2, ease: 'back' })
+    for (let i = 0; i < 5; i++) { await g.tween(h.hand, { rot: side * (i % 2 ? -18 : 16) }, { d: 0.14, ease: 'inOut' }); if (!alive()) return }
+  }
   private face(eyes: Eyes, mouth: Mouth): void { this.h.look.eyes = eyes; this.h.look.mouth = mouth }
   private async nod(deg: number, d = 0.2): Promise<void> { await this.g.tween(this.h, { tilt: deg }, { d, ease: 'inOut' }) }
   private pop(amount: number): void { this.h.sx = 1 + amount; this.h.sy = 1 - amount; void this.g.tween(this.h, { sx: 1, sy: 1 }, { d: 0.6, ease: 'elastic' }) }

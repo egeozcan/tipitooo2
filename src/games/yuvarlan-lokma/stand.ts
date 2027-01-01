@@ -1,5 +1,6 @@
 import { C, cut, darken, face, type Game, heart, lighten, type Mood, type Pt, Sprite, star } from '../../kit'
 import type { Guest } from './guest'
+import { edges } from './layout'
 import { P } from './palette'
 import type { Part } from './parts'
 
@@ -30,7 +31,7 @@ function cakeArt(tiers: number, golden: boolean): string {
       `<path d="${drip}V${y - h}Z" fill="${icing}"/><ellipse cy="${y - h}" rx="${w}" ry="${w * 0.22}" fill="${icing}"/><ellipse cy="${y - h}" rx="${w * 0.84}" ry="${w * 0.17}" fill="${soft}" opacity=".55"/>` +
       range(7).map(i => { const a = (i / 6) * Math.PI; return dot(+(-Math.cos(a) * w * 0.97).toFixed(1), +(y + Math.sin(a) * w * 0.22 - 2).toFixed(1), 13, icing) }).join('')
   }
-  return tiers > 1 ? tier(0, 168, 84) + tier(-88, 118, 80) : tier(0, 140, 92)
+  return tiers > 1 ? tier(0, 146, 84) + tier(-88, 116, 80) : tier(0, 140, 92)
 }
 const CAKE_TOP = (tiers: number) => (tiers > 1 ? -164 : -90)
 
@@ -79,8 +80,8 @@ class Figure {
 
 // ------------------------------------------------------------------
 
-/** Depth of the plate, tiers of the cake, height of the foot, size of the guests. */
-interface StandLook { ry: number; tiers: number; foot: number; guests: number }
+/** Depth of the plate, tiers of the cake, height of the foot, size of the guests, and how far from the middle they stand. */
+interface StandLook { ry: number; tiers: number; foot: number; guests: number; seat: number }
 const MARKS = 14
 
 /**
@@ -99,7 +100,7 @@ export class Stand {
   private plate: Sprite
   private cake: Sprite
   private top: Sprite
-  private look: StandLook = { ry: 80, tiers: 1, foot: 44, guests: 1 }
+  private look: StandLook = { ry: 80, tiers: 1, foot: 44, guests: 1, seat: 266 }
   private sieveUp = false
 
   constructor(private g: Game) {
@@ -126,10 +127,10 @@ export class Stand {
   /** Place of guest `i` of three, in plate units. `depth`: -1 behind the cake … 1 in front. */
   seat(i: number): { x: number; y: number; depth: number; k: number } {
     const a = (this.turn + i * 120) * RAD, depth = Math.cos(a)
-    return { x: Math.sin(a) * (RX - 104), y: depth * (this.look.ry - 12), depth, k: (0.78 + depth * 0.12) * this.look.guests }
+    return { x: Math.sin(a) * this.look.seat, y: depth * (this.look.ry - 12), depth, k: (0.78 + depth * 0.12) * this.look.guests }
   }
   /** A guest has landed on the plate and belongs to it from now on. */
-  welcome(s: Guest): void { s.sprite.moveTo(this.group); this.guests.push(s); this.orderKey = '' }
+  welcome(s: Guest): void { s.lean = 0; s.sprite.moveTo(this.group); this.guests.push(s); this.orderKey = '' }
   /** Plate units → stage. */
   toStage(p: Pt): Pt { return { x: this.group.x + p.x * this.group.scale, y: this.group.y + p.y * this.group.scale } }
 
@@ -139,9 +140,11 @@ export class Stand {
       const a = (this.turn + (i * 360) / MARKS) * RAD
       n.setAttribute('transform', `translate(${(Math.sin(a) * (RX - 32)).toFixed(1)} ${(Math.cos(a) * (this.look.ry - 14)).toFixed(1)}) scale(1 .5)`)
     })
+    const { left, right } = edges(this.g), inPlate = (x: number) => (x - this.group.x) / this.group.scale
     for (const [i, s] of this.guests.entries()) {
       const p = this.seat(i)
       s.x = p.x; s.ground = p.y; s.k = p.k
+      s.keepIn(inPlate(left), inPlate(right), dt)
       s.render(dt)
     }
     const order = [...this.guests.entries()].sort((a, b) => this.seat(a[0]).depth - this.seat(b[0]).depth), key = order.map(([i]) => i + (this.seat(i).depth < 0 ? 'b' : 'f')).join()

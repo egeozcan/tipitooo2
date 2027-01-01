@@ -1,4 +1,5 @@
 import { cut, darken, el, lighten, type Game, type Pt, type Sprite } from '../../kit'
+import { Basket } from './basket'
 import { GH, GW } from './glass'
 import { manHat, NAMES, passenger, waveHand, type Name, type Pose } from './passengers'
 import { INK, P } from './palette'
@@ -9,14 +10,16 @@ export interface Lay {
   glass: { x: number; y: number; k: number }
   seats: Pt[]; seat: number; hit: number
   bell: Pt; bellR: number; hook: Pt; pegs: Pt[]
+  /** Where a basket finds room. */
+  basket: Pt | null
 }
 const LANDSCAPE: Lay = {
   portrait: false, glass: { x: 140, y: 14, k: 1 }, seats: [215, 380, 545, 715].map(x => ({ x, y: 646 })), seat: 1, hit: 64,
-  bell: { x: 930, y: 215 }, bellR: 65, hook: { x: 930, y: 600 }, pegs: [200, 325, 450].map(y => ({ x: 70, y })),
+  bell: { x: 930, y: 215 }, bellR: 65, hook: { x: 930, y: 600 }, pegs: [200, 325, 450].map(y => ({ x: 70, y })), basket: null,
 }
 const PORTRAIT: Lay = {
   portrait: true, glass: { x: 30, y: 150, k: 640 / GW }, seats: [110, 270, 430, 590].map(x => ({ x, y: 745 })), seat: 1.1, hit: 75,
-  bell: { x: 350, y: 912 }, bellR: 72, hook: { x: 590, y: 912 }, pegs: [225, 350, 475].map(x => ({ x, y: 78 })),
+  bell: { x: 350, y: 912 }, bellR: 72, hook: { x: 590, y: 912 }, pegs: [225, 350, 475].map(x => ({ x, y: 78 })), basket: { x: 130, y: 934 },
 }
 
 // ------------------------------------------------------------------------------------ art
@@ -93,10 +96,13 @@ export class Bus {
   /** Behind the passengers, for what is stuck to the glass. */
   readonly onPane: Sprite
   readonly mitten: Sprite
+  readonly basket: Basket
   private front: Sprite
   private hat: Sprite
   private smallHat = false
   private hand: Sprite
+  /** Counts what the one hand has been asked to do; whoever finds it changed leaves it alone. */
+  private handTurn = 0
   private straps: Sprite[]
   private pegs: Sprite[]
   private cards: Sprite[]
@@ -117,6 +123,7 @@ export class Bus {
     this.crew.man.onDraw = () => { this.crew.man.s.art.appendChild(this.hat.el); this.sitHat() }
     this.hand = g.add(waveHand(P.lilac), { parent: people, inert: true, scale: 0 })
     this.front = g.add('', { inert: true })
+    this.basket = new Basket(g)
     this.straps = [0, 1, 2, 3].map(() => g.add('', { inert: true }).idle('sway', 0.5, 3.1))
     this.cards = [0, 1, 2].map(() => g.add('', { inert: true }))
     this.pegs = [0, 1, 2].map(() => g.add(peg, { inert: true }))
@@ -137,11 +144,13 @@ export class Bus {
     this.front.draw(foreground(g, l))
     this.bell.at(l.bell.x, l.bell.y); this.bell.scale = l.bellR / 65
     this.placeMitten()
-    const tall = g.view.y < -100, wide = g.view.x < -150
+    this.basket.place(l.basket)
+    const tall = g.view.y < -100, wide = g.view.x < -225
+    // Well away from the home button, the beads and Tipi; lying down there is only room for one on each side.
     this.straps.forEach((s, i) => {
-      s.visible = l.portrait ? tall : wide
+      s.visible = l.portrait ? tall : wide && i < 2
       s.draw(strap(l.portrait ? 44 : 92))
-      s.at(l.portrait ? 145 + i * 137 : [-62, -190, 1062, 1190][i], l.portrait ? g.view.y - 6 : g.view.y - 20)
+      s.at(l.portrait ? [180, 272, 428, 520][i] : [-62, 1062][i % 2], l.portrait ? g.view.y - 6 : g.view.y - 20)
     })
     this.cards.forEach((c, i) => { c.stop(); c.scale = 1; this.hang(i) })
     this.grown = -1
@@ -163,20 +172,25 @@ export class Bus {
     const at = this.mittenAt === 'offered' ? this.offerSpot : this.lay.hook
     if (this.mittenAt === 'worn') return
     this.mitten.stop(); this.mitten.at(at.x, at.y); this.mitten.rot = 0; this.mitten.scale = this.lay.portrait ? 1.1 : 1
+    if (this.mittenAt === 'offered') this.holdOut()
   }
+  /** Her hand under the mitten, whatever it has been doing. */
+  private holdOut(): void { const p = this.offerSpot; this.handTurn++; this.hand.stop(); this.hand.at(p.x, p.y + 46); this.hand.rot = 0; this.hand.scale = 1 }
+  /** Take it! */
+  shakeOffer(): void { this.holdOut(); void this.hand.hop(16); void this.mitten.hop(16); void this.mitten.wobble(18); this.crew.granny.show('joy') }
   /** Anneanne holds the mitten out for a while before she hangs it up. */
   offerMitten(): void {
     if (this.mittenAt !== 'away') return
     this.mittenAt = 'offered'
     const p = this.offerSpot, a = this.crew.granny
-    this.hand.stop(); this.hand.at(p.x, p.y + 78); this.hand.scale = 0.5
+    this.handTurn++; this.hand.stop(); this.hand.at(p.x, p.y + 78); this.hand.scale = 0.5; this.hand.rot = 0
     void this.hand.to({ scale: 1, y: p.y + 46 }, { d: 0.35, ease: 'back' })
     this.mitten.stop(); this.mitten.at(a.s.x, a.s.y + 40); this.mitten.alpha = 1; this.mitten.scale = 0.3
     void this.mitten.to({ x: p.x, y: p.y, scale: 1 }, { d: 0.45, ease: 'back' })
     this.mitten.idle('sway', 1.6, 1.1)
     a.show('joy')
   }
-  private lowerHand(): void { void this.hand.to({ scale: 0 }, { d: 0.25, ease: 'in' }); this.crew.granny.show('calm') }
+  private lowerHand(): void { this.handTurn++; void this.hand.to({ scale: 0 }, { d: 0.25, ease: 'in' }); this.crew.granny.show('calm') }
   hangMitten(): void {
     if (this.mittenAt === 'offered') this.lowerHand()
     this.mittenAt = 'hook'
@@ -194,10 +208,10 @@ export class Bus {
   }
   /** Anneanne waves: at a drawing, or at glass that is still empty. */
   async wave(): Promise<void> {
-    const p = this.crew.granny
+    const p = this.crew.granny, mine = ++this.handTurn
     this.hand.stop(); this.hand.at(p.s.x + 62, p.s.y - 4); this.hand.scale = 0; this.hand.rot = 20
     void this.hand.to({ scale: 0.95 }, { d: 0.2, ease: 'back' })
-    for (const r of [-8, 24, -8, 20]) await this.hand.to({ rot: r }, { d: 0.17, ease: 'inOut' })
+    for (const r of [-8, 24, -8, 20]) { await this.hand.to({ rot: r }, { d: 0.17, ease: 'inOut' }); if (mine !== this.handTurn) return }
     void this.hand.to({ scale: 0 }, { d: 0.2, ease: 'in' })
   }
 
@@ -241,13 +255,14 @@ export class Bus {
     p.show('calm'); void p.s.squash(0.12)
     p.busy = false
   }
-  everybody(pose: Pose): void { for (const n of NAMES) if (!this.crew[n].busy) this.crew[n].show(pose) }
+  everybody(pose: Pose): void { if (pose === 'wow') void this.basket.peek('wow'); for (const n of NAMES) if (!this.crew[n].busy) this.crew[n].show(pose) }
   /** The bus brakes or pulls away: people and straps lean. */
   sway(dir: number): void {
     for (const s of this.straps) void s.wobble(18 * dir)
     NAMES.forEach((n, i) => { const s = this.crew[n].s; this.g.after(i * 0.03, () => void s.wobble(6 * dir)) })
     if (this.mittenAt === 'hook') void this.mitten.wobble(14 * dir)
     this.cards.forEach(c => void c.wobble(7 * dir))
+    this.basket.swing(7 * dir)
   }
   knock(): void { for (const s of this.straps) void s.wobble(16) }
 

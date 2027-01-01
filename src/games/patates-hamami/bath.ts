@@ -26,6 +26,8 @@ export interface Rules {
   nobody: (rope: Rope) => Promise<void>
   /** Somebody was dressed by the child. */
   given?: (p: Potato, w: Wear) => void
+  /** The child keeps trying to carry him to the water: the hand should show the rope that does it. */
+  tugged?: (p: Potato) => void
   /** A spare was tapped rather than dragged. */
   spareTapped: (s: Spare) => void
   golden: () => void
@@ -92,6 +94,8 @@ export class Bath {
   /** Those a rope would move now: on the plank or on the way up to it, from left to right. */
   gang(r: Rope): Potato[] { return this.crew.filter(p => (p.state === 'up' || p.state === 'climb') && (r.rule === 'everybody' || obeys(p.wears, r.rule))).sort((a, b) => a.door - b.door) }
   ropesOf(p: Potato): Rope[] { return this.ropes.filter(r => r.rule !== 'everybody' && obeys(p.wears, r.rule)) }
+  /** The same, the nearest one first. */
+  nearRopes(p: Potato): Rope[] { return this.ropesOf(p).sort((a, b) => Math.abs(a.x - p.sprite.x) - Math.abs(b.x - p.sprite.x)) }
 
   // ------------------------------------------------------------------ talking
 
@@ -140,7 +144,7 @@ export class Bath {
       onGrab: pt => {
         this.touch(); start = pt; tugging = false; deaf = true
         const my = ++touches
-        if (p.state === 'pool') return p.duck()
+        if (p.state === 'pool') { p.dropBack(); return p.duck() }
         if (p.state !== 'up') return
         const spare = this.spares.find(x => x.hovering)
         if (spare) { if (p.wears.includes(spare.wear)) { g.sfx('hmm'); void s.shake(9) } else void spare.give(p); return }
@@ -156,22 +160,24 @@ export class Bath {
         p.stretch(dx, dy)
       },
       onEnd: cancelled => {
-        if (p.state !== 'up') return void s.to({ scale: 1 }, { d: 0.15 })
+        if (p.state !== 'up') { p.dropBack(); return void s.to({ scale: 1 }, { d: 0.15 }) }
         void s.to({ ...home(), scale: 1 }, { d: 0.5, ease: 'elastic' })
         if (!tugging) return
         this.pointOut(p)
-        if (!cancelled) this.onTug(++this.tugs)
+        if (cancelled) return
+        if (++this.tugs > 1) this.rules.tugged?.(p)
+        this.onTug(this.tugs)
       },
     })
   }
   /** Somebody tries to drag him into the water. */
   private notMe(p: Potato): void {
     this.g.sfx('boing', { pitch: 0.8, vol: 0.6 })
-    this.answer(this.ropesOf(p).length ? L.patates.theRope : lonelyLine(p), 2.5)
+    this.answer(this.ropesOf(p).length ? L.patates.theRope : lonelyLine(p), 3)
   }
   /** Let go again: he shakes his head and points at the rope that would do it, and his ropes swing. Who has no rope looks for something to wear. */
   private pointOut(p: Potato): void {
-    const { g } = this, list = this.ropesOf(p).sort((a, b) => Math.abs(a.x - p.sprite.x) - Math.abs(b.x - p.sprite.x))
+    const { g } = this, list = this.nearRopes(p)
     p.refuse(list.length ? { x: list[0].x, y: layoutOf(g).medal } : null)
     g.after(0.8, () => {
       if (p.state !== 'up' || this.running) return

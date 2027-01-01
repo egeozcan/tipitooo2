@@ -20,8 +20,8 @@ export interface Scene {
   bell: () => void
   bellLit: boolean
   move: () => Move | null
-  /** Help of its own; false = nothing to add. */
-  hint: () => boolean
+  /** Help of its own, `asked` for by a tap on Tipi or after a while without a touch; true = show the next move as well. */
+  hint: (asked: boolean) => boolean
   touched?: (stage: Pt, glass: Pt | null) => void
   /** A touch on the glass has ended, or a breath has changed it. */
   drawn?: () => void
@@ -69,6 +69,8 @@ export class Ride {
   private clearRub = 0
   private firstDrip = false
   private ringTold = false
+  private askedAt = -9
+  private lookIn = 0
 
   constructor(readonly g: Game, readonly rides: number, readonly districts: readonly District[]) {
     this.out = new Outside(g)
@@ -100,7 +102,7 @@ export class Ride {
     this.controls = this.makeControls()
     g.nextMove(() => this.move())
     g.hintAfter = Infinity // hints with a voice of their own, see hint()
-    g.onHelp(() => { this.hint(); return true })
+    g.onHelp(() => { this.hint(true); return true })
     g.tick((dt, now) => this.tick(dt, now))
   }
 
@@ -226,13 +228,15 @@ export class Ride {
         area: () => (bus.mittenAt === 'offered' ? box(bus.offerSpot, 66) : box(bus.lay.hook, bus.lay.portrait ? 70 : 65)),
         sink: d => { if (d && bus.mittenAt !== 'away') void bus.mitten.squash(0.15) },
         act: () => this.tapMitten(),
-        pull: () => { if (this.canDraw && (bus.mittenAt === 'hook' || bus.mittenAt === 'offered')) this.wear() },
+        pull: () => { if (this.canWipe && (bus.mittenAt === 'hook' || bus.mittenAt === 'offered')) this.wear() },
       },
       ...[0, 1, 2, 3].map(seat),
       ...[0, 1, 2].map((i): Control => ({ area: () => box(bus.lay.pegs[i], 58), act: () => bus.zoom(i) })),
+      { area: () => { const p = bus.lay.basket; return p ? box({ x: p.x, y: p.y - 14 }, 75) : [0, 0, -99, -99] }, sink: d => bus.basket.sink(d), act: () => void bus.basket.peek() },
     ]
   }
-  private get canDraw(): boolean { return !this.scene || this.scene.playful }
+  /** At the last stop nothing may take the drawing away any more. */
+  private get canWipe(): boolean { return !this.scene || (this.scene.playful && this.scene.tapsDraw) }
   private passenger(name: Name): void {
     const { bus, g, glass } = this, p = bus.crew[name]
     if (p.busy) { void p.s.squash(0.1); return }
@@ -248,6 +252,7 @@ export class Ride {
         if (++this.snores % 3 === 0) { void bus.tipHat(); this.speech.say(L.amca.there, { now: !g.isTalking }) } else { g.sfx('horlama'); bus.hatUp() }
         break
       case 'granny':
+        if (bus.mittenAt === 'offered') { bus.shakeOffer(); this.speech.say(L.anneanne.mitten, { asked: true }); break }
         void bus.wave()
         if (glass.ink >= ENOUGH) { p.show('joy'); g.after(1.4, () => { if (p.pose === 'joy' && !p.busy) p.show('calm') }); this.speech.say(L.anneanne.praise); g.sfx('good', { vol: 0.5 }) } else g.sfx('squeak', { pitch: 0.8 })
         break
@@ -259,6 +264,13 @@ export class Ride {
     if (glass.rolling) { this.snd.tok(); return }
     this.girlUsed = true; this.girlUntil = 0; bus.puffUp(false)
     void bus.breath('girl', { onBlow: m => { g.sfx('hoh', { pitch: g.rnd.float(0.95, 1.1) }); this.changeSheet([bus.toGlass(m)]) } })
+  }
+  /** She also lends her breath to somebody outside who has none; resolves when it leaves her mouth. */
+  girlBlows(): Promise<void> {
+    const { bus, g, glass } = this
+    if (bus.crew.girl.busy) return g.wait(0.4)
+    bus.puffUp(false)
+    return new Promise(done => void bus.breath('girl', { onBlow: m => { g.sfx('hoh'); glass.breathe([bus.toGlass(m)]); this.drops.clear(); done() } }))
   }
   changeSheet(from: Pt[]): void {
     this.glass.breathe(from); this.drops.clear()
@@ -275,7 +287,8 @@ export class Ride {
     const { bus } = this
     if (bus.mittenAt === 'worn') this.takeOff()
     else if (bus.mittenAt === 'away') this.snd.tok()
-    else if (this.canDraw) this.wear()
+    else if (this.canWipe) this.wear()
+    else void bus.mitten.hop(30)
   }
   private wear(): void {
     this.wearing = true; this.mittenUsed = true; this.wornAt = this.g.clock.now
@@ -315,25 +328,28 @@ export class Ride {
     const { bus, glass, g } = this
     if (this.scene) return this.scene.move()
     if (!this.onRing || g.clock.now < this.open) return null
-    const on = (pts: readonly Pt[]) => pts.map(p => bus.toStage(p)), empty = glass.ink < ENOUGH
+    const on = (pts: readonly Pt[]) => pts.map(p => bus.toStage(p)), empty = glass.ink < ENOUGH, asked = g.clock.now - this.askedAt < 5
     if (empty && glass.hidden) return glass.rolling ? null : { tap: bus.crew.girl.s }
     if (empty && !this.mittenUsed && bus.mittenAt === 'offered') return { drag: [bus.offerSpot, ...on(WIPE)] }
-    if (!empty && this.girlPending && this.strokes > 1) return { tap: bus.crew.girl.s }
-    if (empty || (!bus.bellDown && !this.bellOn && this.strokes < 3)) return { path: on(SETS[this.window][this.strokes % 3]) }
+    if (!empty && (asked ? this.girlAsks : this.girlPending && this.strokes > 1)) return { tap: bus.crew.girl.s }
+    if (empty || (!bus.bellDown && !this.bellOn && !asked && this.strokes < 3)) return { path: on(SETS[this.window][this.strokes % 3]) }
     return { tap: bus.bell }
   }
-  /** Help with voice and hand: after a while without a touch, or when Tipi is tapped. */
-  hint(): void {
+  /** The girl waits for a tap: because it is her turn, or because she has just puffed up her cheeks. */
+  private get girlAsks(): boolean { return this.girlPending || this.girlUntil > this.g.clock.now }
+  /** Help with voice and hand: after a while without a touch, each line twice at most; or when Tipi is tapped, as often as the child likes. */
+  hint(asked = false): void {
     const { bus, glass, speech, g } = this
     this.idle = -2
-    if (this.scene) { if (this.scene.hint()) this.showMove(); return }
-    if (!this.move()) return
-    const say = (text: string) => speech.say(text, { times: 2, instruct: true })
+    if (asked) this.askedAt = g.clock.now
+    if (this.scene) { if (this.scene.hint(asked)) this.showMove(); return }
+    if (!asked && !this.move()) return
+    const say = (text: string) => speech.say(text, { times: 2, instruct: true, asked })
     if (glass.ink < ENOUGH) {
       if (glass.hidden) { say(L.tipi.again); glass.shimmer = 1; void g.tween(glass, { shimmer: 0 }, { d: 2.5, ease: 'in', onUpdate: () => { glass.dirty = true } }); this.askGirl(3) }
-      else if (!this.mittenUsed && bus.mittenAt === 'offered') speech.say(L.anneanne.mitten, { times: 2 })
+      else if (!this.mittenUsed && bus.mittenAt === 'offered') speech.say(L.anneanne.mitten, { times: 2, asked })
       else say(L.tipi.draw)
-    } else { say(this.window === 3 ? L.tipi.ringEnd : L.tipi.ring); void bus.bell.wobble(16) }
+    } else if (asked && this.girlAsks) { say(L.tipi.girl); this.askGirl() } else { say(this.window === 3 ? L.tipi.ringEnd : L.tipi.ring); void bus.bell.wobble(16) }
     this.showMove()
   }
   /** The ghost hand shows the next move; where it draws, a line lights up under it for a moment. */
@@ -373,8 +389,21 @@ export class Ride {
 
     const eye = fingers.drawing ?? (now - this.touchedAt < 1.2 ? this.lastPoint : null)
     for (const q of this.guests) for (const h of q.heads) { h.tick(dt); h.watch(eye, dt) }
+    this.lookThrough(dt)
     this.turnShadows(dt)
     this.paint(now)
+  }
+  /** Where the glass is wiped wide open, whoever stands behind it is seen as he is, and not only eyes and mouth. */
+  private lookThrough(dt: number): void {
+    const { glass, guests } = this
+    // While breath rolls over the old picture, it still counts.
+    if (!guests.length || glass.rolling) return
+    if ((this.lookIn -= dt) < 0) {
+      this.lookIn = 0.1
+      const f = glass.read(), from = glass.page.wiped ? 0.5 : 0.75
+      for (const q of guests) for (const h of q.heads) h.clear = Math.max(0, Math.min(1, (onHead(f, { x: h.x, y: h.y, rot: h.rot, scale: h.scale, gap: 0 }).share - from) * 6))
+    }
+    for (const q of guests) for (const h of q.heads) h.seen += (h.clear - h.seen) * Math.min(1, dt * 9)
   }
   /** Shadows take turns, two seconds each, and wait while somebody aims. */
   private turnShadows(dt: number): void {
@@ -387,8 +416,12 @@ export class Ride {
   /** Where a guest of this kind puts itself on the spot its shadow has shown. */
   placeAt(kind: Kind, p: Place): Place { return { ...p, rot: kind === 'upside' ? 180 : 0, scale: ({ giant: 1.9, mouse: 0.52, twins: 0.62 } as Partial<Record<Kind, number>>)[kind] ?? 1 } }
 
+  /** The window as it is this moment, for a photo. */
+  repaint(): void { this.paint(this.g.clock.now) }
   private paint(now: number): void {
     const c = this.paper.c, { glass, out, shadow } = this
+    // Nobody left behind the glass: wipe the last one out of the fog.
+    if (glass.misty && !this.guests.length && !shadow) glass.dirty = true
     glass.misty = this.guests.length || shadow ? f => {
       if (shadow && shadow.fade > 0) {
         const n = shadow.guests.length, i = Math.floor(shadow.t / 2) % n, k = shadow.t % 2, q = shadow.guests[i]
@@ -399,6 +432,7 @@ export class Ride {
       for (const q of this.guests) for (const h of q.heads) h.paintMisty(f)
     } : null
     out.paint(c, now)
+    for (const q of this.guests) for (const h of q.heads) h.paintSeen(c)
     glass.paint(c)
     if (out.bay) out.paintGlow(c)
     for (const q of this.guests) for (const h of q.heads) h.paintTop(c)

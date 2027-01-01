@@ -102,7 +102,11 @@ export class Room implements Scene, Track {
     this.wall.draw(roomArt(g.view, p, plan, this.decor()))
     this.edges.draw(stepGlow(p, this.list))
     this.steam.at(p.door.x + 30, base - 44 - this.total - p.door.h - 26)
-    if (this.frame && plan.arch) this.frame.place(p.gap[plan.arch.gap], base - this.rise(p.gap[plan.arch.gap]) - (plan.arch.high ? p.high : p.low), p.frame)
+    if (this.frame && plan.arch) {
+      // A high board over the upper floor of a wide screen would hang in the cornice: a little lower, with a smaller picture.
+      const x = p.gap[plan.arch.gap], up = this.rise(x), tight = plan.arch.high && up > 100 && !g.portrait
+      this.frame.place(x, base - up - (plan.arch.high ? p.high : p.low) + (tight ? 24 : 0), p.frame - (tight ? 12 : 0))
+    }
     if (this.chandelier) { const drop = 320; this.chandelier.draw(chandelierArt(drop)); this.chandelier.at(p.chandelier.x - 106, p.chandelier.y - drop + 12) }
     for (const a of this.actors) a.layout()
     this.shift(this.dx, this.dy)
