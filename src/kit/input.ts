@@ -124,7 +124,11 @@ export class Input {
 
   private reg(s: Sprite): Reg {
     let r = this.regs.get(s.el)
-    if (!r) { r = { sprite: s }; this.regs.set(s.el, r); s.el.classList.add('touchable') }
+    if (!r) {
+      // Sprites that are gone would pile up over a long session.
+      if (this.regs.size > 32) for (const [el, old] of this.regs) if (old.sprite.removed && this.active?.reg !== old) this.regs.delete(el)
+      r = { sprite: s }; this.regs.set(s.el, r); s.el.classList.add('touchable')
+    }
     return r
   }
   private prune(s: Sprite): void {
