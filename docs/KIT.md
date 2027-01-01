@@ -99,6 +99,7 @@ All of these return `{ enabled, off() }`.
 - `g.trace({ path | points, tolerance: 75, onProgress(t, p), onDone })`: follow a line. Draws nothing. Lifting keeps the progress. `trace.rest()` → points for `nextMove`.
 - `g.freeze()` / `g.thaw()`: ignore touches. Only for moments under 1.5 s. Never while someone is just talking.
 
+- A drop that `onDrop` refuses gets no `onMiss`. It glides home, but with `home: false` it stays where it was let go: move it yourself. `onDrop(target, cancelled)` also runs when the system took the touch away.
 - `enabled = false` and `off()` only keep the *next* finger away. Whoever is holding the thing goes on, and `onMove` and `onEnd` still come. When a round ends or its things are swapped, call `g.input.release()` first: the hold then ends at once, with `cancelled`.
 - Tap and drag on one sprite work together. After a mere tap it glides back to its home, and a movement (`to`, `leap`) that your tap handler starts wins over that glide.
 

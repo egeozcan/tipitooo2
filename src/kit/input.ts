@@ -9,7 +9,7 @@ export interface DragOpts<T extends Target = Target> {
   /** Drop zones in stage units. The nearest one whose radius contains the finger or the sprite's centre wins. */
   targets?: () => T[]
   /** Return true to accept. The game then places the sprite, and the drag switches itself off unless `keep`. */
-  onDrop?: (target: T) => boolean | void
+  onDrop?: (target: T, cancelled: boolean) => boolean | void
   onGrab?: (pt: Pt) => void
   /** `near` is the target it would drop on now. */
   onMove?: (pt: Pt, near: T | null) => void
@@ -312,7 +312,7 @@ export class Input {
         const isTap = a.moved < STILL
         if (!isTap) {
           const near = this.near(o, a.last, s)
-          if (near && o.onDrop?.(near) === true) { if (!o.keep) ctl.enabled = false; return }
+          if (near && o.onDrop?.(near, cancelled) === true) { if (!o.keep) ctl.enabled = false; return }
           if (!near) o.onMiss?.(cancelled)
         }
         const goHome = (but?: Pt): Pt | undefined => {
