@@ -131,7 +131,7 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
     await g.wait(won ? 0.5 : 0.9)
     for (const p of bath.standing) { p.after(p.door * 0.05, () => p.cheer()); p.after(1.1 + p.door * 0.06, () => p.cheer()) }
     g.sfx('chirp', { pitch: 0.8 })
-    if (index === 0) void g.say(L.patates.usToo, { queue: true })
+    if (index === 0) void g.say(L.patates.usToo, { queue: true, still: () => bath.standing.length > 0 })
   }
   /** Those who are left jump by themselves if the child has had enough, or if no rope moves them. */
   const jump = async (list: Potato[]) => {
@@ -222,7 +222,7 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
   }
 
   if (index === 2) for (const p of loners) p.after(0.7, () => p.puzzled())
-  void g.instruct(line, { queue: true })
+  void g.instruct(line, { queue: true, still: () => !clean && !over })
   bath.live = true
   return result
 }

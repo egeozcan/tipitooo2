@@ -191,7 +191,7 @@ export class Round implements Scene {
   private ask(): void {
     const { g, roller, glow } = this.w, need = this.need()
     if (need) {
-      void g.instruct(L.tipi.empty, { queue: true })
+      void g.instruct(L.tipi.empty, { queue: true, still: () => !!this.need() })
       glow.show(need.slot, roller.origin + need.cell, 2.5)
     } else if (this.task.step === 5) void g.say(L.tipi.hop, { queue: true })
     void this.rescue()
