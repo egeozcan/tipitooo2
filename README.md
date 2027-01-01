@@ -17,26 +17,26 @@ npm run dev
 
 | Game | What it practises |
 |---|---|
-| Bacaklarım Nerede? | Parçaları eşleştirme |
-| Çek Perdeyi! | Renk karıştırma |
-| Cumburlop! | İlk kodlama: adımları sıralama ve plan yapma |
-| Fokur Fokur | Sıralama, tarif uydurma |
-| Gülmekten Çatladık | Duygular ve neden-sonuç |
-| Heykel Oynadı! | Görsel hafıza ve dikkat |
-| Hohla Çiz | Serbest çizim ve hayal gücü |
-| Hoppala Kral! | Kuvvet ayarı ve planlama |
-| İki Burunlu Kamyon | Simetri ve uzamsal düşünme |
-| Kaçtı Dondurma! | Çizgi takibi ve yazıya hazırlık |
-| Kaptan Tuvalette! | Yol bulma |
-| Kay Biraz! | Ona kadar sayma |
-| Muz Buz Tuz | İlk harfler ve uyaklar |
-| Patates Hamamı | Ortak özelliği bulma, gruplama |
-| Sakalda Ne Var? | Parçadan bütünü tanıma |
-| Terlik Terlik Simit | Örüntü kurma |
-| Tık Tık, Kim O? | Ritim |
-| Yorgan Gitti! | Denge ve neden-sonuç |
-| Yuvarlan Lokma | Zihinde döndürme, tahmin |
 | Zıpla Pehlivan | Neden ve sonuç, önceden düşünme |
+| Patates Hamamı | Ortak özelliği bulma, gruplama |
+| Kaçtı Dondurma! | Çizgi takibi ve yazıya hazırlık |
+| Fokur Fokur | Sıralama ve tarif uydurma |
+| Sakalda Ne Var? | Parçadan bütünü tanıma |
+| Çek Perdeyi! | Renk karıştırma |
+| Hoppala Kral! | Kuvvet ayarı ve planlama |
+| Kaptan Tuvalette! | Yol bulma |
+| Hohla Çiz | Serbest çizim ve hayal gücü |
+| Bacaklarım Nerede? | Parçaları eşleştirme |
+| Heykel Oynadı! | Görsel hafıza ve dikkat |
+| Cumburlop! | İlk kodlama: adımları sıralama ve plan yapma |
+| Kay Biraz! | Ona kadar sayma |
+| Tık Tık, Kim O? | Ritim |
+| Yuvarlan Lokma | Zihinde döndürme, tahmin |
+| Gülmekten Çatladık | Duygular ve neden-sonuç |
+| Terlik Terlik Simit | Örüntü kurma |
+| Yorgan Gitti! | Denge ve neden-sonuç |
+| İki Burunlu Kamyon | Simetri ve uzamsal düşünme |
+| Muz Buz Tuz | İlk harfler ve uyaklar |
 
 Every game has its own folder in `src/games/`. Whatever has a `meta.ts` there appears in the menu; `src/games/order.json` only sets the sequence.
 

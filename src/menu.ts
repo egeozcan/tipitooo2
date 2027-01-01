@@ -87,6 +87,8 @@ export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => voi
 
   const layout = () => {
     const w = el.clientWidth || innerWidth
+    // On a desktop the scroll bar takes some of the width: the buttons stay beside it.
+    el.style.setProperty('--bar', `${Math.max(0, el.offsetWidth - w)}px`)
     // A phone on its side: small pictures in one row more, so that a whole row fits under the title.
     const tall = el.clientHeight || innerHeight, low = tall < 500 && w > tall
     const cols = low ? (w < 560 ? 3 : w < 760 ? 4 : 5) : w < 560 ? 2 : w < 860 ? 3 : w < 1180 ? 4 : 5

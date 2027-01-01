@@ -26,7 +26,7 @@ svg { display: block; overflow: visible; }
 .head i:where(:not(svg *)) { font-style: normal; font-size: .5em; background: var(--ink); color: var(--snow); border-radius: 50%; width: 1.35em; height: 1.35em; display: inline-grid; place-items: center; margin-left: .22em; transform: rotate(10deg) translateY(-.5em); box-shadow: .04em .12em 0 rgb(43 38 87 / .2); }
 .host:where(:not(svg *)) { width: clamp(min(84px, 21vw), 13vw, 150px); aspect-ratio: 1; pointer-events: auto; margin: 0 0 -6px 2vw; flex: none; }
 .host .hop:where(:not(svg *)) { animation: hop .7s ease-in-out 2; }
-.tools:where(:not(svg *)) { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: calc(env(safe-area-inset-left) + 12px); right: calc(env(safe-area-inset-right) + 12px); display: flex; gap: 12px; pointer-events: none; z-index: 3; }
+.tools:where(:not(svg *)) { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: calc(env(safe-area-inset-left) + 12px); right: calc(env(safe-area-inset-right) + 12px + var(--bar, 0px)); display: flex; gap: 12px; pointer-events: none; z-index: 3; }
 .tool:where(:not(svg *)) { width: 60px; height: 60px; border-radius: 22px; background: var(--snow); padding: 10px; pointer-events: auto; box-shadow: 2px 5px 0 rgb(43 38 87 / .18); flex: none; transition: transform .15s; }
 .tool:active:where(:not(svg *)) { transform: scale(.9); }
 .tool.sound:where(:not(svg *)) { margin-left: auto; }
@@ -121,4 +121,4 @@ svg { display: block; overflow: visible; }
 @keyframes card { from { transform: scale(.3) rotate(-12deg); } to { transform: rotate(-2deg); } }
 .dev *:where(:not(svg *)), .dev *:where(:not(svg *))::before, .dev *:where(:not(svg *))::after { animation: none !important; transition: none !important; }
 @media (max-width: 699px) and (orientation: portrait) { .head:where(:not(svg *)) { top: calc(env(safe-area-inset-top) + 30px); } }
-@media (prefers-reduced-motion: reduce) { .tile.chosen .card:where(:not(svg *)), .host .hop:where(:not(svg *)), .iris .card:where(:not(svg *)), .finale .prize:where(:not(svg *)), .tipi * { animation: none; } .iris:where(:not(svg *)) { transition-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .tile.chosen .card, .host .hop, .iris .card, .finale .prize, .big, .tipi, .tipi *, .eyes.blink { animation: none !important; } .iris:where(:not(svg *)) { transition-duration: .01s; } }
