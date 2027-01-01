@@ -111,15 +111,7 @@ export class Clock {
    */
   tween<T extends object>(target: T, goal: { [K in keyof T]?: number }, o: TweenOpts = {}): Promise<void> {
     if (this.dead) return new Promise(() => {})
-    const keys = Object.keys(goal)
-    for (const w of [...this.tweens]) {
-      if (w.target !== target) continue
-      for (const k of keys) {
-        delete w.goal[k]
-        if (w.props) w.props = w.props.filter(p => p.key !== k)
-      }
-      if (!Object.keys(w.goal).length) this.finish(w)
-    }
+    this.stop(target, Object.keys(goal))
     const e = typeof o.ease === 'function' ? o.ease : ease[o.ease ?? 'out']
     return new Promise(resolve => {
       this.tweens.push({
@@ -128,9 +120,15 @@ export class Clock {
       })
     })
   }
-  /** Stop all tweens of a target where they are. Their promises resolve. */
-  stop(target: object): void {
-    for (const w of this.tweens.filter(w => w.target === target)) this.finish(w)
+  /** Stop the tweens of a target where they are, all or only those of some properties. Their promises resolve. */
+  stop(target: object, keys?: string[]): void {
+    for (const w of this.tweens.filter(w => w.target === target)) {
+      for (const k of keys ?? []) {
+        delete w.goal[k]
+        if (w.props) w.props = w.props.filter(p => p.key !== k)
+      }
+      if (!keys || !Object.keys(w.goal).length) this.finish(w)
+    }
   }
   isTweening = (target: object): boolean => this.tweens.some(w => w.target === target)
 

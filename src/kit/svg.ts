@@ -108,19 +108,27 @@ export class Sprite {
   /** Jump to a position. */
   at(x: number, y: number): this { this._x = x; this._y = y; this.apply(); return this }
   /** Tween position, `rot`, `scale`, `sx`, `sy` or `alpha`. Resolves when it arrives. */
-  to(goal: SpriteGoal, o: TweenOpts = {}): Promise<void> { return this.clock.tween(this as Sprite, goal, o) }
-  /** Jump to a point in an arc. */
+  to(goal: SpriteGoal, o: TweenOpts = {}): Promise<void> {
+    if (goal.x != null || goal.y != null) this.endLeap()
+    return this.clock.tween(this as Sprite, goal, o)
+  }
+  private leaping: { t: number } | null = null
+  private endLeap(): void { if (this.leaping) { const p = this.leaping; this.leaping = null; this.clock.stop(p) } }
+  /** Jump to a point in an arc. Turning and growing with `to()` can go on meanwhile; a newer movement or a grab ends the leap. */
   async leap(x: number, y: number, o: { d?: number; height?: number } = {}): Promise<void> {
-    const d = o.d ?? 0.55, h = o.height ?? 120, p = { t: 0 }, x0 = this._x, y0 = this._y
-    this.clock.stop(this)
+    this.endLeap()
+    this.clock.stop(this, ['x', 'y'])
+    const d = o.d ?? 0.55, h = o.height ?? 120, x0 = this._x, y0 = this._y, p = (this.leaping = { t: 0 })
     await this.clock.tween(p, { t: 1 }, {
       d, ease: 'linear',
       onUpdate: () => { if (!this.removed) this.at(x0 + (x - x0) * p.t, y0 + (y - y0) * p.t - Math.sin(p.t * Math.PI) * h) },
     })
+    if (this.leaping !== p) return
+    this.leaping = null
     void this.squash(0.2)
   }
   /** Stop all movement where it is. */
-  stop(): this { this.clock.stop(this); return this }
+  stop(): this { this.endLeap(); this.clock.stop(this); return this }
   toFront(): this { this.el.parentNode?.appendChild(this.el); return this }
   toBack(): this { const p = this.el.parentNode; p?.insertBefore(this.el, p.firstChild); return this }
   /** Move into another parent. Local coordinates stay the same. */
@@ -184,7 +192,7 @@ export class Sprite {
     if (this.removed) return
     this.removed = true
     this.loopStop?.()
-    this.clock.stop(this); this.clock.stop(this.f)
+    this.stop(); this.clock.stop(this.f)
     this.el.remove()
   }
 }

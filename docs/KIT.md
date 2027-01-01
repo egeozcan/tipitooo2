@@ -66,7 +66,7 @@ On a phone 110 units are about 8 mm: that is the minimum size of anything toucha
 |---|---|
 | `at(x, y)` | jump there |
 | `to({x, y, rot, scale, sx, sy, alpha}, { d: 0.35, ease: 'out', delay })` | tween (seconds). Promise. A newer tween on the same property wins. Eases: `linear in out inOut back inBack elastic bounce` or a function |
-| `leap(x, y, { d, height })` | jump there in an arc and squash |
+| `leap(x, y, { d, height })` | jump there in an arc and squash; `rot` and `scale` tweens go on, a newer movement or a grab ends it |
 | `pop() squash() wobble(deg) shake() hop(height)` | reactions layered over any movement; safe to spam |
 | `idle('breathe' \| 'bob' \| 'sway' \| 'pulse', amount, period)`, `calm()` | endless idle motion |
 | `draw(markup)` | replace the art, keep position and handlers |
@@ -130,11 +130,12 @@ While `fn` returns `null` the hand disappears and the waiting time starts again.
   bell ding sparkle good yay hmm giggle chirp toot zip rustle creak drumroll magic toy`. Vary `pitch` for repeated sounds.
 - `sounds.json`: `{ "horlama": { "prompt": "funny gentle old lady snore, cartoon, single", "sec": 1.4, "like": "slideDown" } }`. English prompt for a sound generator, length up to 4 s,
   and the kit sound that stands in until it is recorded. Use it for what synthesis can't do: laughter, animals, crowds, engines, snores. `g.sfx('horlama')` plays it.
-- `g.note('marimba', 'C4' | midi, { dur, vol, delay })`: `marimba bell kalimba pluck bass flute organ brass choir accordion` and drums `kick snare hat shaker clap tom wood darbuka`.
+- `g.note('marimba', 'C4' | midi, { dur, vol, delay, music })`: `marimba bell kalimba pluck bass flute organ brass choir accordion` and drums `kick snare hat shaker clap tom wood darbuka`.
 - `g.tone({ wave, from, to, dur, vol, delay, vib: [rate, depth], lp })`, `g.noise({ type, from, to, q, dur, vol, delay })`: build your own noises. Keep `vol` ≤ 0.35.
 - `const s = g.steady({ wave: 'triangle' | 'wind' | …, pitch, vol })`, `s.set({ pitch, vol })`, `s.stop()`: a sound that follows a finger. Always stop it when the finger lifts.
 - `g.music('calm' | 'bouncy' | 'silly' | 'sneaky' | 'dreamy' | 'sea' | 'market' | 'kitchen' | 'parade' | 'night' | Song | null)`: quiet, generated, ducks under the voice.
-  If the game itself makes music, stop it or use a drums-only `Song`.
+  If the game itself makes music, stop it or use a drums-only `Song`. A background tune that you play yourself with `g.note` needs `music: true`: then the
+  music switch silences it and it ducks under the voice. Notes that answer the child's touch don't, because they are the game.
 
 ## Effects, time, chance, memory
 

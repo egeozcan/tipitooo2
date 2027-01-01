@@ -174,9 +174,9 @@ export type Instrument =
   | 'kick' | 'snare' | 'hat' | 'shaker' | 'clap' | 'tom' | 'wood' | 'darbuka'
 
 /** Play a pitched note or drum. `delay` in seconds from now. */
-export function note(inst: Instrument, pitch: string | number = 'C4', o: { dur?: number; vol?: number; delay?: number } = {}): void {
+export function note(inst: Instrument, pitch: string | number = 'C4', o: { dur?: number; vol?: number; delay?: number; music?: boolean } = {}): void {
   if (!running() || !settings.sound) return
-  play(inst, hz(pitch), ctx!.currentTime + (o.delay ?? 0), o.dur, o.vol ?? 0.5, sfxBus)
+  play(inst, hz(pitch), ctx!.currentTime + (o.delay ?? 0), o.dur, o.vol ?? 0.5, o.music ? musicBus : sfxBus)
 }
 function play(inst: Instrument, f: number, t: number, dur0: number | undefined, vol: number, out: AudioNode): void {
   const c = ctx!
