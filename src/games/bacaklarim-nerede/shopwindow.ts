@@ -8,6 +8,7 @@ import { H } from './palette'
 import type { Who } from './people'
 import { Drawing, outcome, possible, towards, type Plan } from './plans'
 import type { Memory } from './memory'
+import type { Still } from './still'
 import { awning, chain, dusk, shutter, sill, strap, street } from './street'
 import type { Talk } from './talk'
 import { toss } from './toss'
@@ -16,7 +17,7 @@ import type { Piece, Wall } from './wall'
 
 /** Seconds of free play before the shutter's strap comes down. */
 const OPEN = 60
-interface Stage { g: Game; band: Band; wall: Wall; usta: Usta; guide: Guide; talk: Talk; memory: Memory }
+interface Stage { g: Game; band: Band; wall: Wall; usta: Usta; guide: Guide; talk: Talk; memory: Memory; still: Still }
 
 /**
  * The shop window, seen from the pavement. Everything is a toy here: halves swap freely, passers-by
@@ -25,6 +26,8 @@ interface Stage { g: Game; band: Band; wall: Wall; usta: Usta; guide: Guide; tal
 export class ShopWindow {
   private passers: Passer[] = []
   private seen: string[] = ['', '', '']
+  /** Who has come up to the window and looks at it. */
+  private there = [false, false, false]
   private scratching: (() => void)[] = []
   private flying = false
   private throws = 0
@@ -37,6 +40,10 @@ export class ShopWindow {
   private lastPlan: Plan | null = null
   private awningS!: Sprite; private shutterS!: Sprite; private duskS!: Sprite; private chainS!: Sprite; private strapS: Sprite | null = null
   private strapCtl: DragControl | null = null
+  /** Counts the times the strap has shown what it is for, so that only the last one goes on; when that was; and whether it was done for a child who sits still. */
+  private shows = 0
+  private shownAt = 0
+  private reminded = false
   /** How far the shutter is down, and whether it has to be drawn again for a new layout. */
   private t = 0
   private stale = true
@@ -75,10 +82,11 @@ export class ShopWindow {
       touched: p => this.touched(p),
     }
     wall.pieces.forEach(p => { if (p.who === 'naciye' && p.part === 'body') void g.tween(p, { pan: 1 }, { d: 0.5 }) })
-    this.passers.forEach((p, i) => void g.wait(i * 0.22).then(() => p.walk(0, 1.1)).then(() => { if (p.is('walk')) p.do('stand') }))
+    // In single file, so that nobody walks through anybody. They look first, and only then find it dull.
+    const come = this.passers.map(async (p, c) => { await p.arrive([-110, 5, 120][c]); await g.wait(0.45); this.there[c] = true })
     // Nuri Usta may still be praising the cheese. Then she lets him finish, and his pat waits for her.
     const begin = () => { if (this.closed || this.begun) return; this.begun = true; this.wholeFor = 1; if (!this.swaps && !this.throws && !this.flying) void talk.now(L.topuzlu.bored) }
-    if (usta.eating) void g.until(() => !g.isTalking).then(begin); else begin()
+    void come[0].then(() => (usta.eating ? g.until(() => !g.isTalking) : undefined)).then(begin)
     guide.set({ kind: 'scene', next: () => this.next(), help: () => this.help(), idle: { after: 5, fn: () => { if (this.swaps || this.hinted) return; this.hinted = true; void g.say(L.tipi.mix); guide.demo(this.swapMove()) } } })
     g.tick(dt => this.frame(dt))
     g.after(OPEN, () => this.wantStrap())
@@ -88,10 +96,11 @@ export class ShopWindow {
   // ------------------------------------------------------------------ passers-by
 
   private frame(dt: number): void {
-    const { wall, band } = this.s
+    const { wall, band, usta, still } = this.s
     if (this.closed) return
     const voices: Voice[] = []
     this.passers.forEach((p, c) => {
+      if (!this.there[c]) return
       const low = wall.at(c, 1)!, sig = wall.calm || !(low.busy || low.held || wall.at(c, 0)!.busy || wall.at(c, 0)!.held) ? wall.pieces.filter(q => q.col === c).map(q => q.who + q.part + q.row).sort().join() : this.seen[c]
       if (sig !== this.seen[c]) { this.seen[c] = sig; this.look(p, c) }
       if (p.dancing) voices.push((['left', 'middle', 'right'] as const)[c])
@@ -100,7 +109,9 @@ export class ShopWindow {
     const whole = [0, 1, 2].every(c => wall.matches(c)) && wall.calm && !this.flying
     this.wholeFor = !whole ? 0 : this.begun ? this.wholeFor + dt : this.wholeFor
     // The first pat comes after one second and shows the joke; a child who was quicker needs no showing.
-    if (this.wholeFor > 2) { this.wholeFor = 0; void this.pat() }
+    if (this.wholeFor > 2 && !usta.eating) { this.wholeFor = 0; void this.pat() }
+    if (still.sec < 1) this.reminded = false
+    else if (this.strapS && !this.reminded && Math.min(still.sec, this.s.g.clock.now - this.shownAt) > 12 && wall.calm && !wall.locked) { this.reminded = true; void this.showStrap(true) }
   }
   /** Somebody sees a new picture: boredom under a whole person, else a scratch of the head, and off they go. */
   private look(p: Passer, c: number): void {
@@ -198,11 +209,12 @@ export class ShopWindow {
   }
   /** Tipi, touched again and again: a swap, then Naciye, then the strap, even if it is not there yet. */
   private help(): void {
-    const { g, guide, wall } = this.s, turn = this.turns++ % 3
+    const { g, guide, wall, talk } = this.s
     if (this.closed || !wall.calm || wall.locked) return
+    const turn = this.turns++ % 3
     if (turn === 0) { void g.say(L.tipi.mix); guide.demo(this.plan ?? this.swapMove()) }
     else if (turn === 1) { void g.say(L.tipi.pan); guide.demo({ tap: wall.find('naciye', 'body')!.s.sprite }) }
-    else { this.bringStrap(); void this.showStrap() }
+    else { void talk.now(L.usta.close); this.bringStrap(); void this.showStrap(true) }
   }
 
   // ------------------------------------------------------------------ closing time
@@ -214,12 +226,16 @@ export class ShopWindow {
     if (g.input.busy || this.flying || g.isTalking) { g.after(0.5, () => this.wantStrap()); return }
     this.bringStrap()
     void talk.now(L.usta.close)
+    // A new thing that only hangs there tells nobody that it wants to be pulled. It shows that as soon as no finger is at work.
+    const first = () => { if (this.shows) return; if (g.input.busy) g.after(0.3, first); else void this.showStrap() }
+    g.after(1.1, first)
   }
   private bringStrap(): void {
     const { g } = this.s
     if (this.strapS) return
     const p = strapAt(g), s = (this.strapS = g.add(strap(), { layer: 'front', x: p.x, y: -80, hitRect: [-70, -58, 140, 118] }))
     this.chainS.alpha = 1
+    this.shownAt = g.clock.now
     g.sfx('creak', { pitch: 0.8, vol: 0.7 })
     void s.to({ y: p.from }, { d: 0.7, ease: 'back' })
     const ctl = (this.strapCtl = g.drag(s, {
@@ -229,21 +245,31 @@ export class ShopWindow {
       onGrab: () => { g.sfx('creak'); this.s.guide.touched() },
       onMove: () => this.pull(this.along()),
       onDrop: () => { void this.close(); return true },
-      onMiss: () => g.sfx('creak', { pitch: 1.5 }),
+      // Hardly moved: it glides home and shows how far it can go.
+      onMiss: () => { const short = this.along() < 0.3; g.sfx('creak', { pitch: 1.5 }); if (short) g.after(0.4, () => void this.showStrap()) },
     }))
     g.tap(s, () => { void s.wobble(8); g.sfx('creak', { pitch: 1.3, vol: 0.6 }); void this.showStrap() })
     g.onLayout(() => { if (this.closed) return; const a = strapAt(g); ctl.home = { x: a.x, y: a.from }; s.stop(); s.at(a.x, a.from); this.pull(0) })
     g.tick(() => { if (!this.closed && !s.held) this.pull(this.along()); this.chainS.draw(chain(g, s.y)) })
   }
   private along(): number { const a = strapAt(this.s.g); return Math.max(0, Math.min(1, (this.strapS!.y - a.from) / (a.to - a.from))) }
-  /** Pulled down a little, and it rolls back by itself. */
-  private async showStrap(): Promise<void> {
-    const s = this.strapS!, { g } = this.s, a = strapAt(g)
-    if (s.held || this.closed) return
-    await s.to({ y: a.from + (a.to - a.from) * 0.3 }, { d: 0.55, ease: 'inOut' })
-    if (s.held || this.closed) return
-    g.sfx('creak', { pitch: 1.4, vol: 0.6 })
-    await s.to({ y: a.from }, { d: 0.6, ease: 'back' })
+  /** Pulled down a little, and it rolls back by itself. With `hand` the helping hand does the pulling, twice, as it does with every other drag. */
+  private async showStrap(hand = false): Promise<void> {
+    const s = this.strapS!, { g, guide } = this.s, a = strapAt(g), run = ++this.shows, low = a.from + (a.to - a.from) * (hand ? 0.45 : 0.3)
+    const on = () => run === this.shows && !s.held && !this.closed && !(hand && g.input.busy)
+    this.shownAt = g.clock.now
+    if (!on()) return
+    if (hand) guide.demo({ drag: [{ x: a.x, y: a.from }, { x: a.x, y: low }] })
+    for (let i = 0; i < (hand ? 2 : 1); i++) {
+      // In step with the hand: it comes, presses, pulls at its own speed and lets go.
+      if (hand) { await g.wait(0.59); if (!on()) return; g.sfx('creak', { vol: 0.6 }) }
+      await s.to({ y: low }, { d: hand ? (low - a.from) / 380 : 0.55, ease: 'inOut' })
+      if (!on()) return
+      if (hand) { await g.wait(0.12); if (!on()) return }
+      g.sfx('creak', { pitch: 1.4, vol: 0.6 })
+      await s.to({ y: a.from }, { d: 0.59, ease: 'back' })
+      if (!on()) return
+    }
   }
   private pull(t: number): void {
     if (t === this.t && !this.stale) return

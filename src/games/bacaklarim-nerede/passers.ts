@@ -36,13 +36,13 @@ function back(k: Kind): string {
       joint('head', `<circle cx="-25" cy="3" r="6" fill="${c.skin}"/><circle cx="25" cy="3" r="6" fill="${c.skin}"/>` + cut.circle(0, 0, 25, k === 'bun' ? c.hair : c.skin, { sh: 3 }) + (k === 'bun' ? ln('M-14 -12Q-4 0 -8 14M14 -12Q4 0 8 14', '#B3A9B8', 3) : p('M-25 -5C-27 14 -16 27 -9 23Q0 29 9 23C16 27 27 14 25 -5Z', c.hair)) + HATS[k].back) +
       limb('armL', c.coat, 15) + limb('armR', c.coat, 15) + joint('handL', `<circle r="8" fill="${c.skin}"/>`) + joint('handR', `<circle r="8" fill="${c.skin}"/>`)))
 }
-/** Slumped, side-on, with a yawn that `.yawn` opens. */
+/** Slumped, side-on, with a yawn that `.yawn` opens. `.far` and `.near` are the legs: that is also how they trudge along. */
 function side(k: Kind): string {
   const c = CLOTHES[k]
-  return `<ellipse cx="0" cy="76" rx="38" ry="8" fill="${C.ink}" opacity=".18"/>` + ln('M-6 34L-2 52L-8 66', c.leg, 17) + ln('M8 34L10 52L4 66', darken(c.leg, 0.12), 17) + p('M-18 62H6Q14 66 13 75H-18Z', c.shoe) + p('M-4 62H18Q27 66 26 75H-4Z', darken(c.shoe, 0.1)) +
+  return `<ellipse cx="0" cy="76" rx="38" ry="8" fill="${C.ink}" opacity=".18"/>` + `<g class="far">${ln('M-6 34L-2 52L-8 66', c.leg, 17)}${p('M-18 62H6Q14 66 13 75H-18Z', c.shoe)}</g><g class="near">${ln('M8 34L10 52L4 66', darken(c.leg, 0.12), 17)}${p('M-4 62H18Q27 66 26 75H-4Z', darken(c.shoe, 0.1))}</g><g class="top">` +
     cut.path('M-10 -18C-30 -8 -32 24 -24 42H24C30 20 24 -12 8 -20Z', c.coat, { sh: 4 }) + ln('M2 -8Q18 14 16 40', darken(c.coat, 0.14), 16) + `<circle cx="16" cy="46" r="8" fill="${c.skin}"/>` + (k === 'bun' ? p('M-16 -14Q4 -24 14 -16L10 -4H-14Z', '#C2476B') : '') +
     `<g transform="translate(12 -36) rotate(16)"><g class="nod">` + cut.circle(0, 0, 25, c.skin, { sh: 3 }) + p(k === 'bun' ? 'M4 -25C-20 -28 -30 -8 -24 10C-20 20 -12 24 -6 22C-12 4 -8 -10 12 -22Z' : 'M-4 -25C-24 -24 -30 -4 -22 12L-10 10V-6Z', c.hair) +
-    `<circle cx="26" cy="3" r="6.500" fill="${darken(c.skin, 0.06)}"/>` + ln('M8 -4Q13 0 18 -4', C.ink, 4) + `<ellipse class="yawn" cx="14" cy="13" rx="7" ry="8" fill="#8c2f45"/><ellipse cx="3" cy="8" rx="6" ry="4" fill="${C.pink}" opacity=".7"/>` + HATS[k].side + '</g></g>'
+    `<circle cx="26" cy="3" r="6.500" fill="${darken(c.skin, 0.06)}"/>` + ln('M8 -4Q13 0 18 -4', C.ink, 4) + `<ellipse class="yawn" cx="14" cy="13" rx="7" ry="8" fill="#8c2f45"/><ellipse cx="3" cy="8" rx="6" ry="4" fill="${C.pink}" opacity=".7"/>` + HATS[k].side + '</g></g></g>'
 }
 /** The lady with the bun, from the front: only at the very end. */
 function front(): string {
@@ -83,6 +83,8 @@ export class Passer {
   private joints = new Map<string, SVGElement>()
   private act: Act = 'walk'; private was: Act = 'walk'; private blend = 1
   private yawnT = 0
+  /** Counts the walks, so that whoever is sent off meanwhile does not stop. */
+  private ways = 0
   /** Where they stand, and how far from there they still are on their way in or out. */
   readonly away = { x: 0 }
   constructor(private g: Game, readonly kind: Kind, private spot: () => { x: number; y: number }) {
@@ -94,7 +96,15 @@ export class Passer {
     g.tap(this.s, () => this.shrug())
   }
   private place(): void { const q = this.spot(); this.s.at(q.x + this.away.x, q.y) }
-  walk(x: number, d: number): Promise<void> { return this.g.tween(this.away, { x }, { d, ease: 'inOut' }) }
+  walk(x: number, d: number): Promise<void> { this.ways++; return this.g.tween(this.away, { x }, { d, ease: 'inOut' }) }
+  /** Along the pavement from the left, `ahead` of the edge of the screen. Looks up at the window only when it is reached. */
+  async arrive(ahead: number): Promise<void> {
+    const { g } = this, x = g.view.x + ahead - this.spot().x, way = ++this.ways
+    this.away.x = x; this.act = this.was = 'walk'
+    this.show('side', true)
+    await g.tween(this.away, { x: 0 }, { d: Math.max(0.3, -x / 400), ease: t => t * (1.3 - 0.3 * t) })
+    if (way === this.ways) this.do('stand')
+  }
   /** Turn round, with a quick flip. */
   show(v: 'back' | 'side' | 'front', now = false): void {
     if (v === this.view && !now) return
@@ -108,7 +118,6 @@ export class Passer {
     if (now) { change(); return }
     void this.s.to({ sx: 0.05 }, { d: 0.09, ease: 'in' }).then(() => { change(); void this.s.to({ sx: 1 }, { d: 0.22, ease: 'back' }) })
   }
-  is(a: Act): boolean { return this.view === 'back' && this.act === a }
   do(a: Act): void {
     if (this.view === 'side') this.show('back')
     if (a === this.act) return
@@ -119,6 +128,13 @@ export class Passer {
 
   private frame(dt: number, now: number): void {
     const b = beatOf(now)
+    if (this.view === 'side' && this.act === 'walk') {
+      const s = sin(PI * 2.4 * b), turn = (c: string, r: number, x: number) => this.s.$(c)?.setAttribute('transform', `translate(0 ${f1(-5 * max(0, r))}) rotate(${f1(-26 * r)} ${x} 34)`)
+      turn('.far', s, -6); turn('.near', -s, 8)
+      this.s.$('.top')?.setAttribute('transform', `translate(0 ${f1(-5 * (1 - abs(s)))}) rotate(${f1(3 + 2 * s)} 0 40)`)
+      this.s.$('.yawn')?.setAttribute('transform', 'translate(14 13) scale(.5 .12) translate(-14 -13)')
+      return
+    }
     if (this.view === 'side') {
       this.yawnT -= dt
       if (this.yawnT < -1.8) { this.yawnT = 4.5 }

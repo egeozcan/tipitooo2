@@ -1,4 +1,4 @@
-import { defineGame, type Game } from '../../kit'
+import { defineGame, type Game, type Sprite } from '../../kit'
 import { Band } from './band'
 import { moreSets, shopFront } from './cards'
 import { folded, shapeOf } from './dough'
@@ -11,6 +11,7 @@ import { Drawing, outcome, possible, same, type Plan } from './plans'
 import { bench, CART, ledge, sceneryDefs, shop, trolley } from './scenery'
 import { screenDefs } from './screens'
 import { ShopWindow } from './shopwindow'
+import { Still } from './still'
 import { streetDefs } from './street'
 import { Talk } from './talk'
 import { toss } from './toss'
@@ -32,12 +33,12 @@ export default defineGame(async (g: Game) => {
   const counter = g.add('', { layer: 'back', inert: true })
   const furnish = () => { if (!counter.removed) { shelf.draw(ledge(g)); counter.draw(bench(g, sets < 4)) } }
   g.onLayout(furnish)
-  const wall = new Wall(g, band), talk = new Talk(g)
+  const wall = new Wall(g, band), still = new Still(g), talk = new Talk(g, still)
   usta.watch = () => wall.inHand
   usta.table = () => g.pos(benchY(g), BENCH_FRONT)
   /** Set while everybody is whole and Naciye may be touched. */
   let ready: (() => void) | null = null
-  const guide = new Guide(g, wall, () => !!ready)
+  const guide = new Guide(g, wall, still, () => !!ready)
   // Scenery that is touched puffs dust.
   g.surface({ yields: true, down: p => {
     guide.touched(); g.sfx('tap', { pitch: 0.6, vol: 0.6 })
@@ -49,6 +50,8 @@ export default defineGame(async (g: Game) => {
 
   let drawing: Drawing | null = null
   let slipped = 0
+  /** The gözleme of round 3, kept for later. */
+  let plate: Sprite | null = null
 
   wall.hooks = {
     grabbed: () => guide.touched(),
@@ -207,22 +210,25 @@ export default defineGame(async (g: Game) => {
     rounds++
     g.progress(done, rounds)
     // He puts the old gözleme on a plate, so that his head is free for the next one.
-    const plate = g.add('', { layer: 'back', inert: true })
-    g.onLayout(() => { if (plate.removed) return; const p = ustaAt(g, 4); plate.at(p.x - 74 * p.s, g.pos(646, 978)); plate.scale = p.s * 0.85 })
-    void usta.pocket().then(() => { plate.draw(folded()); void plate.pop() })
+    const dish = (plate = g.add('', { layer: 'back', inert: true }))
+    g.onLayout(() => { if (dish.removed) return; const p = ustaAt(g, 4); dish.at(p.x - 74 * p.s, g.pos(646, 978)); dish.scale = p.s * 0.85 })
+    void usta.pocket().then(() => { dish.draw(folded()); void dish.pop() })
     unpin()
     await rollIn([old ? opener : other], 4)
     wall.lock('toss', false)
     await strike(ring(g.rnd.shuffle(['naciye', opener, 'ece', 'can'])), old)
     if (planned || (memory.plans && memory.landed > 0)) { propose(); void talk.now(L.naciye.plan) }
     guide.set({ kind: 'fix' })
+    let smiled!: () => void
+    const smile = new Promise<void>(res => { smiled = res })
     await finishRound('usta', memory.plans, () => {
-      // The bump makes the old one hop off its plate, right into his hand.
-      g.after(0.35, () => { plate.remove(); void usta.bite('bench', () => talk.now(L.usta.cheese)) })
+      // The bump makes the old one hop off its plate, right into his hand. One that sticks to his face he eats first.
+      g.after(0.15, () => { if (usta.shape !== 'flat') dish.remove(); void usta.bite('bench', () => { void talk.now(L.usta.cheese); smiled() }) })
     })
     beat()
-    // He has had his bite. Chewing and smiling go on in the shop window, where the child can already play.
-    await g.wait(2.5)
+    // He smiles at last. That goes on in the shop window, where the child can already play.
+    await smile
+    await g.wait(0.35)
   }
 
   // ------------------------------------------------------------------ the shop window
@@ -231,9 +237,9 @@ export default defineGame(async (g: Game) => {
   g.sfx('whoosh', { pitch: 0.7 }); g.sfx('bell')
   await door.to({ x: 0 }, { d: 0.32, ease: 'in' })
   unpin(true); usta.clear()
-  const shopWindow = new ShopWindow({ g, band, wall, usta, guide, talk, memory })
+  const shopWindow = new ShopWindow({ g, band, wall, usta, guide, talk, memory, still })
   wall.lock('toss', false)
-  shelf.remove(); counter.remove()
+  shelf.remove(); counter.remove(); plate?.remove()
   shopWindow.build([opener, 'naciye', skater])
   door.toFront()
   await g.wait(0.1)
@@ -267,7 +273,7 @@ export default defineGame(async (g: Game) => {
       }))
       // The hand taps each picture in turn; it recommends nothing.
       let turn = 0
-      const show = (aloud: boolean) => { if (aloud) void g.say(L.usta.choose); guide.demo({ tap: cards[turn++ % 2] }) }
+      const show = (aloud: boolean) => { if (aloud) guide.tell(L.usta.choose); guide.demo({ tap: cards[turn++ % 2] }) }
       guide.set({ kind: 'scene', next: () => (first ? { tap: cards[0] } : null), help: () => show(true), idle: { after: 5, fn: () => show(turn % 4 === 3) } })
     })
   }

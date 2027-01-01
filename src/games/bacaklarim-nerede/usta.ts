@@ -30,6 +30,8 @@ export class Usta {
   private get tail(): number { return this.g.pos(1, 0.42) }
   /** Busy with a gözleme in his hand. */
   eating = false
+  /** Something is in his hand that a slap would knock away. */
+  private full = false
 
   constructor(private g: Game, private band: Band, spot: () => UstaSpot) {
     this.spot = spot
@@ -42,7 +44,7 @@ export class Usta {
     this.arm = g.add(`<svg class="cover" x="-600" y="-900" width="1200" height="1900"><g transform="translate(600 900)"><path class="sleeve-shade" fill="none" stroke="${C.ink}" stroke-width="34" stroke-linecap="round" opacity=".14"/><path class="sleeve" fill="none" stroke="#B9A27C" stroke-width="34" stroke-linecap="round"/><g class="hand">${handArt()}</g><g class="held"></g></g></svg>`, { layer: 'front', inert: true, alpha: 0 })
     this.setMood('flat')
     g.onLayout(() => { this.s.stop(); this.arm.stop(); this.place(); if (this.shape === 'scarf') this.hat.draw(worn('scarf', this.tail)) })
-    g.tap(this.s, () => void this.slap())
+    g.tap(this.s, () => { if (this.full) this.twitch(); else void this.slap() })
     g.tick((dt, now) => this.frame(dt, now))
   }
   private place(): void { const p = this.spot(); for (const s of [this.s, this.arm]) { s.at(p.x, p.y); s.scale = p.s } }
@@ -53,7 +55,7 @@ export class Usta {
     for (const s of [this.s, this.arm]) void s.to({ x: p.x, y: p.y, scale: p.s }, { d, ease: 'inOut' })
   }
   /** What he stands behind hides him from `bottom` on, in his own units. */
-  standBehind(bottom: number): void { this.trunk.draw(torso(bottom)); this.s.setHit([-84, -70, 168, Math.min(260, bottom + 70)]) }
+  standBehind(bottom: number): void { this.trunk.draw(torso(bottom)); this.s.setHit([-84, -70, 168, Math.min(260, bottom + 70)]); if (this.arm) this.drawArm() }
   /** Hands down, head bare, eyes ahead: for a change of scenery. Only a bite is finished in peace. */
   clear(): void { this.takeOff(); if (this.eating) return; this.act++; this.hold(''); this.setMood('flat'); this.lookAt(0, 0, 0.01); this.g.clock.stop(this.hand); this.hand.on = 0; this.drawArm() }
   private local(p: Pt): Pt { return { x: (p.x - this.s.x) / this.s.scale, y: (p.y - this.s.y) / this.s.scale } }
@@ -145,6 +147,15 @@ export class Usta {
     this.lookAt(0, 0, 0.3)
   }
 
+  /** Touched with a gözleme in his hand: that one he does not let go of. Only his moustache jumps. */
+  private twitch(): void {
+    const { g } = this, m = { t: 0 }
+    g.sfx('thud', { pitch: 1.5, vol: 0.5 }); this.band.note('naciye', 0.2)
+    void this.head.squash(0.09); void this.hat.hop(16, 0.3)
+    // The face is drawn anew while he chews, so the moustache is looked up every time.
+    void g.tween(m, { t: 1 }, { d: 0.55, ease: 'linear', onUpdate: () => this.front.$('.tache')?.setAttribute('transform', `rotate(${(15 * Math.sin(m.t * Math.PI * 5) * (1 - m.t)).toFixed(1)} 0 26)`) })
+  }
+
   // --- gözleme ---
   /** It lands: flat ones slap over the whole face first and slide down to the moustache. */
   land(shape: Shape): void {
@@ -182,9 +193,11 @@ export class Usta {
   async pocket(): Promise<void> {
     if (!this.shape) return
     const run = this.begin(1)
+    this.full = true
     await this.reach(40, -34, 160, 0.2)
     this.takeOff(); this.hold(slice()); this.g.sfx('swish')
     await this.reach(16, 128, 40, 0.24, 'inOut')
+    this.full = false
     this.hold(''); this.g.sfx('drop', { vol: 0.6 })
     if (run !== this.act) return
     void this.rest(); this.lookAt(0, 0, 0.3)
@@ -192,25 +205,38 @@ export class Usta {
   /** A gözleme in his hand: he looks, bites, and smiles at last. `from`: where the hand finds it. */
   async bite(from: 'head' | 'bench', smile: () => void): Promise<void> {
     const { g } = this, run = this.begin(-1)
-    this.eating = true
-    if (from === 'head') { await this.reach(-40, -34, 160, 0.2); this.takeOff() } else await this.reach(-78, Math.min(170, this.edge - 20), 170, 0.16)
+    this.eating = this.full = true
+    if (this.shape === 'flat') await this.peel()
+    else if (from === 'head') { await this.reach(-40, -34, 160, 0.2); this.takeOff() } else await this.reach(-78, Math.min(170, this.edge - 20), 170, 0.16)
     this.hold(slice()); g.sfx('swish')
     await this.reach(-52, 78, 180, 0.22, 'back')
-    this.lookAt(-0.8, 0.9, 0.2)
-    await g.wait(0.45)
+    this.lookAt(-0.8, 0.9, 0.15)
+    await g.wait(0.32)
     await this.reach(-22, 62, 180, 0.2, 'inOut')
     this.hold(slice(1)); g.sfx('isirik'); this.setMood('shut')
     void this.head.squash(0.06)
     g.burst(this.s.x, this.s.y + 40 * this.s.scale, { n: 8, shape: 'dot', colors: [P.dough, P.doughSpot], power: 150, life: 0.5, size: 9 })
     void this.reach(-58, 88, 180, 0.25)
-    for (let i = 0; i < 2; i++) { void this.front.squash(0.08); await g.wait(0.18) }
+    void this.front.squash(0.08); await g.wait(0.24)
     this.setMood('joy')
     void this.head.pop(1.06)
     smile()
-    await g.wait(1.7)
-    this.eating = false
+    await g.wait(2)
+    this.eating = this.full = false
     this.setMood('flat'); this.lookAt(0, 0, 0.1)
     if (run === this.act) { this.hold(''); void this.rest() }
+  }
+
+  /** A flat one sticks to the very mouth that wants to eat it. It slides on, off his chin and into the hand below. */
+  private async peel(): Promise<void> {
+    const { g, hat } = this
+    this.lookAt(0, 1, 0.2)
+    void this.reach(-34, 112, 184, 0.3)
+    await g.wait(0.22)
+    g.sfx('cam', { pitch: 1, vol: 0.5 })
+    await hat.to({ x: -6, y: 50, scale: 0.72 }, { d: 0.26, ease: 'in' })
+    await hat.to({ x: -34, y: 92, scale: 0.5, rot: -35 }, { d: 0.16, ease: 'in' })
+    this.takeOff()
   }
 
   private frame(dt: number, now: number): void {

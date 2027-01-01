@@ -1,6 +1,7 @@
 import type { Game, Move } from '../../kit'
 import { L } from './lines'
 import { type Drawing, towards } from './plans'
+import type { Still } from './still'
 import type { DropResult, Piece, Wall } from './wall'
 
 /** What is going on, as far as help is concerned. */
@@ -30,7 +31,7 @@ export class Guide {
   private cancel: (() => void) | null = null
 
   /** `canThrow`: everybody is whole and Naciye has raised her pan. */
-  constructor(private g: Game, private wall: Wall, private canThrow: () => boolean) {
+  constructor(private g: Game, private wall: Wall, private still: Still, private canThrow: () => boolean) {
     g.hintAfter = Infinity
     g.nextMove(() => this.forced ?? this.next())
     g.onHelp(() => { this.help(); return true })
@@ -54,6 +55,8 @@ export class Guide {
     if (before < 4 && this.drops >= 4) g.after(0.9, () => this.sign())
     if (this.drops >= 6) { this.drops = 2; g.after(0.9, () => this.hand()) }
   }
+  /** Help that comes by itself speaks only as long as somebody seems to be there; the signs and the hand go on. */
+  tell(line: string): void { if (this.still.sec < 45) void this.g.say(line) }
   /** Show one particular move with the ghost hand. */
   demo(m: Move | null): void { this.forced = m; void this.g.showHint(); this.forced = null }
 
@@ -92,22 +95,22 @@ export class Guide {
   private sign(): void {
     const { g, wall, task } = this, p = this.unfinished()
     if (task.kind !== 'fix' || !this.next() || g.input.busy) return
-    if (p) { wall.hopTogether(p.who); g.after(0.6, () => { if (!g.input.busy) wall.hopTogether(p.who) }); void g.say(L.tipi.same); return }
+    if (p) { wall.hopTogether(p.who); g.after(0.6, () => { if (!g.input.busy) wall.hopTogether(p.who) }); this.tell(L.tipi.same); return }
     if (!this.plan()) { this.hand(); return }
     this.drawing!.flutter(); wall.lightColumn(wall.cols - 1, true)
     g.after(1.6, () => wall.lightColumn(wall.cols - 1, false))
-    void g.say(L.tipi.last)
+    this.tell(L.tipi.last)
   }
   /** Step 2: the hand shows it. */
   private hand(aloud = true): void {
     const { g, task } = this, m = this.next()
     if (task.kind !== 'fix' || !m || g.input.busy) return
-    if (aloud) { this.spoke = g.clock.now; void g.say(task.first ? L.tipi.swap : 'tap' in m ? L.tipi.pan : L.tipi.here) }
+    if (aloud) { this.spoke = g.clock.now; this.tell(task.first ? L.tipi.swap : 'tap' in m ? L.tipi.pan : L.tipi.here) }
     void g.showHint()
   }
   private help(): void {
     const { task, g } = this
-    this.idle = 0
+    this.idle = 0; this.still.touched()
     if (task.kind === 'scene') { task.help(); return }
     if (task.kind !== 'fix' || !this.next()) return
     if (task.first || (!this.unfinished() && !this.plan())) { this.hand(); return }

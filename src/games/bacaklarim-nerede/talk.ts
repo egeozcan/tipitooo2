@@ -1,19 +1,20 @@
 import type { Game } from '../../kit'
 import { L } from './lines'
+import type { Still } from './still'
 import type { Piece } from './wall'
 import type { Who } from './people'
 
-/** Who says what, and when to keep quiet: remarks keep four seconds apart and never talk over anybody. */
+/** Who says what, and when to keep quiet: remarks keep four seconds apart, never talk over anybody, and stop when nobody plays. */
 export class Talk {
   private last = -9
   private heard = new Map<string, number>()
-  constructor(private g: Game) {}
+  constructor(private g: Game, private still: Still) {}
   /** A line that belongs to the story. */
   now(text: string): Promise<void> { this.last = this.g.clock.now; return this.g.say(text) }
   /** A remark in passing. */
   comment(text: string, gap = 4): void {
     const now = this.g.clock.now
-    if (this.g.isTalking || now - this.last < gap) return
+    if (this.g.isTalking || now - this.last < gap || this.still.sec > 15) return
     // The same joke only comes back after a while.
     if (now - (this.heard.get(text) ?? -99) < 16) return
     this.heard.set(text, now)
