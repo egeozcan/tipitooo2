@@ -85,6 +85,8 @@ export class Game {
   private missesInARow = 0
   private ghost: Sprite
   private ghosting = 0
+  private ghostRuns = 0
+  private shown: Move | null = null
   private talking = 0
   private sayQueue: Promise<void> = Promise.resolve()
   private ro: ResizeObserver
@@ -267,13 +269,25 @@ export class Game {
     void this.ghost.to({ alpha: 0 }, { d: 0.15 })
   }
   private where(t: Thing): Pt { return t instanceof Sprite ? t.center() : t }
-  /** Demonstrate the current move with the ghost hand, now. */
+  private sameMove(a: Move | null, b: Move): boolean {
+    const way = (m: Move): Thing[] => ('tap' in m ? [m.tap] : 'hold' in m ? [m.hold] : 'drag' in m ? [...m.drag] : [...m.path])
+    if (!a || Object.keys(a).join() !== Object.keys(b).join()) return false
+    const p = way(a), q = way(b)
+    return p.length === q.length && p.every((t, i) => {
+      const u = q[i]
+      if (t instanceof Sprite && u instanceof Sprite) return t === u
+      const s = this.where(t), e = this.where(u)
+      return Math.hypot(s.x - e.x, s.y - e.y) < 40
+    })
+  }
+  /** Demonstrate the current move with the ghost hand, now. A hand that still shows something else is replaced. */
   async showHint(): Promise<void> {
     const move = this.currentMove()
-    if (!move || this.ghosting || this.input.busy) return
-    const run = (this.ghosting = this.clock.now + 0.0001), h = this.ghost, alive = () => this.ghosting === run
+    if (!move || this.input.busy || (this.ghosting && this.sameMove(this.shown, move))) return
+    const run = (this.ghosting = ++this.ghostRuns), h = this.ghost, alive = () => this.ghosting === run
+    this.shown = move
     const show = async (p: Pt) => {
-      h.at(p.x + 30, p.y + 60); h.scale = 1.12
+      h.stop(); h.at(p.x + 30, p.y + 60); h.scale = 1.12
       void h.to({ alpha: 0.95 }, { d: 0.25 })
       await h.to({ x: p.x, y: p.y }, { d: 0.45, ease: 'inOut' })
     }

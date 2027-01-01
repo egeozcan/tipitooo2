@@ -112,7 +112,7 @@ game with exactly these moves. For open-ended play return a sensible move until 
 While `fn` returns `null` the hand disappears and the waiting time starts again. Never leave the child without something to do for more than about 3 s.
 
 - `g.miss(sprite?)`: a try that did not work. Soft sound, small shake, counts towards the ghost hand. Add the funny reaction yourself. `g.hit()` resets the count.
-- `g.showHint()` shows the hand now. `g.hintAfter = 12` changes how long the kit waits (seconds, default 6.5; `Infinity` = never).
+- `g.showHint()` shows the hand now; a hand that still shows an outdated move is replaced, one that shows the same move goes on. `g.hintAfter = 12` changes how long the kit waits (seconds, default 6.5; `Infinity` = never).
 - `g.onHelp(times => …)`: your own answer when Tipi is tapped, e.g. a different hint the second time. Return `true` if you handled it completely; otherwise the kit repeats
   the last `instruct` line and shows the hand as usual.
 
