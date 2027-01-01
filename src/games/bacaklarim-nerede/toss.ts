@@ -138,12 +138,13 @@ export async function toss(g: Game, wall: Wall, usta: Usta, band: Band, o: TossO
       await out.to(usta.crown, { d: 0.32, ease: 'in' })
     } else {
       g.sfx('whoosh')
-      const a = { x: out.x, y: out.y }, to = usta.crown, edge = wall.toStage({ x: (wall.cols * W) / 2, y: 0 }).x
-      const c = g.portrait ? { x: edge + 120, y: (a.y + to.y) / 2 } : { x: (a.x + to.x) / 2 + 30, y: Math.min(a.y, to.y) - 190 }, t = { v: 0 }
-      void out.to({ scale: usta.s.scale * 1.15 }, { d: 0.5 })
-      await g.tween(t, { v: 1 }, { d: 0.52, ease: 'linear', onUpdate: () => {
+      const a = { x: out.x, y: out.y }, to = usta.crown, small = out.scale, big = usta.s.scale * 1.15, t = { v: 0 }
+      // Always out over the top edge. Held upright, he stands below the sets: there it has to rise higher, and comes a little nearer to the child, because all of it must be seen.
+      const below = g.portrait && to.y > a.y, near = g.pos(0, 0.3), c = { x: (a.x + to.x) / 2 + (below ? 0 : g.pos(30, 80)), y: Math.min(a.y, to.y) - (below ? 330 : 190) }
+      await g.tween(t, { v: 1 }, { d: below ? 0.56 : 0.52, ease: 'linear', onUpdate: () => {
         const u = 1 - t.v, p: Pt = usta.crown
         out.at(u * u * a.x + 2 * u * t.v * c.x + t.v * t.v * p.x, u * u * a.y + 2 * u * t.v * c.y + t.v * t.v * p.y); out.rot = shape === 'spin' ? 8 : 360 * t.v
+        out.scale = (small + (big - small) * t.v) * (1 + near * Math.sin(Math.PI * t.v))
       } })
     }
     out.remove()

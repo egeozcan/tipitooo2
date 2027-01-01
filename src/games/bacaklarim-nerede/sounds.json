@@ -2,11 +2,11 @@
   "cizirt": { "prompt": "old television static burst, short crackle when the picture jumps, single", "sec": 0.5, "like": "rustle" },
   "gum": { "prompt": "open hand slapping the wooden box of an old television once, dull hollow thump with a tiny rattle", "sec": 0.5, "like": "thud" },
   "cuf": { "prompt": "single chuff of a small toy steam train, soft and round", "sec": 0.5, "like": "whoosh" },
-  "zil": { "prompt": "bicycle bell, two quick cheerful rings", "sec": 0.8, "like": "ding" },
+  "zil": { "prompt": "bicycle bell ringing: ring ring, ring ring", "sec": 1.2, "like": "ding" },
   "tava": { "prompt": "butter sizzling in a hot pan, short lively sizzle", "sec": 1.2, "like": "rustle" },
   "lop": { "prompt": "soft floppy flatbread slapping onto a face, single comic wet flap, no voice", "sec": 0.5, "like": "squish" },
-  "cam": { "prompt": "soft dough squeaking slowly down a window pane, comic rubbery squeak", "sec": 1.1, "like": "squeak" },
-  "isirik": { "prompt": "one big bite into a crisp flatbread, then two contented chews, close up, cartoon", "sec": 1.1, "like": "munch" },
+  "cam": { "prompt": "cartoon sound: a squeegee sliding slowly down a window, long squeak", "sec": 1.5, "like": "squeak" },
+  "isirik": { "prompt": "cartoon eating: one crunchy bite, then chewing nom nom nom", "sec": 1.6, "like": "munch" },
   "esneme": { "prompt": "one long bored yawn of an elderly passer-by, funny, gentle", "sec": 1.6, "like": "slideDown" },
   "kepenk": { "prompt": "metal shop shutter rattling down and hitting the ground with a clang", "sec": 1.4, "like": "drumroll" }
 }

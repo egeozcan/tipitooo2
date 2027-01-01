@@ -92,7 +92,12 @@ export class World {
   setScene(scene: Scene, d = 0.7): void {
     this.from = this.scene; this.scene = scene; this.change.t = 0
     if (d) void this.g.tween(this.change, { t: 1 }, { d, ease: 'inOut' }); else this.change.t = 1
-    this.rows.forEach((r, i) => { const on = i < this.count; for (const s of [r.storey, r.hook, r.hit, r.sheet.card, r.sheet.front]) s.visible = on })
+    this.rows.forEach((r, i) => {
+      const on = i < this.count, y = this.rowY(i)
+      // A new storey is at its place, and still invisible, before the tower has grown past it.
+      if (on && !r.storey.visible) { r.storey.alpha = r.hook.alpha = 0; r.storey.at(TOWER, y); r.hook.at(TOWER, y); r.sheet.card.at(0, y); r.sheet.front.at(0, y) }
+      for (const s of [r.storey, r.hook, r.hit, r.sheet.card, r.sheet.front]) s.visible = on
+    })
   }
   /** Move in on the payoff, or back (`null`). */
   focus(on: 'pool' | 'deck' | null, d = 0.8): void {

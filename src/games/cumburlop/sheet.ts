@@ -6,11 +6,11 @@ import { maskFace, silhouette } from './figure'
 import { BODIES, type Who } from './rig'
 
 /** A hole in the paper: whose shape, and how far beside the fall line. `torn`: ripped open, not cut. */
-export interface Opening { who: Who; state: State; dx: number; torn?: boolean }
+export interface Opening { who: Who; state: State; dx: number; size?: number; torn?: boolean }
 
 const W = SHEET_W / 2, H = SHEET_H / 2
 const PAPER = `M${-W} ${-H + 3}C${-W * 0.5} ${-H - 3} ${W * 0.4} ${-H + 4} ${W} ${-H}L${W - 3} ${H - 4}C${W * 0.5} ${H + 3} ${-W * 0.4} ${H - 4} ${-W + 3} ${H}Z`
-const turned = (o: Opening, art: string) => `<g transform="translate(${o.dx} 0) scale(${FIT})${o.state.flip ? ' rotate(180)' : ''}">${art}</g>`
+const turned = (o: Opening, art: string) => `<g transform="translate(${o.dx} 0) scale(${o.size ?? FIT})${o.state.flip ? ' rotate(180)' : ''}">${art}</g>`
 /** Rips that run away from a torn hole. To the left is the hole that was cut: only two nicks there, or both would grow together. */
 const rips = (colour: string) => `<g fill="${colour}">${[[-44, -54, -54, -82], [56, -50, 74, -84], [60, 8, 88, 0], [-46, 54, -58, 82], [50, 54, 74, 82]].map(([x, y, tx, ty]) => {
   const n = Math.hypot(tx - x, ty - y), ax = (-(ty - y) / n) * 13, ay = ((tx - x) / n) * 13

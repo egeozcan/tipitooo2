@@ -11,6 +11,11 @@ export class Talk {
   constructor(private g: Game, private still: Still) {}
   /** A line that belongs to the story. */
   now(text: string): Promise<void> { this.last = this.g.clock.now; return this.g.say(text) }
+  /** A line of the story that lets whoever is speaking finish. Left out if it is no longer true by then; `begins` runs if it had to wait and its turn has come. */
+  after(text: string, still: () => boolean = () => true, begins?: () => void): void {
+    this.last = this.g.clock.now
+    void this.g.say(text, { queue: true, still: () => { if (!still()) return false; this.last = this.g.clock.now; begins?.(); return true } })
+  }
   /** A remark in passing. */
   comment(text: string, gap = 4): void {
     const now = this.g.clock.now

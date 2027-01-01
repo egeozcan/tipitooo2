@@ -267,6 +267,8 @@ export class Pictures {
     this.board.at(o.x, o.y); this.board.visible = this.shown > 0.01 && this.hasRack
     for (const p of this.all) {
       const held = this.held === p
+      // What has faded away takes no touch either: on the way down the top of the tower slides up behind the home button.
+      for (const c of p.ctl) c.enabled = held || w.near < 0.5
       if (!held) {
         // A springy way home: fast, one small overshoot.
         for (const [d, v] of [['dx', 'vx'], ['dy', 'vy']] as const) { p[v] += (-p[d] * 420 - p[v] * 30) * dt; p[d] += p[v] * dt }

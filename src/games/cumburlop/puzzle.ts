@@ -204,8 +204,9 @@ export async function playPuzzle(b: Beach, z: Puzzle, who: Diver, gag: Gag, firs
   a.act('cheer'); a.fig.express('joy'); void a.go(b.floating(), { d: 0.35, ease: 'back' })
   g.sfx('good')
   for (const x of [0.16, 0.84]) g.burst(g.view.x + g.view.w * x, g.view.y + g.view.h * 0.3, { n: 14, shape: ['star', 'paper'], power: 360 })
-  if (gag === 0) { void diverSays.then(() => { if (!over) void g.say(L.amca.soup, { queue: true, still: () => !over }) }); b.folk[0].mood('grumpy') } else if (gag === 1) b.folk.forEach(f => { if (f.who === 'hanim') { f.mood('wow'); f.fold(0) } else f.mood('joy') })
-  await g.wait(gag === 0 ? 1.2 : 0.9)
+  let heard: Promise<unknown> = g.wait(0.9)
+  if (gag === 0) { heard = g.wait(0.25).then(() => Promise.race([g.say(L.amca.soup), g.wait(2.1)])); b.folk[0].mood('grumpy') } else if (gag === 1) b.folk.forEach(f => { if (f.who === 'hanim') { f.mood('wow'); f.fold(0) } else f.mood('joy') })
+  await heard
   over = true
   signal()
   b.onPlan = b.onRow = b.onSkip = b.onPoke = b.onDrop = b.onReturned = () => {}

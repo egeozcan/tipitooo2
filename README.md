@@ -42,7 +42,8 @@ Every game has its own folder in `src/games/`. Whatever has a `meta.ts` there ap
 
 ## How it is made
 
-- TypeScript and Vite, without a framework. All pictures are drawn in code as SVG, and the music and most noises are synthesised.
+- TypeScript and Vite, without a framework. All pictures are drawn in code as SVG. Voices, special noises and most of
+  the music are recorded (see below); notes and small noises are synthesised, and so is everything whose recording is missing.
 - `src/kit/` is the small game kit that all games share: touch, movement, voice, sounds, drawing and help. [docs/KIT.md](docs/KIT.md) explains it.
 - [docs/DESIGN_BRIEF.md](docs/DESIGN_BRIEF.md) says what makes a game good for this age, and `docs/design/` has the plan of each game.
 - `src/games/_ornek/` is a small example game. It only shows up in development, at `/?dev#_ornek`.
@@ -66,5 +67,8 @@ node scripts/build-audio.mjs --dry
 
 lists what would be recorded, without doing it. Without `--dry`, the script records everything new through fal.ai, listens to each clip again to check that the right words were
 said, and packs them into `public/audio/`. This needs access to `fal.run` and costs money. Lines without a recording are spoken by the device's own Turkish voice.
+
+The background music is made with `scripts/build-music.mjs` from the descriptions in `scripts/music.config.json`: instrumental loops in `public/audio/music/`, in the
+key of the game that uses them.
 
 The font is Fredoka. It lacks the letters ğ, ş and İ, so `scripts/make-font.py` builds them from its own parts.

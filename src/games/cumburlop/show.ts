@@ -9,6 +9,8 @@ import { isPlain, PICS, simulate, worthKeeping, type Hook } from './plan'
 import { DIVERS } from './rig'
 
 const LANES = [-150, 0, 150] as const
+/** Three side by side: a little smaller, so that paper stays between them. */
+const CROWDED = 0.82
 
 /** Three blank sheets and every picture there is, as often as the child likes. Resolves when the pool has closed. */
 export async function playShow(b: Beach, firstDiver: number): Promise<void> {
@@ -178,7 +180,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
       if (!a) return
       since = g.clock.now
       const k = crew.indexOf(a)
-      falls.push(b.fall(a, plan, [null, null, null], { row: 0.4, dx: LANES[k % 3], lead: k === 0, tempo }).then(() => { w.pool.rough = 0.3; sound.plip(); a.upright(0.15); void a.go(b.floating(LANES[k % 3], 0.95), { d: 0.2 }) }))
+      falls.push(b.fall(a, plan, [null, null, null], { row: 0.4, dx: LANES[k % 3], size: CROWDED, lead: k === 0, tempo }).then(() => { w.pool.rough = 0.3; sound.plip(); a.upright(0.15); void a.go(b.floating(LANES[k % 3], 0.95), { d: 0.2 }) }))
       if (waiting.length) places()
     }
     const front = () => { jump = waiting[0]?.glass() ?? null }, point = g.tick(front)
@@ -189,12 +191,14 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     phase = 'queue'
     while (waiting.length) { await g.wait(0.1); if (g.clock.now - since > 2.5) push() }
     point(); jump = null; phase = 'fall'
-    b.onAnywhere = () => { if (tempo.k === 1) { tempo.k = 1.8; g.sfx('whoosh', { pitch: 1.3 }) } }
+    // The round is complete: the last ones fall a little faster, and much faster when touched.
+    tempo.k = 1.35
+    b.onAnywhere = () => { if (tempo.k < 1.8) { tempo.k = 1.8; g.sfx('whoosh', { pitch: 1.3 }) } }
     await Promise.all(falls)
     b.onAnywhere = null
 
     // Silence. Then the biggest one of all.
-    await g.wait(0.5)
+    await g.wait(0.4)
     w.pool.setTea(simulate(plan).every(s => s.pose === 'teapot'))
     b.boom(true); g.confetti()
     parasol.show(false)
@@ -226,7 +230,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
       void last.sprite.squash(0.25)
     })
     g.after(0.95, () => { if (!drop.fell) { g.sfx('gulus'); seats.forEach((a, i) => { a.fig.express('joy'); g.after(i * 0.07, () => void a.sprite.hop(20, 0.36)); g.after(0.5 + i * 0.06, () => void a.sprite.hop(14, 0.34)) }) } })
-    await g.wait(0.6)
+    await g.wait(0.45)
     parties++; parasol.free()
     if (parties === 1) g.progress(b.total, b.total)
     if (parties === 2) b.once(L.amca.parasol, { queue: true })
@@ -237,8 +241,8 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     await drop.poked
     idle(); b.onPerson = null; phase = 'fall'
     void b.garland.drop(false)
-    w.pool.setTea(false)
-    await b.drench()
+    // Tea falls as tea; the pool is filled with water again.
+    await b.drench(() => w.pool.setTea(false))
     who = (who + 1) % 3; pics.recast(DIVERS[who])
     w.focus(null); parasol.show(true); void g.tween(pics, { shown: 1 }, { d: 0.5, ease: 'back', delay: 0.3 })
     g.musicLevel(1, 0.8)

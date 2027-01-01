@@ -50,15 +50,23 @@ export default defineGame(async (g: Game) => {
 
   let drawing: Drawing | null = null
   let slipped = 0
+  /** Naciye is about to whisper her first plan: nobody else has anything to say then. */
+  let whispers = false
   /** The gözleme of round 3, kept for later. */
   let plate: Sprite | null = null
 
   wall.hooks = {
     grabbed: () => guide.touched(),
     dropped: r => guide.dropped(r),
-    joined: who => { band.play(wall.pieces.filter(p => p.part === 'whole').map(p => p.who)); void talk.now(L[who].found) },
+    joined: (who, first) => {
+      band.play(wall.pieces.filter(p => p.part === 'whole').map(p => p.who))
+      if (first) { void talk.now(L[who].found); return }
+      // One drop has made two people whole. The second waits for the first and then jumps for joy once more, unless the story has gone on by then.
+      const p = wall.find(who)!, at = g.clock.now
+      talk.after(L[who].found, () => g.clock.now - at < 2.2 && wall.calm && !wall.locked && !whispers, () => { p.joy = 1.4; void p.s.sprite.hop(22, 0.38) })
+    },
     allWhole: () => { usta.lookAt(-0.8, -0.2) },
-    performs: (body, on) => { if (!wall.locked) talk.stack(body, on) },
+    performs: (body, on) => { if (!wall.locked && !guide.due) talk.stack(body, on) },
     refused: who => { if (g.clock.now - slipped > 1.5) { slipped = g.clock.now; void talk.now(L[who].mine) } },
     touched: p => { if (p.who !== 'naciye' || !ready) return false; const go = ready; ready = null; go(); return true },
   }
@@ -123,7 +131,10 @@ export default defineGame(async (g: Game) => {
   async function finishRound(end: 'glass' | 'usta', plans: boolean, landed?: () => void): Promise<void> {
     await solved()
     let off: (() => void) | null = null
-    if (plans && !drawing && memory.landed === 0) { off = firstDrawing(); void talk.now(L.naciye.plan) } else drawing?.flutter()
+    if (plans && !drawing && memory.landed === 0) {
+      // She lets the last one shout for joy first.
+      off = firstDrawing(); whispers = true; talk.after(L.naciye.plan, () => !wall.locked)
+    } else drawing?.flutter()
     // Half a second of grace: a double tap on the last join must not throw before anybody has looked.
     const n = wall.find('naciye')!
     n.joy = 0
@@ -134,7 +145,7 @@ export default defineGame(async (g: Game) => {
     const puff = g.every(0.5, () => { if (n.pan < 0.9 || n.held) return; const q = wall.point(n, 66, -150); g.burst(q.x, q.y, { n: 1, shape: 'dot', colors: ['#FFFDF7'], power: 30, angle: -90, spread: 60, gravity: -60, life: 0.8, size: 15 }) })
     guide.set({ kind: 'fix' })
     await thrown
-    off?.(); sizzle(); puff()
+    off?.(); sizzle(); puff(); whispers = false
     guide.set({ kind: 'none' })
     wall.lock('toss', true)
     const plan = outcome(wall), last = wall.at(wall.cols - 1, 0)!
@@ -169,7 +180,7 @@ export default defineGame(async (g: Game) => {
     wall.show(wall.find(opener)!)
     if (opener === 'riza') for (let i = 0; i < 3; i++) g.after(i * 0.28, () => { const q = wall.point(wall.find('riza')!, 53, -110); g.fx.ring(q.x, q.y - i * 14, 40 + i * 8, '#FFFDF7', 0.8); g.sfx('cuf', { pitch: 1 + i * 0.12 }) })
     await rollIn(['naciye'], 2)
-    void talk.now(L.usta.proud)
+    talk.after(L.usta.proud)
     wall.lock('show', false)
   } else {
     wall.cols = 2
@@ -201,7 +212,7 @@ export default defineGame(async (g: Game) => {
   memory.count()
   beat()
   await usta.wonder()
-  void talk.now(L.usta.order)
+  talk.after(L.usta.order)
   await g.wait(1.2)
 
   // ------------------------------------------------------------------ two more sets, or the shop window
@@ -228,7 +239,8 @@ export default defineGame(async (g: Game) => {
     beat()
     // He smiles at last. That goes on in the shop window, where the child can already play.
     await smile
-    await g.wait(0.35)
+    // A golden frame wants to be looked at.
+    await g.wait(memory.plans && (drawing as Drawing | null)?.perfect ? 1.2 : 0.35)
   }
 
   // ------------------------------------------------------------------ the shop window
@@ -252,8 +264,9 @@ export default defineGame(async (g: Game) => {
   function choose(): Promise<boolean> {
     wall.lock('choice', true)
     wall.moveTo(() => wallAway(g), 0.45, 0.6)
-    void talk.now(L.usta.choose)
     let first = true
+    // The pictures are there at once, but he finishes his sentence before he asks.
+    talk.after(L.usta.choose, () => first)
     return new Promise(res => {
       const cards = [moreSets(old ? opener : other), shopFront()].map((art, i) => {
         const s = g.add(art)
@@ -274,7 +287,7 @@ export default defineGame(async (g: Game) => {
       // The hand taps each picture in turn; it recommends nothing.
       let turn = 0
       const show = (aloud: boolean) => { if (aloud) guide.tell(L.usta.choose); guide.demo({ tap: cards[turn++ % 2] }) }
-      guide.set({ kind: 'scene', next: () => (first ? { tap: cards[0] } : null), help: () => show(true), idle: { after: 5, fn: () => show(turn % 4 === 3) } })
+      guide.set({ kind: 'scene', next: () => (first ? { tap: cards[0] } : null), help: () => { turn %= 2; show(true) }, idle: { after: 5, fn: () => show(turn % 4 === 3) } })
     })
   }
 })

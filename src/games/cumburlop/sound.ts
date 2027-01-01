@@ -4,7 +4,7 @@ import type { Who } from './rig'
 
 /** Sunny plucks and a shaker: a beach bar in the morning. */
 export const BEACH: Song = {
-  bpm: 108, root: 65, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0, 5, 3, 1, 4], bass: 'x..x..x.', arp: '..x.x.xx', hat: 'x.xxx.xx', lead: 0.14,
+  track: 'beach', bpm: 108, root: 65, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0, 5, 3, 1, 4], bass: 'x..x..x.', arp: '..x.x.xx', hat: 'x.xxx.xx', lead: 0.14,
   insts: { arp: 'pluck', lead: 'marimba', hat: 'shaker' }, vol: 0.85,
 }
 /** Everybody performs at their own pitch. */

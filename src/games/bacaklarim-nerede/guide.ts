@@ -29,6 +29,8 @@ export class Guide {
   private spoke = -99
   private forced: Move | null = null
   private cancel: (() => void) | null = null
+  /** After too many fruitless drops a sign is on its way: nobody starts a remark that it would cut off. */
+  due = false
 
   /** `canThrow`: everybody is whole and Naciye has raised her pan. */
   constructor(private g: Game, private wall: Wall, private still: Still, private canThrow: () => boolean) {
@@ -52,9 +54,10 @@ export class Guide {
       if (g.clock.now - this.spoke > 8) { this.spoke = g.clock.now; void g.say(L.tipi.swap, { queue: true, still: () => this.task === task }) }
       return
     }
-    if (before < 4 && this.drops >= 4) g.after(0.9, () => this.sign())
-    if (this.drops >= 6) { this.drops = 2; g.after(0.9, () => this.hand()) }
+    if (before < 4 && this.drops >= 4) this.soon(() => this.sign())
+    if (this.drops >= 6) { this.drops = 2; this.soon(() => this.hand()) }
   }
+  private soon(fn: () => void): void { this.due = true; this.g.after(0.9, () => { this.due = false; fn() }) }
   /** Help that comes by itself speaks only as long as somebody seems to be there; the signs and the hand go on. */
   tell(line: string): void { if (this.still.sec < 45) void this.g.say(line) }
   /** Show one particular move with the ghost hand. */
@@ -81,15 +84,16 @@ export class Guide {
     if (this.unfinished()) return wall.bw ? [11, 19] : [6, 12]
     return this.plan() ? [12, 24] : [Infinity, 3]
   }
+  /** Help that comes by itself lets everybody finish first. */
   private wait(dt: number): void {
-    const { task } = this
+    const { task } = this, quiet = !this.g.isTalking
     if (this.g.input.frozen || !this.next()) return
     this.idle += dt
-    if (task.kind === 'scene') { if (task.idle && this.idle > task.idle.after) { this.idle = 0; task.idle.fn() } return }
+    if (task.kind === 'scene') { if (task.idle && quiet && this.idle > task.idle.after) { this.idle = 0; task.idle.fn() } return }
     if (this.owed && this.idle > 0.9) { this.owed = false; this.idle = -2; this.hand(false); return }
     const [a, b] = this.pace
-    if (this.level === 0 && this.idle > a) { this.level = 1; this.sign() }
-    if (this.idle > b) { this.level = 0; this.idle = -3; this.hand(this.hands++ % 3 === 0) }
+    if (quiet && this.level === 0 && this.idle > a) { this.level = 1; this.sign() }
+    if (quiet && this.idle > b) { this.level = 0; this.idle = -3; this.hand(this.hands++ % 3 === 0) }
   }
   /** Step 1: the halves of one person hop together, or the drawing flutters. */
   private sign(): void {
@@ -113,10 +117,14 @@ export class Guide {
     this.idle = 0; this.still.touched()
     if (task.kind === 'scene') { task.help(); return }
     if (task.kind !== 'fix' || !this.next()) return
-    if (task.first || (!this.unfinished() && !this.plan())) { this.hand(); return }
+    if (task.first || (!this.unfinished() && !this.plan())) { this.answer(); return }
     this.sign()
     this.cancel?.()
-    const off = g.after(3, () => this.hand())
+    // Three seconds later, or as soon as Tipi has finished.
+    const then = () => { if (g.isTalking) off = g.after(0.2, then); else this.answer() }
+    let off = g.after(3, then)
     this.cancel = () => { off(); this.cancel = null }
   }
+  /** The hand that was asked for. The next one that comes by itself takes its time and stays silent: this has just been said. */
+  private answer(): void { this.hand(); this.level = 0; this.idle = -3; this.hands = 1 }
 }

@@ -39,7 +39,8 @@ export interface Hooks {
   /** A finger is on a set. */
   grabbed?: () => void
   dropped?: (r: DropResult, p: Piece) => void
-  joined?: (who: Who) => void
+  /** Somebody is whole. `first`: nobody else is through the same drop, half a second before. */
+  joined?: (who: Who, first: boolean) => void
   allWhole?: () => void
   /** A body starts to suffer from its neighbour. */
   performs?: (body: Piece, other: Piece) => void
@@ -274,15 +275,15 @@ export class Wall {
     joins.forEach((col, i) => {
       const pair = [this.at(col, 0)!, this.at(col, 1)!], wait = moved.some(r => r !== p && r.col === col) ? 0.46 : 0.17
       for (const r of pair) { r.joining = true; this.arm(r) }
-      g.after(wait + i * 0.5, () => this.join(pair, i === joins.length - 1))
+      g.after(wait + i * 0.5, () => this.join(pair, i === 0, i === joins.length - 1))
     })
     if (!joins.length && !whole) { this.wrongAt = g.clock.now; g.after(0.46, () => this.perform(p.col)) }
     return joins.length > 0
   }
   /** Çat! The bar between the halves melts, and in black and white the colour comes. */
-  private join(pair: Piece[], last: boolean): void {
+  private join(pair: Piece[], first: boolean, last: boolean): void {
     const { g } = this, [{ who, col, s: { bw: faded } }, legs] = pair
-    if (pair.some(r => r.busy)) { g.after(0.05, () => this.join(pair, last)); return }
+    if (pair.some(r => r.busy)) { g.after(0.05, () => this.join(pair, first, last)); return }
     for (const r of pair) { r.joining = false; this.arm(r) }
     // Nobody can part them while they wait. Should it ever happen all the same, they simply stay two halves.
     if (legs.col !== col || !this.matches(col) || !pair.every(r => this.pieces.includes(r))) return
@@ -302,7 +303,7 @@ export class Wall {
     void p.s.sprite.hop(26, 0.4)
     const c = this.point(p, 0, 0)
     g.burst(c.x, c.y, { n: 14, shape: ['star', 'dot'], colors: [C.lemon, C.snow, C.marigold], power: 360, size: 15 })
-    this.hooks.joined?.(who)
+    this.hooks.joined?.(who, first)
     if (last && this.allWhole) this.hooks.allWhole?.()
   }
   private ghosts: Screen[] = []

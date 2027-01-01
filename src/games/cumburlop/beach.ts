@@ -1,4 +1,4 @@
-import { blob, C, ease, type Game, type Move, type Pt, type Sprite } from '../../kit'
+import { blob, C, type Control, ease, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { Actor, type Spot } from './actor'
 import { Folk } from './bathers'
 import { lolly } from './costume'
@@ -90,16 +90,17 @@ export class Beach {
       touched: () => this.touch(),
       returned: () => this.onReturned(),
     })
+    const pokes: [Sprite, Control][] = []
     for (const who of DIVERS) {
       const a = (this.divers[who] = new Actor(g, this.world, who, this.world.liftSlot, this.onLift))
       a.show(false)
-      g.tap(a.sprite, () => this.tapDiver(a))
+      pokes.push([a.sprite, g.tap(a.sprite, () => this.tapDiver(a))])
     }
     this.diver = this.divers.nine
     this.folk = BATHERS.map((who, i) => new Folk(g, this.world, who, i, a => { this.touch(); return this.onPerson?.(a) ?? false }))
     this.drop = new Drop(g, wet, () => this.world.pool.tint, () => { this.touch(); this.onDrop() })
     this.garland = new Garland(g, strings, swag, g.load<Doll[]>('garland', []).filter(d => DIVERS.includes(d?.who as Diver) || BATHERS.includes(d?.who as never)), () => this.touch())
-    this.world.rows.forEach((r, i) => g.tap(r.hit, () => this.tapRow(i)))
+    this.world.rows.forEach((r, i) => pokes.push([r.hit, g.tap(r.hit, () => this.tapRow(i))]))
     g.surface({ yields: true, down: p => { if (!this.onAnywhere) this.splashAbout(p); this.touch() } })
     g.music(BEACH)
     g.nextMove(() => this.move())
@@ -109,6 +110,8 @@ export class Beach {
       for (const a of this.actors) a.tick()
       for (const f of this.folk) f.tick(dt, now)
       this.drop.tick(now); this.garland.tick(dt, now)
+      // Nobody can be poked who is hidden, or has slid out of the picture or under the home button while the camera looks down.
+      for (const [s, tap] of pokes) { const at = this.world.near > 0.01 ? s.center() : null; tap.enabled = s.visible && (!at || (at.y > 0 && (at.y > 125 || at.x > 125))) }
       // A diver is easy to poke however small the tower is.
       // In the close-up they are big, and sit side by side.
       const r = this.world.near > 0.5 ? Math.round(Math.max(62, 58 / this.world.cam.s)) : Math.round(Math.max(84, 64 / this.world.cam.s))
@@ -215,8 +218,8 @@ export class Beach {
    * is less to wait for; `tempo`: how fast time passes, for somebody else to change. A touch makes it faster as soon as
    * something has torn. Whoever has seen one fall need not watch the next ones in full either.
    */
-  async fall(a: Actor, plan: readonly Hook[], holes: readonly Hole[], o: { row: number; dx?: number; lead?: boolean; camera?: boolean; again?: boolean; tempo?: { k: number }; cut?: (s: State, row: number, at: { x: number; y: number }) => void }): Promise<Fall> {
-    const { g, world: w, sound } = this, lane = o.dx ?? 0, f = { p: -1, dx: lane }, n = plan.length, torn: number[] = [], states: State[] = []
+  async fall(a: Actor, plan: readonly Hook[], holes: readonly Hole[], o: { row: number; dx?: number; size?: number; lead?: boolean; camera?: boolean; again?: boolean; tempo?: { k: number }; cut?: (s: State, row: number, at: { x: number; y: number }) => void }): Promise<Fall> {
+    const { g, world: w, sound } = this, lane = o.dx ?? 0, size = o.size ?? FIT, f = { p: -1, dx: lane }, n = plan.length, torn: number[] = [], states: State[] = []
     let s = START, stuck = false, nth = 0, haste = 0
     const begun = g.clock.now, known = this.seen, pace = () => HASTE[haste] * (o.tempo?.k ?? 1)
     const pass = this.timed(pace)
@@ -230,7 +233,7 @@ export class Beach {
     a.upright(0.15, 'flail'); a.fig.express('wow'); void a.sprite.squash(0.3)
     w.bounceBoard(11); g.sfx('boing', { pitch: o.lead ? 1 : 1.3, vol: 0.8 })
     a.in(w.topSlot)
-    const spot: Spot = () => ({ x: f.dx, y: this.fallY(f.p), s: FIT })
+    const spot: Spot = () => ({ x: f.dx, y: this.fallY(f.p), s: size })
     void a.go(spot, { d: 0.18 })
     if (o.camera) void g.tween<World>(w, { run: 1 }, { d: 0.5, ease: 'inOut' })
     await g.tween<Actor>(a, { up: 62 }, { d: 0.19, ease: 'out' })
@@ -252,7 +255,7 @@ export class Beach {
       const at = () => w.toGlass({ x: f.dx, y: w.rowY(i) }), hole = holes[i]
       if (fits(s, hole)) {
         sound.fit(nth++)
-        if (!hole && !sheet.holes.some(h => h.dx === lane && h.who === a.who && h.state.pose === s.pose && h.state.flip === s.flip)) { sheet.punch({ who: a.who, state: s, dx: lane }); g.burst(at().x, at().y, { n: 10, colors: [P.cream, P.edge, C.snow], power: 300, life: 0.6, size: 14 }) }
+        if (!hole && !sheet.holes.some(h => h.dx === lane && h.who === a.who && h.state.pose === s.pose && h.state.flip === s.flip)) { sheet.punch({ who: a.who, state: s, dx: lane, size }); g.burst(at().x, at().y, { n: 10, colors: [P.cream, P.edge, C.snow], power: 300, life: 0.6, size: 14 }) }
         else { void sheet.front.squash(-0.035); g.fx.ring(at().x, at().y, 90 * w.cam.s, C.snow, 0.35) }
         o.cut?.(s, i, at())
       } else {

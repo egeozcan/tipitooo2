@@ -51,6 +51,8 @@ export class Drawing {
   plan: Plan
   done = false
   private golden = false
+  /** Also Naciye's own place was right: the golden frame comes, or is there. */
+  perfect = false
   private sheet: Sprite
   private sets: Sprite[] = []
   private crumb: Sprite | null = null
@@ -127,7 +129,8 @@ export class Drawing {
   landed(got: Plan): boolean {
     if (this.done || got.shape !== this.plan.shape) return false
     this.done = true
-    this.g.after(0.25, () => this.develop(this.cols > 0 && got.touches === this.plan.touches))
+    this.perfect = this.cols > 0 && got.touches === this.plan.touches
+    this.g.after(0.25, () => this.develop(this.perfect))
     return true
   }
   private develop(perfect: boolean): void {

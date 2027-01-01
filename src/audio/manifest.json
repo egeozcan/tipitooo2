@@ -3284,5 +3284,323 @@
     1.41
    ]
   }
+ },
+ "cumburlop": {
+  "file": "cumburlop.mp3?b194e6e2",
+  "lines": {
+   "Resmi as, sonra dürt Nine'yi!": [
+    0.28,
+    2.6
+   ],
+   "Her deliğe bir resim, hadi bakalım!": [
+    3.16,
+    1.95
+   ],
+   "Bu delik tepetaklak! As bakalım bir takla!": [
+    5.39,
+    2.81
+   ],
+   "Takladan sonra hep tepetaklak kalır!": [
+    8.48,
+    2.68
+   ],
+   "Resim az, delik çok! Ne yapsak?": [
+    11.44,
+    3.18
+   ],
+   "Bak, resim yoksa öylece kalıyor!": [
+    14.9,
+    2.49
+   ],
+   "Bir kanca boş kalacak ama hangisi?": [
+    17.67,
+    2.56
+   ],
+   "Bunları Halit asmış, azıcık karıştırmış!": [
+    20.51,
+    3
+   ],
+   "Bu kâğıt bomboş! Ne işe yarar acaba?": [
+    23.79,
+    3.07
+   ],
+   "Bu delikleri sen açmıştın, hatırladın mı?": [
+    27.14,
+    2.69
+   ],
+   "Aaa, sığmadı! Değiştir resmi, bir daha dürt!": [
+    30.11,
+    3.7
+   ],
+   "Aaa, sığmadı! Boş kancaya bir resim as!": [
+    34.09,
+    3.47
+   ],
+   "Koca damla havada kaldı! Dürt de düşsün!": [
+    37.84,
+    3.24
+   ],
+   "Kâğıtlar bomboş! Canın ne isterse onu as!": [
+    41.36,
+    3.45
+   ],
+   "Kim koydu bu dondurmayı kafama?": [
+    45.09,
+    2.26
+   ],
+   "Nasıl, bale eteğim yakışmış mı?": [
+    47.63,
+    2.57
+   ],
+   "Ayaklarım geldi, ben hâlâ yoldayım!": [
+    50.48,
+    4.31
+   ],
+   "Ben dönmüyorum ki, siz dönüyorsunuz!": [
+    55.07,
+    3.15
+   ],
+   "Gazetem çorbaya döndü yahu!": [
+    58.5,
+    1.8
+   ],
+   "Yağmur mağmur yok, kapatın şunları!": [
+    60.58,
+    1.76
+   ],
+   "Zaten sırılsıklam olduk, biz de atlayalım bari!": [
+    62.62,
+    2.77
+   ],
+   "Şemsiyeyi kapatırsan havuz da kapanır!": [
+    65.67,
+    2.37
+   ],
+   "Havuz çay olmuş! Hani bunun şekeri?": [
+    68.32,
+    2.37
+   ],
+   "Şey… o dondurma benimdi.": [
+    70.97,
+    3.38
+   ]
+  },
+  "sounds": {
+   "nineAaa": [
+    74.63,
+    1.91
+   ],
+   "halitOoo": [
+    76.82,
+    1.91
+   ],
+   "topacHuuu": [
+    79.01,
+    1.92
+   ],
+   "kagitYirt": [
+    81.21,
+    0.43
+   ],
+   "koca": [
+    81.92,
+    2.1
+   ],
+   "fos": [
+    84.3,
+    0.72
+   ],
+   "gulus": [
+    85.3,
+    2
+   ],
+   "ayy": [
+    87.58,
+    0.8
+   ],
+   "sapka": [
+    88.66,
+    0.27
+   ]
+  }
+ },
+ "bacaklarim-nerede": {
+  "file": "bacaklarim-nerede.mp3?67aad464",
+  "lines": {
+   "Tut şu televizyonu, öbürünün yerine koy!": [
+    0.28,
+    2.56
+   ],
+   "Kimin bacağı kimde acaba?": [
+    3.12,
+    1.85
+   ],
+   "Bak, ikisi birden zıpladı! Aynı kişi bunlar!": [
+    5.25,
+    3.27
+   ],
+   "Hadi, bunu şuraya koyalım!": [
+    8.8,
+    1.44
+   ],
+   "Naciye'ye dokun, gözleme uçsun!": [
+    10.52,
+    2.18
+   ],
+   "Gözlemeye en son kim dokunacak?": [
+    12.98,
+    1.91
+   ],
+   "Karıştır da herkes şaşırsın!": [
+    15.17,
+    1.56
+   ],
+   "Bacaklarım nerede?": [
+    17.01,
+    1.39
+   ],
+   "İşte bacaklarım!": [
+    18.68,
+    1.24
+   ],
+   "Olmaz, bunlar benim bacaklarım!": [
+    20.2,
+    2
+   ],
+   "Tekerleklerim nerede?": [
+    22.48,
+    2.35
+   ],
+   "İşte tekerleklerim!": [
+    25.11,
+    1.36
+   ],
+   "Olmaz, tekerlek bana lazım!": [
+    26.75,
+    2.26
+   ],
+   "Oh, geldi benim bacaklar!": [
+    29.29,
+    2.02
+   ],
+   "Vermem, bunlar benim!": [
+    31.59,
+    1.68
+   ],
+   "Ben bisiklete binmeyi bilmem ki!": [
+    33.55,
+    2.56
+   ],
+   "Ay, kayıyorum! Tutun beni!": [
+    36.39,
+    2.08
+   ],
+   "Hop hop, kafama basma!": [
+    38.75,
+    1.47
+   ],
+   "Şşt! Gözlemeyi ustaya böyle konduralım mı?": [
+    40.5,
+    2.88
+   ],
+   "Buldum, bacaklarım burada!": [
+    43.66,
+    1.7
+   ],
+   "Hop, onlar benim!": [
+    45.64,
+    1.09
+   ],
+   "Heh, şimdi oldu!": [
+    47.01,
+    1.44
+   ],
+   "Benimkiler bana yeter!": [
+    48.73,
+    1.6
+   ],
+   "Tren mi oldum ben?": [
+    50.61,
+    1.74
+   ],
+   "Komşu komşu, hu hu!": [
+    52.63,
+    2.46
+   ],
+   "İşi ustasına bırak, bir pat yeter!": [
+    55.37,
+    3.04
+   ],
+   "Ben gözleme söylemedim ki!": [
+    58.69,
+    1.99
+   ],
+   "İki televizyon daha mı, vitrin mi?": [
+    60.96,
+    2.67
+   ],
+   "Hmm… Peynirliymiş.": [
+    63.91,
+    2.78
+   ],
+   "Dükkânı kapatalım mı?": [
+    66.97,
+    1.55
+   ],
+   "Eee? Her şey yerli yerinde.": [
+    68.8,
+    2.7
+   ],
+   "Oh, benimkiler yerinde!": [
+    71.78,
+    2.13
+   ],
+   "Aaa, bu ne böyle?": [
+    74.19,
+    1.68
+   ]
+  },
+  "sounds": {
+   "cizirt": [
+    76.15,
+    0.41
+   ],
+   "gum": [
+    76.84,
+    0.2
+   ],
+   "cuf": [
+    77.32,
+    0.32
+   ],
+   "zil": [
+    77.92,
+    0.9
+   ],
+   "tava": [
+    79.1,
+    1.15
+   ],
+   "lop": [
+    80.53,
+    0.16
+   ],
+   "cam": [
+    80.97,
+    1.16
+   ],
+   "isirik": [
+    82.41,
+    1.6
+   ],
+   "esneme": [
+    84.29,
+    1.5
+   ],
+   "kepenk": [
+    86.07,
+    1.35
+   ]
+  }
  }
 }

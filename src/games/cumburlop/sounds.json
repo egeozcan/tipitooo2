@@ -3,7 +3,7 @@
   "halitOoo": { "prompt": "cartoon lanky man falling slowly, long low wobbling 'ooooh', funny, single", "sec": 2, "like": "slideDown" },
   "topacHuuu": { "prompt": "cartoon jolly woman spinning round and round while falling, whirling 'huuu huuu huuu', laughing, single", "sec": 2, "like": "slideDown" },
   "kagitYirt": { "prompt": "big sheet of paper ripped in one go by somebody bursting through it, close, comic, single", "sec": 0.7, "like": "crunch" },
-  "koca": { "prompt": "gigantic comic belly-flop into a swimming pool, deep thump, gurgle, huge wave, cartoon, single", "sec": 2.4, "like": "splash" },
+  "koca": { "prompt": "huge cannonball splash into a swimming pool, very big and loud, water raining down afterwards", "sec": 2.6, "like": "splash" },
   "fos": { "prompt": "a whole bathtub of water dumped on people at once, big wet slap, short cartoon, single", "sec": 1.4, "like": "splash" },
   "gulus": { "prompt": "small mixed group of people bursting into warm contagious laughter, wet and out of breath, friendly cartoon", "sec": 2.8, "like": "giggle" },
   "ayy": { "prompt": "three cartoon people startled at the same time, short funny 'ay!' and squeaks, single", "sec": 0.8, "like": "squeak" },
