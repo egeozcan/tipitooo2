@@ -1,5 +1,6 @@
 // node scripts/check-game.mjs <id> [--quick] [--view tablet] [--seed 1] [--no-shots]
 // node scripts/check-game.mjs <id> --wild 20 [--seed 1]   only random play, with 20 different seeds
+// node scripts/check-game.mjs <id> --thumb                 only the runs with a thumb resting on the glass
 // Static rules, then a robot plays the game to its end in every screen shape, then badly, then leaves half-way.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -177,6 +178,12 @@ async function wild(view, seed) {
   summary(`${eager ? 'impatient' : 'wild'} play for ${(until - begun).toFixed(0)} s${turns ? ', turning the screen' : ''}${again ? ', second session' : ''} (${view}, seed ${seed})`, r, t)
   await t.close()
 }
+/** A phone in both hands: a thumb rests on the edge of the glass while the child watches. */
+async function thumbs(view, seed) {
+  const t = await open(id, { view, seed, paper: 0.15 })
+  summary(`a thumb resting on the glass (${view})`, await play(t, { maxSec: 900, thumb: true }), t)
+  await t.close()
+}
 /** Turns the screen again and again while playing. */
 async function turning() {
   const t = await open(id, { view: 'tablet', seed: 4 })
@@ -235,7 +242,7 @@ staticCheck()
 if (!bad.length) {
   try {
     const known = await lines()
-    if (opt('wild')) { for (let s = Number(opt('seed') ?? 1), n = s + Number(opt('wild')); s < n; s++) await wild(s % 3 ? 'tablet' : 'phone-portrait', s) } else if (opt('view')) { const { t } = await normal(opt('view')); await t.close() } else {
+    if (has('thumb')) { for (const [v, s] of [['phone', 6], ['tablet', 7], ['phone-portrait', 8]]) await thumbs(v, s) } else if (opt('wild')) { for (let s = Number(opt('seed') ?? 1), n = s + Number(opt('wild')); s < n; s++) await wild(s % 3 ? 'tablet' : 'phone-portrait', s) } else if (opt('view')) { const { t } = await normal(opt('view')); await t.close() } else {
       const { t, r } = await normal('tablet')
       usual = r.moves
       for (const l of new Set(r.said)) if (!known.has(l) && !KIT_LINES.includes(l)) bad.push(`spoken line is not in lines.ts: ${l}`)
@@ -251,7 +258,7 @@ if (!bad.length) {
         const run = async list => { for (const f of list) await f() }
         await Promise.all([
           run([async () => (await normal('phone-portrait')).t.close(), async () => (await normal('desktop')).t.close(), () => clumsy('tablet-portrait', 3), leaving, () => wild('tablet', 11), () => wild('phone-portrait', 12)]),
-          run([async () => (await normal('phone')).t.close(), () => clumsy('tablet', 8), () => mash('phone-portrait', 5), turning, () => wild('tablet', 13), () => wild('tablet', 14)]),
+          run([async () => (await normal('phone')).t.close(), () => clumsy('tablet', 8), () => mash('phone-portrait', 5), turning, () => thumbs('phone', 6), () => wild('tablet', 13), () => wild('tablet', 14)]),
         ])
         const real = await normal('tablet-portrait', { clock: 'real', seed: 6 }); await real.t.close()
       }

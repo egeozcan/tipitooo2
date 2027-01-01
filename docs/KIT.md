@@ -175,6 +175,7 @@ everything alive breathes; things squash before and overshoot after they move. I
 node scripts/check-game.mjs <id> --quick     # rules + robot plays once on a tablet, a few seconds
 node scripts/check-game.mjs <id>             # everything: 5 screen shapes, clumsy child, mashing, turning, leaving, playing again
 node scripts/check-game.mjs <id> --view phone --seed 7
+node scripts/check-game.mjs <id> --thumb      # a thumb rests on the edge of the glass while scenes run: nothing may wait for it to lift
 node scripts/check-game.mjs <id> --wild 16    # only random and impatient play, with 16 seeds (add --seed 100 for others)
                                               # the impatient child (odd seeds) also pushes, grabs and holds on while scenes run, up to the finale
 ```
