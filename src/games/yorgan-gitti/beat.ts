@@ -4,7 +4,7 @@ const BPM = 75
 /** Seconds per beat and per bar of four; one snore lasts one bar. */
 export const BEAT = 60 / BPM, BAR = BEAT * 4
 
-const LULLABY: Song = {
+const LULLABY: Song = { track: 'lullaby',
   bpm: BPM, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 0, 4], bass: 'x...x...', arp: '..x...xx', lead: 0.07,
   insts: { arp: 'pluck', lead: 'kalimba' }, vol: 0.9,
 }

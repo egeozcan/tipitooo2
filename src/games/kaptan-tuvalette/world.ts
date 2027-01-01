@@ -11,8 +11,8 @@ import { Trail } from './trail'
 import { Waiter } from './waiter'
 
 /** Three and three and two: a waltz that keeps stumbling, for a ship that sails in circles. */
-export const TIPSY: Song = { bpm: 132, root: 58, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 4, 1, 4], bass: 'x..x..x.', arp: '.xx.xx.x', lead: 0.1, insts: { arp: 'accordion', lead: 'flute' }, vol: 0.8 }
-export const MARCH: Song = { bpm: 116, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0], bass: 'x...x...', arp: 'x.x.x.x.', snare: 'x.xxx.x.', kick: 'x...x...', lead: 0.18, insts: { arp: 'accordion', lead: 'flute' } }
+export const TIPSY: Song = { track: 'tipsy', bpm: 132, root: 58, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 4, 1, 4], bass: 'x..x..x.', arp: '.xx.xx.x', lead: 0.1, insts: { arp: 'accordion', lead: 'flute' }, vol: 0.8 }
+export const MARCH: Song = { track: 'march', bpm: 116, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0], bass: 'x...x...', arp: 'x.x.x.x.', snare: 'x.xxx.x.', kick: 'x...x...', lead: 0.18, insts: { arp: 'accordion', lead: 'flute' } }
 
 /** Who feels the finger at the moment. Points are in stage units. */
 export interface Hands { down?: (p: Pt) => void; move?: (p: Pt) => void; up?: (p: Pt) => void }

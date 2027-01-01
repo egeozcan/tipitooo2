@@ -5,7 +5,7 @@ const phrase = (notes: string) => [...notes].map(n => n + '5')
 export const TUNE = [phrase('CCGGAAG'), phrase('FFEEDDC'), phrase('GGFFEED'), phrase('GGFFEED'), phrase('CCGGAAG'), phrase('FFEEDD')] as const
 export const LAST_NOTE = 'C5'
 /** A churn that goes küt küt under a sleepy plucked string. */
-export const CHURN: Song = {
+export const CHURN: Song = { track: 'churn',
   bpm: 92, root: 60, scale: [0, 2, 4, 7, 9], chords: [0, 0, 3, 2], kick: 'x..xx...', bass: 'x.......', arp: '..x...x.', snare: '......x.',
   insts: { kick: 'darbuka', arp: 'pluck', snare: 'wood' }, vol: 0.75,
 }

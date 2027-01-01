@@ -147,6 +147,8 @@ While `fn` returns `null` the hand disappears and the waiting time starts again.
 - `g.music('calm' | 'bouncy' | 'silly' | 'sneaky' | 'dreamy' | 'sea' | 'market' | 'kitchen' | 'parade' | 'night' | Song | null)`: quiet, generated, ducks under the voice.
   A `Song` has 8 steps per bar; `steps: 9` makes a 9/8 dance. If the game itself makes music, stop it or use a drums-only `Song`. A background tune that you play yourself with `g.note` needs `music: true`: then the
   music switch silences it and it ducks under the voice. Notes that answer the child's touch don't, because they are the game.
+  `track: 'hamam'` in a song plays the recorded loop of that name instead (`scripts/music.config.json`, composed by `node scripts/build-music.mjs`); `bouncy night parade dreamy market` have one already.
+  The music is about 12 dB below the voices. `node scripts/record-sound.mjs <id> out.wav` writes down what a game sounds like.
 - `g.musicLevel(0.3, sec?)`: make the music quieter for a while (listening, careful steering, a tense moment), `1` brings it back.
 
 ## Effects, time, chance, memory

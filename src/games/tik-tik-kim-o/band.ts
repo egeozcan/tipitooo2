@@ -86,4 +86,4 @@ export function bandStep(g: Game, step: number, layers: number, delay: number, v
   if (layers > 4) g.note('bell', pitch + 24, { vol: (accent ? 0.16 : 0.07) * vol, dur: 0.25, delay })
 }
 /** The stairwell hums to itself. */
-export const HUM = { bpm: 58, root: 50, scale: [0, 1, 4, 5, 7, 8, 10], chords: [0, 0, 3, 0], bass: 'x.......', arp: '....x...', lead: 0.05, insts: { bass: 'choir', arp: 'kalimba', lead: 'kalimba' }, vol: 0.7 } as const
+export const HUM = { track: 'stairwell', bpm: 58, root: 50, scale: [0, 1, 4, 5, 7, 8, 10], chords: [0, 0, 3, 0], bass: 'x.......', arp: '....x...', lead: 0.05, insts: { bass: 'choir', arp: 'kalimba', lead: 'kalimba' }, vol: 0.7 } as const

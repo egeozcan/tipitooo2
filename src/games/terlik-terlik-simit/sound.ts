@@ -28,7 +28,7 @@ export function noteFor(g: Game, m: Mark, step: number, delay = 0): void {
 }
 
 /** The town band: tuba, brushed snare and glockenspiel. While the machine rolls only the snare goes on, so the prints can be heard. */
-const BAND: Song = { bpm: 96, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0], bass: 'x...x...', arp: '..x...x.', snare: '..x.x.xx', lead: 0.2, insts: { bass: 'brass', arp: 'bell', lead: 'bell', snare: 'shaker' }, vol: 0.8 }
+const BAND: Song = { track: 'band', bpm: 96, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0], bass: 'x...x...', arp: '..x...x.', snare: '..x.x.xx', lead: 0.2, insts: { bass: 'brass', arp: 'bell', lead: 'bell', snare: 'shaker' }, vol: 0.8 }
 const SNARE: Song = { bpm: 96, root: 60, scale: [0], chords: [0], snare: 'x.x.x.xx', insts: { snare: 'shaker' }, vol: 0.8 }
 export class Band {
   private playing: 'band' | 'snare' | 'nothing' = 'nothing'

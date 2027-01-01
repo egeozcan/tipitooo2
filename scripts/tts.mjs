@@ -5,6 +5,7 @@
 //   await tts('Kim o?', { role: 'giant', style: 'slow, deep, deadpan' })   -> Buffer (WAV)
 //   await hear(wav)                                                        -> what was understood
 //   await sfx('cartoon pop', 1)                                            -> Buffer (MP3)
+//   await compose('lazy marimba tune, 84 bpm, instrumental')              -> Buffer (MP3), about two minutes
 //   await ask(audio, 'question; answer with JSON only')                    -> what an audio model answers
 //
 // Voices live in voice.config.json. `style` is a short English acting note that
@@ -17,6 +18,7 @@ import { readFileSync } from 'node:fs'
 const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.meta.url), 'utf8'))
 
 const SFX_MODEL = 'fal-ai/elevenlabs/sound-effects/v3'
+const MUSIC_MODEL = 'google/lyria-4'
 const HEAR_MODEL = 'fal-ai/elevenlabs/speech-to-text/scribe-v2'
 const ASK_MODEL = ['openrouter/router/audio', 'google/gemini-3.1-pro-preview']
 const ATTEMPTS = 5
@@ -120,6 +122,9 @@ export async function hear(wav) {
 export function sfx(prompt, seconds) {
   return generate(SFX_MODEL, { text: prompt, duration_seconds: Math.max(0.5, seconds), prompt_influence: 0.5 }, 'audio.url')
 }
+
+/** A piece of music of about two minutes. */
+export const compose = prompt => generate(MUSIC_MODEL, { prompt }, 'audio.url')
 
 /** Lets a model listen to a recording and answer a question about it with a JSON object. */
 export async function ask(audio, question) {

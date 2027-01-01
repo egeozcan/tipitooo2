@@ -3,7 +3,7 @@ import type { Figure } from './figure'
 import { FEET, type Pose } from './rig'
 
 /** The museum by day: a slow clock and a few drops of celesta. */
-const DAY: Song = { bpm: 60, root: 69, scale: [0, 2, 4, 7, 9], chords: [0, 3, 1, 4], arp: 'x.....x.', hat: 'x...x...', lead: 0.08, insts: { arp: 'bell', lead: 'kalimba', hat: 'wood' }, vol: 0.8 }
+const DAY: Song = { track: 'museum', bpm: 60, root: 69, scale: [0, 2, 4, 7, 9], chords: [0, 3, 1, 4], arp: 'x.....x.', hat: 'x...x...', lead: 0.08, insts: { arp: 'bell', lead: 'kalimba', hat: 'wood' }, vol: 0.8 }
 export const BEAT = 60 / 104
 
 // Two bars of eighth notes in A hicaz. Darbuka: düm tek tek, düm tek.

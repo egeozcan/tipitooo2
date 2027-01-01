@@ -2,9 +2,9 @@ import type { Game, Song } from '../../kit'
 
 const PENTATONIC = [0, 2, 4, 7, 9]
 /** Sleepy bathhouse marimba. */
-export const SLEEPY: Song = { bpm: 84, root: 60, scale: PENTATONIC, chords: [0, 3, 1, 2], bass: 'x...x...', arp: 'x.x..x..', hat: '......x.', lead: 0.13, insts: { arp: 'marimba', lead: 'kalimba', hat: 'shaker' }, vol: 0.9 }
+export const SLEEPY: Song = { track: 'hamam', bpm: 84, root: 60, scale: PENTATONIC, chords: [0, 3, 1, 2], bass: 'x...x...', arp: 'x.x..x..', hat: '......x.', lead: 0.13, insts: { arp: 'marimba', lead: 'kalimba', hat: 'shaker' }, vol: 0.9 }
 /** Only the bass goes on while everybody holds their breath. */
-export const HUSHED: Song = { ...SLEEPY, arp: undefined, hat: undefined, lead: 0, bass: 'x.x.x.x.' }
+export const HUSHED: Song = { ...SLEEPY, level: 0.4, arp: undefined, hat: undefined, lead: 0, bass: 'x.x.x.x.' }
 
 /** The six trapdoors land on C D E G A C, so every gang plays its own tune. */
 const LANDING = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5']

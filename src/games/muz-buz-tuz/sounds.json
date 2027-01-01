@@ -7,6 +7,6 @@
   "ooo": { "prompt": "small theatre audience of children gasping ooooh in surprise", "sec": 1.5, "like": "slideUp" },
   "alkis": { "prompt": "small cosy theatre audience clapping and cheering briefly", "sec": 2.4, "like": "yay" },
   "islik": { "prompt": "slide whistle of something heavy falling from very high, long descending", "sec": 1.5, "like": "slideDown" },
-  "sangir": { "prompt": "big block of ice shattering into many tinkling pieces, bright", "sec": 1.3, "like": "crunch" },
+  "sangir": { "prompt": "glass-like tinkling shatter, many small bright ice pieces falling", "sec": 1.3, "like": "crunch" },
   "kisneme": { "prompt": "small foal whinnying happily, short, cartoon", "sec": 1.2, "like": "giggle" }
 }

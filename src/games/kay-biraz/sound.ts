@@ -4,7 +4,7 @@ import type { Game, Song } from '../../kit'
 const NOTES = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5'] as const
 /** Sleepy plucks over a ticking clock; in the listening round only the clock is left. */
 export const CLOCK: Song = { bpm: 84, root: 60, scale: [0, 2, 4, 7, 9], chords: [0], hat: 'x...x...', insts: { hat: 'wood' }, vol: 0.55 }
-export const PARLOUR: Song = { ...CLOCK, chords: [0, 3, 1, 4], bass: 'x.......', arp: 'x..x..x.', lead: 0.1, insts: { hat: 'wood', bass: 'bass', arp: 'pluck', lead: 'kalimba' }, vol: 0.8 }
+export const PARLOUR: Song = { track: 'parlour', ...CLOCK, chords: [0, 3, 1, 4], bass: 'x.......', arp: 'x..x..x.', lead: 0.1, insts: { hat: 'wood', bass: 'bass', arp: 'pluck', lead: 'kalimba' }, vol: 0.8 }
 
 export class Sound {
   /** Clicks are half as loud while the bell rings, so that the dings can be counted. */

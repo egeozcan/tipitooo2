@@ -10,7 +10,7 @@ import type { Stage } from './story'
 
 /** Dede's size when he stands on the counter. */
 const BIG = 1.6
-const HALAY: Song = {
+const HALAY: Song = { track: 'halay',
   bpm: 126, root: 57, scale: [0, 1, 4, 5, 7, 8, 10], chords: [0, 0, 1, 0, 3, 1, 0, 0], bass: 'x..x..x.', arp: 'x.xxx.xx', kick: 'x..x..x.', hat: '.xx.xx.x', lead: 0.5, vol: 1.5,
   insts: { arp: 'accordion', lead: 'accordion', kick: 'darbuka', hat: 'hat' },
 }

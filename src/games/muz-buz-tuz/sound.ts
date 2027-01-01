@@ -2,7 +2,7 @@ import type { Game, Song } from '../../kit'
 import type { Ending, Letter, Thing, Word } from './words'
 
 /** Old Istanbul *kanto*: plucked strings, a walking bass, a snare that struts, and a cheeky flute. */
-export const KANTO: Song = {
+export const KANTO: Song = { track: 'kanto',
   bpm: 112, root: 62, scale: [0, 2, 3, 6, 7, 8, 11], chords: [0, 0, 3, 4, 0, 5, 4, 0], bass: 'x..xx.x.', arp: '.xx..xx.', snare: 'x.xxx.x.', kick: 'x...x...', lead: 0.24,
   insts: { bass: 'bass', arp: 'pluck', lead: 'flute', snare: 'snare', kick: 'darbuka' }, vol: 0.9,
 }

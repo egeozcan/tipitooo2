@@ -26,4 +26,4 @@ export function playNote(g: Game, who: PastryId, midi: number, o: { vol?: number
   else { g.note('marimba', midi, { vol: 0.45 * v, delay, music }); g.note('wood', midi, { vol: 0.35 * v, delay, music }) }
 }
 /** Behind the rolling tune there is only the clock of the shop: a soft bass on the root and a shaker. */
-export const NIGHT_SHOP: Song = { bpm: 84, root: 55, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 0, 4, 0], bass: 'x.......', hat: '..x...x.', insts: { bass: 'choir', hat: 'shaker' }, vol: 0.7 }
+export const NIGHT_SHOP: Song = { track: 'patisserie', bpm: 84, root: 55, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 0, 4, 0], bass: 'x.......', hat: '..x...x.', insts: { bass: 'choir', hat: 'shaker' }, vol: 0.7 }

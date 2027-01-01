@@ -1,9 +1,12 @@
 import manifestJson from '../audio/manifest.json'
+import tracksJson from '../audio/tracks.json'
 import { onSettings, settings } from './store'
 
 /** One mp3 per game (and one called `shared`): spoken lines and recorded sounds, cut by [start, duration] in seconds. */
 interface Pack { file: string; lines: Record<string, [number, number]>; sounds: Record<string, [number, number]> }
 const manifest = manifestJson as unknown as Record<string, Pack>
+/** Where each recorded loop begins and ends in its file, in seconds. */
+const tracks = tracksJson as unknown as Record<string, [number, number]>
 const packs = new Map<string, Promise<AudioBuffer | null>>()
 const ready = new Map<string, AudioBuffer>()
 
@@ -23,7 +26,11 @@ function ensure(): AudioContext | null {
   const comp = ctx.createDynamicsCompressor()
   comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18
   master = ctx.createGain()
-  master.connect(comp).connect(ctx.destination)
+  // The compressor lets the start of a loud sound through. What would go over the top is rounded off instead of cracking.
+  const trim = ctx.createGain(), soft = ctx.createWaveShaper(), KNEE = 0.7
+  trim.gain.value = 0.5
+  soft.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 2 * 0.85, a = Math.abs(x); return Math.sign(x) * (a < KNEE ? a : KNEE + (0.97 - KNEE) * Math.tanh((a - KNEE) / (0.97 - KNEE))) })
+  master.connect(comp).connect(trim).connect(soft).connect(ctx.destination)
   sfxBus = ctx.createGain(); musicBus = ctx.createGain(); voiceBus = ctx.createGain()
   sfxBus.gain.value = 0.85; voiceBus.gain.value = 1.25
   musicGate = ctx.createGain(); musicBus.connect(musicGate)
@@ -66,6 +73,8 @@ export function loadPack(id: string): Promise<AudioBuffer | null> {
   if (!p || !c) return Promise.resolve(null)
   let job = packs.get(id)
   if (!job) {
+    // Decoded sound is big: only the game before this one stays in memory.
+    for (const old of [...packs.keys()].filter(k => k !== 'shared').slice(0, -1)) { packs.delete(old); ready.delete(old) }
     job = fetch(`${import.meta.env.BASE_URL}audio/${p.file}`)
       .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then(b => c.decodeAudioData(b))
@@ -97,7 +106,7 @@ export function duck(sec: number): void {
   if (!ctx || !settings.music) return
   const g = musicBus.gain, t = ctx.currentTime
   g.cancelScheduledValues(t)
-  g.setTargetAtTime(0.16, t, 0.08)
+  g.setTargetAtTime(0.2, t, 0.08)
   g.setTargetAtTime(0.5, t + sec, 0.35)
 }
 
@@ -362,6 +371,10 @@ export interface Song {
   lead?: number
   insts?: { bass?: Instrument; arp?: Instrument; lead?: Instrument; hat?: Instrument; kick?: Instrument; snare?: Instrument }
   vol?: number
+  /** Name of a recorded loop (scripts/music.config.json). It is played instead; the rest of the song is for when it can't be loaded. */
+  track?: string
+  /** How loud the recorded loop is, 1 = normal. The same loop at another level goes on where it is. */
+  level?: number
 }
 const MAJ = [0, 2, 4, 5, 7, 9, 11], PENTA = [0, 2, 4, 7, 9], MIN = [0, 2, 3, 5, 7, 8, 10], HIJAZ = [0, 1, 4, 5, 7, 8, 10], DOR = [0, 2, 3, 5, 7, 9, 10], LYD = [0, 2, 4, 6, 7, 9, 11]
 const songs: Record<string, Song> = {
@@ -379,9 +392,50 @@ const songs: Record<string, Song> = {
 export const SONG_NAMES = Object.keys(songs)
 
 let songTimer = 0, songGain: GainNode | null = null, wanted: Song | null = null
-/** Quiet generated background music that never quite repeats. Pass a name, your own `Song`, or null to stop. */
+/** Background music: a recorded loop if the song has one, else quiet generated music that never quite repeats. Pass a name, your own `Song`, or null to stop. */
 export function music(what: string | Song | null): void {
-  wanted = typeof what === 'string' ? songs[what] ?? null : what
+  wanted = typeof what === 'string' ? (songs[what] ? { track: what, ...songs[what] } : null) : what
+  const song = wanted, name = song?.track
+  if (loop && loop.name !== name) stopLoop()
+  if (song && name && name in tracks && ensure()) {
+    generate(null)
+    if (loop) { loop.out.gain.setTargetAtTime(LOOP_GAIN * (song.level ?? 1), ctx!.currentTime, 0.3); return }
+    void loadLoop(name).then(buf => { if (wanted === song && !loop) { if (buf) startLoop(name, buf, song.level ?? 1); else generate(song) } })
+  } else generate(song)
+}
+/** The loops are all equally loud (see build-music.mjs). About 12 dB below the voices, and 8 dB less while somebody talks (see duck). */
+const LOOP_GAIN = 0.34
+const loops = new Map<string, Promise<AudioBuffer | null>>(), places = new Map<string, number>()
+let loop: { name: string; src: AudioBufferSourceNode; out: GainNode; since: number } | null = null
+function loadLoop(name: string): Promise<AudioBuffer | null> {
+  let job = loops.get(name)
+  if (!job) {
+    for (const old of [...loops.keys()].slice(0, -1)) loops.delete(old)
+    job = fetch(`${import.meta.env.BASE_URL}audio/music/${name}.mp3`)
+      .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then(b => ctx!.decodeAudioData(b))
+      .catch(() => { loops.delete(name); return null })
+    loops.set(name, job)
+  }
+  return job
+}
+function startLoop(name: string, buf: AudioBuffer, level: number): void {
+  const c = ctx!, [from, to] = tracks[name], src = c.createBufferSource(), out = c.createGain(), place = places.get(name) ?? 0
+  src.buffer = buf; src.loop = true; src.loopStart = from; src.loopEnd = to
+  out.gain.value = 0.0001
+  out.gain.setTargetAtTime(LOOP_GAIN * level, c.currentTime, place ? 0.5 : 0.12)
+  src.connect(out).connect(musicBus)
+  src.start(0, from + place)
+  loop = { name, src, out, since: c.currentTime - place }
+}
+/** It fades, and next time it goes on from here. */
+function stopLoop(): void {
+  const { name, src, out, since } = loop!, [from, to] = tracks[name], t = ctx!.currentTime
+  places.set(name, (t - since) % (to - from))
+  out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, 0.2); src.stop(t + 1.5)
+  loop = null
+}
+function generate(song: Song | null): void {
   clearInterval(songTimer)
   if (songGain && ctx) {
     const g = songGain
@@ -389,9 +443,10 @@ export function music(what: string | Song | null): void {
     setTimeout(() => g.disconnect(), 1500)
     songGain = null
   }
-  if (!wanted || !ensure()) return
-  const song = wanted, c = ctx!, out = c.createGain()
-  out.gain.value = (song.vol ?? 1) * 0.32
+  if (!song || !ensure()) return
+  const c = ctx!, out = c.createGain()
+  // About 12 dB below the voices, and 8 dB less while somebody talks (see duck).
+  out.gain.value = (song.vol ?? 1) * 0.95
   out.connect(musicBus); songGain = out
   const stepDur = 60 / song.bpm / 2
   const bar = song.steps ?? 8
