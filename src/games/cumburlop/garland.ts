@@ -1,4 +1,4 @@
-import { cut, darken, lighten, type Game, type Sprite } from '../../kit'
+import { cut, darken, smooth, type Game, type Sprite } from '../../kit'
 import { maskFace, silhouette } from './figure'
 import { garlandLine } from './layout'
 import { PIC_COLOUR, P } from './palette'
@@ -11,7 +11,7 @@ const MOST = 9
 const TUNE = { star: 79, ball: 72, pencil: 84, teapot: 76 } as const
 const dollArt = (d: Doll) => {
   const c = PIC_COLOUR[d.pose]
-  return `<g transform="scale(.5)${d.flip ? ' rotate(180)' : ''}"><g opacity=".16" transform="translate(3 9)">${silhouette(d.who, d.pose, P.navy, 5)}</g>${silhouette(d.who, d.pose, c, 5)}<g opacity=".45">${silhouette(d.who, d.pose, lighten(c, 0.25), -2)}</g>${maskFace(d.who, d.pose, P.cream, darken(c, 0.45))}</g><g transform="translate(0 -46)">${cut.rect(-5, -9, 10, 20, 3, P.wood, { sh: 1.5 })}</g>`
+  return `<g transform="scale(.5)${d.flip ? ' rotate(180)' : ''}"><g opacity=".16" transform="translate(3 9)">${silhouette(d.who, d.pose, P.navy, 5)}</g>${silhouette(d.who, d.pose, c, 5)}${maskFace(d.who, d.pose, P.cream, darken(c, 0.45))}</g><g transform="translate(0 -46)">${cut.rect(-5, -9, 10, 20, 3, P.wood, { sh: 1.5 })}</g>`
 }
 
 /** The string with the last nine cut-outs. Kept from visit to visit. */
@@ -65,11 +65,15 @@ export class Garland {
 
   tick(dt: number, now: number): void {
     if (!this.root.visible) return
-    const { a, b, sag } = garlandLine(this.g.portrait), k = this.big, n = this.dolls.length, W = this.g.W
-    const A = { x: a.x + (-30 - a.x) * k, y: a.y + (this.g.pos(150, 250) - a.y) * k }, B = { x: b.x + (W + 30 - b.x) * k, y: b.y + (this.g.pos(150, 250) - b.y) * k }, deep = sag + 60 * k
-    const at = (u: number) => ({ x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u + deep * 4 * u * (1 - u) })
-    const mid = at(0.5)
-    this.string.draw(`<path d="M${A.x} ${A.y}Q${mid.x} ${mid.y + deep} ${B.x} ${B.y}" fill="none" stroke="${P.magenta}" stroke-width="${4 + k * 2}" stroke-linecap="round"/>`)
+    const { a, b, sag } = garlandLine(this.g.portrait), k = this.big, n = this.dolls.length, W = this.g.W, end = this.g.pos(178, 270), rise = this.g.pos(140, 90)
+    const A = { x: a.x + (-30 - a.x) * k, y: a.y + (end - a.y) * k }, B = { x: b.x + (W + 30 - b.x) * k, y: b.y + (end - b.y) * k }
+    // Small it is one long swag; big it is pinned up in the middle, which leaves room for the drop.
+    const at = (u: number) => {
+      const v = (2 * u) % 1
+      return { x: A.x + (B.x - A.x) * u, y: A.y + (B.y - A.y) * u + sag * 4 * u * (1 - u) * (1 - k) + (40 * 4 * v * (1 - v) - rise * (1 - Math.abs(2 * u - 1))) * k }
+    }
+    const line = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => at(i / 8)).map(p => [p.x, p.y] as const)
+    this.string.draw(`<path d="${smooth(line.slice(0, 5), false)}${smooth(line.slice(4), false)}" fill="none" stroke="${P.magenta}" stroke-width="${4 + k * 2}" stroke-linecap="round"/>`)
     const room = (B.x - A.x) / (MOST + 0.6), full = Math.min(1.5, (room * 1.28) / 92)
     this.dolls.forEach((d, i) => {
       const u = (i + 0.8 + (MOST - n) / 2) / (MOST + 0.6), p = at(u), s = 0.62 + (full - 0.62) * k

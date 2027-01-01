@@ -104,7 +104,7 @@ export class Solver {
   best(at: Places): Step[] {
     const now = this.left(at), out: Step[] = []
     if (now <= 0) return out
-    const full = this.cast.length === 6 && at.every(h => h < WAITING)
+    const full = this.last < 0 && at.length === 6 && at.every(h => h < WAITING)
     for (const i of this.ids) for (let h = 0; h < 6; h++) {
       const there = this.ids.find(k => at[k] === h)
       if (there === i || (there != null && !full)) continue

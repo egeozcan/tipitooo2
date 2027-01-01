@@ -42,6 +42,8 @@ export class Nut {
   strain: Pt | null = null
   /** Kestane leans on Fındık: direction. */
   lean = 0
+  /** Fındık smiles while his scarf warms her. */
+  cosy = false
   /** Holds its laugh in, out of respect: Leblebi beside a crying Kestane. */
   muffled = false
 
@@ -140,9 +142,9 @@ export class Nut {
     }
     void g.tween(body, { sx: 1.12, sy: 0.85, rot: side * 3 }, { d: rest * 0.12 })
     await g.wait(rest * 0.17); if (!alive()) return
-    // Dead still.
+    // Dead still, eyes wide.
     pose.eyes = 'open'; pose.open = 0
-    this.aim({ wave: 0, puff: gentle ? 0.5 : 1.15, lidL: -0.1, lidR: -0.1 }, { d: 0.05 })
+    this.aim({ wave: 0, puff: gentle ? 0.5 : 1.15, lidL: -0.1, lidR: -0.1, browL: 1, browR: 1 }, { d: 0.05 })
     void g.tween(body, { sx: 1, sy: 1, rot: 0 }, { d: rest * 0.1 })
     await g.wait(Math.max(0.05, this.until - g.clock.now)); if (!alive()) return
     this.burstOut(gentle)
@@ -293,6 +295,7 @@ export class Nut {
       rot += this.strain.x * 7 * s; x += this.strain.x * 9 * s; y += Math.min(0, this.strain.y) * 8 * s - 3; sy += 0.05 * s; sx -= 0.03 * s
       p.lookX = this.strain.x; p.lookY = this.strain.y
     }
+    if (this.cosy && this.mood === 'shut' && !this.going) p.smile = 0.7
     this.showOmen(p, t)
 
     // Loose ends lag behind.

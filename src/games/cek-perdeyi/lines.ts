@@ -26,8 +26,8 @@ export const L = {
     red: 'Çay soğumuş, kırmızı ışık istiyor!',
     yellow: 'Bal kavanozu boşalmış, sarı ışık istiyor!',
     twins: 'Lale başka ışık istiyor, Jale başka!',
-    guest: 'Misafir gelmiş! Hangi ışığı sever acaba?',
-    guests: 'İki misafir birden! Hangi perde nereye?',
+    guest: ['Misafir gelmiş! Hangi ışığı sever acaba?', 'Bu da kim? Hangi ışıkta oturur acaba?', 'Gölgesinden tanıdın mı? Işığını yak, gelsin!'],
+    guests: ['İki misafir birden! Hangi perde nereye?', 'Biri yukarıya, biri aşağıya! Hadi bakalım!', 'İkisi de kendi ışığını bekliyor, haydi perdelere!'],
     // Success and mixing
     madeGreen: 'Sarıyla mavi karıştı, yeşil oldu!',
     madeOrange: 'Kırmızıyla sarı karıştı, turuncu oldu!',

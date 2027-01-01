@@ -14,6 +14,8 @@ const PART: Record<Mask, Voice> = {
   [ALL]: { inst: 'choir', notes: 'C3 - - - - - - - G2 - - - - - - -', vol: 0.12, dur: 1.9, drum: 'flute', beat: '........x.......' },
 }
 const STEP = 0.3
+/** Music comes out quieter than effects, and here the tune is half of the picture. */
+const LOUD = 1.5
 
 /** The light is the tune: what plays follows the blinds at once, always in time. */
 export class Tune {
@@ -24,23 +26,24 @@ export class Tune {
   rolling = false
   private step = 0
   private next = 0
-  constructor(private g: Game, private quiet: () => boolean) {
+  constructor(private g: Game) {
     this.next = g.clock.now + 0.2
     g.tick((_, now) => {
       while (this.next < now + 0.1) { this.play(Math.max(0, this.next - now)); this.step = (this.step + 1) % 16; this.next += STEP }
     })
   }
   private play(delay: number): void {
-    const { g, step } = this, half = step < 8 ? 0 : 1, soft = this.quiet() ? 0.45 : 1
+    const { g, step } = this, half = step < 8 ? 0 : 1
     const now = this.turns ? [this.lights[half % this.lights.length]] : [...new Set(this.lights)]
     for (const m of now) {
-      const v = PART[m], n = v.notes.split(' ')[step], vol = (v.vol * soft) / Math.sqrt(now.length)
-      if (n !== '-') g.note(v.inst, n, { vol, dur: v.dur, delay })
+      const v = PART[m], n = v.notes.split(' ')[step], vol = (v.vol * LOUD) / Math.sqrt(now.length)
+      if (n !== '-') g.note(v.inst, n, { vol, dur: v.dur, delay, music: true })
       if (v.beat?.[step] === 'x') {
-        if (v.drum === 'flute') g.tone({ from: 1100, to: 1900, dur: 0.5, vol: 0.05 * soft, delay, vib: [9, 0.02] })
-        else g.note(v.drum!, 'C3', { vol: vol * 0.8, delay })
+        // The flute is the tail of a snore: two whistled notes, going up.
+        if (v.drum === 'flute') { g.note('flute', 'D6', { vol: 0.12 * LOUD, dur: 0.2, delay, music: true }); g.note('flute', 'A6', { vol: 0.1 * LOUD, dur: 0.34, delay: delay + 0.2, music: true }) }
+        else g.note(v.drum!, 'C3', { vol: vol * 0.8, delay, music: true })
       }
     }
-    if (this.rolling && step % 4 < 2) g.note('tom', step % 2 ? 38 : 41, { vol: 0.13 * soft, delay })
+    if (this.rolling && step % 4 < 2) g.note('tom', step % 2 ? 38 : 41, { vol: 0.13 * LOUD, delay, music: true })
   }
 }

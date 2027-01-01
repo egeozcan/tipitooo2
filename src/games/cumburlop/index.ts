@@ -28,10 +28,11 @@ export default defineGame(async g => {
   for (let round = 0; round < rounds; round++) {
     g.progress(round, rounds + 1)
     const z = puzzle(round), gag = (gags < 3 ? gags : g.rnd.int(0, 2)) as Gag
-    g.save('gags', ++gags)
     // Tipi's very first line names Nine, so she stays on the board as long as it is needed.
-    const who = z.step === 1 ? 'nine' : DIVERS[(round + g.session) % 3]
+    // And Halit cannot dive while he stands beside the muddle he made.
+    const turn = DIVERS[(round + g.session) % 3], who = z.step === 1 ? 'nine' : z.step === 9 && turn === 'halit' ? 'topac' : turn
     const { help } = await playPuzzle(b, z, who, gag, round === 0)
+    g.save('gags', ++gags)
     if (z.step && help < 2 && step < LAST_STEP) g.save('step', ++step)
   }
   g.progress(rounds, rounds + 1)

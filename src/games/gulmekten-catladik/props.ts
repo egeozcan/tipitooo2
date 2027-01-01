@@ -8,7 +8,7 @@ const line = (d: string, c: string, w: number) => `<path d="${d}" fill="none" st
 
 // ------------------------------------------------------------------------------------------ kernels
 
-export type KernelMood = 'nap' | 'awake' | 'joy'
+type KernelMood = 'nap' | 'awake' | 'joy'
 /** A green pistachio kernel: dot eyes, two feet, 46 wide and 62 high, standing on y = 0. */
 export function kernelArt(mood: KernelMood, tint = P.kernel as string): string {
   const eyes = mood === 'nap' ? `${line('M-13 -36Q-8 -31 -3 -36M5 -36Q10 -31 15 -36', C.ink, 3.6)}` : mood === 'awake' ? `<circle cx="-8" cy="-36" r="4.600" fill="${C.ink}"/><circle cx="10" cy="-36" r="4.600" fill="${C.ink}"/><circle cx="-6.500" cy="-37.700" r="1.600" fill="#fff"/><circle cx="11.500" cy="-37.700" r="1.600" fill="#fff"/>`

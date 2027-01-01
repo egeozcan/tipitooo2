@@ -20,7 +20,7 @@ export class BumpRow {
   /** Size of the whole row, so that it fits. */
   fit = 1
 
-  constructor(private g: Game, parent: Sprite | Element, private o: { color: string; width: number }) {
+  constructor(private g: Game, parent: Sprite | Element, private o: { color: string; width: number; wall?: boolean }) {
     this.root = g.add('', { parent, inert: true })
     this.off = g.tick((_, now) => {
       if (this.pulsing) this.bumps.forEach((b, i) => { if (b.state === 'up') b.sprite.scale = this.fit * (1.06 + 0.13 * Math.sin(now * 5 - i * 0.7)) })
@@ -32,6 +32,8 @@ export class BumpRow {
 
   private art(state: State): string {
     const c = this.o.color, gold = c === P.gold, top = gold ? c : lighten(c, 0.17)
+    // In a door it leaves a ring. On patterned wallpaper that would be lost, so there it leaves a dent.
+    if (state === 'popped' && this.o.wall) return `<circle r="${RADIUS - 3}" fill="${lighten(c, 0.55)}"/><circle r="${RADIUS - 6}" cy="-1.5" fill="${darken(c, 0.34)}"/><circle r="${RADIUS - 9}" cx="1.5" cy="3.5" fill="${darken(c, 0.2)}"/>`
     if (state === 'popped') return `<circle r="${RADIUS - 5}" fill="none" stroke="${gold ? lighten(c, 0.35) : lighten(c, 0.28)}" stroke-width="6" opacity=".75"/>`
     return `<circle r="${RADIUS}" cy="7" cx="2" fill="${C.ink}" opacity=".22"/><circle r="${RADIUS}" fill="${darken(c, gold ? 0.2 : 0.14)}"/><circle r="${RADIUS - 3}" cx="-1" cy="-3" fill="${top}"/>` +
       `<path d="M-23 -5C-22 -20 -9 -27 4 -25C-7 -20 -15 -14 -17 -3C-18 2 -23 1 -23 -5Z" fill="${lighten(top, 0.6)}"/>`

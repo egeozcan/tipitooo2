@@ -56,7 +56,8 @@ export class Dede {
   private face: Sprite; private brows: Sprite[]; private stash: Sprite; private mouthArt: Sprite; private top: Sprite
   private shoes: Sprite[]; private arm: Sprite
   curls = 0
-  private laughing = 0
+  /** 1 … 0 while a laugh dies down. */
+  private laughing = { v: 0 }
   constructor(private g: Game) {
     g.defs(GOWN_CLIP)
     this.body = g.add('', { layer: 'back' })
@@ -79,7 +80,7 @@ export class Dede {
       this.arm.draw(cut.stroke(`M${side * 214} 150C${side * 262} 90 ${hx + side * 40} 60 ${hx + side * 6} ${hy + 40}`, P.gown, 62) + `<path d="M${side * 226} 96C${side * 246} 70 ${hx + side * 30} 52 ${hx + side * 8} ${hy + 50}" stroke="${P.gownStripe}" stroke-width="14" fill="none" stroke-linecap="round"/>`)
     })
     g.tick((_dt, t) => {
-      const b = layout(g).beard, breath = Math.sin(t * 1.9) * 1.6, jolly = this.laughing > 0 ? Math.abs(Math.sin(t * 15)) * 9 * this.laughing : 0
+      const b = layout(g).beard, breath = Math.sin(t * 1.9) * 1.6, jolly = Math.abs(Math.sin(t * 15)) * 9 * this.laughing.v
       this.head.y = this.front.y = b.y + (breath - jolly) * b.s
       this.brows.forEach((s, i) => { s.y = -142 - Math.max(0, Math.sin(t * 0.9 + i * 2.4) - 0.86) * 60 - jolly * 0.8 })
     })
@@ -90,9 +91,9 @@ export class Dede {
     const { g } = this
     this.mood('joy'); this.mouthArt.draw(mouth(1)); void this.mouthArt.squash(0.3)
     g.sfx('keh', { pitch: g.rnd.float(0.94, 1.06) })
-    this.laughing = 1
+    this.laughing.v = 1
     void this.stash.wobble(5)
-    void g.tween(this as unknown as { laughing: number }, { laughing: 0 }, { d: sec, ease: 'in' }).then(() => { if (!this.laughing) { this.mouthArt.draw(''); this.mood('smile') } })
+    void g.tween(this.laughing, { v: 0 }, { d: sec, ease: 'in' }).then(() => { if (!this.laughing.v) { this.mouthArt.draw(''); this.mood('smile') } })
   }
   setCurls(n: number): void {
     if (n === this.curls) return

@@ -16,7 +16,7 @@ export default defineGame(async g => {
   board.onDrop = d => hints.dropped(d)
   board.onGrab = () => shop.up(0.2)
   const own = g.load<OwnTray | null>('own', null)
-  const last = own ? new LastTray(g, board, own, () => {}) : null
+  const last = own ? new LastTray(g, board, own) : null
   const stage = { g, board, shop, talk, hints, last, memory }
 
   const told = await story(stage)

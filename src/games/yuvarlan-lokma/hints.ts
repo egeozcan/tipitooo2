@@ -108,12 +108,13 @@ export class Hints {
     const i = print >= 0 && print !== b.end ? print : free.find(i => !others.has(partAt(pose, i)) && !b.guest.wears(partAt(pose, i))) ?? free[0] ?? 2
     return { x: l.spots[i], y: l.ground - 24 }
   }
-  /** From a worn thing to where it has come off: away from him, or up when the edge of the stage is in the way. */
+  /** From a worn thing to where it has come off: away from him, along the counter from under him, or up when the edge of the stage is in the way. */
   pullOff(part: Part): Pt[] {
-    const { guest, g } = this.bench, a = guest.thingPoint(part), id = guest.wears(part)?.id
+    const { guest, g, end } = this.bench, a = guest.thingPoint(part), id = guest.wears(part)?.id
     const onStage = (p: Pt) => ({ x: Math.min(g.W - 14, Math.max(14, p.x)), y: Math.min(g.H - 14, Math.max(132, p.y)) })
     const from = onStage(a), to = onStage(guest.partPoint(part, 190))
     if (part === 'face' && (id === 'glasses' || id === 'moustache')) return [from, onStage({ x: a.x, y: a.y + 84 })]
+    if (part === guest.pose.rest) return [from, { x: from.x + (end ? -150 : 150), y: from.y }]
     return Math.hypot(to.x - from.x, to.y - from.y) > 84 ? [from, to] : [from, onStage({ x: from.x, y: from.y - 110 })]
   }
 }

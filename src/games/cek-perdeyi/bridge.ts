@@ -14,6 +14,14 @@ import { darkWindow, stillWindow } from './still'
 
 /** What a guest gets from the passenger below its new place. A second time takes it off again. */
 const GIFT: Record<Left['plan']['who'], Mark> = { nuri: 'slippers', mujgan: 'flat', fikret: 'stack', twins: 'upside' }
+/** Ironed or upside down, never both: a guest has to stay somebody. */
+const INSTEAD: Partial<Record<Mark, Mark>> = { flat: 'upside', upside: 'flat' }
+function wear(marks: Set<Mark>, gift: Mark): void {
+  if (marks.delete(gift)) return
+  marks.add(gift)
+  const old = INSTEAD[gift]
+  if (old) marks.delete(old)
+}
 interface RoofGuest { m: Mask; marks: Set<Mark>; sprite: Sprite; slot: number }
 interface Giant { sprite: Sprite; slot: number; light: Mask; guest: RoofGuest | null; until: number; scale: number; down: boolean }
 interface Touch { start: Pt; at: number; mode: 'wait' | 'done' | 'leaving'; onLast: boolean; dx: number }
@@ -29,6 +37,8 @@ export class Bridge {
   private cars: Sprite[] = []; private windows: Sprite[] = []; private loco: Sprite; private last: Sprite; private lady: Sprite
   private guests: (RoofGuest | null)[] = [null, null, null, null]
   private lit = [false, false, false, false]
+  /** Whose guest is out on the roof already. It climbs only once: after a push its place may stay empty. */
+  private climbed = [false, false, false, false]
   private giant: Giant | null = null
   private touch: Touch | null = null
   private scroll = 0; private speed = 1; private sag = [0, 0, 0, 0]; private bow = { at: 1.5, v: 0 }
@@ -82,14 +92,18 @@ export class Bridge {
     this.ready = true
     this.speech.say(L.tipi.allLit, PRIO.success)
     for (let i = 0; i < 4; i++) { if (!this.shuffled && !this.grown) this.switchOn(i); await g.wait(0.4) }
+    // All the lights are on. From here on everything is play, and many children leave it by the home button.
+    g.earn()
     this.idle = 0
     void g.instruct(L.tipi.shuffle, { silent: true })
     if (!this.shuffled) this.speech.say(L.tipi.shuffle, PRIO.task, () => !this.shuffled)
   }
   /** Lamp on, one more part in the tune, and somebody climbs out onto the roof. */
   private switchOn(i: number): void {
-    const { g } = this, was = this.lit[i], { climber } = this.left[i]
-    if (this.guests[i] || (was && !climber)) return
+    const { g } = this, { climber } = this.left[i]
+    if (this.climbed[i]) return
+    this.climbed[i] = true
+    if (this.lit[i] && !climber) return
     this.lit[i] = true
     if (climber) {
       const s = g.add('', { parent: this.train, scale: 0.05 }), guest: RoofGuest = { m: climber, marks: new Set(), sprite: s, slot: i }
@@ -191,7 +205,7 @@ export class Bridge {
       if (!r) continue
       const wraps = Math.abs(i - r.slot) > 1, gift = GIFT[this.left[i].plan.who], mine = this.shuffled
       r.slot = i
-      if (!r.marks.delete(gift)) r.marks.add(gift)
+      wear(r.marks, gift)
       const { x, y, k } = this.roof(i), s = r.sprite, wait = 0.05 + n * 0.15
       const arrive = () => { if (mine === this.shuffled && !s.removed) this.unwrap(r, gift) }
       s.rot = 0

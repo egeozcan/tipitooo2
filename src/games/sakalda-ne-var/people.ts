@@ -65,6 +65,9 @@ function limb(ax: number, ay: number, bx: number, by: number, len: number, bend:
   return `M${ax.toFixed(1)} ${ay.toFixed(1)}Q${((ax + bx) / 2 - (dy / d) * k * 1.7).toFixed(1)} ${((ay + by) / 2 + (dx / d) * k * 1.7).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`
 }
 
+/** Which way an elbow bends: outwards or down, never across the face. It straightens on its way from one side to the other. */
+const elbow = (dx: number, dy: number, side: number): number => Math.max(-1, Math.min(1, (2 * (dx - dy * side)) / (Math.hypot(dx, dy) || 1)))
+
 /** A customer: one rig for all four. Feet stand at 0,0; the drawing is 315 high (Teyze a good deal less). */
 export class Person {
   readonly root: Sprite
@@ -114,8 +117,12 @@ export class Person {
     this.face.draw(face(m, this.look.faceSize, { look, gap: this.id === 'teyze' ? 24 : 22 }))
   }
   to(goal: Partial<Pose>, d = 0.3, e: 'out' | 'back' | 'inOut' | 'in' | 'linear' | 'elastic' = 'back'): Promise<void> { return this.g.tween(this.pose, goal, { d, ease: e }) }
-  /** Both hands over the head, at this height above the floor. */
-  reach(h: number, w = this.look.shoulderW * 0.8): Partial<Pose> { return { lhx: -w, lhy: -h, rhx: w, rhy: -h } }
+  private get armLength(): number { const l = this.look; return Math.max(70, (l.shoulder - l.hip) * 1.25) * (l.hip < 50 ? 0.62 : 1) }
+  /** Both arms straight up, past the head and never across the face. */
+  hooray(): Partial<Pose> {
+    const w = this.look.shoulderW + this.armLength * 0.3, h = Math.max(this.top - 4, this.look.shoulder + this.armLength * 0.92)
+    return { lhx: -w, lhy: -h, rhx: w, rhy: -h, headRot: 0 }
+  }
   /** Open hands for covering the eyes, closed ones for everything else. */
   openHands(on: boolean): void { for (const i of [2, 3]) this.ends[i].draw((on ? openHand : hand)(this.look.hand)) }
   /** Top of the head. */
@@ -131,7 +138,6 @@ export class Person {
     this.body.at(p.hipX, p.hipY - (this.stride ? Math.abs(Math.sin(this.phase)) * this.stride * 0.16 : 0)); this.body.rot = p.lean; this.body.sy = 1 + b * 0.008
     const bob = this.stride ? Math.abs(Math.sin(this.phase)) * this.stride * 0.16 : 0, neck = from(0, l.hip - l.neck - b - bob)
     this.head.at(neck.x + p.headX + Math.sin((p.headRot * Math.PI) / 180) * l.faceUp, neck.y + p.headY - Math.cos((p.headRot * Math.PI) / 180) * l.faceUp); this.head.rot = p.headRot + p.lean * 0.5
-    const armLen = Math.max(70, up * 1.25) * (l.hip < 50 ? 0.62 : 1)
     const set = (i: number, d: string) => { this.limbs[i].base.setAttribute('d', d); this.limbs[i].stripe?.setAttribute('d', d) }
     for (const i of [0, 1]) {
       const s = i ? 1 : -1, h = from(s * l.hipW, -2), w = this.phase + i * Math.PI, step = this.stride
@@ -139,7 +145,7 @@ export class Person {
       set(i, limb(h.x, h.y, fx, fy - 12 * (l.leg.w / 22), l.hip * 1.015, -s))
       this.ends[i].at(fx, fy)
       const sh = from(s * l.shoulderW, -up + l.arm.w * 0.4 - b), hx = i ? p.rhx : p.lhx, hy = i ? p.rhy : p.lhy
-      set(i + 2, limb(sh.x, sh.y, hx, hy, armLen, -s))
+      set(i + 2, limb(sh.x, sh.y, hx, hy, this.armLength, elbow(hx - sh.x, hy - sh.y, s)))
       this.ends[i + 2].at(hx, hy)
     }
   }

@@ -1,12 +1,12 @@
 import { C, cut, darken, el, lighten, setMarkup, type Game, type Pt, type Sprite } from '../../kit'
-import { basin, GAP, GAP_RUN, mixCam, POLE, restCam, runCam, SHEET_H, sheetsIn, STANDING, TOWER, TOWER_L, TOWER_R, type Cam, type Scene } from './layout'
+import { basin, closeUp, DEPTH, GAP, GAP_RUN, mixCam, POLE, restCam, runCam, SHEET_H, sheetsIn, STANDING, TOWER, TOWER_L, TOWER_R, type Cam, type Scene } from './layout'
 import { P } from './palette'
 import { Sheet } from './sheet'
 import { Pool } from './water'
 
 const STOREY = [P.coral, P.sun, P.aqua, '#C77BD9'] as const
 /** One storey of the tower and its sheet. */
-export interface Row { storey: Sprite; hook: Sprite; flash: Sprite; sheet: Sheet; hit: Sprite; swing: { a: number; v: number } }
+interface Row { storey: Sprite; hook: Sprite; flash: Sprite; sheet: Sheet; hit: Sprite; swing: { a: number; v: number } }
 
 const storeyArt = (i: number) => {
   const c = STOREY[i], tilt = [-1.6, 1.4, -1.2, 1.8][i]
@@ -18,17 +18,27 @@ const storeyArt = (i: number) => {
 const hookArt = `<g transform="translate(0 -52)">${cut.rect(-17, -11, 34, 20, 7, P.navy, { sh: 2 })}${cut.stroke('M0 4V40C0 58 -24 60 -25 42', '#F2B430', 11, { sh: 3 })}<path d="M-2 8V34" stroke="#FFE08A" stroke-width="3.500" stroke-linecap="round"/><circle cx="-25" cy="41" r="7.500" fill="#F2B430"/></g>`
 const boardArt = `${cut.path('M-66 -8H286Q296 -8 296 2Q296 12 286 12H-66Z', P.coral, { sh: 7 })}<path d="M-66 -8H286Q292 -8 295 -3H-66Z" fill="${lighten(P.coral, 0.35)}"/>${[200, 232, 264].map(x => `<path d="M${x} -8h15l-10 20h-15Z" fill="${P.cream}"/>`).join('')}`
 
+/** What people leave lying around; seen where the screen is taller than the scene. Flip-flops that can only be Halit's. */
+const LITTER = `<g transform="translate(-262 0) rotate(-6)">${cut.rect(-118, -40, 236, 80, 8, P.cream, { sh: 5 })}${[-92, -46, 0, 46, 92].map(x => `<rect x="${x - 10}" y="-40" width="20" height="80" fill="${P.coral}"/>`).join('')}</g>
+  <g transform="translate(20 4)">${[-22, 24].map((x, i) => `<g transform="translate(${x} ${i * 8}) rotate(${i ? 12 : -6})">${cut.path('M-15 -50C-15 -66 15 -66 15 -50L12 46C12 60 -12 60 -12 46Z', '#FF8A1F', { sh: 4 })}<path d="M0 -38L-12 -8M0 -38L12 -8" stroke="${P.cream}" stroke-width="6" stroke-linecap="round"/></g>`).join('')}</g>
+  <g transform="translate(206 -4)"><path d="M-30 -24Q0 -72 30 -24" fill="none" stroke="${P.cream}" stroke-width="6"/>${cut.path('M-36 -26H36L26 36Q24 42 18 42H-18Q-24 42 -26 36Z', P.aqua, { sh: 5 })}<path d="M-36 -26H36L34 -12H-34Z" fill="${lighten(P.aqua, 0.4)}"/><path d="M62 44L86 -34" stroke="${P.wood}" stroke-width="8" stroke-linecap="round"/><path d="M52 34L74 42L66 66Q56 72 48 62Z" fill="${P.magenta}"/></g>`
+
 /** Tower, sheets, board and pool on one sprite that is moved and scaled like a camera. All positions follow from the state on every frame. */
 export class World {
   readonly root: Sprite
   /** People on the lift, on the board or falling above the first sheet, and in the pool. */
   readonly liftSlot: Sprite; readonly topSlot: Sprite; readonly poolSlot: Sprite; readonly deckSlot: Sprite
+  /** Like the root, but in front of the pictures. */
+  readonly overSlot: Sprite
   readonly rows: Row[] = []
   readonly pool: Pool
   readonly lift: Sprite
   cam: Cam = { x: 0, y: 0, s: 1 }
   /** 0 = planning view, 1 = the camera falls with the diver and the sheets have sprung apart. */
   run = 0
+  /** 0…1: how close the camera has come to the pool alone, or to the pool with the bathers beside it. */
+  near = 0
+  private nearTo: 'pool' | 'deck' = 'deck'
   /** What the falling camera looks at, in column units. */
   look = STANDING
   gap = GAP
@@ -39,14 +49,15 @@ export class World {
   private change = { t: 1 }
   private shakeBy = 0
   private follow = STANDING
-  private readonly ground: Sprite; private readonly frame: SVGGElement
+  private readonly ground: Sprite; private readonly litter: Sprite; private readonly frame: SVGGElement
   private readonly board: Sprite
   private key = ''
 
-  constructor(private g: Game, parent: Sprite) {
+  constructor(private g: Game, parent: Sprite, over: Sprite) {
     const add = (markup = '', inert = true, to: Sprite = this.root) => g.add(markup, { parent: to, inert })
-    this.root = g.add('', { parent })
+    this.root = g.add('', { parent }); this.overSlot = g.add('', { parent: over })
     this.ground = add(`<path d="M-5000 -10H5000V4000H-5000Z" fill="${P.sand}"/><path d="M-5000 -10H5000V8H-5000Z" fill="${lighten(P.sand, 0.5)}"/><path d="M-5000 62H5000M-5000 150H5000M-5000 270H5000" stroke="${darken(P.sand, 0.07)}" stroke-width="5"/><path d="${Array.from({ length: 40 }, (_, i) => `M${-2400 + i * 130} 10l${(i - 20) * 2.5} 50M${-2340 + i * 130} 66l${(i - 20) * 3} 80`).join('')}" stroke="${darken(P.sand, 0.07)}" stroke-width="5"/>`)
+    this.litter = g.add(LITTER, { parent: this.ground, inert: true })
     const poolBack = add()
     this.frame = el('g', {}, add().art)
     this.liftSlot = add('', false)
@@ -83,6 +94,11 @@ export class World {
     if (d) void this.g.tween(this.change, { t: 1 }, { d, ease: 'inOut' }); else this.change.t = 1
     this.rows.forEach((r, i) => { const on = i < this.count; for (const s of [r.storey, r.hook, r.hit, r.sheet.card, r.sheet.front]) s.visible = on })
   }
+  /** Move in on the payoff, or back (`null`). */
+  focus(on: 'pool' | 'deck' | null, d = 0.8): void {
+    if (on) this.nearTo = on
+    void this.g.tween<World>(this, { near: on ? 1 : 0 }, { d, ease: 'inOut' })
+  }
   shake(by: number): void { this.shakeBy = Math.max(this.shakeBy, by) }
   /** The board whips down and swings out. */
   bounceBoard(deg = 7): void { this.board.rot = deg; void this.board.to({ rot: 0 }, { d: 0.9, ease: 'elastic' }) }
@@ -99,18 +115,28 @@ export class World {
     // At the bottom the camera waits for her: the water comes to rest in the lower third.
     const fall: Cam = { x: rc.x, s: rc.s, y: Math.max(g.H * 0.45 - rc.s * this.follow, g.H * (g.portrait ? 0.72 : 0.74) - rc.s * water) }
     this.cam = mixCam(rest, fall, this.run)
+    if (this.near > 0) {
+      const [l, r] = this.pool.walls, left = this.nearTo === 'pool' ? rest.x + rest.s * (l - 26) : 0, floor = GAP * (water / gap) + DEPTH + 24
+      // Upright there is room below: a strip of beach stays in the picture.
+      const bottom = g.portrait ? Math.min(1090, g.view.y + g.view.h - 60) : g.H - 14
+      this.cam = mixCam(this.cam, closeUp(rest, left, rest.x + rest.s * (r + 26), rest.y + rest.s * floor, g.W, bottom), this.near)
+    }
     this.shakeBy *= Math.exp(-dt * 7)
     const q = this.shakeBy > 0.3 ? this.shakeBy : 0
-    this.root.at(this.cam.x + Math.sin(now * 61) * q, this.cam.y + Math.cos(now * 73) * q); this.root.scale = this.cam.s
+    for (const s of [this.root, this.overSlot]) { s.at(this.cam.x + Math.sin(now * 61) * q, this.cam.y + Math.cos(now * 73) * q); s.scale = this.cam.s }
     this.rows.forEach((r, i) => {
       if (i >= n) return
       const y = this.rowY(i)
+      // A new storey appears as the tower grows past it.
+      r.storey.alpha = r.hook.alpha = Math.max(0, Math.min(1, ((water - gap * i) / gap - 0.5) * 2))
       for (const s of [r.storey, r.flash, r.hit]) s.at(TOWER, y)
       r.sheet.card.at(0, y); r.sheet.front.at(0, y); r.hook.at(TOWER, y)
       r.swing.v += (-r.swing.a * 150 - r.swing.v * 3.2) * dt; r.swing.a += r.swing.v * dt
       r.hook.rot = Math.max(-38, Math.min(38, r.swing.a))
     })
     this.ground.at(0, water)
+    this.litter.visible = g.portrait
+    this.litter.at(0, (1100 - rest.y) / rest.s - GAP * (water / gap)); this.litter.scale = 0.85 / rest.s
     for (const s of Object.values(this.pool.parts)) s.at(0, water)
     const [l0, r0] = basin(g.portrait, this.from), [l1, r1] = basin(g.portrait, this.scene), t = this.change.t
     this.pool.setWalls(Math.round(l0 + (l1 - l0) * t), Math.round(r0 + (r1 - r0) * t))

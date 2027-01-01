@@ -47,15 +47,15 @@ const pokeArt = (l: Lodger, dark: boolean, seed: number): string => {
 /** One end that sticks out of the beard: it slides out, wiggles, and follows a pull. */
 export class Poke {
   readonly sprite: Sprite
-  private out = -1
+  private slot = { out: -1 }
   private pull = { x: 0, y: 0 }
   constructor(private g: Game, parent: Sprite, private lodger: Lodger, at: Pt, tilt: number, dark: boolean) {
     this.sprite = g.add(pokeArt(lodger, dark, Math.round(at.x + at.y)), { parent, x: at.x, y: at.y, rot: tilt, inert: true, scale: 0.3 })
     this.apply()
   }
-  private apply = (): void => { this.sprite.$('.end')?.setAttribute('transform', this.lodger.place(this.out, this.pull.x, this.pull.y)) }
+  private apply = (): void => { this.sprite.$('.end')?.setAttribute('transform', this.lodger.place(this.slot.out, this.pull.x, this.pull.y)) }
   private slide(out: number, d: number, ease: 'back' | 'in' | 'out'): Promise<void> {
-    return this.g.tween(this as unknown as { out: number }, { out }, { d, ease, onUpdate: this.apply })
+    return this.g.tween(this.slot, { out }, { d, ease, onUpdate: this.apply })
   }
   show(): Promise<void> {
     void this.sprite.to({ scale: 1 }, { d: 0.18, ease: 'back' })

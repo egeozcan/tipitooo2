@@ -15,7 +15,6 @@ export default defineGame(async g => {
   const offLayout = g.onLayout(() => { const { x, y, scale } = layoutOf(g).stand; stand.group.at(x, y); stand.group.scale = scale })
   g.tick(dt => stand.render(dt))
   const bench = new Bench(g, stand), level = new Level(g), veryFirst = !g.load('played', false)
-  ;(globalThis as any).bench = bench
   let golden = 0
   for (const [turn, who] of pickGuests(g).entries()) {
     g.progress(turn, 4)

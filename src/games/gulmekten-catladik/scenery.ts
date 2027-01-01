@@ -24,7 +24,7 @@ function shelf(x0: number, x1: number, y: number, brackets: number[]): string {
   return `${b}<rect x="${x0}" y="${y + 12}" width="${x1 - x0}" height="14" fill="${C.ink}" opacity=".12"/><rect x="${x0}" y="${y}" width="${x1 - x0}" height="19" rx="5" fill="${P.honeyDark}"/><rect x="${x0}" y="${y}" width="${x1 - x0}" height="12" rx="5" fill="${P.honey}"/><rect x="${x0}" y="${y}" width="${x1 - x0}" height="4" rx="2" fill="${P.honeyLight}"/>`
 }
 /** An open burlap sack full of nuts, standing on y = 0. */
-export function sack(nut: string, seed: number): string {
+function sack(nut: string, seed: number): string {
   const tops = [[-52, -176], [-20, -190], [14, -192], [46, -180], [-36, -160], [-2, -168], [32, -164], [62, -158], [-64, -152]]
   const heap = tops.map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="20" ry="16" fill="${i % 3 === 1 ? lighten(nut, 0.16) : i % 3 ? nut : darken(nut, 0.12)}" transform="rotate(${((i * 41 + seed * 17) % 60) - 30} ${x} ${y})"/>`).join('')
   return `<ellipse cx="0" cy="0" rx="112" ry="16" fill="${C.ink}" opacity=".15"/>${heap}

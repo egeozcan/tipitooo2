@@ -23,6 +23,11 @@ export const sheetsIn = (scene: Scene): number => (scene === 'show' ? 3 : scene)
 export const restCam = (portrait: boolean, scene: Scene): Cam => REST[portrait ? 'port' : 'land'][scene]
 export const runCam = (portrait: boolean): { x: number; s: number } => (portrait ? { x: 392, s: 1.1 } : { x: 500, s: 1.15 })
 export const mixCam = (a: Cam, b: Cam, t: number): Cam => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, s: a.s + (b.s - a.s) * t })
+/** Close-up of a part of the planning view: `l`…`r` fills the width `w`, and `b` comes to rest at the height `bottom`. */
+export const closeUp = (rest: Cam, l: number, r: number, b: number, w: number, bottom: number): Cam => {
+  const k = (w - 24) / (r - l)
+  return { x: w / 2 + (rest.x - (l + r) / 2) * k, y: bottom + (rest.y - b) * k, s: rest.s * k }
+}
 /** Left and right wall of the pool: as wide as the rack and the bathers allow. */
 export const basin = (portrait: boolean, scene: Scene): [number, number] => {
   const c = restCam(portrait, scene)
@@ -46,7 +51,9 @@ export const deckSpots = (portrait: boolean): Pt[] => (portrait ? [{ x: 56, y: 8
 export const BATHER_SIZE = 0.76
 /** The ring of the parasol: where it rests and where the parasol is shut. */
 export const ring = (portrait: boolean): { x: number; top: number; bottom: number } => (portrait ? { x: 640, top: 400, bottom: 540 } : { x: 65, top: 330, bottom: 470 })
-export const dropSpot = (portrait: boolean, show: boolean): Pt => (portrait ? { x: show ? 262 : 268, y: show ? 480 : 320 } : { x: show ? 300 : 262, y: show ? 345 : 262 })
+/** Where all the water of the pool hangs: in a puzzle, in the show and when everybody has jumped. */
+export const dropSpot = (portrait: boolean, when: 'puzzle' | 'show' | 'party'): Pt =>
+  ({ puzzle: portrait ? { x: 262, y: 400 } : { x: 300, y: 250 }, show: portrait ? { x: 262, y: 480 } : { x: 300, y: 345 }, party: portrait ? { x: 350, y: 520 } : { x: 500, y: 352 } })[when]
 /** Two ends of the string with the paper dolls, and how far it hangs through. */
 export const garlandLine = (portrait: boolean): { a: Pt; b: Pt; sag: number } =>
   portrait ? { a: { x: -20, y: 128 }, b: { x: 720, y: 128 }, sag: 46 } : { a: { x: 120, y: 34 }, b: { x: 880, y: 34 }, sag: 46 }

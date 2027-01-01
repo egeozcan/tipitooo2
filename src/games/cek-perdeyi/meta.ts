@@ -1,6 +1,6 @@
-import { cut, face, mix, type GameMeta } from '../../kit'
-import { guest } from './guests'
-import { BLUE, CREAM, NAVY, RED, TINT, YELLOW, at, inkOf } from './light'
+import { cut, mix, type GameMeta } from '../../kit'
+import { GUEST, camelHead, guest, guestFace } from './guests'
+import { BLUE, Ink, NAVY, RED, TINT, YELLOW, at, inkOf } from './light'
 import { tassel } from './props'
 
 const GREEN = YELLOW | BLUE, ORANGE = RED | YELLOW, green = TINT[GREEN], orange = TINT[ORANGE]
@@ -19,15 +19,14 @@ const icon = `<rect width="300" height="300" fill="#141A45"/>
   <rect x="20" y="218" width="220" height="14" rx="6" fill="${TINT[YELLOW].light}"/><rect x="56" y="231" width="226" height="14" rx="6" fill="${TINT[BLUE].light}"/>
   ${at(80, 254, tassel(1), { s: 0.95, r: 7 })}${at(222, 256, tassel(2), { s: 0.95, r: -7 })}`
 
-// The camel has put its head out of the window; it is larger than the train had expected.
-const FUR = '#D9A35B'
-const sticker = `<circle cx="100" cy="100" r="86" fill="#141A45"/>${[[46, 40, 3], [152, 32, 2.5], [172, 62, 3], [22, 86, 2.5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${CREAM}"/>`).join('')}
-  ${cut.rect(34, 50, 132, 112, 22, NAVY.stripe, { sh: 5 })}<rect x="45" y="61" width="110" height="92" rx="13" fill="${orange.light}"/><circle cx="63" cy="84" r="13" fill="${orange.decor}"/><path d="M45 132Q66 112 92 126T155 118V140Q155 153 142 153H58Q45 153 45 140Z" fill="${orange.decor}"/>
-  <path d="M70 153Q66 108 100 104Q136 108 132 153Z" fill="${mix(FUR, '#6E4436', 0.25)}"/>
-  ${cut.path('M70 64C46 64 36 42 48 38C64 34 80 50 84 58ZM132 64C156 64 166 42 154 38C138 34 122 50 118 58Z', FUR, { sh: 3 })}
-  ${cut.path('M64 80C58 34 144 34 138 80C136 98 154 102 149 122C142 148 60 148 53 122C48 102 66 98 64 80Z', FUR, { sh: 4 })}<path d="M62 106C58 140 144 140 140 106Q101 88 62 106Z" fill="${mix(FUR, '#ffffff', 0.45)}"/>
-  ${at(101, 80, face('happy', 0.98))}<path d="M89 117h11v14q-5.500 4 -11 0ZM102 117h11v14q-5.500 4 -11 0Z" fill="#fff"/><path d="M79 115Q101 126 123 115" fill="none" stroke="#6E4436" stroke-width="5.500" stroke-linecap="round"/>
-  ${cut.rect(24, 154, 152, 15, 7, NAVY.brass, { sh: 4 })}${[60, 142].map(x => cut.path(`M${x - 13} 170V152Q${x - 13} 140 ${x} 140Q${x + 13} 140 ${x + 13} 152V170Q${x} 175 ${x - 13} 170Z`, FUR, { sh: 2 }) + `<path d="M${x - 13} 163H${x + 13}V170Q${x} 175 ${x - 13} 170Z" fill="#6E4436"/>`).join('')}`
+// The camel has put its head out of the window; the neck is longer than the train had expected.
+const FUR = GUEST[ORANGE].own, [FX, FY] = GUEST[ORANGE].face, own = new Ink(null)
+const sticker = `${cut.rect(10, 74, 128, 108, 22, NAVY.stripe, { sh: 5 })}<svg x="21" y="85" width="106" height="86" viewBox="21 85 106 86"><rect x="21" y="85" width="106" height="86" rx="13" fill="${orange.light}"/>
+    <circle cx="106" cy="104" r="11" fill="${orange.decor}"/><path d="M21 150Q46 134 74 146T127 140V171H21Z" fill="${orange.decor}"/>
+    <path d="M22 176C20 144 32 136 38 118C45 94 75 94 82 118C86 132 94 140 104 144V176Z" fill="${FUR}"/><path d="M31 151Q58 167 88 149L79 120C73 102 47 102 41 120Z" fill="#F2553D"/><path d="M34.500 141Q59 156 85.500 139L82.500 130Q59 146 37.500 131Z" fill="#FFE066"/></svg>
+  ${cut.path('M84 171C84 148 100 146 112 138C124 130 130 116 130 94H162C164 124 158 150 138 163Q126 171 108 171Z', FUR, { sh: 4 })}<path d="M112 171C138 158 152 134 153 94H162C164 124 158 150 138 163Q126 171 112 171Z" fill="${mix(FUR, '#6E4436', 0.25)}"/>
+  ${cut.rect(0, 169, 150, 15, 7, NAVY.brass, { sh: 4 })}
+  ${at(147 - FX * 1.14, 50 - FY * 1.14, camelHead(own, FUR) + guestFace(ORANGE, own, 'happy') + GUEST[ORANGE].over!(own, FUR), { s: 1.14 })}`
 
 const meta: GameMeta = {
   id: 'cek-perdeyi',

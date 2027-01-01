@@ -16,6 +16,8 @@ import { Talk } from './talk'
 import { ENDS, type ThingId } from './things'
 import { L } from './lines'
 
+/** Ends above the lower edge of the gold: a finger just below it wants to comb. */
+export const FRAME_HIT: [number, number, number, number] = [-78, -84, 156, 152]
 /** The columns in which the ghost hand combs, from left to right. */
 const COLUMNS = [-250, -125, 0, 125, 250]
 
@@ -47,11 +49,15 @@ export class Shop implements Stage {
     this.nest.art.mice = miceLodger
     this.dede.front.toFront()
     this.talk = new Talk(g)
-    this.cologne = g.add(cologneArt(), { hitRect: [-64, -62, 124, 122] })
-    this.frame = g.add(frameArt(), { hitRect: [-78, -84, 156, 168] })
+    this.cologne = g.add(cologneArt(), { hitRect: [-64, -62, 124, 112] })
+    this.frame = g.add(frameArt(), { hitRect: FRAME_HIT })
     this.combing = new Combing(g, this.hair, this.nest, v => this.dede.strain(v))
     this.shelf = new Shelf(g)
-    g.onLayout(() => { const l = layout(g); this.cologne.at(l.cologne.x, l.cologne.y); if (!this.frame.data.down) { this.frame.stop(); this.frame.at(l.frame.x, l.frame.y) } })
+    g.onLayout(() => {
+      const l = layout(g)
+      this.cologne.at(l.cologne.x, l.cologne.y)
+      if (!this.frame.data.down) { this.frame.stop(); this.frame.at(l.frame.x, l.frame.y) }
+    })
 
     this.combing.onPull = (h, sure) => this.pull(h, sure)
     this.nest.onShow = this.onShow
@@ -142,7 +148,12 @@ export class Shop implements Stage {
     this.hair.fixed = true
     void this.cologne.squash(0.25); g.sfx('fis')
     g.burst(p.x - 40, p.y, { n: 16, shape: 'dot', colors: ['#F4FBC4', C.snow, C.lemon], angle: a, spread: 44, power: 760, gravity: 120, size: 15, life: 0.8 })
-    g.after(0.28, () => { for (let i = 0; i < 4; i++) { const q = fromBeard(g, { x: g.rnd.float(-230, 230), y: g.rnd.float(120, 380) }); g.burst(q.x, q.y, { n: 2, shape: 'star', colors: [C.snow, C.lemon], power: 60, gravity: 0, size: 20, life: 0.6 }) } })
+    g.after(0.28, () => {
+      for (let i = 0; i < 4; i++) {
+        const q = this.at({ x: g.rnd.float(-230, 230), y: g.rnd.float(120, 380) })
+        g.burst(q.x, q.y, { n: 2, shape: 'star', colors: [C.snow, C.lemon], power: 60, gravity: 0, size: 20, life: 0.6 })
+      }
+    })
   }
   private scold(h: Hidden): void {
     const { g } = this
@@ -155,8 +166,11 @@ export class Shop implements Stage {
   // ------------------------------------------------------------------ hints
 
   at = (p: Pt): Pt => fromBeard(this.g, p)
-  /** A downward stroke through the beard, past `x`. */
-  column(x: number, y0 = 60, y1 = 420): Move { return { path: [0, 0.25, 0.5, 0.75, 1].map(t => this.at({ x: x * (0.82 + 0.18 * Math.min(1, t * 2)), y: y0 + (Math.min(y1, 440 - 90 * (Math.abs(x) / 250) ** 2) - y0) * t })) } }
+  /** A downward stroke through the beard, past `x`, fanning out with the hair and ending where the hair does. */
+  column(x: number, y0 = 88, y1 = 420): Move {
+    const end = Math.min(y1, 440 - 90 * (Math.abs(x) / 250) ** 2)
+    return { path: [0, 0.25, 0.5, 0.75, 1].map(t => this.at({ x: x * (0.82 + 0.18 * Math.min(1, t * 2)), y: y0 + (end - y0) * t })) }
+  }
   /** The best next step to get hold of something: take it, pull it, or comb the leftmost dark column. */
   seek(id: ThingId): Move | null {
     const t = this.shelf.find(id)

@@ -78,7 +78,7 @@ export async function wishRound(shop: Shop, w: Wish, o: { opening: boolean; firs
     const celebrate = (t: Loose, live: () => boolean) => {
       g.sfx('good'); g.hit()
       if (clean) g.after(0.5, () => dede.setCurls(dede.curls + 1))
-      talk.wait(lines.right, 1.2)
+      talk.wait(lines.right, 2.5)
       c.dropCard()
       c.onExit = () => shop.pof()
       void triumph(c, t, live, shop).then(() => { c.leave(); done() })

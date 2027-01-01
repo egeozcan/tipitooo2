@@ -1,4 +1,4 @@
-import { cut, lighten, type Game, type Mood, type Sprite } from '../../kit'
+import { cut, darken, lighten, type Game, type Mood, type Sprite } from '../../kit'
 import { Actor } from './actor'
 import { lolly, newspaper } from './costume'
 import { silhouette } from './figure'
@@ -9,15 +9,15 @@ import { BATHERS, type Who } from './rig'
 import type { World } from './world'
 
 type Bather = (typeof BATHERS)[number]
-const CANOPY: Record<Bather, string> = { amca: P.coral, defne: P.sun, hanim: P.aqua }
+const CANOPY: Record<Bather, string> = { amca: P.coral, defne: P.sun, hanim: P.magenta }
 const soup = cut.path('M-44 -22Q0 -12 44 -24C50 0 52 18 46 42Q40 52 36 38Q30 26 25 40Q18 62 12 40Q6 28 0 42Q-8 58 -13 40Q-20 26 -26 42Q-34 58 -38 40Q-52 14 -44 -22Z', '#C9CDD3', { sh: 3 }) + `<path d="M-34 -6Q-18 4 -6 -2M8 -3Q22 4 36 -6M-34 8Q-20 18 -6 11M8 11Q22 18 36 8" stroke="#8F96A3" stroke-width="3.500" fill="none" stroke-linecap="round"/>`
-/** An umbrella whose handle is held at 0,0. The hole is a real one: the sky shines through. */
+/** An umbrella whose handle is held at 0,0. Through the hole shines the sky. */
 const umbrella = (who: Bather, open: number, hole: { who: Who; state: State } | null) => {
   const c = CANOPY[who], r = 66
   if (open < 0.5) return `<path d="M0 8V-96" stroke="${P.navy}" stroke-width="5" stroke-linecap="round"/>${cut.path('M-9 -36Q-12 -70 0 -104Q12 -70 9 -36Q0 -28 -9 -36Z', c, { sh: 3 })}`
-  const shape = `M${-r} -66C${-r + 4} -112 -34 -128 0 -128C34 -128 ${r - 4} -112 ${r} -66Q${r * 0.66} -82 ${r * 0.33} -66Q0 -82 ${-r * 0.33} -66Q${-r * 0.66} -82 ${-r} -66Z`, id = `cumburlop-umbrella-${who}`
-  const mask = hole ? `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-90" y="-150" width="180" height="110"><rect x="-90" y="-150" width="180" height="110" fill="#fff"/><g transform="translate(4 -98) scale(.33)${hole.state.flip ? ' rotate(180)' : ''}">${silhouette(hole.who, hole.state.pose, '#000', 6)}</g></mask></defs>` : ''
-  return `<path d="M0 8V-120" stroke="${P.navy}" stroke-width="5" stroke-linecap="round"/><path d="M0 8Q0 16 8 14" stroke="${P.navy}" stroke-width="5" fill="none" stroke-linecap="round"/>${mask}<g ${hole ? `mask="url(#${id})"` : ''}>${cut.path(shape, c, { sh: 3 })}<path d="M${-r * 0.33} -66C-20 -110 -8 -126 0 -128C8 -126 20 -110 ${r * 0.33} -66Q0 -82 ${-r * 0.33} -66Z" fill="${lighten(c, 0.35)}"/></g><circle cy="-130" r="4.500" fill="${P.navy}"/>`
+  const shape = `M${-r} -66C${-r + 4} -112 -34 -128 0 -128C34 -128 ${r - 4} -112 ${r} -66Q${r * 0.66} -82 ${r * 0.33} -66Q0 -82 ${-r * 0.33} -66Q${-r * 0.66} -82 ${-r} -66Z`
+  const cutOut = (d: number, c2: string) => hole ? `<g transform="translate(${4 + d} ${-97 + d}) scale(.37)${hole.state.flip ? ' rotate(180)' : ''}">${silhouette(hole.who, hole.state.pose, c2, 6)}</g>` : ''
+  return `<path d="M0 8V-120" stroke="${P.navy}" stroke-width="5" stroke-linecap="round"/><path d="M0 8Q0 16 8 14" stroke="${P.navy}" stroke-width="5" fill="none" stroke-linecap="round"/>${cut.path(shape, c, { sh: 3 })}<path d="M${-r * 0.33} -66C-20 -110 -8 -126 0 -128C8 -126 20 -110 ${r * 0.33} -66Q0 -82 ${-r * 0.33} -66Z" fill="${lighten(c, 0.35)}"/>${cutOut(0, darken(c, 0.35))}${cutOut(2.5, '#D3F5F3')}<circle cy="-130" r="4.500" fill="${P.navy}"/>`
 }
 const glass = `${cut.path('M-12 -30C-10 -18 -8 -14 -8 -8C-8 0 -12 4 -12 10H12C12 4 8 0 8 -8C8 -14 10 -18 12 -30Z', '#FFFFFF', { sh: 2 })}<path d="M-9 -22C-8 -16 -6 -12 -6 -8C-6 0 -9 3 -9 8H9C9 3 6 0 6 -8C6 -12 8 -16 9 -22Z" fill="${P.tea}"/><ellipse cy="12" rx="17" ry="4" fill="${P.cream}"/>`
 
@@ -38,7 +38,7 @@ export class Folk {
     this.phase = index * 1.7
     this.prop = g.add('', { parent: this.actor.sprite }); this.brolly = g.add('', { parent: this.actor.sprite, inert: true })
     this.drips = this.actor.sprite.art.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'))
-    this.actor.sprite.setHit([-72, -85, 144, 170])
+    this.actor.sprite.setHit([-86, -88, 172, 176])
     g.tap(this.actor.sprite, () => this.duck())
     this.rest()
   }

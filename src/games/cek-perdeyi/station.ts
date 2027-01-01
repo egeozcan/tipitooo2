@@ -136,7 +136,7 @@ export class Station {
       })
       return
     }
-    const line = !w ? L0.free : w.secret ? (plan.rail ? L0.guests : L0.guest) : plan.who === 'twins' ? L0.twins : WISH_LINE[w.light]
+    const line = w ? this.wishLine() : L0.free
     void g.instruct(line, { silent: true })
     this.wishSaid = 1
     g.after(0.4, () => { if (here()) this.speech.say(line, PRIO.wish) })
@@ -371,7 +371,7 @@ export class Station {
     if (h.on === 'prop') {
       void h.prop.el.hop(46); g.sfx('boing', { pitch: 1.5, vol: 0.6 })
       const w = h.prop.wish
-      this.speech.say(this.granted ? L.tipi.thatsIt : w.secret ? (this.plan.rail ? L.tipi.guests : L.tipi.guest) : this.plan.who === 'twins' ? L.tipi.twins : WISH_LINE[w.light], this.granted ? PRIO.room : PRIO.wish)
+      this.speech.say(this.granted ? L.tipi.thatsIt : this.wishLine(w.light), this.granted ? PRIO.room : PRIO.wish)
     } else if (h.on === 'doll' || h.on === 'guest') {
       const who = win.who[h.on === 'doll' && win.who[1] && h.half === 'down' ? 1 : 0]
       void win.trick(win.present())
@@ -421,10 +421,17 @@ export class Station {
   }
   private repeatWish(): void {
     if (this.wishSaid > 2) return
-    const w = this.plan.wishes[0]
     this.wishSaid++
-    this.speech.say(w.secret ? (this.plan.rail ? L.tipi.guests : L.tipi.guest) : this.plan.who === 'twins' ? L.tipi.twins : WISH_LINE[w.light], PRIO.wish, () => !this.granted)
+    this.speech.say(this.wishLine(), PRIO.wish, () => !this.granted)
   }
+  /** The wish of this window in words. Where the same words would come again and again, they take turns. */
+  private wishLine(light = this.plan.wishes[0].light): string {
+    const { rail, who, wishes } = this.plan
+    if (!wishes[0].secret) return who === 'twins' ? L.tipi.twins : WISH_LINE[light]
+    const lines = (rail ? L.tipi.guests : L.tipi.guest).filter(l => l !== this.asked)
+    return (this.asked = this.g.rnd.pick(lines))
+  }
+  private asked = ''
   /** Tipi was tapped: the kit repeats the task and shows the hand. That counts as help. */
   helped(): void { if (!this.granted) this.aided = true; this.stir() }
   private stir(): void { this.idle = 0; this.leaned = false }

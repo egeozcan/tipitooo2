@@ -58,6 +58,7 @@ export class Board {
   private focus: { at: Pt; until: number } | null = null
   private nextQuarrel = 0
   private quarrels = 0
+  private nextOffer = 0
 
   constructor(readonly g: Game, readonly talk: Talk) {
     this.tray = new Tray(g)
@@ -98,9 +99,9 @@ export class Board {
   best(): Step | null {
     const s = this.solver
     if (!s) return null
-    if (this.cone?.open && this.cone.nut.seat === WAITING) {
+    if (this.cone?.open) {
       const to = s.lastWins(this.places)
-      if (to >= 0) return { nut: this.nuts.indexOf(this.cone.nut), to }
+      if (to >= 0 && to !== this.cone.nut.seat) return { nut: this.nuts.indexOf(this.cone.nut), to }
     }
     const first: Kind[] = ['findik', 'badem', 'kestane', 'ceviz', 'fistik', 'leblebi'], spots = layout(this.g).hollows
     const cost = (x: Step) => first.indexOf(this.nuts[x.nut].kind) * 1000 + dist(this.nuts[x.nut].sprite.center(), spots[x.to])
@@ -117,14 +118,13 @@ export class Board {
     this.nuts = []; this.cone = null; this.guest = null; this.held = null; this.allowed = null
     this.mode = mode; this.solver = o.solver ?? null
     this.wave++; this.busyUntil = this.g.clock.now + 0.7; this.quarrels = 0; this.nextQuarrel = 0
-    this.tray.tie(null)
+    this.tray.tie(null); this.tied = ''
     this.slots = o.slots ?? list.filter(p => p.seat === WAITING).length
     list.forEach((p, i) => this.bring(p, i * 0.09))
     // They arrive in the mood that their places give them, so the tray can be read at once.
     const moods = this.moods
     this.nuts.forEach((n, i) => { if (n.seat < WAITING) n.settle(moods[i], 0.01) })
     this.ripple()
-    this.scarf()
   }
   /** One more nut hops in. */
   bring(p: Placed, delay = 0): Nut {
@@ -147,7 +147,7 @@ export class Board {
       const now = this.home(n), spot = this.local(n, now)
       void n.sprite.leap(spot.x, spot.y, { d: 0.48, height: p.seat === WAITING ? 150 : 40 })
       g.sfx('whoosh', { pitch: 1.3, vol: 0.35 })
-      g.after(0.48, () => { n.arrived = true; if (n.seat < WAITING) { tak(g, n, 0.7); this.tray.rattle(0.7) } else tak(g, n, 0.45); this.sortSeats() })
+      g.after(0.48, () => { n.arrived = true; if (n.seat < WAITING) { tak(g, n, 0.7); this.tray.rattle(0.7) } else tak(g, n, 0.45); this.sortSeats(); this.scarf() })
     })
     return n
   }
@@ -279,7 +279,7 @@ export class Board {
     void n.sprite.to({ scale: h.scale }, { d: 0.2, ease: 'back' })
     if (leap || far > 150) {
       n.arrived = false
-      void n.sprite.leap(p.x, p.y, { d: 0.42, height: 90 }).then(() => { n.arrived = true })
+      void n.sprite.leap(p.x, p.y, { d: 0.42, height: 90 }).then(() => { n.arrived = true; this.scarf() })
     }
     else void n.sprite.to({ x: p.x, y: p.y }, { d: 0.11, ease: 'out' })
   }
@@ -456,11 +456,13 @@ export class Board {
   private tied = ''
   /** Fındık's scarf goes round both while they sit side by side. */
   private scarf(): void {
-    const k = this.nuts.find(n => n.kind === 'kestane' && n.seat < WAITING && n !== this.held), f = k && this.beside(k).find(n => n.kind === 'findik' && n !== this.held)
+    const here = (n: Nut) => n.arrived && n.seat < WAITING && n !== this.held
+    const k = this.nuts.find(n => n.kind === 'kestane' && here(n)), f = k && this.beside(k).find(n => n.kind === 'findik' && here(n))
     const key = k && f ? `${k.seat}-${f.seat}-${this.g.portrait}` : ''
     if (k) k.lean = f ? Math.sign(layout(this.g).hollows[f.seat].x - layout(this.g).hollows[k.seat].x) * 0.9 : 0
     if (key === this.tied) return
     this.tied = key
+    for (const n of this.nuts) n.cosy = n === f
     if (k && f) this.g.after(0.16, () => { if (this.tied === key) this.tray.tie(f.seat, k.seat) })
     else this.tray.tie(null)
   }
@@ -528,7 +530,16 @@ export class Board {
       if (!joke) n.strain = null
       else { const dx = joke.sprite.x - n.sprite.x, dy = joke.sprite.y - n.sprite.y, d = Math.hypot(dx, dy) || 1; n.strain = { x: dx / d, y: dy / d } }
     }
-    if (!this.locked && this.settled && now > this.nextQuarrel) this.quarrel()
+    // Nobody is wide awake at bedtime.
+    if (this.mode === 'night' && !this.held) for (const n of this.nuts) if (n.mood === 'shut') n.omen = Math.sin(now * 1.6 + n.slot * 2.4 + n.seat) > 0.5 ? 'yawn' : null
+    if (this.locked || !this.settled) return
+    if (now > this.nextQuarrel) this.quarrel()
+    if (now > this.nextOffer) {
+      // A sad Kestane is never left alone: Fındık opens his scarf for her again and again.
+      this.nextOffer = now + 5
+      const friend = this.nuts.find(n => n.kind === 'findik')
+      if (friend && this.nuts.some(n => n.seat < WAITING && n.mood === 'sad')) { friend.offerScarf(); void friend.sprite.hop(14, 0.3) }
+    }
   }
   /** Two grumpy walnuts side by side stamp in turn. */
   private quarrel(): void {

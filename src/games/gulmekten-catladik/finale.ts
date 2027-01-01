@@ -32,7 +32,7 @@ export async function finale(stage: Stage): Promise<void> {
 /** The jars jump onto the counter; every tap lets one out. Nothing touched for 3 s: one pops by itself. */
 async function openJars({ g, board, shop, talk }: Stage, kernels: Kernels): Promise<void> {
   const t = L.tipi
-  shop.moved = true
+  shop.jarsOut = true
   board.clearCounter()
   board.hush()
   const left = [0, 1, 2, 3]
@@ -125,7 +125,8 @@ function lineUp({ g, board, shop }: Stage, kernels: Kernels): Guest[] {
     void nut.sprite.to({ scale: 0.8 }, { d: 0.4, delay: 0.25 + i * 0.06 })
     g.after(0.25 + i * 0.06, () => void nut.sprite.leap(p.x, p.y, { d: 0.5, height: 120 }).then(() => tak(g, nut, 0.5)))
   })
-  void board.tray.sprite.to({ y: g.H + 620 }, { d: 0.55, ease: 'inBack', delay: 0.55 })
+  void board.tray.duck()
+  shop.jarsOut = false
   shop.jars.forEach((j, i) => g.after(0.1 + i * 0.06, () => { const p = layout(g).jars[i]; void j.sprite.to({ scale: layout(g).jarScale }, { d: 0.5 }); void j.sprite.leap(p.x, p.y, { d: 0.55, height: 70 }) }))
   g.after(0.2, () => kernels.toShelf())
   return guests
@@ -166,6 +167,7 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
   const { dede, perch } = shop, t = L.tipi
   await g.wait(0.95)
   shop.face()
+  shop.dedeDown = true
   const to = seatDede(g, shop)
   perch.toFront()
   perch.scale = BIG
@@ -352,7 +354,7 @@ async function halay({ g, shop, talk }: Stage, guests: Guest[], kernels: Kernels
   for (const { nut } of dancers) { void g.tween(nut.body, { x: 0, y: 0, rot: 0 }, { d: 0.2 }); nut.watch = badem.sprite }
   await g.wait(0.35)
   g.tween(badem.pose, { lidR: 0.1 }, { d: 0.35 })
-  void badem.sprite.to({ scale: 1.05 }, { d: 0.3, ease: 'back' })
+  void badem.sprite.to({ scale: 1.05, y: badem.sprite.y - (g.portrait ? 38 : 0) }, { d: 0.3, ease: 'back' }) // Clear of the row in front.
   badem.sprite.toFront()
   talk.tell(L.badem.whoSlammed)
   await g.wait(1.9)

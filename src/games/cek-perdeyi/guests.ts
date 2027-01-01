@@ -18,12 +18,21 @@ interface Shape {
   art: (k: Ink, own: string) => string
   /** Drawn after the face. */
   over?: (k: Ink, own: string) => string
+  /** A long muzzle: the mouth sits this much lower than in other faces, with teeth, and the lids are heavy. */
+  jaw?: number
   /** Where it comes from when it arrives. */
   from: [number, number]
   /** How far above the ground it hovers. */
   hover?: number
 }
 const INK = '#6E4436', BELLY = '#F3CDA6'
+
+/** Round its face at 46,-132: small ears, a tuft, and a muzzle that is longer than the rest of the head. */
+export const camelHead = (k: Ink, own: string): string =>
+  k.cut('M30 -152C14 -152 4 -162 9 -168C17 -174 33 -167 37 -157ZM62 -152C78 -152 88 -162 83 -168C75 -174 59 -167 55 -157Z', own) +
+  k.cut('M33 -158C29 -170 38 -174 42 -167C43 -177 53 -177 53 -167C59 -173 66 -168 60 -157Z', darken(own, 0.3), 1) +
+  k.cut('M23 -142C21 -168 71 -168 69 -142C68 -128 77 -122 76 -106C74 -80 18 -80 16 -106C15 -122 24 -128 23 -142Z', own) +
+  k.oval(46, -139, 21, 13, lighten(own, 0.2), 2) + k.on('M21 -112C20 -128 34 -124 46 -124C58 -124 72 -128 71 -112C72 -84 20 -84 21 -112Z', lighten(own, 0.45), 2)
 
 export const GUEST: Record<Mask, Shape> = {
   [RED]: {
@@ -47,15 +56,13 @@ export const GUEST: Record<Mask, Shape> = {
     over: (k, own) => k.cut('M-8 -56C-26 -50 -34 -34 -26 -26C-14 -22 0 -34 4 -48Z', darken(own, 0.18), 1),
   },
   [RED | YELLOW]: {
-    own: '#D9A35B', face: [46, -132, 0.72], feet: [[-44, -2], [30, -2]], top: [48, -160], tall: 168, from: [-280, 0],
+    own: '#D9A35B', face: [46, -134, 0.72], feet: [[-44, -2], [30, -2]], top: [47, -164], tall: 172, from: [-280, 0], jaw: 27,
     art: (k, own) => k.limb('M-68 -84Q-86 -70 -80 -48', own, 7) + k.cut(circle(-80, -44, 8), darken(own, 0.3), 1) +
       k.limb('M-30 -50V-10M14 -50V-10', darken(own, 0.2), 15, 1) + k.limb('M-50 -50L-52 -8M32 -52L34 -8', own, 16) +
       k.cut('M-74 -72C-74 -96 -52 -98 -44 -120C-36 -142 -8 -142 0 -120C6 -102 16 -96 22 -96C24 -112 22 -124 26 -140L60 -132C56 -108 56 -84 48 -62C40 -44 -52 -38 -66 -52Q-74 -60 -74 -72Z', own) +
       k.on('M-54 -78Q-24 -62 6 -78L2 -110Q-6 -132 -22 -132Q-38 -130 -44 -108Z', C.tomato, 1) + k.on('M-50 -92Q-22 -78 5 -92L4 -100Q-22 -88 -47 -101Z', C.lemon, 2) +
-      k.cut('M26 -150C6 -152 0 -166 8 -168C18 -170 30 -160 32 -154ZM66 -150C86 -152 92 -166 84 -168C74 -170 62 -160 60 -154Z', own) + k.cut('M20 -140C16 -170 74 -170 72 -140C70 -126 82 -124 80 -110C76 -92 18 -92 14 -110C12 -124 22 -126 20 -140Z', own) +
-      k.on('M20 -122C18 -98 76 -98 74 -122Q46 -134 20 -122Z', lighten(own, 0.45), 2) + k.oval(46, -138, 22, 14, lighten(own, 0.2), 2),
-    // Heavy lids, nostrils and two proud front teeth.
-    over: k => k.oval(38, -120, 3, 2.5, INK, 0) + k.oval(54, -120, 3, 2.5, INK, 0) + `<path d="M38 -106h7.500v10q-3.500 3 -7.500 0ZM46.500 -106h7.500v10q-3.500 3 -7.500 0Z" fill="#fff"/>` + k.line('M34 -107Q46 -102 60 -107', INK, 4, 0),
+      camelHead(k, own),
+    over: k => k.oval(40, -117, 3.4, 2.4, INK, 0) + k.oval(52, -117, 3.4, 2.4, INK, 0),
   },
   [YELLOW | BLUE]: {
     own: '#8A5A3C', face: [0, -108, 0.8], feet: [[-22, -6], [22, -6]], top: [0, -146], tall: 166, from: [0, -340],
@@ -86,6 +93,17 @@ export const nightInk = (m: Mask): Ink => (m === ALL
   ? new Ink({ light: '#A9BBF2', decor: '#3A3560', fig: GUEST[ALL].own, soft: '#453D66', pale: CREAM, hi: '#fff' }, 4) : new Ink(null))
 
 const eyesOnly = (m: Mask) => m === ALL
+/** Two proud front teeth, hanging from a lip at 0,0. */
+const TEETH = '<path d="M-7 -1h6.4v8q-3.200 2.800 -6.400 0ZM.600 -1h6.400v8q-3.200 2.800 -6.400 0Z" fill="#fff"/>'
+/** Where the middle of the upper lip is, for every mouth of the house face. */
+const LIP: Partial<Record<Mood, number>> = { smile: 12.5, happy: 8.5, joy: 7, wow: 8, sad: 11, sleepy: 13 }
+/** The one mouth of the house face moves down into the muzzle and gets its teeth. */
+function longFace(k: Ink, mood: Mood, own: string, jaw: number): string {
+  // Half closed, and lower on the outside: sleepy and kind, not cross.
+  const lid = (x: number) => `<g transform="translate(${x} -6) scale(${x < 0 ? -1 : 1} 1)"><path d="M-10 -4C-10 -14 10 -16 11 1Q2 -7 -10 -4Z" fill="${k.col(darken(own, 0.14), 1)}"/><path d="M-10 -4Q2 -7 11 1" fill="none" stroke="${k.col(C.ink, 0)}" stroke-width="3" stroke-linecap="round"/></g>`
+  return k.face(mood, 1).replace(/<g class="mouth">(.*?)<\/g>/s, (_, mouth: string) => `<g class="mouth" transform="translate(0 ${jaw - 3}) scale(1.35)">${mouth}${at(0, LIP[mood] ?? 9, TEETH)}</g>`) +
+    (mood === 'smile' || mood === 'happy' || mood === 'sad' ? lid(-22) + lid(22) : '')
+}
 export function guestFace(m: Mask, k: Ink, mood: Mood): string {
   const [x, y, s] = GUEST[m].face
   if (eyesOnly(m)) {
@@ -93,7 +111,13 @@ export function guestFace(m: Mask, k: Ink, mood: Mood): string {
       : `<circle cx="${ex}" cy="-6" r="13" fill="#FFF1CF"/><ellipse cx="${ex + 2}" cy="-6" rx="4.500" ry="9.500" fill="#0B0A1E"/>`)
     return at(x, y, `<g class="eyes blink">${eye(-20)}${eye(20)}</g><path d="M-8 12Q-4 17 0 12Q4 17 8 12" fill="none" stroke="#8D86B0" stroke-width="4" stroke-linecap="round"/>`, { s })
   }
-  return at(x, y, k.face(mood, 1), { s })
+  const { jaw, own } = GUEST[m]
+  return at(x, y, jaw ? longFace(k, mood, own, jaw) : k.face(mood, 1), { s })
+}
+/** The face of somebody who is still a grey shape: two eyes and one doubtful mouth. */
+export function shadyFace(m: Mask): string {
+  const [x, y, s] = GUEST[m].face, { jaw } = GUEST[m], mouth = `<path d="M-7 12Q0 8 7 12" fill="none" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/>`
+  return at(x, y, `<g class="eyes blink"><circle cx="-20" cy="-6" r="7" fill="${C.ink}"/><circle cx="20" cy="-6" r="7" fill="${C.ink}"/></g>` + (jaw ? `<g transform="translate(0 ${jaw - 3}) scale(1.35)">${mouth}${at(0, 11, TEETH)}</g>` : mouth), { s })
 }
 export function guest(m: Mask, k: Ink, mood: Mood | null): string {
   const g = GUEST[m]
@@ -109,7 +133,12 @@ export function pair(m: Mask, s = 1): [number, number][] {
   const [[ax, ay], [bx]] = GUEST[m].feet, mid = (ax + bx) / 2, half = Math.max((bx - ax) / 2, 27 * s)
   return [[mid - half, ay], [mid + half, ay]]
 }
-export const slippers = (m: Mask, k: Ink, s = 1): string => pair(m, s).map(([x, y], i) => at(x, y, slipper(k), { s, flip: !i })).join('')
+/** An ironed face lies right above the feet, so there the slippers stand further apart. */
+function flatPair(m: Mask, sx: number, sy: number): [number, number][] {
+  const [[ax, ay], [bx]] = GUEST[m].feet, { face: [fx, fy, fs] } = GUEST[m], low = fy * sy > -45, mid = (low ? fx : (ax + bx) / 2) * sx, half = low ? 31 + 20 * fs * sx : Math.max(((bx - ax) / 2) * sx, 29)
+  return [[mid - half, ay * sy], [mid + half, ay * sy]]
+}
+export const slippers = (m: Mask, k: Ink, s = 1, places = pair(m, s)): string => places.map(([x, y], i) => at(x, y, slipper(k), { s, flip: !i })).join('')
 export const tinyTuba = (m: Mask): string => doll('fikret', m, 'joy')
 /** Three of them, standing on each other's heads. */
 export const stack = (light: Mask, s = 0.24): string => [0, 1, 2].map(i => at(0, -i * 275 * s, tinyTuba(light), { s })).join('')
@@ -119,7 +148,7 @@ export function dressed(m: Mask, marks: ReadonlySet<Mark>): string {
   const k = nightInk(m), own = new Ink(null), flat = marks.has('flat'), upside = marks.has('upside')
   const [sx, sy] = flat ? [1.3, 0.46] : [1, 1], { top, tall } = GUEST[m]
   const body = `<g transform="scale(${sx} ${sy})">${guest(m, k, flat ? 'wow' : marks.size > 1 ? 'joy' : 'happy')}</g>` +
-    (marks.has('slippers') ? slippers(m, own, flat ? 1.05 : 1.3) : '')
+    (marks.has('slippers') ? (flat ? slippers(m, own, 1.05, flatPair(m, sx, sy)) : slippers(m, own, 1.3)) : '')
   // The three tuba players stand on whatever is on top right now.
   const soles = tall + GUEST[m].feet[0][1], [x, y] = upside ? [0, -soles * sy - (marks.has('slippers') ? 14 : 0)] : [top[0] * sx, top[1] * sy]
   return (upside ? `<g transform="translate(0 ${-tall * sy}) scale(1 -1)">${body}</g>` : body) + (marks.has('stack') ? at(x, y, `<g class="tower">${stack(0, 0.27)}</g>`) : '')

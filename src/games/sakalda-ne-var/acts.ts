@@ -184,7 +184,7 @@ const silly: Record<string, Act> = {
 }
 
 /** Comparing with the picture: look up, look down, shrug, smile. */
-async function compare(c: Customer, t: Loose, live: () => boolean): Promise<void> {
+async function compare(c: Customer, live: () => boolean): Promise<void> {
   const { g, person: p } = c, up: [number, number] = g.portrait ? [1, -0.3] : [0.1, -1]
   p.feel('smile', up); void p.to({ headRot: -7, lean: 0 }, 0.2); void c.card?.sprite.pop(1.14)
   await g.wait(0.42); if (!live()) return
@@ -203,6 +203,6 @@ export async function mistake(c: Customer, t: Loose, live: () => boolean, shop: 
   c.raiseCard()
   await silly[c.who](c, t, live, shop); if (!live()) return false
   onShrug()
-  await compare(c, t, live)
+  await compare(c, live)
   return live()
 }

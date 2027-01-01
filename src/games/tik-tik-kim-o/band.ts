@@ -40,6 +40,8 @@ export function callSound(g: Game, pitch = 1): void {
   g.tone({ wave: 'sawtooth', from: 294 * pitch, dur: 0.17, vol: 0.1, lp: 1500, vib: [6, 0.012], attack: 0.03 })
   g.tone({ wave: 'sawtooth', from: 349 * pitch, to: 466 * pitch, dur: 0.42, vol: 0.11, lp: 1700, vib: [6, 0.015], attack: 0.04, delay: 0.2 })
 }
+/** Somebody comes up the stairs. */
+export const stepSound = (g: Game, vol: number): void => { g.tone({ from: 135, to: 68, dur: 0.08, vol: 0.26 * vol }); g.noise({ type: 'lowpass', from: 620, dur: 0.045, vol: 0.2 * vol }) }
 /** Everybody has a noise of their own. */
 export function ownSound(g: Game, who: Who, { vol = 1, delay = 0 }: Hit = {}): void {
   switch (who) {

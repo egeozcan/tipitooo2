@@ -23,6 +23,8 @@ export class Tray {
   private leftovers: Sprite[] = []
   private shown: string[] = Array(6).fill('')
   flipping = false
+  /** Has ducked behind the counter for good. */
+  gone = false
 
   constructor(private g: Game) {
     this.sprite = g.add('')
@@ -47,7 +49,7 @@ export class Tray {
 
   private draw(): void {
     const { tray: t, hollows } = layout(this.g), w = t.w, h = t.h
-    this.sprite.at(t.x, t.y)
+    this.sprite.at(t.x, this.gone ? this.g.H + 620 : t.y)
     const at = hollows.map((_, i) => this.hollow(i)), board = (c: string, in_: number, r: number) => `<rect x="${-w / 2 + in_}" y="${-h / 2 + in_}" width="${w - 2 * in_}" height="${h - 2 * in_}" rx="${r}" fill="${c}"/>`
     const joins = (c: string, width: number, dy = 0) => TOUCHING.flatMap((list, a) => list.filter(b => b > a).map(b => `<path d="M${at[a].x} ${at[a].y + dy}L${at[b].x} ${at[b].y + dy}" stroke="${c}" stroke-width="${width}"/>`)).join('')
     const discs = (r: number, c: string, dy = 0) => at.map(p => `<circle cx="${p.x}" cy="${p.y + dy}" r="${r}" fill="${c}"/>`).join('')
@@ -132,6 +134,11 @@ export class Tray {
   hop(height = 16): void { void this.sprite.hop(height, 0.3) }
   rattle(deg = 2.2): void { void this.sprite.wobble(deg) }
   dim(on: boolean): void { void this.shade.to({ alpha: on ? 0.34 : 0 }, { d: 0.4 }) }
+  async duck(): Promise<void> {
+    this.gone = true
+    await this.sprite.to({ y: this.g.H + 620 }, { d: 0.55, ease: 'inBack', delay: 0.55 })
+    this.sprite.visible = false
+  }
   /** Rocks like a cradle. */
   async cradle(sec: number): Promise<void> {
     const t = { v: 0 }

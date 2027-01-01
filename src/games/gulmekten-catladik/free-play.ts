@@ -25,7 +25,7 @@ export async function freePlay(stage: Stage, opened: OwnTray | null): Promise<vo
   shop.setNight(false); shop.face(); shop.watchOnly()
   g.music(null)
 
-  const looks = [0, 1].map(i => (memory.met - 1 - i + 6) % 6)
+  const looks = [5, 4, 3, 2, 1, 0].filter(l => l < memory.met && !opened?.some(o => o.kind === 'fistik' && o.look === l))
   const queue: Placed[] = GUESTS.map(kind => ({ kind, seat: WAITING, ...(kind === 'fistik' && { look: looks.pop() }) }))
   if (opened) {
     for (const o of opened) {
@@ -97,6 +97,7 @@ async function fillJars({ g, board, shop }: Stage, own: OwnTray): Promise<void> 
     if (!board.held) board.nuts[i]?.beat()
     void shop.collect(i, moods[i] === 'sleep' ? 'snore' : 'laugh', 0.5)
     await g.wait(0.3)
+    g.progress(i + 1, 5)
   }
   await g.wait(0.4)
   await shop.weaken(0, false)

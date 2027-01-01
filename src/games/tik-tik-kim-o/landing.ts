@@ -2,7 +2,7 @@ import { type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { bandStep, bumpSound, doorSound, Groove, HUM, pifSound } from './band'
 import { BumpRow } from './bumps'
 import type { Who } from './cast'
-import { Door, irisOf } from './door'
+import { Door, irisOf, THEIRS } from './door'
 import type { Floor, House } from './house'
 import { landingPlan, type LandingPlan } from './layout'
 import { L } from './lines'
@@ -11,10 +11,10 @@ import { knockPad, type Pad } from './pad'
 import { P } from './palette'
 import { Basket, Bell, Hatch, Slipper } from './props'
 import { echo, pattern, read, same, seconds, steps, TOP_STEP, type Gap, type Rhythm } from './rhythm'
-import { doorOutline, landing as landingArt, mat as matArt, PAPERS, stairs, type DoorKind } from './scenery'
+import { doorOutline, landing as landingArt, mat as matArt, stairs, type DoorKind, type Paper } from './scenery'
 
 /** Who lives where on the way up. */
-export interface Visit { who: Who; kind: DoorKind; color: string; round: number }
+export interface Visit { who: Who; kind: DoorKind; color: string; paper: Paper; round: number }
 /** What the building remembers while the child climbs. */
 export interface Memory {
   /** Rung of the copying ladder, 1–8. It moves at every door and is saved. */
@@ -35,6 +35,8 @@ const DONE = 1.0
 /** After the last bump the door listens a moment longer: one more knock would be one too many. */
 const QUIET = 0.45
 const MASH = 8
+/** In a first demo the long waits are cut a little shorter from here on: six to eight knocks are a lot to sit through. */
+const LONGEST = 2.55
 /** A slower demo takes no longer than this, unless the knock itself does. */
 const SLOWEST = 2.7
 /** After a miss the child is on again in about this time: the gag gets what the slower demo leaves of it. */
@@ -45,6 +47,8 @@ const LATE = 0.2
 const LEAD = 0.3
 /** A door that is being rescued waits so long for a knock, then it opens by itself. */
 const MERCY = 12
+/** The door is ajar before anybody comes out of it. */
+const AJAR = 0.06
 /** Seconds without a move: a first hint, Tipi's advice, and then it happens by itself. */
 const HINTS = [5, 11, 25]
 
@@ -113,7 +117,7 @@ export class Landing implements Floor {
   constructor(private g: Game, private house: House, private visit: Visit, private memory: Memory) {
     const { round, kind, color, who } = visit
     this.root = house.host()
-    this.paper = PAPERS[round % PAPERS.length]
+    this.paper = visit.paper
     this.plan = landingPlan(g, kind === 'tiny')
     const layer = (inert = true) => g.add('', { parent: this.root, inert })
     this.back = layer()
@@ -131,7 +135,7 @@ export class Landing implements Floor {
     this.bell = new Bell(g, walls, plates, () => { played(); this.complain() })
     this.basket = new Basket(g, things, plates, played)
     this.slipper = new Slipper(g, things, plates, played)
-    if (round > 0) this.hatch = new Hatch(g, walls, plates, String(round), played)
+    if (round > 0) this.hatch = new Hatch(g, walls, plates, String(round), () => { this.unfolding?.(); played() })
     if (round === 0 && memory.secret) this.gold = new BumpRow(g, this.door.swing, { color: P.gold, width: 370 })
     this.showSecret()
     this.offTick = g.tick(dt => this.tick(dt))
@@ -150,16 +154,18 @@ export class Landing implements Floor {
     this.back.draw(landingArt(plan, this.paper, this.house.top, g.view.y + g.view.h, g.portrait))
     this.rail.draw(stairs(plan, g.portrait, g.view.h + 400))
     this.root.$('clipPath path')!.setAttribute('d', doorOutline(kind, d.w, d.h))
-    this.root.$('clipPath path')!.setAttribute('transform', `translate(${d.x + d.w / 2} ${d.y + d.h / 2})`)
+    this.root.$('clipPath path')!.setAttribute('transform', `translate(${d.x + d.w / 2} ${plan.floor}) scale(${THEIRS}) translate(0 ${-d.h / 2})`)
     this.mat.draw(matArt()); this.mat.at(plan.mat.x, plan.mat.y)
     this.door.layout(plan)
     this.gold?.root.at(plan.row.x - d.x - d.w / 2, plan.row.y - plan.floor)
-    this.pad.place(plan.hit)
+    this.placePad()
     this.bell.place(plan.bell); this.basket.place(plan.basket); this.slipper.place(plan.slot, plan.mat); this.hatch?.place(plan.hatch)
     this.placeGuy()
     // Turning the tablet takes time: the next bump waits patiently from now on.
     this.due = Math.max(this.due, g.clock.now)
   }
+  /** Whoever dances in front of the tiny door is much bigger than it, and wants to be drummed on everywhere. */
+  private placePad(): void { this.pad.place(this.mode === 'dance' ? this.plan.reach : this.plan.hit) }
   /** The first door remembers the secret knock of the last party. */
   private showSecret(): void { this.gold?.set(read(this.memory.secret!).gaps, true) }
   private placeGuy(): void {
@@ -194,6 +200,7 @@ export class Landing implements Floor {
   private begin(mode: Mode): () => boolean {
     const mine = ++this.scene
     this.mode = mode
+    this.placePad()
     this.calm()
     this.house.ghost(mode !== 'rescue')
     return () => mine === this.scene && !this.left
@@ -252,6 +259,8 @@ export class Landing implements Floor {
   private aside(p: Pt): void { this.door.flinch(); this.g.fx.ring(p.x, p.y, 40) }
   private touchWall(p: Pt): void {
     const { g } = this, floor = this.house.local(p).y > this.plan.floor
+    // While somebody dances, every touch is a drum beat: a long leg or a barbell reaches far beyond the door.
+    if (this.mode === 'dance') { this.pad.knock(p); return }
     this.played()
     if (floor) { g.sfx('thud', { vol: 0.6 }); void this.mat.hop(14, 0.3) } else g.note('wood', 64, { vol: 0.4 })
     g.burst(p.x, p.y, { n: 4, shape: 'dot', colors: [P.tile, '#E3CDAA'], power: 130, size: 10, life: 0.4 })
@@ -369,13 +378,15 @@ export class Landing implements Floor {
     this.gaps = pattern(this.step, g.rnd, memory.firstVisit && this.visit.round === 1 && this.step === 1)
     // The first knock comes while Tipi is still explaining: nobody has to wait for a voice.
     void g.instruct(L.tipi.copy, { silent: this.visit.round > 1 })
-    await g.wait(this.visit.round > 1 ? 0.35 : 0.8)
+    await g.wait(this.visit.round > 1 ? 0.25 : 0.6)
     if (live()) void this.demo()
   }
   /** The waits of a demo. A slower one draws out the long waits first, and the short ones if there is time left. */
   private pace(slow: boolean): number[] {
     const longs = this.gaps.filter(x => x === 'L').length, shorts = this.gaps.length - longs
-    let L = seconds('L'), S = seconds('S'), left = slow ? Math.max(0, SLOWEST - longs * L - shorts * S) : 0
+    let L = seconds('L'), S = seconds('S')
+    if (!slow && longs) L = Math.min(L, Math.max(S * 2, (LONGEST - shorts * S) / longs))
+    let left = slow ? Math.max(0, SLOWEST - longs * L - shorts * S) : 0
     if (longs) { const more = Math.min(L * 0.4, left / longs); L += more; left -= more * longs }
     if (shorts) S += Math.min(S * 0.4, left / shorts)
     return this.gaps.map(x => (x === 'L' ? L : S))
@@ -448,23 +459,27 @@ export class Landing implements Floor {
     if (this.crooked) { void this.fail(); return }
     const { memory } = this
     if (!this.tries && !this.extras) memory.step = Math.min(TOP_STEP, this.step + 1)
-    await this.unlock(this.extras ? L.komsu.extra : L.komsu.exact)
+    if (this.extras) await this.unlock(L.komsu.another, L.komsu.extra); else await this.unlock(L.komsu.exact)
   }
-  private async unlock(after: string): Promise<void> {
+  /** The door opens: `now` is called at once from behind it, and `after` when the dance is over. */
+  private async unlock(after: string, now: string | null = null): Promise<void> {
     const { g, door, memory } = this, live = this.begin('theirs')
     const beat = this.shorts.length ? Math.min(0.38, Math.max(0.2, [...this.shorts].sort((a, b) => a - b)[this.shorts.length >> 1])) : 0.28
     memory.saveStep()
     this.house.hideFist(); this.slipper.away()
     door.row.twinkle()
     g.hit()
+    if (now) { void g.say(now); void door.talk(7) }
     await g.wait(0.42)
     if (!live()) return
     door.turn('neighbour')
-    void g.say(L.komsu.who); door.call()
+    // Words or not: the reedy call asks the same.
+    if (!now) void g.say(L.komsu.who)
+    door.call()
     await g.wait(0.34)
     if (!live()) return
     await door.listen(0.4)
-    if (live()) void this.dance({ gaps: this.gaps, beat }, after)
+    if (live()) void this.dance({ gaps: this.gaps, beat }, after, !!now)
   }
   /** Not quite: one funny thing happens, then the knock comes again, slower. After a second try the fist helps. */
   private async fail(): Promise<void> {
@@ -515,17 +530,20 @@ export class Landing implements Floor {
   // ------------------------------------------------------------------ open door
 
   /** Out bursts the neighbour, dancing the child's rhythm. Every knock of the child is a drum beat in it. */
-  private async dance(rhythm: Rhythm, after: string | null): Promise<void> {
+  private async dance(rhythm: Rhythm, after: string | null, talking = false): Promise<void> {
     const { g, door, house, visit, memory } = this, live = this.begin('dance')
     const first = !this.dances++, { hits, loop } = steps(rhythm.gaps)
     if (first) { this.opened = true; void g.instruct(L.tipi.ball, { silent: true }) }
     g.music(null)
     this.knocks = []; this.barTaps = 0; this.danceTaps = 0
     const guy = (this.guy ??= new Neighbour(g, visit.who, this.front))
-    guy.at.visible = true
+    guy.at.visible = false
     this.placeGuy()
     g.sfx('kapi'); void door.swingTo(1, 0.3)
-    if (first) void g.say(L[visit.who].hello)
+    if (first) void g.say(L[visit.who].hello, { queue: talking })
+    await g.wait(AJAR)
+    if (!live()) return
+    guy.at.visible = true
     await this.enter(guy, first)
     if (!live()) return
 
@@ -577,7 +595,7 @@ export class Landing implements Floor {
     this.drumBeat()
     if (this.unfolding) return
     const l = this.house.local(p), f = this.plan.feet
-    this.guy?.gaze(Math.max(-1, Math.min(1, (l.x - f.x) / 200)), Math.max(-1, Math.min(1, (l.y - f.y + 300) / 250)))
+    this.guy?.gaze(Math.max(-1, Math.min(1, (l.x - f.x) / 200)), Math.max(-1, Math.min(1, (l.y - f.y + 310 * f.scale) / 250)))
   }
   /** Never the same way twice in a row. */
   private async enter(guy: Neighbour, first: boolean): Promise<void> {

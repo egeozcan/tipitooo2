@@ -24,6 +24,11 @@ export const spotsOf = (pose: Pose, part: Part): number[] => [0, 1, 2, 3, 4].fil
 export const OUTWARD: Record<Part, { x: number; y: number; rot: number }> = {
   head: { x: 0, y: -1, rot: 0 }, face: { x: 1, y: 0, rot: 90 }, feet: { x: 0, y: 1, rot: 180 }, popo: { x: -1, y: 0, rot: -90 },
 }
+/** Direction in which a part of a guest standing at `u` points on the stage. */
+export function pointsTo(pose: Pose, part: Part, u: number): { x: number; y: number } {
+  const o = OUTWARD[part], a = (angleAt(pose, u) * Math.PI) / 180, x = o.x * pose.dir
+  return { x: x * Math.cos(a) - o.y * Math.sin(a), y: x * Math.sin(a) + o.y * Math.cos(a) }
+}
 /** How far (degrees, 0…180) a part is from being exactly underneath when the body is turned by `angle`. */
 export function awayFromDown(part: Part, dir: 1 | -1, angle: number): number {
   return Math.abs(wrap(angle - 90 * dir * PARTS.indexOf(part)))

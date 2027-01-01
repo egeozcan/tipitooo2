@@ -6,7 +6,7 @@ import { L } from './lines'
 import { P } from './palette'
 import { Parasol } from './parasol'
 import { isPlain, PICS, simulate, worthKeeping, type Hook } from './plan'
-import { DIVERS, type Who } from './rig'
+import { DIVERS } from './rig'
 
 const LANES = [-150, 0, 150] as const
 
@@ -20,10 +20,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
   const shut = new Promise<void>(go => { closed = go })
 
   b.setScene('show')
-  for (const [i, { sheet }] of w.rows.entries()) {
-    sheet.set([])
-    for (const s of [sheet.card, sheet.front]) { s.sx = 0.02; void s.to({ sx: 1 }, { d: 0.5, ease: 'back', delay: 0.4 + i * 0.1 }) }
-  }
+  b.unroll([[], [], []], 0.4)
   pics.deal(3, [...PICS], true, [null, null, null], DIVERS[firstDiver % 3])
   void g.tween(pics, { shown: 1 }, { d: 0.5, ease: 'back', delay: 0.2 })
   for (const f of b.folk) f.rest()
@@ -76,25 +73,26 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     b.keepDolls(); g.earn()
     const all = (pose: string) => states.every(s => s.pose === pose)
     if (all('ball')) await bounceBack(a)
+    // Three teapots in a row: she brews tea.
+    const tea = all('teapot')
+    w.pool.setTea(tea)
     await b.cumburlop(a, true)
     phase = 'drop'
     dives++
-    const tea = all('teapot')
     const mate = b.folk.filter(f => !f.away)[0]
-    b.folk.forEach(f => { if (!f.away) f.surrender() })
+    b.folk.forEach(f => { if (tea) { f.carry('glass'); f.actor.act('teapot'); f.mood('yum', [0, -1]) } else if (!f.away) f.surrender() })
     let fell = false
     const release = new Promise<void>(go => { b.onDrop = () => { if (!fell) { fell = true; go() } } })
     g.after(1.2, () => b.onDrop())
     await release
     phase = 'fall'
-    if (w.pool.isTea !== tea) w.pool.setTea(tea)
     g.musicLevel(1, 0.8)
     const last = queue === 2
-    await b.drench(() => { if (tea) for (const f of b.folk) if (!f.away) { f.carry('glass'); f.mood('joy') } })
+    await b.drench(() => { if (tea) for (const f of b.folk) f.mood('joy') })
     if (tea) b.once(L.amca.tea); else b.brag(a.who)
     void b.leave(a)
-    void line(mate, queue++)
-    if (!last) { who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand' } else { await g.wait(0.7); await everybody() }
+    const queued = line(mate, queue++)
+    if (!last) { who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand' } else { await queued; await everybody() }
   }
   /** Three balls: she bounces off the water, all the way up, twice. */
   const bounceBack = async (a: Actor) => {
@@ -124,15 +122,15 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
 
   /** Everybody in one go: the child's plan as a round for six voices. */
   const everybody = async () => {
-    phase = 'fall'; pics.enabled = false
+    phase = 'fall'; pics.enabled = false; parasol.reachable = false
     const plan = pics.plan, crew: Actor[] = [b.divers[DIVERS[who]], b.folk[0].actor, b.divers[DIVERS[(who + 1) % 3]], b.folk[2].actor, b.divers[DIVERS[(who + 2) % 3]], b.folk[1].actor]
     b.once(L.amca.jump)
-    for (const f of b.folk) f.away = true
-    // A human heap on the lift.
-    w.liftAt = 0
+    for (const f of b.folk) { f.away = true; f.carry(null) }
+    // A human heap on the lift, in front of everything.
+    w.liftAt = 0; w.lift.moveTo(w.overSlot); w.lift.scale = 1.25
     g.musicLevel(0.5)
     crew.forEach((a, i) => {
-      a.in(w.liftSlot); a.turn = a.tilt = a.up = 0; a.whirl = 1
+      a.in(w.overSlot); a.turn = a.tilt = a.up = 0; a.whirl = 1
       a.fig.topping('').tutu(0).wear(a.who).express(i % 2 ? 'joy' : 'happy'); a.act(i < 5 ? 'hold' : 'cheer')
       const heap: Spot = () => ({ x: TOWER + [-30, 30, -24, 24, -12, 8][i], y: w.liftY + STANDING - [0, 0, 62, 62, 124, 190][i], s: 0.95 })
       if (a.sprite.visible && a.who !== DIVERS[who]) void a.go(heap, { d: 0.45, arc: 150 }); else { a.show(true); a.put(heap) }
@@ -142,6 +140,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     g.sfx('creak', { pitch: 0.7 }); g.after(0.5, () => g.sfx('creak', { pitch: 0.9 }))
     await g.tween(w, { liftAt: 1 }, { d: 1.1, ease: 'inOut' })
     sound.ready()
+    w.lift.moveTo(w.liftSlot); w.lift.scale = 1; w.lift.toBack()
     for (const r of w.rows) r.sheet.set([])
     // In a row on the board; the front one is next.
     const waiting = [...crew], places = () => waiting.forEach((a, i) => { a.in(w.topSlot); void a.go(() => ({ x: -i * 62, y: STANDING, s: 0.95 }), { d: 0.3, arc: 30 }); a.act('stand') })
@@ -162,24 +161,25 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     }
     jump = { x: 0, y: 0 }
     const point = g.tick(() => { jump = waiting[0]?.glass() ?? null })
-    const touch = g.surface({ down: () => { b.touch(); push() } })
-    b.onPoke = push
+    b.onAnywhere = push
     b.ready = false
     for (const a of crew) a.sprite.touchable = false
     phase = 'queue'
     while (waiting.length) { await g.wait(0.1); if (g.clock.now - since > 2.5) push() }
-    touch.off(); point(); jump = null; phase = 'fall'
+    b.onAnywhere = null; point(); jump = null; phase = 'fall'
     await Promise.all(falls)
     for (const a of crew) a.sprite.touchable = true
 
     // Silence. Then the biggest one of all.
     await g.wait(0.55)
+    w.pool.setTea(simulate(plan).every(s => s.pose === 'teapot'))
     b.boom(true); g.confetti()
+    void g.tween(pics, { shown: 0 }, { d: 0.5, ease: 'in' }); parasol.show(false)
     const [l, r] = w.pool.walls, step = (r - l) / 6
     const seats = [...crew].sort((p, q) => p.at.x - q.at.x || crew.indexOf(p) - crew.indexOf(q))
     seats.forEach((a, i) => { a.upright(0.15, 'sit'); a.fig.express('wow'); void a.go(b.sitting(l + step * (i + 0.5), 0.78), { d: 0.3, ease: 'bounce' }) })
     await w.pool.blow(() => { const p = w.toColumn(b.drop.spot); return { x: p.x, y: p.y - w.waterY } })
-    b.drop.appear(true); sound.lop()
+    b.drop.appear('party', () => w.toGlass({ x: 0, y: w.waterY + 40 })); sound.lop()
     // Whose hat is this?
     seats.forEach((a, i) => { a.fig.wear(seats[(i + 1) % 6].who); void a.sprite.pop(1.15); a.fig.express(i % 2 ? 'wow' : 'cheeky') })
     await g.wait(0.55)
@@ -200,6 +200,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     void b.garland.drop(false)
     w.pool.setTea(false)
     await b.drench()
+    w.focus(null); parasol.show(true); void g.tween(pics, { shown: 1 }, { d: 0.5, ease: 'back', delay: 0.3 })
     g.musicLevel(1, 0.8)
     // Everybody back to where they belong, hats included.
     queue = 0
@@ -208,7 +209,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     for (const d of DIVERS) void b.leave(b.divers[d])
     for (const r2 of w.rows) r2.sheet.set([])
     await g.wait(0.85)
-    pics.enabled = true
+    pics.enabled = true; parasol.reachable = true
     who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand'
   }
 
@@ -228,14 +229,22 @@ async function close(b: Beach, parasol: Parasol): Promise<void> {
   b.ready = false; pics.enabled = false
   void g.tween(pics, { shown: 0 }, { d: 0.4, ease: 'in' })
   g.music('night')
-  b.garland.show(true)
+  w.focus('deck', 1)
+  // The divers take a last bath together, with the duck in between.
+  void g.tween(w.pool, { duckFrom: 303 }, { d: 1, ease: 'inOut' })
+  DIVERS.forEach((d, i) => {
+    const a = b.divers[d], spot = b.floating(i * 138 - 88, 0.95)
+    if (a !== b.diver) { a.fig.topping('').tutu(0).wear(d); a.put(() => { const p = spot(); return { ...p, y: p.y + 130 } }); a.show(true) }
+    a.in(w.poolSlot).upright(0.2, 'cheer'); a.fig.express('joy')
+    void a.go(spot, { d: 0.6, arc: a === b.diver ? 90 : 0, ease: a === b.diver ? 'in' : 'back' }).then(() => { sound.plip(); w.pool.rough = 0.35 })
+  })
   for (const f of b.folk) { f.away = false; f.actor.in(w.deckSlot); f.rest(); f.wet = 0; void f.actor.go(f.deck, { d: 0.5, arc: 50 }) }
-  await g.wait(0.5)
+  await g.wait(0.9)
   defne.mood('sleepy'); hanim.mood('sleepy')
   amca.mood('happy'); void amca.actor.sprite.pop(1.12); g.sfx('rustle')
   await g.wait(1)
   void parasol.pour(); g.sfx('bubble', { pitch: 0.6 })
-  const from = parasol.top, to = w.toGlass(amca.actor.at)
+  const from = parasol.top, to = amca.actor.glass()
   const blob = g.add(`<path d="M0 -58C26 -26 44 0 42 24C40 50 18 60 0 60C-18 60 -40 50 -42 24C-44 0 -26 -26 0 -58Z" fill="${P.aqua}"/><path d="M-22 18C-22 4 -12 -8 -6 -16" stroke="${C.snow}" stroke-width="8" fill="none" stroke-linecap="round" opacity=".8"/>`, { parent: b.front, inert: true, x: from.x, y: from.y, scale: 0.5 })
   void blob.to({ scale: 1.15 }, { d: 0.5 })
   await blob.to({ x: to.x, y: to.y - 30 }, { d: 0.55, ease: 'in' })
@@ -247,7 +256,6 @@ async function close(b: Beach, parasol: Parasol): Promise<void> {
   await g.wait(0.7)
   g.sfx('gulus')
   for (const f of b.folk) { f.mood('joy'); void f.actor.sprite.hop(26) }
-  b.diver.fig.express('joy'); void b.diver.sprite.hop(30)
+  for (const d of DIVERS) void b.divers[d].sprite.hop(34)
   await g.wait(1.1)
 }
-export type { Who }

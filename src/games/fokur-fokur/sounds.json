@@ -1,0 +1,11 @@
+{
+  "koyun": { "prompt": "single short funny sheep baa, cheerful cartoon, close", "sec": 1, "like": "creak" },
+  "kikir": { "prompt": "big hollow metal pot giggling, echoing childish chuckle inside a copper cauldron, cartoon", "sec": 1.4, "like": "giggle" },
+  "minik-kikir": { "prompt": "tiny high-pitched baby giggle inside a small tin pot, cartoon, cute", "sec": 1, "like": "giggle" },
+  "kopuk": { "prompt": "thick foam rising quickly and boiling over, bubbling fizz, cartoon", "sec": 1.2, "like": "bubble" },
+  "hup": { "prompt": "one very long comical slurp, the last of a soup sucked up, cartoon", "sec": 1.2, "like": "slideUp" },
+  "gegir": { "prompt": "one small polite hollow burp from a big pot, cartoon, funny, not gross", "sec": 0.7, "like": "squish" },
+  "tikir": { "prompt": "loose metal pot lid rattling nervously on a boiling pot, short", "sec": 0.8, "like": "knock" },
+  "esne": { "prompt": "wicker basket yawning, creaky wooden long yawn, cartoon", "sec": 1.1, "like": "slideDown" },
+  "melodi-duut": { "prompt": "one short cheeky toot of a toy trumpet, muffled by soup bubbles", "sec": 0.6, "like": "toot" }
+}

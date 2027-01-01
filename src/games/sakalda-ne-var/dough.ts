@@ -9,9 +9,9 @@ export const biscuitArt = (id: ThingId): string => `<g transform="scale(.44)"><g
 /** A strip of dough from 0 to `w`, hanging in waves. */
 export function stripPath(w: number, wave: number, t: number): string {
   let top = `M0 -22`, bottom = ''
-  const n = Math.max(2, Math.round(w / 60))
+  const n = Math.max(2, Math.round(w / 18))
   for (let i = 1; i <= n; i++) {
-    const x = (w * i) / n, y = Math.sin(i * 1.3 + t * 9) * wave
+    const x = (w * i) / n, y = Math.sin(x / 46 + t * 9) * wave * Math.min(1, x / 120)
     top += `L${x.toFixed(1)} ${(y - 22).toFixed(1)}`; bottom = `L${x.toFixed(1)} ${(y + 22).toFixed(1)}` + bottom
   }
   return `${top}${bottom}L0 22Z`

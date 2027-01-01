@@ -1,6 +1,6 @@
 import type { Game, Sprite } from '../../kit'
 import { ownSound } from './band'
-import { chick, chickPoses, kamilFoam, ROLES, type Who } from './cast'
+import { chick, chickPoses, finger, kamilFoam, ROLES, type Who } from './cast'
 import { visage, type Look } from './palette'
 import { Puppet, type Pose } from './puppet'
 
@@ -14,6 +14,10 @@ export interface Dancer {
   rest: () => void
   jump: (height: number) => void
   squash: (amount: number) => void
+  /** The noise that is all their own. */
+  sound: (o?: { vol?: number; delay?: number }) => void
+  /** How tall they are, in units of their own. */
+  readonly tall: number
 }
 
 /** One neighbour: stands where `at` is, and jumps from pose to pose on every knock. */
@@ -22,9 +26,12 @@ export class Neighbour implements Dancer {
   readonly at: Sprite
   /** Moves relative to that place: entrances, slides. */
   readonly body: Sprite
+  readonly tall = 400
   private puppet: Puppet
   private side = false
   private look: Look = 'happy'
+  /** -1: turned round, so that brushes, spoons and deep bows go to the left. */
+  private facing: 1 | -1 = 1
 
   constructor(private g: Game, readonly who: Who, parent: Sprite | Element) {
     this.at = g.add('', { parent })
@@ -38,10 +45,18 @@ export class Neighbour implements Dancer {
   mood(look: Look, gaze: [number, number] = [0, 0], really = false): void {
     this.look = look
     const serious = this.who === 'ikizler' && !really && look !== 'tut' && look !== 'puffed' && look !== 'wow'
-    this.puppet.draw('face', visage(serious ? 'blank' : look, ROLES[this.who].faceSize, gaze))
+    this.puppet.draw('face', visage(serious ? 'blank' : look, ROLES[this.who].faceSize, [gaze[0] * this.facing, gaze[1]]))
   }
   /** Look somewhere without changing the expression. */
   gaze(x: number, y: number): void { this.mood(this.look, [x, y]) }
+  /** Turns round like a sheet of paper, `t` from 0 to 1. */
+  turn(t: number): void { this.puppet.sprite.sx = 1 - 2 * t; this.facing = t > 0.5 ? -1 : 1 }
+  /** Shows something above the door. */
+  point(): void {
+    const { point, finger: bare, skin } = ROLES[this.who]
+    if (bare) this.puppet.draw('finger', finger(skin))
+    this.puppet.pose(point)
+  }
   /** A knock: the other pose, snap. `amp` over 1 exaggerates. */
   beat(amp = 1): void {
     this.side = !this.side
@@ -76,6 +91,7 @@ export class Neighbour implements Dancer {
 export class Chick implements Dancer {
   readonly at: Sprite
   readonly body: Sprite
+  readonly tall
   private puppet: Puppet
   private side = false
   private poses
@@ -83,6 +99,7 @@ export class Chick implements Dancer {
     this.at = g.add('', { parent })
     this.body = g.add('', { parent: this.at })
     this.poses = chickPoses(who)
+    this.tall = who === 'orhan' ? 210 : 130
     this.puppet = new Puppet(g, this.body, chick(who))
     this.puppet.sprite.idle('breathe', 1.2, 1.4)
     this.mood('happy')

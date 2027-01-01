@@ -15,7 +15,7 @@ interface Look {
   /** Painted over the face: a moustache, a nose. */
   over?: string
 }
-export interface Hat { art: string; solid: string }
+interface Hat { art: string; solid: string }
 
 const sh = { sh: 2.5 }
 const daisy = (x: number, y: number, r: number, petal: string, mid: string = P.sun) =>

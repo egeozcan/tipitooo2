@@ -61,7 +61,7 @@ export class Hair {
   private inner = new Path2D(); private innerHair = new Path2D()
   private locks: { layer: number; path: Path2D }[] = []
 
-  constructor(private g: Game) {
+  constructor(g: Game) {
     for (let s = 0; s < STRANDS; s++) {
       const short = s >= LONG, u = short ? ((s - LONG + 0.5) / SHORT) * 1.84 - 0.92 : (s / (LONG - 1)) * 2 - 1
       const root = -12 - 50 * Math.abs(u) ** 1.5, end = tipY(u * 310) + (hash(s, 1) - 0.5) * 26
@@ -138,10 +138,12 @@ export class Hair {
   style(p: Pt, mx: number, my: number): void {
     const gather = Math.min(0.35, (Math.hypot(mx, my) / STYLE_REACH) * 0.35)
     for (let s = 0; s < STRANDS; s++) {
+      // Some strands slip through the teeth more than others: a combed beard fans out and stays full.
+      const slip = 0.5 + 0.5 * this.look[s].spread
       for (let j = 1; j < NODES; j++) {
         const k = s * NODES + j, x = this.bx[k] + this.sx[k], y = this.by[k] + this.sy[k], d = Math.hypot(x - p.x, y - p.y)
         if (d < STYLE_REACH) {
-          const f = Math.min(1, j / 4) * (1 - (d / STYLE_REACH) ** 2)
+          const f = slip * Math.min(1, j / 4) * (1 - (d / STYLE_REACH) ** 2)
           this.sx[k] += mx * f; this.sy[k] += my * f
           this.fluffTo[k] = 0
           if (j > NODES - 4) { this.sx[k] += (p.x - x) * gather * f; this.sy[k] += (p.y - y) * gather * f }
@@ -186,12 +188,6 @@ export class Hair {
     for (let k = 0; k < LONG * NODES; k++) if (Math.abs(this.bx[k] - x) < 45 && this.by[k] > 90) { sum += this.fluffTo[k]; n++ }
     return n ? sum / n : 0
   }
-  /** Is there a hole in the hair here, at this moment? */
-  isOpen(x: number, y: number): boolean {
-    let near = 0
-    for (let k = 0; k < LONG * NODES; k++) if (Math.abs(this.by[k] - y) < 26 && Math.abs(this.bx[k] + this.sx[k] + this.ox[k] - x) < 16) near++
-    return near < 2
-  }
 
   /** Groups of tips that have been combed well away from where they hang. */
   spikes(): number {
@@ -218,13 +214,12 @@ export class Hair {
   /** Every strand as path data with its colour, for the portrait. */
   outline(): { d: string; fill: string }[] {
     return this.order.map(s => {
-      const pts = this.points(s), left: string[] = [], right: string[] = []
+      const pts = this.points(s), left: [number, number][] = [], right: [number, number][] = []
       for (let j = 0; j < NODES; j += j === NODES - 2 ? 1 : 2) {
-        const [nx, ny, w] = this.side(pts, s, j)
-        left.push(`${(pts[j * 2] + nx * w).toFixed(0)} ${(pts[j * 2 + 1] + ny * w).toFixed(0)}`)
-        right.unshift(`${(pts[j * 2] - nx * w).toFixed(0)} ${(pts[j * 2 + 1] - ny * w).toFixed(0)}`)
+        const [nx, ny, w] = this.side(pts, s, j), x = pts[j * 2], y = pts[j * 2 + 1]
+        left.push([x + nx * w, y + ny * w]); right.unshift([x - nx * w, y - ny * w])
       }
-      return { d: `M${[...left, ...right].join('L')}Z`, fill: TONES[this.look[s].tone][Math.round(this.fluff[s * NODES + 7] * 8)] }
+      return { d: smooth([...left, ...right], false) + 'Z', fill: TONES[this.look[s].tone][Math.round(this.fluff[s * NODES + 7] * 8)] }
     })
   }
 

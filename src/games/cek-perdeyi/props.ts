@@ -1,6 +1,6 @@
-import { C, cut, darken, face, lighten, mix, smooth, type Mood } from '../../kit'
-import { BLUE, CREAM, Ink, NAVY, RED, SHADE, YELLOW, at, circle, type Mask } from './light'
-import { GUEST, guest } from './guests'
+import { C, cut, darken, face, lighten, mix, roundPoly, smooth, type Mood } from '../../kit'
+import { BLUE, CREAM, Ink, NAVY, RED, SHADE, YELLOW, at, circle, lightOf, type Mask } from './light'
+import { guest, shadyFace } from './guests'
 
 const path = (d: string, c: string) => `<path d="${d}" fill="${c}"/>`
 const line = (d: string, c: string, w: number) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -39,14 +39,16 @@ function shoes(h: number, t: number): string {
   const a = shoe(-16, 0), b = shoe(4, 1)
   return edged(a[0] + `<g transform="translate(8 0)">${b[0]}</g>`, a[1] + `<g transform="translate(8 0)">${b[1]}</g>`)
 }
-/** A wooden pull-along camel, blue with cold at first. */
+/** Short strokes beside somebody who shivers. */
+const brr = (h: number, d: string) => (h < 0.3 ? line(d, '#9DB9E6', 4) : '')
+/** A wooden pull-along camel. It hangs its head and shivers, but it is orange from the start. */
 function camel(h: number, t: number): string {
-  const shiver = h < 0.8 ? Math.sin(t * 46) * lerp(2.4, 0.4, h) : 0, trot = h > 0.8 ? Math.sin(t * 11) * 9 : 0
-  const wood = mix('#B7A0A8', '#FF8B2E', Math.min(1, h * 1.3)), body = 'M-44 -20V-50C-44 -66 -30 -62 -24 -78C-18 -94 2 -94 8 -78C12 -66 16 -60 22 -60V-84Q22 -98 36 -98H50Q60 -96 58 -84Q56 -76 44 -76L40 -36V-20H28V-34H-30V-20Z'
-  const wheels = [-37, 34].map(x => circle(x, -10, 12)).join('')
-  return `<g transform="translate(${shiver.toFixed(1)} 0) rotate(${trot.toFixed(1)} 0 0)">` + edged(p(body) + p(wheels) + p('M-50 -20H46V-12H-50Z'),
-    path(body, wood) + path('M-34 -56C-30 -64 -24 -70 -20 -78Q-8 -92 4 -78L10 -62Q-12 -46 -34 -56Z', mix('#7F8FC4', C.tomato, h)) + path('M-52 -22H48V-13H-52Z', darken(wood, 0.25)) +
-    path(wheels, C.ink) + path(circle(-37, -10, 5) + circle(34, -10, 5), CREAM) + at(40, -84, face(moodOf(h), 0.42, { gap: 13 }))) + '</g>'
+  const shiver = h < 0.8 ? Math.sin(t * 46) * lerp(2.4, 0.4, h) : 0, trot = h > 0.8 ? Math.sin(t * 11) * 9 : 0, droop = `rotate(${(lerp(24, 0, Math.min(1, h * 1.3)) + shiver).toFixed(1)} 30 -48)`
+  const wood = mix('#EE8838', '#FF8B2E', h), body = 'M-44 -20V-50C-44 -66 -30 -62 -24 -78C-18 -94 2 -94 8 -78C12 -66 18 -62 30 -60Q40 -58 40 -46V-20H28V-34H-30V-20Z'
+  const neck = 'M17 -44V-84Q17 -104 36 -104H54Q70 -102 68 -87Q66 -75 47 -74L43 -44Z', wheels = [-37, 34].map(x => circle(x, -10, 12)).join('')
+  return `<g transform="translate(${shiver.toFixed(1)} 0) rotate(${trot.toFixed(1)} 0 0)">` + edged(p(body) + `<g transform="${droop}">${p(neck)}</g>` + p(wheels) + p('M-50 -20H46V-12H-50Z'),
+    path(body, wood) + path('M-34 -54C-30 -64 -24 -70 -20 -78Q-8 -92 4 -78L11 -60Q-12 -44 -34 -54Z', darken(wood, 0.24)) + path('M-29 -62Q-10 -56 8 -68L10 -62Q-12 -49 -32 -56Z', CREAM) + path('M-52 -22H48V-13H-52Z', darken(wood, 0.24)) +
+    path(wheels, C.ink) + path(circle(-37, -10, 5) + circle(34, -10, 5), CREAM) + `<g transform="${droop}">${path(neck, wood)}${at(43, -87, face(moodOf(h), 0.5, { gap: 15 }))}</g>` + brr(h, 'M-19 -107L-25 -113L-17 -118L-23 -124M1 -107L-5 -113L3 -118L-3 -124')) + '</g>'
 }
 /** Lies on its side until there is a sea. */
 function boat(h: number, t: number): string {
@@ -55,38 +57,55 @@ function boat(h: number, t: number): string {
   return `<g transform="translate(0 ${y.toFixed(1)}) rotate(${tip.toFixed(1)} 20 -10)">` + edged(p(hull) + p(sail), path(sail, '#A9CBFF') + path('M0 -88L30 -40H0Z', '#7DAEF7') + path(hull, '#2A78F0') + path('M-56 -40L-36 -4L0 -40Z', '#4C90FA') + path('M56 -40L36 -4L0 -40Z', '#1B57BE') + at(0, -22, face(moodOf(h), 0.55, { ink: '#0B1C46' }))) + '</g>' +
     (h > 0.8 ? path(wave, C.sky) : '')
 }
-/** Two storeys, as teapots at home have. */
+/** Two storeys, as teapots at home have. Red also when it is cold: then icicles hang from its spouts. */
 function teapot(h: number, t: number): string {
-  const lid = h > 0.8 ? Math.abs(Math.sin(t * 9)) * 5 : 0, red = mix('#A98A98', '#E9282D', Math.min(1, h * 1.4)), dark = darken(red, 0.2)
+  const lid = h > 0.8 ? Math.abs(Math.sin(t * 9)) * 5 : 0, red = mix('#D2343C', '#E9282D', h), dark = darken(red, 0.2)
   const low = 'M-34 -42H34Q46 -20 38 0H-38Q-46 -20 -34 -42Z', up = 'M-22 -80H22Q34 -62 26 -44H-26Q-34 -62 -22 -80Z', spout = 'M30 -14C48 -14 44 -36 58 -40L50 -48C34 -44 40 -28 28 -28Z', spout2 = 'M22 -54C38 -54 34 -72 46 -76L38 -82C26 -78 30 -66 20 -66Z'
   const cap = 'M-20 -82H20Q18 -92 0 -92Q-18 -92 -20 -82Z'
   const steam = h > 0.8 ? [0, 1, 2].map(i => { const f = (t * 0.7 + i / 3) % 1; return `<circle cx="${(50 + Math.sin(f * 6 + i) * 7).toFixed(1)}" cy="${(-84 - f * 40).toFixed(1)}" r="${(5 + f * 9).toFixed(1)}" fill="#fff" opacity="${(0.85 * (1 - f)).toFixed(2)}"/>` }).join('') : ''
   return edged(p(low) + p(up) + p(spout) + p(spout2) + p(cap) + `<path d="M-38 -34Q-60 -30 -46 -8M-26 -74Q-44 -72 -32 -54" fill="none"/>`,
     line('M-38 -34Q-60 -30 -46 -8M-26 -74Q-44 -72 -32 -54', C.ink, 7) + path(spout, dark) + path(low, red) + path(spout2, dark) + path(up, lighten(red, 0.14)) +
     `<g transform="translate(0 ${-lid.toFixed(1)})">${path(cap, dark)}<circle cx="0" cy="-94" r="6" fill="${C.ink}"/></g>` + path('M-36 -44H36V-38H-36Z', dark) + at(0, -20, face(moodOf(h), 0.66)) +
-    (h < 0.3 ? line('M-6 -100Q-2 -108 -6 -114M8 -98Q12 -106 8 -112', '#BFD4F2', 4) : '')) + steam
+    brr(h, 'M-44 -92L-50 -84L-42 -78L-48 -70M44 -98L50 -92L44 -86L50 -80') + (h < 0.3 ? path('M44 -41L56 -42L52 -20Z', '#CFE3FF') + path('M33 -75L43 -78L40 -60Z', '#CFE3FF') : '')) + steam
 }
-/** A jar that has rolled over, licked clean. */
+/** A yellow jar that has rolled over. What is left of the honey lies on the lower side, as honey does. */
 function honey(h: number, t: number): string {
-  const tip = lerp(-78, 0, h), up = h > 0.8 ? Math.abs(Math.sin(t * 7)) * 16 : 0
-  const jar = 'M-34 -64Q-42 -58 -42 -46V-10Q-42 2 -30 2H30Q42 2 42 -10V-46Q42 -58 34 -64Z', lid = 'M-36 -84H36V-64H-36Z', full = lerp(-6, -54, h)
-  return `<g transform="translate(${lerp(18, 0, h).toFixed(1)} ${(-up - lerp(8, 0, h)).toFixed(1)}) rotate(${tip.toFixed(1)} 0 -34)">` + edged(p(jar) + p(lid), path(jar, '#FFF3CF') + path(`M-37 ${full.toFixed(1)}Q0 ${(full - 8).toFixed(1)} 37 ${full.toFixed(1)}V-10Q37 -3 30 -3H-30Q-37 -3 -37 -10Z`, C.marigold) +
-    path(lid, C.tomato) + path('M-36 -72H36V-64H-36Z', darken(C.tomato, 0.18)) + path('M-30 -34H30V-8H-30Z', CREAM) + at(0, -21, face(moodOf(h), 0.56))) + '</g>'
+  const tip = lerp(-78, 0, h), up = h > 0.8 ? Math.abs(Math.sin(t * 7)) * 16 : 0, a = (tip * Math.PI) / 180
+  const jar = 'M-34 -64Q-42 -58 -42 -46V-10Q-42 2 -30 2H30Q42 2 42 -10V-46Q42 -58 34 -64Z', lid = 'M-36 -84H36V-64H-36Z'
+  // The inside of the jar below the surface, which is always level.
+  const inside: [number, number][] = [[-37, -60], [37, -60], [37, -3], [-37, -3]], deep = ([x, y]: [number, number]) => x * Math.sin(a) + y * Math.cos(a)
+  const all = inside.map(deep), level = lerp(Math.max(...all), Math.min(...all), lerp(0.42, 0.94, h)), pool: [number, number][] = []
+  inside.forEach((q, i) => {
+    const r = inside[(i + 1) % 4], dq = deep(q) - level, dr = deep(r) - level
+    if (dq >= 0) pool.push(q)
+    if (dq * dr < 0) { const f = dq / (dq - dr); pool.push([lerp(q[0], r[0], f), lerp(q[1], r[1], f)]) }
+  })
+  return `<g transform="translate(${lerp(18, 0, h).toFixed(1)} ${(-up - lerp(8, 0, h)).toFixed(1)}) rotate(${tip.toFixed(1)} 0 -34)">` + edged(p(jar) + p(lid), path(jar, '#FFF0A8') + path(roundPoly(pool, 9), '#FFC400') +
+    path(lid, '#FFD21F') + path('M-36 -72H36V-64H-36Z', '#E2A800') + path('M-30 -42H30V-9H-30Z', '#FFFBE6') + at(0, -25, face(moodOf(h), 0.62))) + '</g>'
 }
 /** Somebody whose light nobody knows yet: a grey paper shape that slumps. When the light is found it jumps, in colour. */
 function secret(m: Mask, h: number, t: number): string {
   const found = h > 0.8, up = found ? Math.abs(Math.sin(t * 8)) * 22 : 0, sy = found ? 1 : lerp(0.84, 0.96, h) + Math.sin(t * 2.4) * 0.012
-  const lean = found ? Math.sin(t * 8) * 7 : lerp(-5, 0, h), [x, y, s] = GUEST[m].face
+  const lean = found ? Math.sin(t * 8) * 7 : lerp(-5, 0, h)
   const edge = guest(m, new Ink({ light: CREAM, decor: CREAM, fig: CREAM, soft: CREAM, pale: CREAM, hi: CREAM }, 9), null).replace(/fill="#fff"/g, `fill="${CREAM}"`)
-  const grey = () => guest(m, SHADE, null) + at(x, y, `<g class="eyes blink"><circle cx="-20" cy="-6" r="7" fill="${C.ink}"/><circle cx="20" cy="-6" r="7" fill="${C.ink}"/></g>${line('M-7 12Q0 8 7 12', C.ink, 5)}`, { s })
+  const grey = () => guest(m, SHADE, null) + shadyFace(m)
   return `<g transform="translate(0 ${(-up).toFixed(1)}) rotate(${lean.toFixed(1)}) scale(${(0.7 * (2 - sy)).toFixed(3)} ${(0.7 * sy).toFixed(3)})">${edge}${found ? guest(m, new Ink(null), 'joy') : grey()}</g>`
 }
 
 const WISH: Record<Mask, (h: number, t: number) => string> = {
   [YELLOW | BLUE]: plant, [RED | BLUE]: shoes, [RED | YELLOW]: camel, [BLUE]: boat, [RED]: teapot, [YELLOW]: honey,
 }
+/** What somebody on the shelf is dreaming of: a lamp in that light. The dream is over when it has come true. */
+function dream(m: Mask, h: number, t: number): string {
+  const s = Math.min(1, Math.max(0, (0.95 - h) / 0.3)) * (1 + Math.sin(t * 3) * 0.035), c = lightOf(m)
+  if (s < 0.05) return ''
+  const bubble = circle(0, 0, 30) + 'M14 22L36 32L26 10Z'
+  return at(DREAM.x, DREAM.y, `<g transform="translate(2 5)" opacity=".22">${path(bubble, C.ink)}</g>` + path(bubble, '#FFFDF4') + path('M-9 12H9V20Q0 26 -9 20Z', C.ink) + path(circle(0, -4, 20), c) + `<ellipse cx="-7" cy="-11" rx="6" ry="5" fill="${mix(c, '#ffffff', 0.55)}"/>`, { s: +s.toFixed(3) })
+}
+/** Where the dream floats, seen from the feet of whoever has it. */
+export const DREAM = { x: -88, y: -52, r: 30 }
 /** The wish prop for a light, standing on 0,0 and about 100 high. `h` is how happy it is, `t` its own time. */
-export const wish = (m: Mask, isSecret: boolean, h: number, t: number): string => (isSecret ? secret(m, h, t) : WISH[m](h, t))
+export const wish = (m: Mask, isSecret: boolean, h: number, t: number): string => (isSecret ? secret(m, h, t) : dream(m, h, t) + WISH[m](h, t))
 
 // ------------------------------------------------------------------ tassels
 

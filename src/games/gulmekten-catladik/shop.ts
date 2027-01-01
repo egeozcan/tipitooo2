@@ -25,8 +25,9 @@ export class Shop {
   private glass: Sprite
   private pairs: Sprite[]
   night = false
-  /** Jars and Dede have left the shelf. */
-  moved = false
+  /** Finale: the jars stand on the counter, Dede has come down. */
+  jarsOut = false
+  dedeDown = false
   /** He shows us his back. */
   private sulks = false
   /** His dish has sunk in front of the tray. */
@@ -56,12 +57,11 @@ export class Shop {
     const { g } = this, l = layout(g)
     this.dim.draw(shade(g)); this.veil.draw(shade(g))
     this.glass.at(l.window.x, l.window.y)
-    if (this.moved) return
-    this.jars.forEach((j, i) => { j.sprite.at(l.jars[i].x, l.jars[i].y); j.sprite.scale = l.jarScale })
+    if (!this.jarsOut) this.jars.forEach((j, i) => { j.sprite.at(l.jars[i].x, l.jars[i].y); j.sprite.scale = l.jarScale })
     const w = Math.abs(l.jars[1].x - l.jars[0].x) + 108 * l.jarScale
     this.pairs.forEach((p, k) => p.at((l.jars[k * 2].x + l.jars[k * 2 + 1].x) / 2, l.shelfY - 54).setHit([-w / 2, -58, w, 116]))
     const d = this.shelfSpot()
-    this.perch.at(d.x, d.y); this.perch.scale = d.scale
+    if (!this.dedeDown) { this.perch.at(d.x, d.y); this.perch.scale = d.scale }
   }
   shelfSpot(): Pt & { scale: number } { const l = layout(this.g); return { x: l.dede.x, y: l.shelfY - FOOT * l.dede.scale, scale: l.dede.scale } }
   /** In the finale and in free play jars and Dede only watch. */
@@ -116,6 +116,7 @@ export class Shop {
     }
     if (round === 3) { talk.tell(d.tooth); p.open = 0.34; p.smile = 1; void g.tween(p, { open: 0, smile: -0.7 }, { d: 0.3, delay: 1.5 }); p.browR = 1; void g.tween(p, { browR: -0.55 }, { d: 0.4, delay: 1.6 }) }
     g.after(1.5, () => this.up())
+    g.after(4, () => this.face())
     await g.wait(0.45)
   }
   /** Back to the shelf; quickly, when the child reaches for a nut behind him. */
@@ -124,7 +125,7 @@ export class Shop {
     this.low = false
     this.dede.sprite.touchable = true
     const h = this.shelfSpot()
-    if (!this.moved) void this.perch.to({ y: h.y, scale: h.scale }, { d, ease: 'inOut' })
+    if (!this.dedeDown) void this.perch.to({ y: h.y, scale: h.scale }, { d, ease: 'inOut' })
   }
   private turn(back: boolean): void {
     if (this.sulks === back) return

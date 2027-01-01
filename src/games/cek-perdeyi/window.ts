@@ -5,7 +5,7 @@ import { CREAM, NAVY, at, inkOf, lightOf, type Mask } from './light'
 import { bit, dolls, happiness, lightIn, type Half, type Plan, type Stop, type Stops, type Wish } from './logic'
 import { HEAD_Y, OWN, doll, faceArt, iron, type Who } from './passengers'
 import { Poser, REST, partsOf, type Pose } from './poses'
-import { CLOTH, tassel, wish } from './props'
+import { CLOTH, DREAM, tassel, wish } from './props'
 import { decor } from './rooms'
 import * as sound from './sounds'
 
@@ -68,7 +68,7 @@ export interface Blind {
   stop: Stop
   state: 'rest' | 'held' | 'moving'
   landedAt: number
-  el: Element; hem: Element; tassel: Element; cord: Element; knob: Element; pattern: Element
+  el: Element; hem: Element[]; tassel: Element; cord: Element; knob: Element; pattern: Element
   // The tassel is a small pendulum on a rubber cord.
   last: number; speed: number
   angle: number; swing: number; len: number; bounce: number; spin: number
@@ -124,32 +124,32 @@ export class TrainWindow {
     const fresh = (): GuestState => ({ m: 0, enter: 0, sx: 1, sy: 1, rot: 0, y: 0, flip: 0, marks: new Set(), mood: 'happy', upside: false })
     this.guestsAt = { up: fresh(), down: fresh() }
     setMarkup(this.el, `${frameArt()}${asleep()}<g class="lit"><g class="rooms"></g><svg width="${GLASS.w}" height="${GLASS.h}" overflow="hidden"><g class="fly"></g></svg><g class="cloths"></g>
-      <path d="M120 0L20 460H70L170 0Z" fill="#fff" opacity=".1"/>${plan.rail ? rail() : ''}<g class="shelves">${plan.wishes.map(w => shelf(PROP_AT[w.half].x, PROP_AT[w.half].y)).join('')}</g></g>${box()}<g class="props"></g><g class="hems"></g>`)
+      <path d="M120 0L20 460H70L170 0Z" fill="#fff" opacity=".1"/>${plan.rail ? rail() : ''}</g>${box()}<g class="front"><g class="bars"></g>${plan.wishes.map(w => shelf(PROP_AT[w.half].x, PROP_AT[w.half].y)).join('')}<g class="props"></g><g class="hems"></g></g>`)
     const q = (s: string) => this.el.querySelector(s) as SVGGElement
     this.lit = q('.lit'); this.roomsEl = q('.rooms'); this.fly = q('.fly')
-    this.blinds = [2, 1, 0].filter(i => plan.blinds.includes(i)).map(i => this.makeBlind(i, q('.cloths'), q('.hems'))).reverse()
+    this.blinds = [2, 1, 0].filter(i => plan.blinds.includes(i)).map(i => this.makeBlind(i, q('.cloths'), q('.bars'), q('.hems'))).reverse()
     for (const w of plan.wishes) {
       const p = PROP_AT[w.half]
       this.props.push({ wish: w, at: p, el: g.add('', { x: p.x, y: p.y, parent: q('.props'), inert: true }), h: 0, goal: happiness(this.stops, w), lean: 0, t: w.light, drawn: -1 })
     }
     this.light(0)
   }
-  private makeBlind(i: number, cloths: Element, hems: Element): Blind {
+  private makeBlind(i: number, cloths: Element, bars: Element, hems: Element): Blind {
     const [x0, x1] = clothSpan(i), c = CLOTH[i], pos = STOP_Y[this.stops[i]]
     const cloth = el('svg', { x: x0, y: 0, width: x1 - x0, height: 0, overflow: 'hidden' }, cloths)
     // Folds that travel with the cloth show that it moves; two thin seams show how wide it is.
     setMarkup(cloth, `<g class="pattern"><path d="${[52, 128, 204, 280, 356, 432].map(y => `M0 ${-y}H${x1 - x0}`).join('')}" stroke="#fff" stroke-width="3" opacity=".16"/><path d="${[56, 132, 208, 284, 360, 436].map(y => `M0 ${-y}H${x1 - x0}`).join('')}" stroke="#000" stroke-width="3" opacity=".08"/></g>
       <path d="M2 0V460M${x1 - x0 - 2} 0V460" stroke="${darken(c, 0.3)}" stroke-width="4" opacity=".35"/>`)
-    const g = el('g', {}, hems)
-    setMarkup(g, `<g class="bar">${cut.rect(x0 - 3, 0, x1 - x0 + 6, HEM, 4, c, { sh: 4 })}<path d="M${x0 + 6} 3H${x1 - 6}" stroke="${lighten(c, 0.45)}" stroke-width="2.500" stroke-linecap="round"/></g>
-      <g class="hang" transform="translate(${TASSEL_X[i]} ${HEM})"><g class="swing"><line x1="0" y1="-2" x2="0" y2="20" stroke="${NAVY.stripe}" stroke-width="5" stroke-linecap="round"/><g class="knob">${tassel(i)}</g></g></g>`)
-    return { i, pos, pull: 0, stop: this.stops[i], state: 'rest', landedAt: -9, el: cloth, hem: g, tassel: g.querySelector('.swing')!, cord: g.querySelector('line')!, knob: g.querySelector('.knob')!, pattern: cloth.querySelector('.pattern')!,
+    // The shelf with the wish stands outside on the window: a bar passes behind it, but every tassel hangs in front.
+    const bar = el('g', {}, bars), g = el('g', {}, hems)
+    setMarkup(bar, `${cut.rect(x0 - 3, 0, x1 - x0 + 6, HEM, 4, c, { sh: 4 })}<path d="M${x0 + 6} 3H${x1 - 6}" stroke="${lighten(c, 0.45)}" stroke-width="2.500" stroke-linecap="round"/>`)
+    setMarkup(g, `<g class="hang" transform="translate(${TASSEL_X[i]} ${HEM})"><g class="swing"><line x1="0" y1="-2" x2="0" y2="20" stroke="${NAVY.stripe}" stroke-width="5" stroke-linecap="round"/><g class="knob">${tassel(i)}</g></g></g>`)
+    return { i, pos, pull: 0, stop: this.stops[i], state: 'rest', landedAt: -9, el: cloth, hem: [bar, g], tassel: g.querySelector('.swing')!, cord: g.querySelector('line')!, knob: g.querySelector('.knob')!, pattern: cloth.querySelector('.pattern')!,
       last: pos, speed: 0, angle: 0, swing: 0, len: 0, bounce: 0, spin: 0, tick: 0 }
   }
   /** 0 = asleep behind drawn curtains, 1 = lamps on. */
   light(v: number): void {
-    this.lit.setAttribute('opacity', v.toFixed(3))
-    for (const s of ['.hems', '.props']) this.el.querySelector(s)!.setAttribute('opacity', v.toFixed(3))
+    for (const e of [this.lit, this.el.querySelector('.front')!]) e.setAttribute('opacity', v.toFixed(3))
   }
   remove(): void { this.act++; this.clearFlying(); for (const p of this.props) p.el.remove(); this.el.remove() }
 
@@ -477,7 +477,7 @@ export class TrainWindow {
     const y = this.hemOf(b)
     b.el.setAttribute('height', Math.max(0, y).toFixed(1))
     move(b.pattern, `translate(0 ${y.toFixed(1)})`)
-    move(b.hem, `translate(0 ${y.toFixed(1)})`)
+    for (const e of b.hem) move(e, `translate(0 ${y.toFixed(1)})`)
     move(b.tassel, `rotate(${(b.angle + b.spin).toFixed(1)})`)
     const len = TASSEL_DROP - HEM + b.len
     b.cord.setAttribute('y2', (len - 34).toFixed(1))
@@ -528,7 +528,10 @@ export class TrainWindow {
       if (dx <= 62 && dy <= 62 && dx + dy < bestD) { bestD = dx + dy; best = b }
     }
     if (best) return { on: 'tassel', blind: best.i }
-    for (const q of this.props) if (Math.abs(p.x - q.at.x) < 62 && p.y > q.at.y - 112 && p.y < q.at.y + 14) return { on: 'prop', prop: q }
+    for (const q of this.props) {
+      const { x, y } = q.at, dreams = !q.wish.secret && q.goal < 1
+      if ((Math.abs(p.x - x) < 62 && p.y > y - 112 && p.y < y + 14) || (dreams && Math.hypot(p.x - x - DREAM.x, p.y - y - DREAM.y) < DREAM.r + 8)) return { on: 'prop', prop: q }
+    }
     if (p.x < 0 || p.x > GLASS.w || p.y < 0 || p.y > GLASS.h) return { on: 'wall' }
     const half: Half = this.plan.rail && p.y < RAIL ? 'up' : 'down', a = this.spot(half)
     if (Math.abs(p.x - a.x) < 80 && p.y > a.y - 175 * a.s && this.guestsAt[half].m) return { on: 'guest', half }

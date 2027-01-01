@@ -289,7 +289,9 @@ export function stairwell(d: Box): string {
     [[0.1, 0.16], [0.62, 0.1], [0.7, 0.34], [0.06, 0.46], [0.34, 0.62], [0.72, 0.66]].map(([x, y]) => box(d.x + d.w * x, d.y + d.h * y, 66, 28, 6, darken(P.brick, 0.13))).join('') +
     dot(cx, d.y + d.h * 0.4, d.w * 0.36, lighten(P.brick, 0.1)) + dot(cx, d.y + d.h * 0.4, d.w * 0.22, lighten(P.brick, 0.2)) + box(d.x, d.y + d.h - 74, d.w, 44, 0, P.tile) + box(d.x, d.y + d.h - 32, d.w, 32, 0, '#D9A878')
 }
+/** Light from the stairwell falls in under the party door. 0,0 is the middle of the doorstep. */
+export const underDoor = (w: number): string => `M${4 - w / 2} 0H${w / 2 - 4}L${w / 2 + 12} 34H${-w / 2 - 12}Z`
+/** In that light the shadow of one foot of whoever stands outside. */
+export const footShadow = (): string => `<path d="M-15 -20H15L19 16Q19 29 0 29Q-19 29 -19 16Z" fill="${C.ink}" opacity=".62"/>`
 /** Half an eggshell with a jagged edge at y = 0. */
 export const shell = (top: boolean): string => cut.path(top ? 'M-39 2L-24 -8L-12 6L2 -8L16 4L28 -8L39 2C36 -28 22 -50 0 -50C-22 -50 -36 -28 -39 2Z' : 'M-39 2L-24 -8L-12 6L2 -8L16 4L28 -8L39 2C43 34 22 50 0 50C-22 50 -43 34 -39 2Z', '#FBEEDA', { sh: 4 })
-/** A long arm that points at something above it. The fingertip is 0,0. */
-export const pointer = (skin: string, sleeve: string): string => cut.line([[0, 70], [0, 260]], sleeve, 46) + cut.line([[0, 58], [0, 96]], skin, 30, { sh: 0 }) + cut.circle(0, 46, 27, skin) + cut.line([[-4, 40], [-4, 9]], skin, 17, { sh: 0 }) + line('M8 34H22M8 46H24M8 58H20', darken(skin, 0.25), 4)

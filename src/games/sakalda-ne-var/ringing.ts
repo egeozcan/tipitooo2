@@ -31,7 +31,7 @@ export async function ringing(shop: Shop, spot: { x: number; y: number }): Promi
   ring()
   const stop = g.every(3, ring)
   talk.task(L.tipi.ringing)
-  shop.hint = () => (pulled ? null : h.poke ? { tap: nest.where(h) } : shop.column(h.x, Math.max(60, h.y - 150), h.y + 130))
+  shop.hint = () => (pulled ? null : h.poke ? { tap: nest.where(h) } : shop.column(h.x, Math.max(88, h.y - 150), h.y + 130))
   const phone = await new Promise<Loose>(done => {
     shop.taker = t => {
       if (t.id !== 'phone') return void shop.toShelf(t)

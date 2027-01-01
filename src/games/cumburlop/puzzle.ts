@@ -1,21 +1,20 @@
 import { C, type Move } from '../../kit'
-import type { Beach } from './beach'
+import type { Beach, Diver } from './beach'
+import { showCulprit } from './culprit'
 import { L } from './lines'
 import { P } from './palette'
 import { needed, type Help, type Puzzle } from './plan'
-import type { Who } from './rig'
 import type { Scene } from './layout'
 
 /** What the bathers try against the big drop: nothing (the newspaper melts), umbrellas, or shutting them too soon. */
 export type Gag = 0 | 1 | 2
-export interface Outcome { help: 0 | 1 | 2 }
 
 const SOLO: Record<number, string> = {
   0: L.tipi.own, 1: L.tipi.first, 2: L.tipi.more, 3: L.tipi.more, 4: L.tipi.takla, 5: L.tipi.few, 6: L.tipi.takla, 7: L.tipi.which, 8: L.tipi.few, 9: L.tipi.muddle, 10: L.tipi.blank,
 }
 
-/** One puzzle: hang, poke, watch, change, until she goes through all the holes. Then the water takes its turn. */
-export async function playPuzzle(b: Beach, z: Puzzle, who: 'nine' | 'halit' | 'topac', gag: Gag, first: boolean): Promise<Outcome> {
+/** One puzzle: hang, poke, watch, change, until she goes through all the holes. Then the water takes its turn. Tells how much help it took. */
+export async function playPuzzle(b: Beach, z: Puzzle, who: Diver, gag: Gag, first: boolean): Promise<{ help: 0 | 1 | 2 }> {
   const { g, world: w, pics, sound } = b
   let help: 0 | 1 | 2 = 0
   /** The topmost row that tore in the last dive, until something has been tried about it. */
@@ -24,15 +23,12 @@ export async function playPuzzle(b: Beach, z: Puzzle, who: 'nine' | 'halit' | 't
 
   const n = z.holes.length
   b.setScene(n as Scene, first ? 0 : 0.7)
-  w.rows.forEach(({ sheet }, i) => {
-    if (i >= n) return
-    const hole = z.holes[i]
-    sheet.set(hole ? [{ who, state: hole, dx: 0 }] : [])
-    for (const s of [sheet.card, sheet.front]) { s.sx = 0.02; void s.to({ sx: 1 }, { d: 0.5, ease: 'back', delay: (first ? 0.05 : 0.45) + i * 0.1 }) }
-  })
+  b.unroll(z.holes.map(hole => (hole ? [{ who, state: hole, dx: 0 }] : [])), first ? 0.05 : 0.45)
   pics.deal(n, z.rack, z.endless, z.hung, who)
   void g.tween(pics, { shown: 1 }, { d: 0.5, ease: 'back', delay: first ? 0 : 0.2 })
   for (const f of b.folk) { f.rest(); f.wet = Math.min(f.wet, 0.1) }
+
+  const culprit = z.rack.length ? null : showCulprit(b)
 
   // ---- what the child can do, and how it is shown
   const think = () => {
@@ -42,14 +38,15 @@ export async function playPuzzle(b: Beach, z: Puzzle, who: 'nine' | 'halit' | 't
   }
   b.move = (): Move | null => {
     if (phase === 'drop') return b.drop.hanging ? { tap: b.drop.spot } : null
-    if (phase !== 'plan' || !b.ready) return null
+    // While she bows and rides up, the plan can be changed already.
+    if (phase === 'fall' || phase === 'done' || !pics.enabled || w.run > 0.01 || pics.shown < 0.99) return null
     if (pics.selected) return { tap: pics.hookSpot(Math.max(0, pics.hooks.findIndex(h => !h))) }
-    const diver: Move = { tap: b.diver.glass() }
     if (want && (help === 2 || z.step === 1 || z.step === 2)) {
       const from = pics.find(want.from, want.pic)
       if (from) return { drag: [pics.homeOf(from), want.to === 'rack' ? pics.cellSpot(0) : pics.hookSpot(want.to)] }
     }
-    return help === 1 && !patted && sore >= 0 ? { tap: pics.hookSpot(sore) } : diver
+    if (help === 1 && !patted && sore >= 0) return { tap: pics.hookSpot(sore) }
+    return b.ready ? { tap: b.diver.glass() } : null
   }
   const signal = g.every(0.1, () => {
     if (phase !== 'plan' || !b.ready || pics.held || (beat += 0.1) < 1.7) return
@@ -83,41 +80,42 @@ export async function playPuzzle(b: Beach, z: Puzzle, who: 'nine' | 'halit' | 't
     w.rows.forEach(({ sheet }, i) => { if (i < n && sheet.patch()) sound.clip() })
     g.musicLevel(0, 0.1)
     void g.tween(pics, { shown: 0 }, { d: 0.3, ease: 'in' })
-    const { torn } = await b.fall(b.diver, pics.plan, z.holes, { row: n === 4 ? 0.8 : 1, lead: true, camera: true })
+    const { torn } = await b.fall(b.diver, pics.plan, z.holes, { row: n === 4 ? 0.8 : help ? 0.85 : 1, lead: true, camera: true })
     if (!torn.length) break
 
     // Did not fit: a bow in torn paper, and up again. The plan is open for changes at once.
     help = Math.min(2, help + 1) as 0 | 1 | 2; sore = torn[0]; patted = false
     phase = 'bow'
-    sound.sip(); w.pool.rough = 0.35
+    sound.sip(); w.pool.rough = 0.35; culprit?.feel('wow')
     const at = w.toGlass({ x: 0, y: w.waterY }); g.burst(at.x, at.y, { n: 14, shape: 'drop', colors: w.pool.splashColours(), power: 420, angle: -90, spread: 70, gravity: 1200, life: 0.8, size: 18 })
     const a = b.diver, landed = g.clock.now
     await g.wait(0.14)
     g.musicLevel(1)
-    a.in(w.topSlot); a.upright(0.2, 'cheer'); a.fig.express('happy')
-    await a.go(b.onDeck, { d: 0.42, arc: 120 })
+    a.in(w.deckSlot); a.upright(0.2, 'cheer'); a.fig.express('happy')
+    await a.go(b.onRim, { d: 0.42, arc: 150 })
     for (const f of b.folk) { f.mood('joy'); void f.actor.sprite.hop(18, 0.34) }
     a.act('bow'); a.fig.express('joy'); g.sfx('giggle', { pitch: who === 'nine' ? 0.9 : who === 'halit' ? 0.6 : 0.75 })
     if (z.step === 6) void g.instruct(L.tipi.stays)
     else if (!b.once(L.tipi.miss)) { if (who === 'nine') b.once(L.nine.bow); else if (who === 'topac') b.brag(who) }
-    void g.tween(w, { run: 0 }, { d: 0.6, ease: 'inOut', delay: 0.25 })
-    void g.tween(pics, { shown: 1 }, { d: 0.5, ease: 'back', delay: 0.45 })
-    g.after(0.55, () => { pics.enabled = true })
+    void g.tween(w, { run: 0 }, { d: 0.6, ease: 'inOut', delay: 0.6 })
+    void g.tween(pics, { shown: 1 }, { d: 0.5, ease: 'back', delay: 0.75 })
+    g.after(0.85, () => { pics.enabled = true; think() })
     if (who === 'topac') void g.tween(a, { whirl: -1 }, { d: 0.2 }).then(() => g.tween(a, { whirl: 1 }, { d: 0.2 }))
     g.after(0.55, () => { if (phase === 'bow' && a.fig.act === 'bow') a.act('cheer') })
     g.after(0.95, () => { if (phase === 'bow' && a.fig.act === 'cheer') a.act('bow') })
-    await g.until(() => g.clock.now - landed > 2 || (skip && g.clock.now - landed > 0.7))
+    await g.until(() => g.clock.now - landed > 1.7 || (skip && g.clock.now - landed > 0.7))
     for (const f of b.folk) f.rest()
     // The paper falls off on the way up.
     const q = a.glass(); g.burst(q.x, q.y + 20, { n: 12 * torn.length, colors: [P.cream, '#FFE3D3', C.snow], power: 260, life: 0.8, size: 18 })
     a.fig.tutu(0); a.act('stand')
-    await a.go(() => ({ x: b.onLift().x, y: w.waterY - 10 - 80, s: 1 }), { d: 0.25, arc: 30 })
+    await a.go(() => ({ x: b.onLift().x, y: w.waterY - 10 - 80, s: 1 }), { d: 0.34, arc: 90 })
     think()
     await b.arrive(who)
-    phase = 'plan'; think()
+    phase = 'plan'; think(); culprit?.feel('cheeky')
   }
 
   // ---- everything fitted
+  culprit?.leave()
   const a = b.diver, last = z.holes[n - 1] ?? { pose: 'star' as const, flip: false }
   await b.cumburlop(a, false)
   phase = 'drop'
@@ -151,7 +149,7 @@ export async function playPuzzle(b: Beach, z: Puzzle, who: 'nine' | 'halit' | 't
   void g.tween(pics, { shown: 0 }, { d: 0.3, ease: 'in' })
   signal()
   b.onPlan = b.onRow = b.onSkip = b.onPoke = b.onDrop = () => {}
+  w.focus(null)
   await b.leave(a)
   return { help }
 }
-export type { Who }

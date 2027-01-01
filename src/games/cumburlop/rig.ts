@@ -10,7 +10,7 @@ export type Act = Pose | 'stand' | 'sit' | 'bow' | 'cheer' | 'hold' | 'flail'
  * A figure is a flat list of numbers, so that two poses can be mixed. Units: the middle of the figure is 0,0, the soles
  * of somebody who stands are at y = 80. Head and body: x, y, turn. Arms and legs: start, bend, end. Feet: turn.
  */
-export type Joints = readonly number[]
+type Joints = readonly number[]
 export const J = { head: 0, body: 3, armL: 6, armR: 12, legL: 18, legR: 24, footL: 30, footR: 31 } as const
 type Six = readonly [number, number, number, number, number, number]
 
@@ -21,7 +21,7 @@ const even = ({ head, body, arm, leg, foot = 0 }: Sym): Joints => [...head, 0, 0
 /** Hand on the hip (the handle) on the left, the other arm a spout. */
 const teapot = (head: number, body: number, handle: Six, spout: Six, leg: Six): Joints => [5, head, 9, 0, body, 3, ...handle, ...spout, ...mirror(leg), ...leg, 0, 0]
 
-export interface Body {
+interface Body {
   /** Head radius, half width and height of the body, thickness of arms and legs, length of a foot. */
   r: number; w: number; h: number; arm: number; leg: number; foot: number
   skin: string
@@ -32,7 +32,7 @@ const nine: Body['poses'] = {
   stand: even({ head: [0, -45], body: 4, arm: [20, -12, 36, 8, 31, 30], leg: [11, 28, 13, 50, 13, 71] }),
   star: even({ head: [0, -36], body: 6, arm: [19, -12, 38, -38, 51, -69], leg: [13, 26, 36, 42, 59, 60], foot: -34 }),
   ball: even({ head: [0, -22], body: 12, arm: [21, -4, 47, 8, 9, 26], leg: [13, 36, 44, 30, 6, 50] }),
-  pencil: even({ head: [0, -25], body: 14, arm: [19, -4, 29, -42, 3, -72], leg: [9, 38, 9, 56, 9, 71] }),
+  pencil: even({ head: [0, -23], body: 14, arm: [19, -4, 33, -42, 4, -73], leg: [9, 38, 9, 56, 9, 71] }),
   teapot: teapot(-34, 10, [-20, -8, -62, 8, -22, 26], [20, -6, 50, 12, 64, -32], [9, 36, 10, 54, 10, 71]),
   sit: even({ head: [0, -11], body: 36, arm: [20, 20, 38, 42, 34, 66], leg: [12, 60, 32, 60, 50, 72], foot: -62 }),
   bow: even({ head: [0, -22], body: 16, arm: [20, -2, 46, 20, 62, -2], leg: [12, 38, 31, 52, 16, 71] }),
@@ -44,7 +44,7 @@ const halit: Body['poses'] = {
   stand: even({ head: [0, -51], body: -14, arm: [12, -26, 24, 0, 18, 24], leg: [7, 2, 10, 36, 9, 72] }),
   star: even({ head: [0, -33], body: 2, arm: [12, -12, 30, -42, 40, -73], leg: [7, 18, 36, 38, 62, 62], foot: -36 }),
   ball: even({ head: [0, -22], body: 18, arm: [13, 4, 44, 8, 8, 30], leg: [8, 36, 44, 26, 5, 55] }),
-  pencil: even({ head: [0, -30], body: 4, arm: [11, -12, 23, -46, 3, -75], leg: [6, 20, 7, 46, 7, 72] }),
+  pencil: even({ head: [0, -26], body: 6, arm: [11, -10, 26, -46, 4, -75], leg: [6, 20, 7, 46, 7, 72] }),
   teapot: teapot(-34, 2, [-12, -10, -58, 2, -13, 20], [12, -8, 46, 12, 62, -36], [6, 18, 7, 44, 7, 72]),
   sit: even({ head: [0, -2], body: 36, arm: [12, 22, 30, 44, 28, 72], leg: [7, 56, 46, 48, 72, 73], foot: -58 }),
   bow: even({ head: [0, -26], body: 8, arm: [12, -6, 42, 16, 62, -6], leg: [7, 24, 38, 46, 12, 72] }),
@@ -56,7 +56,7 @@ const topac: Body['poses'] = {
   stand: even({ head: [0, -47], body: 10, arm: [35, -8, 54, 8, 54, 28], leg: [17, 46, 18, 58, 18, 71] }),
   star: even({ head: [0, -41], body: 8, arm: [31, -12, 50, -38, 60, -69], leg: [24, 36, 44, 48, 60, 58], foot: -36 }),
   ball: even({ head: [0, -36], body: 12, arm: [34, -4, 56, 8, 12, 28], leg: [20, 44, 52, 32, 6, 54] }),
-  pencil: even({ head: [0, -32], body: 16, arm: [31, -6, 35, -46, 3, -73], leg: [13, 46, 13, 58, 13, 71] }),
+  pencil: even({ head: [0, -29], body: 17, arm: [31, -6, 37, -46, 4, -73], leg: [13, 46, 13, 58, 13, 71] }),
   teapot: teapot(-41, 12, [-33, -8, -78, 12, -36, 34], [34, 0, 62, 14, 74, -32], [11, 46, 12, 58, 12, 71]),
   sit: even({ head: [0, -22], body: 32, arm: [34, 14, 56, 36, 50, 62], leg: [20, 62, 40, 64, 56, 72], foot: -62 }),
   bow: even({ head: [0, -32], body: 17, arm: [33, 0, 56, 18, 72, -6], leg: [17, 48, 30, 58, 18, 71] }),

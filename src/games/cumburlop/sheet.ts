@@ -12,7 +12,7 @@ const W = SHEET_W / 2, H = SHEET_H / 2
 const PAPER = `M${-W} ${-H + 3}C${-W * 0.5} ${-H - 3} ${W * 0.4} ${-H + 4} ${W} ${-H}L${W - 3} ${H - 4}C${W * 0.5} ${H + 3} ${-W * 0.4} ${H - 4} ${-W + 3} ${H}Z`
 const turned = (o: Opening, art: string) => `<g transform="translate(${o.dx} 0)${o.state.flip ? ' rotate(180)' : ''}">${art}</g>`
 /** Rips that run away from a torn hole. */
-const rips = (colour: string) => `<g fill="${colour}">${[[-62, -52, -96, -74], [60, -50, 82, -86], [70, 8, 104, 2], [-66, 30, -98, 46], [52, 56, 78, 84]].map(([x, y, tx, ty]) => {
+const rips = (colour: string) => `<g fill="${colour}">${[[-62, -52, -96, -74], [56, -50, 74, -84], [60, 8, 80, 2], [-66, 30, -98, 46], [50, 54, 74, 82]].map(([x, y, tx, ty]) => {
   const n = Math.hypot(tx - x, ty - y), ax = (-(ty - y) / n) * 13, ay = ((tx - x) / n) * 13
   return `<path d="M${x * 0.5 + ax} ${y * 0.5 + ay}L${tx} ${ty}L${x * 0.5 - ax} ${y * 0.5 - ay}Z"/>`
 }).join('')}</g>`
@@ -51,9 +51,10 @@ export class Sheet {
 
   private paint(): void {
     const all = (colour: string, grow: number) => this.openings.map(o => turned(o, silhouette(o.who, o.state.pose, colour, grow) + (o.torn ? rips(colour) : ''))).join('')
-    const faces = this.openings.filter(o => !o.torn).map(o => turned(o, maskFace(o.who, o.state.pose, P.sky))).join('')
-    // The card shows through the holes: a bright paper edge, then the dark, moved a little, so that the paper looks thick.
-    setMarkup(this.card.art, `<path d="${PAPER}" fill="${C.ink}" opacity=".16" transform="translate(3 9)"/><rect x="${-W + 12}" y="${-H + 8}" width="${SHEET_W - 24}" height="${SHEET_H - 16}" rx="8" fill="${P.hole}"/>${all(P.edge, 9)}<g transform="translate(1.5 5)">${all(P.hole, 7)}</g>${faces}`)
+    // Where several people went through the same hole, the last one looks out.
+    const faces = this.openings.filter((o, i) => !o.torn && !this.openings.some((p, k) => k > i && p.dx === o.dx)).map(o => turned(o, maskFace(o.who, o.state.pose, P.sky))).join('')
+    // The card shows through the holes: a bright paper edge, and the dark moved a little, so that the paper looks thick.
+    setMarkup(this.card.art, `<path d="${PAPER}" fill="${C.ink}" opacity=".16" transform="translate(3 9)"/><rect x="${-W + 6}" y="${-H + 5}" width="${SHEET_W - 12}" height="${SHEET_H - 10}" rx="6" fill="${P.edge}"/><g transform="translate(1.5 5)">${all(P.hole, 7)}</g>${faces}`)
     const band = (s: -1 | 1) => `<path d="M${s * W} ${-H + 1}L${s * (W - 34)} ${-H + 1}L${s * (W - 28)} ${H - 2}L${s * (W - 2)} ${H - 2}Z" fill="${this.colour}"/><circle cx="${s * (W - 17)}" cy="${-H + 26}" r="8" fill="${C.snow}"/><circle cx="${s * (W - 17)}" cy="${-H + 26}" r="4" fill="${P.navy}"/><circle cx="${s * (W - 15)}" cy="${H - 26}" r="8" fill="${C.snow}"/><circle cx="${s * (W - 15)}" cy="${H - 26}" r="4" fill="${P.navy}"/>`
     const tape = (x: number, y: number, r: number, c: string) => cut.rect(x - 30, y - 9, 60, 18, 3, c, { sh: 1.5, attrs: `transform="rotate(${r} ${x} ${y})" opacity=".92"` })
     const patches = this.patches.map(o => turned(o, silhouette(o.who, o.state.pose, '#FFE3B8', 12)) + tape(o.dx - 44, -42, -35, P.coral) + tape(o.dx + 42, 40, -35, P.coral) + tape(o.dx + 46, -46, 38, P.aqua) + tape(o.dx - 46, 44, 38, P.aqua)).join('')

@@ -12,15 +12,15 @@ const ARROW = (() => {
   const r = 46, at = (deg: number, k = r) => { const a = (deg * Math.PI) / 180; return `${(Math.cos(a) * k).toFixed(1)} ${(Math.sin(a) * k).toFixed(1)}` }
   return `<path d="M${at(-62)}A${r} ${r} 0 1 1 ${at(-118)}" fill="none" stroke="${P.sun}" stroke-width="9" stroke-linecap="round"/><path d="M${at(-106, r - 16)}L${at(-92, r)}L${at(-112, r + 15)}Z" fill="${P.sun}" stroke="${P.sun}" stroke-width="5" stroke-linejoin="round"/>`
 })()
-const figureIn = (who: Who, s: State, k: number) => `<g transform="scale(${k})">${silhouette(who, s.pose, P.cream, 6)}${still(who, s.pose, MOOD[s.pose as keyof typeof MOOD] ?? 'smile')}</g>`
+const figureIn = (who: Who, s: State, k: number) => `<g transform="scale(${k})">${silhouette(who, s.pose, P.cream, 6)}${still(who, s.pose, MOOD[s.pose as keyof typeof MOOD] ?? 'smile', undefined, true)}</g>`
 /** A round board with one figure, radius 60. The figure is a group of its own, so that it can turn over. */
-export function pictureArt(pic: Pic, who: Who, pose: State['pose']): string {
+function pictureArt(pic: Pic, who: Who, pose: State['pose']): string {
   const c = PIC_COLOUR[pic]
   return `${cut.circle(0, 0, 60, darken(c, 0.2), { sh: 6 })}<circle r="54" fill="${c}"/><path d="M-50 -18A54 54 0 0 1 20 -50Q-20 -30 -50 -18Z" fill="${lighten(c, 0.35)}" opacity=".7"/>${pic === 'takla' ? ARROW : ''}
     <g class="fig">${pic === 'takla' ? figureIn(who, { pose, flip: false }, 0.4) : figureIn(who, { pose, flip: false }, 0.56)}</g><circle cy="-52" r="5.500" fill="${P.cream}"/><circle cy="-52" r="2.800" fill="${P.navy}"/>`
 }
 
-export interface Picture {
+interface Picture {
   pic: Pic
   sprite: Sprite
   /** Number of its hook, or of its cell in the rack. */
@@ -74,7 +74,6 @@ export class Pictures {
   get plan(): Hook[] { return this.hooks.map(p => p?.pic ?? null) }
   /** What lies in the rack now (endless racks always have everything). */
   get stock(): Pic[] { return this.cells.filter(p => p !== null).map(p => p.pic) }
-  get isEndless(): boolean { return this.endless }
 
   /** New puzzle: everything old flies off. */
   deal(rows: number, rack: Pic[], endless: boolean, hung: Hook[], who: Who): void {
@@ -194,8 +193,8 @@ export class Pictures {
   hang(p: Picture, row: number): void {
     const old = this.hooks[row], from = p.hook, at = { x: p.sprite.x, y: p.sprite.y }
     if (old === p) { this.g.sfx('snap', { pitch: 0.9 }); p.spin += 160; this.on.changed(row, p.pic); return }
-    if (this.endless && from === null && p.cell >= 0) this.cells[p.cell] = this.make(p.pic, { cell: p.cell }, true)
-    else if (from === null && p.cell >= 0) this.cells[p.cell] = null
+    // Whoever was dragged has left a twin behind already; whoever was tapped leaves one now.
+    if (from === null && p.cell >= 0 && this.cells[p.cell] === p) this.cells[p.cell] = this.endless ? this.make(p.pic, { cell: p.cell }, true) : null
     if (from !== null) this.hooks[from] = null
     if (old) {
       const o = { x: old.sprite.x, y: old.sprite.y }
@@ -255,6 +254,8 @@ export class Pictures {
 
   tick(dt: number, now: number): void {
     const { world: w } = this, o = this.rackOffset(), hung = (pictureSize(w.rest.s) / 120) * (w.cam.s / w.rest.s)
+    // In a close-up nobody needs the plan.
+    this.layer.alpha = 1 - w.near; this.layer.visible = w.near < 1
     this.board.at(o.x, o.y); this.board.visible = this.shown > 0.01 && this.hasRack
     for (const p of this.all) {
       const held = this.held === p
@@ -283,8 +284,8 @@ export class Pictures {
     const { g } = this, cells = rackCells(g.portrait, Math.max(1, this.cells.length))
     const pegs = cells.map(c => `<circle cx="${c.x}" cy="${c.y}" r="54" fill="${darken('#FFF0D0', 0.07)}"/><circle cx="${c.x}" cy="${c.y - 54}" r="7" fill="${P.coral}"/>`).join('')
     if (g.portrait) {
-      const v = g.view, l = 14, r = 686
-      this.board.draw(`${cut.rect(l, 850, r - l, v.y + v.h - 850 + 60, 26, P.wood, { sh: 8 })}<rect x="${l + 12}" y="862" width="${r - l - 24}" height="${v.y + v.h - 850 + 60}" rx="18" fill="#FFF0D0"/>${pegs}`)
+      const l = 14, r = 686
+      this.board.draw(`<path d="M${l + 50} 990V1046M${r - 50} 990V1046" stroke="${darken(P.wood, 0.25)}" stroke-width="18" stroke-linecap="round"/>${cut.rect(l, 848, r - l, 160, 26, P.wood, { sh: 9 })}<rect x="${l + 12}" y="860" width="${r - l - 24}" height="134" rx="18" fill="#FFF0D0"/>${pegs}`)
       return
     }
     const l = 726, r = 994, scallops = Array.from({ length: 8 }, (_, i) => { const w = (r - l + 24) / 8, x = l - 12 + i * w; return `<path d="M${x} 150H${x + w}V182Q${x + w / 2} 208 ${x} 182Z" fill="${i % 2 ? P.cream : P.coral}"/>` }).join('')

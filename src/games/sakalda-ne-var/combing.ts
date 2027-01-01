@@ -8,6 +8,8 @@ import { pluck } from './sound'
 const HOLE = { hold: 1.3, close: 0.6, keep: 0 }
 /** Fingers this close to an end take hold of it; a tap may miss by more. In beard units. */
 const GRIP = 46, NEAR = 85
+/** A drag that starts further away from the middle than this may have been meant for the comb. */
+const SURE = 26
 /** Further than this and the end lets go of the beard by itself. */
 const SNAP = { thing: 80, bumper: 120 }
 
@@ -150,7 +152,7 @@ export class Combing {
   // ------------------------------------------------------------------ pulling
 
   private seize(h: Hidden, b: Pt): void {
-    this.grip = { h, from: b, sure: Math.hypot(b.x - h.x, b.y - (h.y - 22)) < 34, far: 0 }
+    this.grip = { h, from: b, sure: Math.hypot(b.x - h.x, b.y - (h.y - 22)) < SURE, far: 0 }
     h.until = 0
     void h.poke!.sprite.pop(1.12)
     this.g.sfx('squeak', { pitch: 0.8, vol: 0.7 })
@@ -167,7 +169,7 @@ export class Combing {
     if (far > limit) { const g = this.grip!; this.grip = null; this.quiet(); this.letGo(g) }
   }
   private letGo(grip: Grip): void {
-    if (!this.onPull(grip.h, grip.sure)) this.hold(grip.h)
+    if (!this.onPull(grip.h, grip.sure || this.travelled < 16)) this.hold(grip.h)
   }
   /** Not now: it stretches, holds, and twangs back. */
   private hold(h: Hidden): void {

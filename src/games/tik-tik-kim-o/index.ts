@@ -4,7 +4,7 @@ import { House } from './house'
 import { Landing, type Memory, type Visit } from './landing'
 import { Party } from './party'
 import { P } from './palette'
-import type { DoorKind } from './scenery'
+import { PAPERS, type DoorKind } from './scenery'
 
 /** Each neighbour's door goes with what they wear. */
 const DOORS: Record<Who, readonly [DoorKind, string]> = {
@@ -35,7 +35,10 @@ export default defineGame(async g => {
   const lastChick = g.load<Who | ''>('chick', ''), chick: Who = firstVisit ? 'orhan' : g.rnd.pick(four.filter(w => w !== lastChick))
 
   const house = new House(g, g.load('lean', 3))
-  const visits = four.map((who, round): Visit => ({ who, kind: DOORS[who][0], color: DOORS[who][1], round }))
+  // The tiny door has its bumps on the wall: not among rings that look just like bumps that have been knocked.
+  const papers = [...PAPERS], rings = papers.findIndex(p => p.kind === 'dots')
+  if (DOORS[four[rings]][0] === 'tiny') papers.push(...papers.splice(rings, 1))
+  const visits = four.map((who, round): Visit => ({ who, kind: DOORS[who][0], color: DOORS[who][1], paper: papers[round], round }))
   g.progress(0, 5)
   let floor = new Landing(g, house, visits[0], memory)
   house.enter(floor)

@@ -22,7 +22,7 @@ export function simulate(hooks: readonly Hook[]): State[] {
 /** A ball looks the same either way up. */
 export const same = (a: State, b: State): boolean => a.pose === b.pose && (a.flip === b.flip || a.pose === 'ball')
 export const fits = (s: State, hole: Hole): boolean => !hole || same(s, hole)
-export const solved = (hooks: readonly Hook[], holes: readonly Hole[]): boolean => simulate(hooks).every((s, i) => fits(s, holes[i]))
+const solved = (hooks: readonly Hook[], holes: readonly Hole[]): boolean => simulate(hooks).every((s, i) => fits(s, holes[i]))
 
 export interface Puzzle {
   step: number
@@ -51,12 +51,12 @@ let everything: Hook[][] | null = null
 let ahead: { hooks: Hook[]; blank: number }[] | null = null
 
 /** Step 8: four sheets, one or two bare hooks, one or two somersaults. */
-export const everythingPlans = (): Hook[][] => (everything ??= plans(4, HARD).filter(p => {
+const everythingPlans = (): Hook[][] => (everything ??= plans(4, HARD).filter(p => {
   const bare = count(p, h => h === null), turns = count(p, h => h === 'takla')
   return bare >= 1 && bare <= 2 && turns >= 1 && turns <= 2 && gapAbovePicture(p) && everyPictureCounts(p)
 }))
 /** Step 10: between the sheet above the blank and the one below, both the pose and the way up change. One hook can't do that. */
-export const aheadPlans = (): { hooks: Hook[]; blank: number }[] => (ahead ??= plans(4, HARD).flatMap(p => {
+const aheadPlans = (): { hooks: Hook[]; blank: number }[] => (ahead ??= plans(4, HARD).flatMap(p => {
   const bare = count(p, h => h === null)
   if (bare > 1 || (bare && !gapAbovePicture(p)) || !everyPictureCounts(p)) return []
   const s = [START, ...simulate(p)]

@@ -16,7 +16,7 @@ const ROAD = 300, TURN = 200
 export async function chase(shop: Shop, fast: boolean): Promise<void> {
   const { g, hair, combing, nest, talk } = shop
   const lamp = { x: -TURN, dir: 1, a: 0 }, speed = fast ? 165 : 60
-  let caught = false, misses = 0, trap: { x: number; until: number; missed: boolean } | null = null, honk = 0, lit = !fast
+  let caught = false, misses = 0, trap: { x: number; until: number } | null = null, honk = 0, lit = !fast
   nest.art.bumper = uprightLodger(bumperArt(), 'bumper', 120)
   shop.taker = null
   g.music('market')
@@ -37,7 +37,9 @@ export async function chase(shop: Shop, fast: boolean): Promise<void> {
     })
     combing.onComb = (b, upright, tap) => {
       if (caught || Math.abs(b.y - ROAD) > 85) return
-      if (!fast || waits()) { if (Math.abs(b.x - lamp.x) < 100) stop() } else if (upright || tap) { if (!trap || Math.abs(trap.x - b.x) > 30) trap = { x: b.x, until: g.clock.now + (tap ? 1.1 : 2.3), missed: false } }
+      if (!fast || waits()) { if (Math.abs(b.x - lamp.x) < 100) stop(); return }
+      // A hole in the hair waits for the lamps to run into it.
+      if ((upright || tap) && (!trap || Math.abs(trap.x - b.x) > 30)) trap = { x: b.x, until: g.clock.now + (tap ? 1.1 : 2.3) }
     }
     shop.hint = () => {
       if (caught) return null
@@ -70,7 +72,7 @@ export async function chase(shop: Shop, fast: boolean): Promise<void> {
 
 /** The beard opens like a curtain, the dolmuş rolls out, and somebody gets off. */
 export async function arrival(shop: Shop, who: PersonId, onTap: () => void): Promise<Customer> {
-  const { g, hair, nest, dede, talk } = shop
+  const { g, hair, dede, talk } = shop
   talk.clear()
   shop.hint = () => null
   g.sfx('dat'); g.sfx('boyoyoyng', { pitch: 0.7 }); g.sfx('motor')
@@ -79,7 +81,7 @@ export async function arrival(shop: Shop, who: PersonId, onTap: () => void): Pro
   rain(shop)
 
   const bus = new Bus(g, who), s = bus.sprite
-  shop.dede.front.toFront()
+  dede.front.toFront()
   const stop = () => { const l = layout(g); return { x: l.beard.x + (g.portrait ? 0 : -20), y: l.road } }
   const way = { t: 0 }, from = shop.at({ x: 0, y: 265 })
   const roll = () => { const to = stop(), k = way.t; s.at(from.x + (to.x - from.x) * k - Math.sin(k * Math.PI) * 60, from.y + (to.y - from.y) * k); s.scale = 0.34 + 0.66 * k }

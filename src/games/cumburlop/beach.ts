@@ -1,4 +1,4 @@
-import { blob, C, type Game, type Move, type Sprite } from '../../kit'
+import { blob, C, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { Actor, type Spot } from './actor'
 import { Folk } from './bathers'
 import { lolly } from './costume'
@@ -11,15 +11,15 @@ import { Pictures } from './pictures'
 import { fits, next, simulate, START, type Hole, type Hook, type Pic, type State } from './plan'
 import { BATHERS, DIVERS, type Who } from './rig'
 import { Scenery } from './scenery'
-import { aside } from './sheet'
+import { aside, type Opening } from './sheet'
 import { BEACH, Sound } from './sound'
 import { World } from './world'
 
 /** What a fall came to. `torn`: the rows where the pose did not fit. */
-export interface Fall { states: State[]; torn: number[] }
+interface Fall { states: State[]; torn: number[] }
 /** Slow at both ends: a beat of hanging in the air at every sheet. */
 const glide = (u: number) => u - (Math.sin(u * Math.PI * 2) / (Math.PI * 2)) * 0.82
-type Diver = (typeof DIVERS)[number]
+export type Diver = (typeof DIVERS)[number]
 
 /** The whole place with everybody in it, and the things that happen in every puzzle as well as in the show. */
 export class Beach {
@@ -31,6 +31,8 @@ export class Beach {
   readonly drop: Drop
   readonly garland: Garland
   readonly scenery: Scenery
+  /** Behind the bathers and the tower, and where the rack is. */
+  readonly parasolLayer: Sprite; readonly rackLayer: Sprite
   /** In front of everything: what comes close to the glass. */
   readonly front: Sprite
   diver: Actor
@@ -42,6 +44,8 @@ export class Beach {
   onRow: (row: number) => void = () => {}
   onPlan: (row: number, pic: Pic | null) => void = () => {}
   onSkip: () => void = () => {}
+  /** While this is set, every touch counts, whatever it hits. */
+  onAnywhere: (() => void) | null = null
   move: () => Move | null = () => null
   /** Beads at the top. */
   total = 4
@@ -55,11 +59,12 @@ export class Beach {
   constructor(readonly g: Game) {
     const layer = () => g.add('')
     this.sound = new Sound(g)
-    const strings = layer(), column = layer(), rack = layer(), aside = layer(), veil = layer()
-    this.parasolLayer = aside
+    const strings = layer()
+    this.parasolLayer = layer()
+    const column = layer(), rack = (this.rackLayer = layer()), over = layer(), veil = layer()
     const wet = layer()
     this.front = layer()
-    this.world = new World(g, column)
+    this.world = new World(g, column, over)
     this.scenery = new Scenery(g, this.world, veil)
     this.pics = new Pictures(g, this.world, rack, {
       changed: (row, pic) => { this.touch(); this.changed(row, pic) },
@@ -76,6 +81,7 @@ export class Beach {
     this.drop = new Drop(g, wet, () => this.world.pool.tint, () => { this.touch(); this.onDrop() })
     this.garland = new Garland(g, strings, this.front, g.load<Doll[]>('garland', []).filter(d => DIVERS.includes(d?.who as Diver) || BATHERS.includes(d?.who as never)))
     this.world.rows.forEach((r, i) => g.tap(r.hit, () => this.tapRow(i)))
+    g.surface({ yields: true, down: p => { if (!this.onAnywhere) this.splashAbout(p); this.touch() } })
     g.music(BEACH)
     g.nextMove(() => this.move())
     let hit = 0
@@ -85,13 +91,12 @@ export class Beach {
       for (const f of this.folk) f.tick(dt, now)
       this.drop.tick(now); this.garland.tick(dt, now)
       // A diver is easy to poke however small the tower is.
-      const r = Math.round(Math.max(78, 64 / this.world.cam.s))
+      const r = Math.round(Math.max(84, 64 / this.world.cam.s))
       if (r !== hit) { hit = r; for (const who of DIVERS) this.divers[who].sprite.setHit(r) }
     })
   }
-  readonly parasolLayer: Sprite
   get actors(): Actor[] { return [...DIVERS.map(w => this.divers[w]), ...this.folk.map(f => f.actor)] }
-  touch(): void { this.touchedAt = this.g.clock.now }
+  touch(): void { this.touchedAt = this.g.clock.now; this.onAnywhere?.() }
   /** Say something only the first time it is funny. */
   once(line: string, o?: { queue?: boolean }): boolean {
     if (this.heard.has(line)) return false
@@ -103,8 +108,10 @@ export class Beach {
 
   readonly onLift: Spot = () => ({ x: TOWER, y: this.world.liftY + STANDING, s: 1 })
   readonly onBoard: Spot = () => ({ x: 0, y: STANDING, s: 1 })
-  /** Beside the pool, where she takes her bow. */
-  readonly onDeck: Spot = () => ({ x: this.world.pool.walls[0] - 22, y: this.world.waterY - 12 + STANDING, s: 1 })
+  /** On the front rim of the pool, where everybody can see her take a bow. */
+  readonly onRim: Spot = () => ({ x: 0, y: this.world.waterY + DEPTH + 16 + STANDING, s: 1 })
+  /** Among the bathers, on the glass. */
+  readonly onDeckMiddle = (): Pt => { const { x, y } = this.folk[2].deck(); return this.world.toGlass({ x, y: y + 20 }) }
   sitting(x = 0, s = 1): Spot { return () => ({ x, y: this.world.waterY + DEPTH - 76 * s, s }) }
   floating(x = 0, s = 1): Spot { return () => ({ x, y: this.world.waterY + 22 + Math.sin(this.g.clock.now * 3 + x) * 5, s }) }
   /** Height of a falling diver: -1 is the board, 0, 1, 2 … the sheets, and the number of sheets is the water. */
@@ -135,6 +142,15 @@ export class Beach {
     this.g.hit(); if (pic) this.sound.clip()
     if (this.ready && pic) this.perform(row)
     this.onPlan(row, pic)
+  }
+  /** A finger on the water, the pole, the sky: nothing stays silent. */
+  private splashAbout(p: Pt): void {
+    const { g, world: w } = this, q = w.toColumn(p), [l, r] = w.pool.walls
+    if (q.x > l && q.x < r && q.y > w.waterY - 20 && q.y < w.waterY + DEPTH && w.pool.level > 0.5) {
+      w.pool.rough = Math.max(w.pool.rough, 0.3); this.sound.plip(); g.fx.ring(p.x, w.toGlass({ x: 0, y: w.waterY + 8 }).y, 46, C.snow, 0.45)
+      g.burst(p.x, p.y, { n: 4, shape: 'drop', colors: w.pool.splashColours(), power: 260, angle: -90, spread: 50, gravity: 900, life: 0.5, size: 14 })
+    } else if (q.y < w.waterY - 20) { g.sfx('creak', { pitch: 1.5, vol: 0.4 }); this.scenery.breeze(); g.fx.ring(p.x, p.y, 34, C.snow, 0.3) }
+    else { g.sfx('thud', { pitch: 1.6, vol: 0.4 }); g.burst(p.x, p.y, { n: 5, colors: [P.sand, '#E8C88F', P.cream], power: 190, angle: -90, spread: 80, gravity: 900, life: 0.45, size: 12 }) }
   }
   /** On the board she shows what she will be in this row. */
   perform(row: number): void {
@@ -250,14 +266,15 @@ export class Beach {
     const { g, world: w } = this, at = () => w.toGlass({ x: 0, y: w.waterY })
     this.sound.plip(); w.pool.rough = 0.12
     g.fx.ring(at().x, at().y, 60, C.snow, 0.5)
-    await a.go(() => ({ x: 0, y: w.waterY + 78, s: 1 }), { d: 0.14 })
+    a.act('ball', 0.12)
+    await a.go(() => ({ x: 0, y: w.waterY + 64, s: 1 }), { d: 0.14 })
     g.burst(at().x, at().y + 20, { n: 5, shape: 'bubble', colors: [C.snow], power: 90, gravity: -160, life: 0.5, size: 16 })
     await g.wait(show ? 0.32 : 0.46)
     this.boom(false, show)
     a.upright(0.16, 'sit'); a.fig.express('wow', [0, -1])
     void a.go(this.sitting(), { d: 0.22, ease: 'bounce' })
     await w.pool.blow(() => { const p = w.toColumn(this.drop.spot); return { x: p.x, y: p.y - w.waterY } })
-    this.drop.appear(show)
+    this.drop.appear(show ? 'show' : 'puzzle', this.onDeckMiddle)
     g.sfx('bubble', { pitch: 0.5 })
   }
   /** `big`: six people at once; `calm`: in the show, where it happens all the time. */
@@ -265,6 +282,7 @@ export class Beach {
     const { g, world: w } = this, p = w.toGlass({ x: 0, y: w.waterY })
     this.sound.cumburlop(big); w.shake(big ? 26 : calm ? 13 : 20)
     void g.tween<World>(w, { run: 0 }, { d: 0.75, ease: 'inOut' })
+    if (!calm) w.focus(big ? 'pool' : 'deck')
     g.burst(p.x, p.y, { n: 46, shape: ['drop', 'bubble'], colors: w.pool.splashColours(), power: 900, angle: -90, spread: 110, gravity: 1100, life: 1.2, size: 24 })
     for (const f of this.folk) if (!f.away) f.startle()
     g.sfx('ayy', { vol: 0.5 })
@@ -288,7 +306,7 @@ export class Beach {
     const { g, world: w } = this
     await this.drop.release()
     this.sound.drench(); w.shake(12)
-    const at = g.pos({ x: 190, y: 640 }, { x: 200, y: 790 }), colours = w.pool.splashColours()
+    const at = this.drop.target, colours = w.pool.splashColours()
     const splat = g.add(`<path d="${blob(330, 130, 13, 0.24, 7)}" fill="${w.pool.tint}"/><path d="${blob(230, 80, 11, 0.24, 4)}" fill="${colours[1]}"/>`, { parent: this.front, inert: true, x: at.x, y: at.y, scale: 0.4, alpha: 0.95 })
     void splat.to({ sx: 1.25, sy: 1.15, y: at.y - 20 }, { d: 0.2, ease: 'out' })
     void splat.to({ alpha: 0 }, { d: 0.34, delay: 0.14 }).then(() => splat.remove())
@@ -306,6 +324,15 @@ export class Beach {
     a.show(false)
   }
   setScene(scene: Scene, d?: number): void { this.world.setScene(scene, d) }
+  /** New paper unrolls, one sheet after the other. */
+  unroll(openings: Opening[][], delay: number): void {
+    openings.forEach((list, i) => {
+      const { sheet } = this.world.rows[i]
+      sheet.set(list)
+      for (const s of [sheet.card, sheet.front]) { s.sx = 0.02; s.alpha = 0; void s.to({ sx: 1, alpha: 1 }, { d: 0.5, ease: 'back', delay: delay + i * 0.1 }) }
+      this.g.after(delay + i * 0.1, () => this.g.sfx('swish', { pitch: 1 + i * 0.12, vol: 0.5 }))
+    })
+  }
   keepDolls(): void { this.g.save('garland', this.garland.list) }
   /** The voice of the diver after a dive, each once. */
   brag(who: Who): boolean { return who === 'halit' ? this.once(L.halit.feet) : who === 'topac' ? this.once(L.topac.spin) : false }

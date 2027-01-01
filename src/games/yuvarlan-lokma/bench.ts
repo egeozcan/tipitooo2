@@ -7,7 +7,7 @@ import { Hints } from './hints'
 import { type Layout, layoutOf } from './layout'
 import { L } from './lines'
 import { P } from './palette'
-import { angleAt, PART_COLOR, PARTS, partAt, type Part, wrap } from './parts'
+import { angleAt, PART_COLOR, PARTS, partAt, type Part, pointsTo, wrap } from './parts'
 import type { Serving } from './plan'
 import { Shelf } from './shelf'
 import type { Stand } from './stand'
@@ -65,6 +65,8 @@ export class Bench {
   private act: Act | null = null
   private fresh: Thing[] = []
   private rock = { a: 0, t: 0 }
+  /** Where he and the things he wears were a moment ago: a child's finger is a little late for somebody who dances. */
+  private lately: { t: number; of: Part | 'middle'; p: Pt }[] = []
   private swing = { v: 0 }
   private now = 0
   /** Already on his way to the wedding. */
@@ -232,6 +234,8 @@ export class Bench {
     }
     if (this.mode === 'rest' && !this.act) { const under = this.thingAt(this.end); if (under && !under.flying) { this.stick(under, guest.pose.rest); this.showOff() } }
     this.moveThings(dt)
+    this.lately = this.lately.filter(o => o.t > this.now - 0.3)
+    if (this.act) this.lately.push({ t: this.now, of: 'middle', p: guest.centre() }, ...guest.worn.map(w => ({ t: this.now, of: w.part, p: guest.thingPoint(w.part) })))
     if (this.mode !== 'away') guest.render(dt)
     this.wishes(dt)
     this.hints.tick(dt)
@@ -400,7 +404,7 @@ export class Bench {
       if (this.mode === 'coast') this.mode = 'held'
       const a = this.guest.anim
       if (!this.act) { a.sy = 0.92; a.sx = 1.07; void g.tween(a, { sy: 1, sx: 1 }, { d: 0.45, ease: 'elastic' }) }
-    } else if (t.kind === 'tug') { g.sfx('squeak', { vol: 0.5 }); void t.thing.sprite.squash(0.16) }
+    } else if (t.kind === 'tug') { this.interrupt(); g.sfx('squeak', { vol: 0.5 }); void t.thing.sprite.squash(0.16) }
     else if (t.kind === 'thing') { g.sfx('grab'); void t.thing.sprite.squash(-0.16) }
   }
   /** What is under the finger: of everything in reach, the thing whose middle is nearest. */
@@ -408,10 +412,12 @@ export class Bench {
     const { g, guest, l, stand } = this, k = l.k, at = this.mode
     const alive = at === 'rest' || at === 'coast'
     if (alive) {
-      const c = guest.centre(), onBody = guest.inside(p, 0)
-      const near = guest.worn.map(w => ({ ...w, d: dist(p, guest.thingPoint(w.part)) })).filter(w => w.d < 66 * k).sort((a, b) => a.d - b.d)[0]
+      const c = guest.centre(), reach = (of: Part | 'middle', now: Pt) => Math.min(dist(p, now), ...this.lately.filter(o => o.of === of).map(o => dist(p, o.p)))
+      const near = guest.worn.map(w => ({ ...w, d: reach(w.part, guest.thingPoint(w.part)) })).filter(w => w.d < 66 * k).sort((a, b) => a.d - b.d)[0]
+      // What is squeezed under him can be pulled out sideways.
+      const onBody = guest.inside(p, 0) && !(near?.part === guest.pose.rest && p.y > l.ground - 40 * k)
       // His middle always rolls him, whatever he wears in front of it.
-      if (near && at === 'rest' && !(dist(p, c) < 64 * k) && (near.d < dist(p, c) || !onBody)) return { kind: 'tug', start: p, part: near.part, thing: near.thing as Thing, onBody, moved: 0 }
+      if (near && at === 'rest' && !(reach('middle', c) < 64 * k) && (near.d < dist(p, c) || !onBody)) return { kind: 'tug', start: p, part: near.part, thing: near.thing as Thing, onBody, moved: 0 }
       if (guest.inside(p, at === 'coast' ? 45 : 16)) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [this.trace(p)], grab: { x: c.x - p.x, y: c.y - p.y }, onHim: true, lens: at === 'rest' ? this.lensAt(p) : undefined }
     }
     const loose = this.things.filter(t => (t.place.at === 'shelf' && this.shelfReady) || t.place.at === 'spot').map(t => ({ t, m: { x: t.sprite.x, y: t.sprite.y + t.size.mid * t.sprite.sx } }))
@@ -475,8 +481,7 @@ export class Bench {
     guest.setFace(up > 30 ? 'wow' : 'joy')
   }
   private tug(t: Touch & { kind: 'tug' }, p: Pt): void {
-    const { guest, g } = this, o = guest.partPoint(t.part, 60), c = guest.partPoint(t.part, 0), len = dist(o, c) || 1
-    const n = { x: (o.x - c.x) / len, y: (o.y - c.y) / len }, m = { x: p.x - t.start.x, y: p.y - t.start.y }, d = Math.hypot(m.x, m.y), out = m.x * n.x + m.y * n.y
+    const { guest, g } = this, n = pointsTo(guest.pose, t.part, this.end), m = { x: p.x - t.start.x, y: p.y - t.start.y }, d = Math.hypot(m.x, m.y), out = m.x * n.x + m.y * n.y
     // Across or into the body is a push; only away from it peels something off.
     if (d > 18 && !t.free && (out < -0.75 * d || (t.onBody && out < 0.7 * d))) {
       const gc = guest.centre()
@@ -486,7 +491,6 @@ export class Bench {
       return
     }
     if (d < 60) {
-      if (this.act) this.interrupt()
       guest.focus = t.part
       guest.anim.lift = Math.max(0, out) * 0.5; guest.anim.tip = clamp((m.x * -n.y + m.y * n.x) * 0.25 * guest.pose.dir, -18, 18)
       return
@@ -564,7 +568,8 @@ export class Bench {
       if (parts.d < 88 * k && parts.d < spot.d) return { at: 'part', part: parts.part }
       if (guest.inside(p, 10) || guest.inside(top, 0)) return { at: 'part', part: parts.part }
     }
-    if (top.y < l.shelf.y + 26) return { at: 'shelf' }
+    // Until the shelf has come down everything stays on the counter: up there it would be lost.
+    if (this.shelfReady && top.y < l.shelf.y + 26) return { at: 'shelf' }
     return { at: 'spot', i: spot.i }
   }
   private moveThings(dt: number): void {
@@ -697,7 +702,7 @@ export class Bench {
     const t = this.touch
     this.touch = null
     if (!t) return
-    if (t.kind === 'thing' && t.thing.place.at === 'hand') t.thing.place = { at: 'shelf', slot: this.freeSlot(this.g.W / 2) }
+    if (t.kind === 'thing' && t.thing.place.at === 'hand') t.thing.place = this.shelfReady ? { at: 'shelf', slot: this.freeSlot(this.g.W / 2) } : { at: 'spot', i: this.freeSpot(this.g.W / 2, t.thing) ?? 2 }
     this.guest.settle(); this.guest.kicking = 0
     if (this.mode === 'held') this.mode = 'coast'
     if (this.mode === 'air') this.fall(this.end)

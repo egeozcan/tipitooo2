@@ -12,7 +12,7 @@ export default defineGame(async g => {
   const step = g.load('step', 1), lastPassenger = g.load('first', ''), first = !lastPassenger
   const plans = makeSession(g.rnd, { step, first, lastPassenger })
   g.save('first', plans[0].who)
-  const speech = new Speech(g), tune = new Tune(g, () => speech.talking), station = new Station(g, speech, tune)
+  const speech = new Speech(g), tune = new Tune(g), station = new Station(g, speech, tune)
   let bridge: Bridge | null = null
   g.nextMove(() => (bridge ?? station).nextMove())
   g.onHelp(() => { (bridge ?? station).helped() })

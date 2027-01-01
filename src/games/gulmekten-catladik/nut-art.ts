@@ -40,7 +40,7 @@ export const REST: Pose = {
 }
 type Attrs = Record<string, string | number>
 /** Attributes per class name: what changes when the pose changes. */
-export type Parts = Record<string, Attrs>
+type Parts = Record<string, Attrs>
 type Put = (cls: string) => string
 export interface NutArt { parts: (p: Pose) => Parts; markup: (a: Put) => string }
 

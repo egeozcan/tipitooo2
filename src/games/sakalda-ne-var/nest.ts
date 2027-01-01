@@ -38,7 +38,6 @@ export class Nest {
     return h
   }
   find(id: LodgerId): Hidden | undefined { return this.items.find(h => h.id === id) }
-  isOut(id: LodgerId): boolean { return !!this.find(id)?.poke }
   /** Stage position of the middle of what shows. */
   where(h: Hidden): Pt { return fromBeard(this.g, { x: h.x, y: h.y - 22 }) }
   /** Nearest end that sticks out, within `r` beard units. */

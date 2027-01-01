@@ -1,7 +1,7 @@
 import { C, el, face, setMarkup, type Game, type Mood } from '../../kit'
 import { goggles, HATS, lolly, LOOKS, newspaper, tutu } from './costume'
 import { P } from './palette'
-import { BODIES, footPath, J, limbPath, mixJoints, placeFoot, type Act, type Joints, type Who } from './rig'
+import { BODIES, footPath, J, limbPath, mixJoints, placeFoot, type Act, type Who } from './rig'
 
 const at = (x: number, y: number, rot = 0, k = 1) => `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})${k === 1 ? '' : ` scale(${k.toFixed(3)})`}`
 
@@ -10,10 +10,10 @@ const at = (x: number, y: number, rot = 0, k = 1) => `translate(${x.toFixed(1)} 
  * edge of the pictures. Made of overlapping parts, so colour it with an opaque fill.
  */
 export function silhouette(who: Who, act: Act, colour: string, grow = 0, hat: Who | null = who): string {
-  const b = BODIES[who], j = b.poses[act], look = LOOKS[who], limb = (i: number, w: number) => `<path d="${limbPath(j, i)}" fill="none" stroke-width="${w + grow * 2}" stroke-linecap="round"/>`
-  const foot = `<path d="${footPath(b.foot)}"/>`, k = b.r / 24
-  return `<g fill="${colour}" stroke="${colour}" stroke-width="${grow * 2}" stroke-linejoin="round">${limb(J.armL, b.arm)}${limb(J.armR, b.arm)}${limb(J.legL, b.leg)}${limb(J.legR, b.leg)}
-    <g transform="${placeFoot(j, -1)}">${foot}</g><g transform="${placeFoot(j, 1)}">${foot}</g><ellipse cx="${j[J.body]}" cy="${j[J.body + 1]}" rx="${b.w}" ry="${b.h}" transform="rotate(${j[J.body + 2]})"/>
+  const b = BODIES[who], j = b.poses[act], look = LOOKS[who], limbs = (l: number, r: number, w: number) => `<path d="${limbPath(j, l)}${limbPath(j, r)}" fill="none" stroke-width="${w + grow * 2}" stroke-linecap="round"/>`
+  const foot = (side: -1 | 1) => `<path d="${footPath(b.foot)}" transform="${placeFoot(j, side)}"/>`, k = b.r / 24
+  return `<g fill="${colour}" stroke="${colour}" stroke-width="${grow * 2}" stroke-linejoin="round">${limbs(J.armL, J.armR, b.arm)}${limbs(J.legL, J.legR, b.leg)}
+    ${foot(-1)}${foot(1)}<ellipse cx="${j[J.body]}" cy="${j[J.body + 1]}" rx="${b.w}" ry="${b.h}" transform="rotate(${j[J.body + 2]})"/>
     <g transform="${at(j[0], j[1], j[2])}"><circle r="${b.r}"/>${look.solid}${hat ? `<g transform="scale(${k})">${HATS[hat].solid}</g>` : ''}</g></g>`
 }
 /** Pale goggles and a grin: who is looking out of the hole? */
@@ -32,6 +32,8 @@ export class Figure {
   private hat: Who | null
   private g: Record<'armL' | 'armR' | 'legL' | 'legR' | 'footL' | 'footR' | 'torso' | 'skirt' | 'head' | 'face' | 'hat' | 'top' | 'hands', SVGGElement>
   private order = ''
+  /** Number of the latest change of pose; an older one stops. */
+  private change = 0
 
   constructor(readonly who: Who, act: Act = 'stand') {
     const b = BODIES[who], look = LOOKS[who]
@@ -43,11 +45,11 @@ export class Figure {
       if (legs) path(legs[0], { pathLength: 1, 'stroke-dasharray': `${legs[1]} 2`, 'stroke-linecap': 'butt', 'stroke-width': w + 3 })
       return g
     }
-    const foot = () => { const g = group(); setMarkup(g, `<path d="${footPath(b.foot)}" fill="${C.ink}" opacity=".16" transform="translate(0 3)"/><path d="${footPath(b.foot)}" fill="${b.skin}"/><path d="M${b.foot * 0.52} 2v4M${b.foot * 0.38} 2.500v3.500" stroke="${C.ink}" stroke-width="1.600" opacity=".35" stroke-linecap="round"/>`); return g }
+    const foot = () => { const g = group(); setMarkup(g, `<path d="${footPath(b.foot)}" fill="${C.ink}" opacity="0.16" transform="translate(0 3)"/><path d="${footPath(b.foot)}" fill="${b.skin}"/><path d="M${b.foot * 0.52} 2v4M${b.foot * 0.38} 2.500v3.500" stroke="${C.ink}" stroke-width="1.600" opacity=".35" stroke-linecap="round"/>`); return g }
     const armL = limb(b.arm), armR = limb(b.arm), legL = limb(b.leg, look.legs), legR = limb(b.leg, look.legs), footL = foot(), footR = foot()
     const torso = group(); setMarkup(torso, look.torso)
     const skirt = group(), head = group()
-    setMarkup(head, `${look.back}<circle r="${b.r}" cx="1" cy="3" fill="${C.ink}" opacity=".16"/><circle r="${b.r}" fill="${b.skin}"/>${look.front}`)
+    setMarkup(head, `<circle r="${b.r + 3}" cx="0.5" cy="2" fill="${C.ink}" opacity="0.16"/>${look.back}<circle r="${b.r}" fill="${b.skin}"/>${look.front}`)
     const faceG = group(head), hat = group(head), top = group(head), hands = group()
     this.g = { armL, armR, legL, legR, footL, footR, torso, skirt, head, face: faceG, hat, top, hands }
     this.drawHat(); this.drawFace(); this.apply()
@@ -57,22 +59,14 @@ export class Figure {
   pose(act: Act, g?: Game, d = 0.24): void {
     this.act = act
     const to = BODIES[this.who].poses[act]
-    this.tween.n++
-    if (!g || d <= 0) { this.j = [...to]; this.apply(); return }
-    const from = [...this.j], mine = this.tween.n, p = { t: 0 }
-    void g.tween(p, { t: 1 }, { d, ease: 'back', onUpdate: () => { if (this.tween.n === mine) { this.j = mixJoints(from, to, p.t); this.apply() } } })
-  }
-  private tween = { n: 0 }
-  /** A passing movement on top of the act, for idle loops: joints added to the pose. */
-  sway(add: (j: number[]) => void): void {
-    const j = [...BODIES[this.who].poses[this.act]]
-    add(j); this.tween.n++; this.j = j; this.apply()
+    if (!g || d <= 0) { this.change++; this.j = [...to]; this.apply(); return }
+    const from = [...this.j], mine = ++this.change, p = { t: 0 }
+    void g.tween(p, { t: 1 }, { d, ease: 'back', onUpdate: () => { if (this.change === mine) { this.j = mixJoints(from, to, p.t); this.apply() } } })
   }
   express(mood: Mood, look: [number, number] = [0, 0]): this {
     if (mood !== this.mood || look[0] !== this.look[0] || look[1] !== this.look[1]) { this.mood = mood; this.look = look; this.drawFace() }
     return this
   }
-  get expression(): Mood { return this.mood }
   wear(hat: Who | null): this { this.hat = hat; this.drawHat(); return this }
   /** Something lands on the hat (a lolly), or `''`. */
   topping(markup: string): this { setMarkup(this.g.top, markup ? `<g transform="translate(0 ${-BODIES[this.who].r * 1.15})">${markup}</g>` : ''); return this }
@@ -109,13 +103,13 @@ export class Figure {
     g.skirt.setAttribute('transform', `${body} translate(0 ${BODIES[this.who].h * 0.45})`)
     g.head.setAttribute('transform', at(j[0], j[1], j[2]))
   }
-  /** Where the right hand is, for things it holds. */
-  hand(side: -1 | 1 = 1): { x: number; y: number } { const i = (side < 0 ? J.armL : J.armR) + 4; return { x: this.j[i], y: this.j[i + 1] } }
+  /** Only the head, middle at 0,0. */
+  get portrait(): string { return this.g.head.innerHTML }
 }
-/** A figure as plain markup, for pictures, the tile and the sticker. */
-export const still = (who: Who, act: Act, mood: Mood = 'smile', dress?: (f: Figure) => void): string => {
+/** A figure as plain markup, for the tile and the sticker. `light`: without its shadows, for small pictures. */
+export const still = (who: Who, act: Act, mood: Mood = 'smile', dress?: (f: Figure) => void, light = false): string => {
   const f = new Figure(who, act)
   f.express(mood); dress?.(f)
+  if (light) for (const e of f.el.querySelectorAll('[opacity="0.16"]')) e.remove()
   return f.el.outerHTML
 }
-export type { Joints }

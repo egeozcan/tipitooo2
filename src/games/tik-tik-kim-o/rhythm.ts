@@ -35,6 +35,18 @@ export function echo(raw: readonly number[]): number[] {
   const waits = raw.map(w => clamp(w, 0.12, 0.9)), total = waits.reduce((a, b) => a + b, 0)
   return total > 1.8 ? waits.map(w => (w * 1.8) / total) : waits
 }
+/** So long a guest at the party door may knock: everybody waits for the last of it. */
+const MOST = 1.7
+/**
+ * The waits of a guest's knock, in seconds. When it gets long, the long waits give way first, as far as one can
+ * still hear that they are long; after that everything is sped up evenly.
+ */
+export function timing({ gaps, beat }: Rhythm): number[] {
+  const S = Math.min(beat, SHORT), longs = gaps.filter(x => x === 'L').length, shorts = (gaps.length - longs) * S
+  const L = longs ? clamp((MOST - shorts) / longs, S * 2, seconds('L', S)) : 0
+  const speed = Math.min(1, MOST / Math.max(0.01, shorts + longs * L))
+  return gaps.map(x => (x === 'L' ? L : S) * speed)
+}
 /** A knock as a dance loop on a grid of steps: which steps are hit, and after how many it starts again. */
 export function steps(gaps: readonly Gap[]): { hits: Set<number>; loop: number } {
   const lay = (long: number) => onsets(gaps.map(x => (x === 'S' ? 1 : long)))

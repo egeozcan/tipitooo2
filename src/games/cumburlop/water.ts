@@ -22,6 +22,8 @@ export class Pool {
   level = 1
   /** Extra height of the waves; calms down by itself. */
   rough = 0
+  /** How far from the right wall the duck likes to be. */
+  duckFrom = 104
   private left = -160; private right = 285
   private colour = { water: P.aqua as string, deep: P.deep as string }
   private jets: { rise: number; leave: number; to: () => { x: number; y: number } } | null = null
@@ -41,7 +43,7 @@ export class Pool {
   get walls(): [number, number] { return [this.left, this.right] }
   setWalls(l: number, r: number): void { if (l !== this.left || r !== this.right) { this.left = l; this.right = r; this.paint() } }
   /** Three teapots in a row: tea. */
-  setTea(tea: boolean): void { this.colour = tea ? { water: P.tea, deep: '#7E2F10' } : { water: P.aqua, deep: P.deep }; this.paint() }
+  setTea(tea: boolean): void { if (tea === this.isTea) return; this.colour = tea ? { water: P.tea, deep: '#7E2F10' } : { water: P.aqua, deep: P.deep }; this.paint() }
   get isTea(): boolean { return this.colour.water === P.tea }
   get tint(): string { return this.colour.water }
   splashColours(): string[] { return [this.colour.water, lighten(this.colour.water, 0.45), C.snow] }
@@ -70,7 +72,7 @@ export class Pool {
     this.water.style.display = level < 0.02 ? 'none' : ''
     if (level >= 0.02) { w.setAttribute('d', shut(line)); d.setAttribute('d', shut(wave(DEPTH * 0.42, 0.8, 1.7).map(([x, y]) => [x, Math.min(DEPTH, y)]))); f.setAttribute('d', smooth(line, false)) }
     this.duck.visible = level > 0.3
-    const x = r - 104 + Math.sin(now * 0.5) * 12, u = (x - l) / (r - l)
+    const x = r - this.duckFrom + Math.sin(now * 0.5) * 12, u = (x - l) / (r - l)
     this.duck.at(x, top - 12 + Math.sin(u * 9 + now * 2.4) * amp); this.duck.rot = Math.cos(u * 9 + now * 2.4) * (3 + this.rough * 20)
     this.drawJets(now)
   }

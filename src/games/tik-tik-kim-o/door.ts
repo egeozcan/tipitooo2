@@ -6,6 +6,9 @@ import type { LandingPlan } from './layout'
 import { P } from './palette'
 import { doorArt, doorOutline, doorway, ear, eye, flapArt, home, peephole, slotArt, type DoorKind } from './scenery'
 
+/** So much smaller is a door on its neighbour's turn, measured from the doorstep. It opens and shuts at this size. */
+export const THEIRS = 0.95
+
 /** A closed door with somebody behind it: an eye in the peephole, a letterbox that talks, an ear that listens. */
 export class Door {
   private frame: Sprite
@@ -37,7 +40,7 @@ export class Door {
     this.flap = g.add('', inLeaf)
     this.shade = g.add('', { ...inLeaf, alpha: 0 })
     this.ear = g.add(ear(ROLES[o.who].skin), { ...inLeaf, scale: 0 })
-    this.row = new BumpRow(g, o.kind === 'tiny' ? o.under : this.swing, { color: o.kind === 'tiny' ? o.wall : o.color, width: 370 })
+    this.row = new BumpRow(g, o.kind === 'tiny' ? o.under : this.swing, { color: o.kind === 'tiny' ? o.wall : o.color, width: 370, wall: o.kind === 'tiny' })
     this.blinkOff = g.every(2.7, () => { if (this.eye.sy > 0.9 && g.rnd.chance(0.75)) this.blink() })
   }
   layout(plan: LandingPlan): void {
@@ -73,7 +76,7 @@ export class Door {
   /** Whose turn it is: the child's door is big, bright and watching; a neighbour's is smaller, darker and blind. */
   turn(to: 'child' | 'neighbour'): void {
     const mine = to === 'child'
-    for (const s of [this.frame, this.leaf]) void s.to({ scale: mine ? 1 : 0.95 }, { d: mine ? 0.4 : 0.25, ease: mine ? 'back' : 'out' })
+    for (const s of [this.frame, this.leaf]) void s.to({ scale: mine ? 1 : THEIRS }, { d: mine ? 0.4 : 0.25, ease: mine ? 'back' : 'out' })
     void this.shade.to({ alpha: mine ? 0 : 0.17 }, { d: 0.2 })
     void this.eye.to({ sy: mine ? 1 : 0, alpha: mine ? 1 : 0 }, { d: 0.18 })
     this.look(null)

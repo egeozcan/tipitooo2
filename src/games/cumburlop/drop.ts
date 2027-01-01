@@ -1,4 +1,4 @@
-import { C, cut, darken, lighten, smooth, type Game, type Sprite } from '../../kit'
+import { C, cut, darken, lighten, smooth, type Game, type Pt, type Sprite } from '../../kit'
 import { dropSpot } from './layout'
 import { duckArt } from './water'
 
@@ -6,18 +6,21 @@ import { duckArt } from './water'
 export class Drop {
   readonly sprite: Sprite
   hanging = false
-  private show = false
+  private when: 'puzzle' | 'show' | 'party' = 'puzzle'
   private readonly now = { size: 0, fall: 0 }
   private wob = 0
+  private below: () => Pt = () => ({ x: 200, y: 640 })
   constructor(private g: Game, parent: Sprite, private tint: () => string, private poked: () => void) {
     this.sprite = g.add('', { parent })
     this.sprite.setHit([-120, -130, 240, 262])
     this.sprite.visible = false
     g.tap(this.sprite, () => { if (this.hanging) this.poked() })
   }
-  get spot(): { x: number; y: number } { return dropSpot(this.g.portrait, this.show) }
-  appear(show: boolean): void {
-    this.show = show; this.hanging = true; this.now.fall = 0; this.now.size = 0.35; this.wob = 1
+  get target(): Pt { return this.below() }
+  get spot(): Pt { return dropSpot(this.g.portrait, this.when) }
+  /** `below`: what it will fall on. */
+  appear(when: 'puzzle' | 'show' | 'party', below: () => Pt): void {
+    this.when = when; this.below = below; this.hanging = true; this.now.fall = 0; this.now.size = 0.35; this.wob = 1
     this.sprite.visible = true
     void this.g.tween(this.now, { size: 1 }, { d: 0.7, ease: 'elastic' })
   }
@@ -31,7 +34,7 @@ export class Drop {
   }
   tick(now: number): void {
     if (!this.sprite.visible) return
-    const { g, now: { fall: f, size: k } } = this, { x, y } = this.spot, to = g.pos({ x: 190, y: 640 }, { x: 200, y: 790 })
+    const { now: { fall: f, size: k } } = this, { x, y } = this.spot, to = this.below()
     this.sprite.at(x + (to.x - x) * f, y + (to.y - y) * f); this.sprite.scale = k
     this.sprite.sx = k * (1 + f * 0.55); this.sprite.sy = k * (1 + Math.sin(f * Math.PI) * 0.5)
     this.wob += (1 - this.wob) * 0.04

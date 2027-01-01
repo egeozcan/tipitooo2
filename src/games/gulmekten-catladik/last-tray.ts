@@ -13,17 +13,16 @@ export class LastTray {
   /** It lies on the big tray: take it from here. */
   chosen = false
   private tune = 0
-  constructor(private g: Game, private board: Board, private nuts: Seated[], onTouch: () => void) {
+  constructor(private g: Game, private board: Board, private nuts: Seated[]) {
     const moods = moodsOf(nuts.map(n => n.kind), nuts.map(n => n.seat), 'day')
     this.sprite = g.add(miniTray(nuts, moods), { hitRect: [-60, -106, 120, 214] })
     this.sprite.rot = -5
     this.sprite.idle('breathe', 0.5)
-    g.tap(this.sprite, () => { onTouch(); this.play(); this.reach() })
+    g.tap(this.sprite, () => { this.play(); this.reach() })
     const drag = g.drag(this.sprite, {
       lift: 1.15, home: false, keep: true,
       // Only clearly on top of the big tray counts: a nudge with the ball of the thumb must not skip the game.
       targets: () => { const t = layout(g).tray, s = this.sprite; return Math.abs(s.x - t.x) < t.w / 2 - 45 && Math.abs(s.y - t.y) < t.h / 2 - 40 ? [{ x: s.x, y: s.y, r: 1e4 }] : [] },
-      onGrab: onTouch,
       onMove: (_, on) => this.welcome(!!on),
       onEnd: () => this.welcome(false),
       onDrop: () => { if (board.locked) return false; this.chosen = true; drag.enabled = false; return true },

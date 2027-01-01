@@ -8,7 +8,7 @@ import { P } from './palette'
 import { keep, roomFor, type Memory, type Place } from './plan'
 import { portraitArt } from './portrait'
 import { frameArt, frameRim } from './props'
-import type { Shop } from './shop'
+import { FRAME_HIT, type Shop } from './shop'
 import { voiceOf } from './sound'
 import type { ThingId } from './things'
 
@@ -221,7 +221,7 @@ export class Play {
     const { g, frame, dede } = this.shop, l = layout(g).frame
     this.frame = 'wall'
     frame.data.down = false
-    frame.draw(frameArt(this.shop.portrait)); frame.setHit([-78, -84, 156, 168])
+    frame.draw(frameArt(this.shop.portrait)); frame.setHit(FRAME_HIT)
     void frame.to({ x: l.x, y: l.y, scale: 1 }, { d: 0.35, ease: 'back' })
     g.sfx('swish'); dede.mood('smile')
   }
@@ -231,13 +231,13 @@ export class Play {
     talk.clear()
     this.save(true)
     frame.data.down = false
-    frame.setHit([-78, -84, 156, 168])
+    frame.setHit(FRAME_HIT)
     frame.draw(frameArt((this.shop.portrait = portraitArt(hair, dede.curls, this.places(true)))))
     g.sfx('sparkle'); g.sfx('snap')
     g.burst(frame.x, frame.y, { n: 18, shape: 'star', colors: [P.goldLight, C.snow, P.gold], power: 520 })
     void frame.to({ x: l.x, y: l.y, scale: 1.25 }, { d: 0.6, ease: 'inOut' }).then(() => { g.sfx('knock'); void frame.to({ scale: 1 }, { d: 0.3, ease: 'back' }); void frame.wobble(9) })
     dede.laugh(1.3)
-    p.openHands(false); p.feel('joy'); void p.to({ ...p.reach(p.top + 6, 34), headRot: 0 }, 0.3)
+    p.openHands(false); p.feel('joy'); void p.to(p.hooray(), 0.3)
     g.after(1.2, () => this.done())
   }
 

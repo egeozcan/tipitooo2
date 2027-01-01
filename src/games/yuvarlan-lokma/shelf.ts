@@ -9,7 +9,6 @@ export class Shelf {
   private cords: Sprite
   private board: Sprite
   private n = 3
-  down = false
 
   constructor(private g: Game) {
     this.cords = g.add('', { inert: true, layer: 'back' })
@@ -38,7 +37,7 @@ export class Shelf {
   }
   get slots(): number { return this.n }
   setSlots(n: number): void { this.n = n; this.draw(); this.place() }
-  async lower(): Promise<void> { this.down = true; this.g.sfx('slideDown', { vol: 0.5 }); await this.g.tween(this.drop, { v: 1 }, { d: 0.6, ease: 'back', onUpdate: this.place }); this.g.sfx('ding', { pitch: 0.8, vol: 0.6 }) }
-  async raise(): Promise<void> { this.down = false; await this.g.tween(this.drop, { v: 0 }, { d: 0.4, ease: 'inBack', onUpdate: this.place }) }
+  async lower(): Promise<void> { this.g.sfx('slideDown', { vol: 0.5 }); await this.g.tween(this.drop, { v: 1 }, { d: 0.6, ease: 'back', onUpdate: this.place }); this.g.sfx('ding', { pitch: 0.8, vol: 0.6 }) }
+  async raise(): Promise<void> { await this.g.tween(this.drop, { v: 0 }, { d: 0.4, ease: 'inBack', onUpdate: this.place }) }
   bump(): void { void this.board.wobble(3) }
 }

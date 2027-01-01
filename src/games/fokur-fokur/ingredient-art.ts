@@ -13,7 +13,7 @@ const flat = (d: string, fill: string, more = '') => `<path d="${d}" fill="${fil
 const dot = (x: number, y: number, r: number, fill: string, more = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${more}/>`
 const line = (d: string, colour: string, w: number, more = '') => `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`
 
-const BRASS = '#F3B62E', TOP = '#7E57C2', BALLOON = '#EE5A92', FEATHER = '#1FA39B'
+const BRASS = '#F3B62E', TOP = '#7E57C2', BALLOON = '#EE5A92', FEATHER = '#3C8FDD'
 /** The main colour of each, for sparkles and ribbons. */
 export const TINT: Record<Kind, string> = { pea: SOUP.pea, carrot: SOUP.carrot, tomato: SOUP.tomato, trumpet: BRASS, top: TOP, ice: P.ice, balloon: BALLOON, feather: FEATHER }
 
@@ -88,10 +88,11 @@ const DESIGN: Record<Kind, Design> = {
     face: [0, -6, 0.82], top: 56,
   },
   feather: {
-    body: `<g transform="rotate(16)">${cut.path('M-8 50C-22 46 -36 30 -40 12L-30 12L-43 -2C-44 -14 -41 -24 -36 -32L-27 -28L-33 -40C-26 -56 -10 -70 10 -78C28 -62 40 -38 42 -16L32 -14L42 -4C42 10 36 24 28 34L20 28L23 41C14 50 2 54 -8 50Z', FEATHER)}
-      ${flat('M10 -78C28 -62 40 -38 42 -16L32 -14L42 -4C42 10 36 24 28 34L20 28L23 41C14 50 2 54 -6 51C2 10 10 -30 10 -78Z', '#5FC9BE')}
-      ${line('M9 -70C10 -30 2 20 -10 74', P.linen, 6)}${line('M-31 -14L-5 2M-32 18L-10 30M30 -32L10 -18M34 8L6 24', '#0F7C78', 3.5, 'opacity=".55"')}</g>`,
-    face: [-2, -4, 0.7], top: 66,
+    body: `<g transform="rotate(20)">${cut.path('M-4 48C-20 46 -32 34 -35 18L-24 20L-38 2C-41 -20 -36 -44 -22 -62L-15 -52L-15 -69C-6 -79 6 -86 22 -90C36 -74 40 -50 37 -28L26 -32L36 -14C34 8 28 28 18 40L12 32L11 46C6 49 0 50 -4 48Z', FEATHER)}
+      ${flat('M22 -90C36 -74 40 -50 37 -28L26 -32L36 -14C34 8 28 28 18 40L12 32L11 46C6 49 0 50 -4 48C2 10 14 -40 22 -90Z', '#86C3F4')}
+      ${cut.path('M-18 42C-28 44 -30 54 -22 58C-28 66 -16 74 -8 68C0 74 12 68 8 60C18 56 16 44 6 43C-2 38 -10 38 -18 42Z', '#F4F8FF', { sh: 3 })}
+      ${line('M21 -84C14 -40 4 10 -10 92', P.linen, 6)}${line('M-29 -10L-3 12M-27 -36L2 -14', '#2A74BE', 3.5)}</g>`,
+    face: [0, -10, 0.72], top: 70,
   },
 }
 
@@ -100,8 +101,9 @@ function expression(kind: Kind, mood: Mood | 'squint' | 'brr', look: [number, nu
   const [x, y, s] = DESIGN[kind].face, at = (m: string) => `<g transform="translate(${x} ${y})">${m}</g>`
   if (mood === 'brr') return at(`<g transform="scale(${s})">${dot(-22, -6, 6.5, C.ink)}${dot(22, -6, 6.5, C.ink)}${dot(-20, -8, 2, '#fff')}${dot(24, -8, 2, '#fff')}${line('M-13 12L-7 6L-1 12L5 6L11 12', C.ink, 4.5)}<ellipse cx="-36" cy="6" rx="8" ry="5.5" fill="${C.sky}"/><ellipse cx="36" cy="6" rx="8" ry="5.5" fill="${C.sky}"/></g>`)
   if (mood === 'squint') {
-    const [lx, ly] = look, eye = (ex: number) => `<ellipse cx="${ex + lx * 5}" cy="${-6 + ly * 5}" rx="7" ry="5" fill="${C.ink}"/>${dot(ex + lx * 7, -7 + ly * 5, 1.8, '#fff')}${line(`M${ex - 10} -15H${ex + 10}`, C.ink, 4)}`
-    return at(`<g transform="scale(${s})">${eye(-22)}${eye(22)}${line('M-7 12Q2 7 9 13', C.ink, 5)}<ellipse cx="-35" cy="7" rx="8" ry="5.5" fill="${C.pink}" opacity=".75"/><ellipse cx="35" cy="7" rx="8" ry="5.500" fill="${C.pink}" opacity=".75"/></g>`)
+    // One eye wide open, one narrowed, both on the thing it would rather hang under.
+    const [lx, ly] = look, px = lx * 6, py = -6 + ly * 6
+    return at(`<g transform="scale(${s})">${dot(-22 + px, py, 8, C.ink)}${dot(-19 + px, py - 3, 2.8, '#fff')}<ellipse cx="${22 + px}" cy="${py + 1}" rx="7" ry="4.5" fill="${C.ink}"/>${line(`M12 -14Q22 -18 33 -13M-33 -22Q-23 -28 -13 -23`, C.ink, 4)}${line('M-4 13Q5 9 11 14', C.ink, 5)}<ellipse cx="-35" cy="7" rx="8" ry="5.5" fill="${C.pink}" opacity=".75"/><ellipse cx="35" cy="7" rx="8" ry="5.5" fill="${C.pink}" opacity=".75"/></g>`)
   }
   return at(face(mood, s, { look, cheeks: kind === 'tomato' || kind === 'balloon' ? '#FF9DB0' : undefined }))
 }
@@ -114,13 +116,13 @@ export const hookOf = (kind: Kind): number => DESIGN[kind].top
 // ---------------------------------------------------------------- kerchiefs
 
 /** A kerchief, 104 × 84, centred on 0,0. Printed with a picture, or blank. */
-export function kerchiefArt(kind: Kind | null, fresh = false): string {
+export function kerchiefArt(kind: Kind | null): string {
   const cloth = 'M-52 -40Q-26 -35 0 -37Q26 -39 52 -40Q49 0 53 40Q26 45 0 42Q-26 39 -53 42Q-50 0 -52 -40Z', edge = kind ? mix(TINT[kind], P.linen, 0.25) : P.linenDark
   return cut.path(cloth, P.linen) + `<path d="${cloth}" fill="none" stroke="${edge}" stroke-width="7" transform="scale(.9 .88)" stroke-dasharray="${kind ? '9 5' : '3 9'}" stroke-linecap="round"/>` +
-    (kind ? `<g transform="translate(0 2) scale(.6)" ${fresh ? 'class="print"' : ''}>${ingredientArt(kind, 'smile')}</g>` : '') +
+    (kind ? `<g transform="translate(0 3) scale(.66)">${ingredientArt(kind, 'smile')}</g>` : '') +
     [-38, 38].map(x => clothesPeg(x, -42)).join('')
 }
 /** Ties a kerchief and its ingredient together. */
 export const bowArt = (c: string = P.raspberry): string => cut.path('M-4 0C-14 -20 -36 -18 -34 0C-36 18 -14 20 -4 0Z', c, { sh: 4 }) + cut.path('M4 0C14 -20 36 -18 34 0C36 18 14 20 4 0Z', c, { sh: 4 }) +
   flat('M-27 -7Q-18 -4 -10 -1Q-18 4 -27 7Q-22 0 -27 -7ZM27 -7Q18 -4 10 -1Q18 4 27 7Q22 0 27 -7Z', darken(c, 0.22)) + cut.circle(0, 0, 8.5, lighten(c, 0.18), { sh: 2 })
-export const clothesPeg = (x: number, y: number, rot = 0): string => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-5" y="-13" width="10" height="27" rx="3.500" fill="${P.woodLight}"/><rect x="0" y="-13" width="5" height="27" rx="2.500" fill="${P.wood}"/><rect x="-6" y="-2" width="12" height="3.500" fill="${P.stoneDark}"/></g>`
+export const clothesPeg = (x: number, y: number, rot = 0): string => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-5" y="-13" width="10" height="27" rx="3.5" fill="${P.woodLight}"/><rect x="0" y="-13" width="5" height="27" rx="2.5" fill="${P.wood}"/><rect x="-6" y="-2" width="12" height="3.5" fill="${P.stoneDark}"/></g>`

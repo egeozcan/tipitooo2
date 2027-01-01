@@ -10,6 +10,8 @@ export interface Role {
   spec: PuppetSpec
   /** Knocks snap between `a` and `b`; a bar ends on the flourish. */
   a: Pose; b: Pose; flourish: Pose
+  /** Right arm up, pointing at something above the door: with whatever is in that hand, or with a long finger. */
+  point: Pose; finger?: boolean
   faceSize: number
   skin: string
   /** What flies about on a flourish. */
@@ -27,7 +29,9 @@ const line = (d: string, c: string, w: number) => `<path d="${d}" fill="none" st
 const fill = (d: string, c: string) => `<path d="${d}" fill="${c}"/>`
 
 const hand = (skin: string, side: 1 | -1) =>
-  cut.circle(0, 0, 18, skin, { sh: 4 }) + `<ellipse cx="${-9 * side}" cy="-12" rx="7" ry="10" fill="${skin}" transform="rotate(${-30 * side} ${-9 * side} -12)"/>`
+  cut.circle(0, 0, 18, skin, { sh: 4 }) + `<ellipse cx="${-9 * side}" cy="-12" rx="7" ry="10" fill="${skin}" transform="rotate(${-30 * side} ${-9 * side} -12)"/>` + (side > 0 ? '<g data-part="finger"></g>' : '')
+/** Stretched out of a hand, and longer than any real one. */
+export const finger = (skin: string): string => cut.line([[2, -8], [-4, -66]], lighten(skin, 0.22), 19, { sh: 4 }) + line('M-12 2H6M-11 9H5', darken(skin, 0.22), 3.5)
 const shoe = (c: string, side: 1 | -1) =>
   put(0, 0, cut.path('M-20 0V-20Q-18 -34 -2 -33Q12 -32 16 -22Q40 -20 44 -6V0Z', c, { sh: 4 }) + fill('M-20 -4H44V0Q44 5 38 5H-14Q-20 5 -20 0Z', darken(c, 0.35)), `scale(${side} 1)`)
 const bareFoot = (skin: string, side: 1 | -1) =>
@@ -92,6 +96,7 @@ const kamil: Role = {
   },
   a: kamilSway, b: { ...mirror(kamilSway), handR: { x: 30, y: -84, r: 8 }, handL: { x: -2, y: 26 } },
   flourish: { body: { y: -12, sy: 1.05 }, head: { y: -6 }, cap: { y: -14 }, handL: { x: -26, y: -190 }, handR: { x: 26, y: -160, r: -10 } },
+  point: { body: { r: 4 }, handR: { x: -14, y: -176, r: -24 } },
 }
 /** Foam on Kâmil's face: more of it every time he is called to the hatch. */
 export const kamilFoam = (much = 0): string => foam([[0, -36, 11], [11, -39, 8],
@@ -133,6 +138,7 @@ const hacer: Role = {
   a: { body: { y: 10, sy: 0.95 }, head: { y: 8 }, footL: { x: -10 }, footR: { x: 10 } },
   b: { body: { y: -4 }, bar: { y: -304 }, handL: { y: -304, x: -22 }, handR: { y: -304, x: 22 }, footL: { x: -14 }, footR: { x: 14 } },
   flourish: { body: { y: -8, r: -6 }, head: { r: 10 }, bar: { x: 70, y: -296, r: 180 }, handL: { x: -44, y: -20 }, handR: { x: 4, y: -296 }, footL: { y: -30, x: -34, r: 24 } },
+  point: { body: { r: 4 }, handR: { x: 30, y: -276 } }, finger: true,
 }
 
 // ------------------------------------------------------------------ Ciddi İkizler: two navy rectangles with one briefcase
@@ -167,6 +173,7 @@ const ikizler: Role = {
   },
   a: twinKnees, b: mirror(twinKnees),
   flourish: { bodyL: { y: -6 }, bodyR: { y: -6 }, browL: { y: -76, r: -8 }, browR: { y: -76, r: 8 }, handL: { x: -26, y: -60 }, handR: { x: 26, y: -60 }, case: { y: -40, r: -10 } },
+  point: { bodyR: { r: 3 }, browR: { y: -14 }, handR: { x: 2, y: -292 } }, finger: true,
 }
 
 // ------------------------------------------------------------------ Tavacı Tahsin Usta: the pan is a hat
@@ -197,6 +204,7 @@ const tahsin: Role = {
   a: { body: { x: -10, r: -6 }, head: { r: 8 }, handR: { x: 34, y: -52, r: 52 }, handL: { x: 28, y: 18 }, footL: { x: -8 } },
   b: { body: { x: 8, r: 5 }, head: { r: -4, y: 6 }, pan: { y: 4, sy: 0.92 }, handR: { x: -6, y: -196, r: -58 }, handL: { x: -20, y: -60 }, footR: { x: 8, y: -10, r: -8 } },
   flourish: { body: { y: -10 }, head: { y: -4 }, pan: { y: -58, sx: -1 }, handL: { x: -28, y: -150 }, handR: { x: 28, y: -140, r: 24 } },
+  point: { body: { r: 4 }, handR: { x: -16, y: -196, r: -8 } },
 }
 
 // ------------------------------------------------------------------ Boyacı Belma: more paint on her than on the wall
@@ -225,6 +233,7 @@ const belma: Role = {
   a: { body: { x: 8, r: 8 }, head: { r: -10 }, handR: { x: 26, y: -168, r: 14 }, handL: { x: -8, y: 30 }, footL: { x: -14, y: -14, r: 14 } },
   b: { body: { x: -8, r: -8, y: 10 }, head: { r: 8 }, handR: { x: 34, y: 46, r: 96 }, handL: { x: -26, y: -120 }, footR: { x: 12 } },
   flourish: { body: { r: 14, x: 12 }, head: { r: -8 }, handR: { x: 66, y: -110, r: 62 }, handL: { x: -44, y: -90 }, footL: { x: -34, y: -40, r: 30 } },
+  point: { body: { r: 4 }, handR: { x: -12, y: -192, r: -16 } },
 }
 
 // ------------------------------------------------------------------ Uzun Orhan: folds up like a carpenter's rule
@@ -253,6 +262,7 @@ const orhan: Role = {
   a: { body: { x: -30, y: 14, r: 8 }, head: { r: -10 }, footL: { y: -52, x: -26, r: -20 }, handL: { x: -14, y: 40 }, handR: { x: 26, y: -70 } },
   b: { body: { x: 30, y: 14, r: -8 }, head: { r: 10 }, footR: { y: -52, x: 26, r: 20 }, handR: { x: 14, y: 40 }, handL: { x: -26, y: -70 } },
   flourish: { body: { y: -40, r: 96, x: -10 }, head: { r: -70, x: 6 }, handL: { x: 30, y: 110 }, handR: { x: 70, y: 70 } },
+  point: { body: { r: 3 }, handR: { x: -16, y: -222 } }, finger: true,
 }
 
 export const ROLES: Record<Who, Role> = { kamil, hacer, ikizler, tahsin, belma, orhan }
