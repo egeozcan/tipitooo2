@@ -57,7 +57,8 @@ export class Bath {
   rules!: Rules
   /** Ropes, spares and potatoes answer. */
   live = false
-  running = false
+  /** The rope whose gang is falling; the golden one until the finale is over. */
+  active: Rope | null = null
   /** When the child last touched anything, in clock seconds. */
   touchedAt = 0
   /** Every touch, for the hints. */
@@ -90,6 +91,7 @@ export class Bath {
 
   // ------------------------------------------------------------------ who is where
 
+  get running(): boolean { return this.active !== null }
   get standing(): Potato[] { return this.crew.filter(p => p.state === 'up') }
   /** Those a rope would move now: on the plank or on the way up to it, from left to right. */
   gang(r: Rope): Potato[] { return this.crew.filter(p => (p.state === 'up' || p.state === 'climb') && (r.rule === 'everybody' || obeys(p.wears, r.rule))).sort((a, b) => a.door - b.door) }
@@ -191,7 +193,13 @@ export class Bath {
     if (p.muddy) p.scratch(1.2); else p.giggle()
     this.showRopes(p)
   }
-  private chat(p: Potato): void { if (p.muddy) this.remark(L.patates.itchy); else if (this.rules.limit > 1) this.remark(L.patates.clean) }
+  private chat(p: Potato): void {
+    if (p.muddy) this.remark(L.patates.itchy)
+    else if (this.rules.limit < 2) return
+    else if (this.crew.some(x => x.muddy && x.state !== 'fall')) this.remark(L.patates.clean)
+    // All the mud is washed off and now the clean ones beg: he wants to come too, and says how.
+    else if (!this.ropesOf(p).length || !this.remark(L.patates.theRope)) this.remark(L.patates.usToo)
+  }
   showRopes(p: Potato): void {
     const list = this.ropesOf(p)
     for (const r of list) this.machine.toRope(p.door, r.x, () => { r.swing(this.g.rnd.pick([-1, 1])); this.g.sfx('ding', { pitch: 1 + r.hook * 0.12, vol: 0.5 }) })
@@ -227,11 +235,11 @@ export class Bath {
     slip: (r: Rope) => {
       const list = this.running ? [] : this.gang(r).filter(p => p.state === 'up')
       this.g.sfx('swish')
-      for (const p of list) { p.glow(null); p.sigh() }
+      for (const p of list) p.sigh()
       if (list.length) this.remark(L.patates.phew, 2)
     },
     release: (r: Rope) => {
-      if (!this.running && this.queue !== r) for (const p of this.standing) p.glow(null)
+      this.dim()
       this.g.after(0.9, () => { if (!this.ropes.some(x => x.pressed)) for (const p of this.standing) p.glance(null) })
     },
     fire: (r: Rope) => { this.tugs = 0; this.pull(r) },
@@ -241,7 +249,7 @@ export class Bath {
     for (const p of this.gang(r)) {
       if (p.state !== 'up') continue
       this.machine.toDoor(r.x, p.door, () => {
-        if (p.state !== 'up' || !(r.pressed || this.running || this.queue === r)) return
+        if (p.state !== 'up' || !(r.pressed || this.active === r || this.queue === r)) return
         this.mark(p, r); void p.sprite.wobble(6); this.g.sfx('tap', { pitch: 1 + p.door * 0.1, vol: 0.6 })
       })
     }
@@ -250,19 +258,26 @@ export class Bath {
     const k = r.rule
     p.glow(k === 'everybody' ? { wears: p.wears } : k.kind === 'not' ? { lacks: k.a } : { wears: picturesOf(k) })
   }
+  /** Of those who stand, only the gang of a rope that is held or waits stays lit: a light that says nothing any more would be a wrong clue. */
+  private dim(): void {
+    // The golden rope lights up everybody, also while he waits for the last one to hop onto the plank.
+    if (this.active?.golden) return
+    const r = [...this.ropes, this.golden].find(x => x.pressed && !x.wound) ?? this.queue, lit = r ? this.gang(r) : []
+    for (const p of this.standing) if (r && lit.includes(p)) this.mark(p, r); else p.glow(null)
+  }
   /** One pull runs, one waits; the rest only jingle. */
   private pull(r: Rope): void {
     const { g } = this
     if (r.wound) { this.hall.ting(1.3); r.swing(2); void this.tellak.wag(); return }
     if (!this.live) { g.sfx('bell', { pitch: 1.2 }); r.swing(); return }
     if (this.running) {
-      if (this.queue) { g.sfx('bell', { pitch: 1 + r.hook * 0.1, vol: 0.6 }); r.swing() } else { this.queue = r; r.waiting = true }
+      if (this.queue) { g.sfx('bell', { pitch: 1 + r.hook * 0.1, vol: 0.6 }); r.swing() } else { this.queue = r; r.waiting = true; this.dim() }
       return
     }
     void this.run(r)
   }
   private async run(r: Rope): Promise<void> {
-    this.running = true
+    this.active = r
     const { g } = this
     if (r.golden) this.rules.golden()
     else {
@@ -271,14 +286,15 @@ export class Bath {
       else await this.rules.nobody(r)
     }
     if (r.golden) return
-    this.running = false
+    this.active = null
     const next = this.queue
     this.queue = null
     if (next) { next.waiting = false; if (this.live && !next.gone) void this.run(next) }
+    this.dim()
     g.hit()
   }
   /** Forget the pull that waits. */
-  clearQueue(): void { if (this.queue) { this.queue.waiting = false; this.queue = null } }
+  clearQueue(): void { if (this.queue) { this.queue.waiting = false; this.queue = null; this.dim() } }
 
   async drop(gang: Potato[], r: Rope): Promise<void> {
     if (r.rule !== 'everybody') this.say(call(r.rule))

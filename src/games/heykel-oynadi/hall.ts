@@ -36,6 +36,7 @@ export class Hall {
   private card: Sprite
   private cardUntil = 0
   private cardFor: 'one' | 'taken' | 'two' = 'one'
+  private cardHigh = 222
   /** The bird once it has flown, and where it sits. */
   private flown: { bird: Sprite; seat: () => Pt } | null = null
   private pools: Sprite
@@ -169,13 +170,14 @@ export class Hall {
 
   private get cardSpot(): Spot {
     const { view, portrait, W, H } = this.g, room = portrait ? view.y + view.h - H : view.x + view.w - W
-    return places(this.g).card[this.cardFor][room > 140 ? 1 : 0]
+    const q = places(this.g).card[this.cardFor][room > 140 ? 1 : 0]
+    return { ...q, y: Math.min(q.y, view.y + view.h - this.cardHigh * q.s * 0.5 - 18) }
   }
   private hangCard(): void { const { card, cardSpot: q } = this; card.stop(); card.at(q.x, q.y); card.scale = this.cardUntil ? q.s : 0; card.rot = -5 }
   /** The postcard shows how the statues stood. `closeUp`: two of them without their legs, because only faces, arms and things matter. `spotTaken`: something lies where it would hang. */
   showCard(looks: Snapshot[], { closeUp = false, spotTaken = false, sec = 4 } = {}): void {
     const { g } = this, two = looks.length > 1, w = two ? 288 : 188, h = two ? (closeUp ? 160 : 212) : 222
-    this.cardFor = two ? 'two' : spotTaken ? 'taken' : 'one'
+    this.cardHigh = h; this.cardFor = two ? 'two' : spotTaken ? 'taken' : 'one'
     this.cardUntil = 0; this.hangCard()
     this.card.draw([[6, 0.18, '#2b2657'], [0, 1, '#FFFDF7']].map(([d, op, fill]) => `<rect x="${-w / 2 - 2 + +d * 0.6}" y="${-h / 2 - 3 + +d}" width="${w}" height="${h}" rx="10" fill="${fill}" opacity="${op}"/>`).join(''))
     looks.forEach((s, i) => { const at = g.add('', { parent: this.card, x: two ? (i ? 67 : -71) : -2, y: -3 }); if (two) drawCloseUp(at, s, 130, h - 20, !closeUp); else drawPicture(at, s, 168, 202) })

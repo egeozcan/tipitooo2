@@ -52,6 +52,8 @@ export function paint(c: CanvasRenderingContext2D, list: readonly Shape[], alpha
 export const svg = (list: readonly Shape[]): string => list.map(s =>
   `<path d="${s.d}" fill="${s.fill ?? 'none'}"${s.stroke ? ` stroke="${s.stroke}" stroke-width="${s.w ?? 10}" stroke-linecap="round" stroke-linejoin="round"` : ''}${s.alpha != null ? ` opacity="${s.alpha}"` : ''}${s.dx || s.dy ? ` transform="translate(${s.dx ?? 0} ${s.dy ?? 0})"` : ''}/>`).join('')
 
+/** Share of the full resolution for the layers of the window: less on a device that has been slow (`g.paperShare`). */
+export const fine = { share: 1 }
 /** An offscreen canvas `w` × `h` units large with `res` pixels per unit. */
 export function sheet(w: number, h: number, res = 1, read = false): CanvasRenderingContext2D {
   const el = document.createElement('canvas')

@@ -42,7 +42,7 @@ export class FreeStage implements Mode {
     w.onDrop = pull => this.drop(pull)
     w.browLanded = (a, hard) => this.landed(a, hard)
     w.onCord = () => void this.close()
-    w.onSign = () => void this.reopen()
+    w.onSign = () => this.knock()
     guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), loose: true, after: () => this.patience() })
     if (w.guest) { w.guest.setPose('idle'); w.guest.setMood(null); w.guest.clear() }
     if (w.pile && isThing(w.pile.root.data.word)) this.things = 1 + w.pile.joins.length; else w.sink()
@@ -216,10 +216,12 @@ export class FreeStage implements Mode {
   // ------------------------------------------------------------------ curtain
 
   private closing = 0
+  /** How often the cord has been pulled. */
+  private pulls = 0
   private async close(): Promise<void> {
     const { w, mem } = this, { g } = w
     if (this.phase !== 'brow') return
-    this.phase = 'curtain'
+    this.phase = 'curtain'; this.pulls++
     const run = ++this.closing, still = () => run === this.closing
     this.keep()
     w.say.forget(); w.say.task = ''
@@ -234,9 +236,21 @@ export class FreeStage implements Mode {
     g.sfx('alkis')
     w.say.now(L.tipi.guide.poster)
     w.quiet = 0
-    // A child who shows his poster around gets all the time he wants.
-    await g.until(() => !still() || (w.quiet > 12 && !g.input.busy)); if (!still()) return
+    // A child who shows his poster around gets all the time he wants. Who has closed it twice wants to go home.
+    const from = g.clock.now
+    await g.until(() => !still() || (!g.input.busy && (w.quiet > (this.pulls > 1 ? 8 : 12) || (this.pulls > 1 && g.clock.now - from > 25)))); if (!still()) return
     this.done = true
+  }
+  /**
+   * A block was touched behind the curtain. The first time the show goes on. After that the curtain has been closed on purpose,
+   * and only the eyebrow opens it: fingers that cannot keep still would never see the end.
+   */
+  private knock(): boolean {
+    const { w } = this
+    if (this.pulls < 2 || this.done) { void this.reopen(); return false }
+    w.machine.hopAll()
+    if (!w.brow.flying && !w.brow.sprite.held) void w.brow.twitch()
+    return true
   }
   /** Up again: the show goes on. */
   private async reopen(): Promise<void> {

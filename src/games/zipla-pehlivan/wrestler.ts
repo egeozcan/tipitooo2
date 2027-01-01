@@ -39,6 +39,8 @@ export class Wrestler {
   /** Each arm with its hand, so that it can change places: behind the head, before the chest, or out over the rim of the bucket. */
   private readonly limbs: { l: SVGGElement; r: SVGGElement }
   private reachesOut = false
+  /** Time at which an arm that has hung out of the bucket is back in its new pose. */
+  private backBy = 0
 
   /** `outside`: a layer before the bucket, for an arm that hangs out of it. */
   constructor(private g: Game, readonly who: Who, parent: Element, private readonly outside: Element) {
@@ -70,6 +72,7 @@ export class Wrestler {
   take(name: PoseName, mood: Mood = MOOD_OF[name] ?? 'solemn', d = 0.2, ease: 'out' | 'back' | 'inOut' = 'back'): void {
     this.mood = mood
     if (name === this.poseName) return
+    if (this.poseName === 'point') this.backBy = this.t + d
     this.poseName = name
     this.sortArms()
     this.finger(name === 'low' || name === 'reach' || name === 'hush' || name === 'point')
@@ -104,7 +107,7 @@ export class Wrestler {
     const whole = at(this.at.x + jit, this.at.y, this.at.rot, ` translate(0 30) scale(${(sx * this.size).toFixed(3)} ${(sy * this.size).toFixed(3)}) translate(0 -30)`), trunk = at(0, p.by + 24, p.lean, ' translate(0 -24)')
     this.root.setAttribute('transform', whole); q.body.setAttribute('transform', trunk)
     // The arm that points down at the dough hangs out over the rim. On its way back it stays there until the hand is above the rim again.
-    const points = this.poseName === 'point', out = points || (this.reachesOut && p.ry > -b.hand * 1.5)
+    const points = this.poseName === 'point', out = points || (this.reachesOut && p.ry > -b.hand * 1.5 && t < this.backBy)
     if (out !== this.reachesOut) { this.reachesOut = out; this.sortArms() }
     this.limbs.r.setAttribute('transform', out ? `${whole} ${trunk}` : '')
     const nod = Math.sin(t * 2.3 - 0.6) * 1.2

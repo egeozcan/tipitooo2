@@ -567,8 +567,8 @@ export class Round {
       await g.wait(0.8)
       return this.approve()
     }
-    // The first time he takes his time; after that everybody knows what is coming.
-    await Promise.race([g.wait(this.falls++ ? 0.4 : 1), tapped])
+    // The first time he takes his time; after that everybody knows what is coming, and whoever never pauses has no time to lose.
+    await Promise.race([g.wait(this.falls++ || this.due ? 0.4 : 1), tapped])
     const kind: Gag = ({ armL: 'arm', armR: 'arm', leg: 'leg', head: 'head', thing: 'thing' } as const)[faults[0].what]
     if (!hurried) await Promise.race([guard.gag(kind, look), tapped])
     await guard.topple()

@@ -150,7 +150,7 @@ export class Gull extends Goal {
     this.m.tilt += ((near ? 7 + near * 10 : 5) * (this.rider.puppet.p.lx < 0 ? -1 : 1) - this.m.tilt) * Math.min(1, dt * 8)
     const q = (s: string, v: string) => this.sprite.$(s)?.setAttribute('transform', v), flap = this.flying ? Math.sin(t * 34) * 26 : 0, w = this.m.wings * 62 + near * 16
     q('.tilt', `rotate(${(this.flying ? 0 : this.m.tilt).toFixed(1)})`)
-    q('.wingL', `translate(-32 -60) rotate(${(w + flap).toFixed(1)})`); q('.wingR', `translate(32 -60) rotate(${(-w - flap - turn * 60).toFixed(1)})`)
+    q('.wingL', `translate(-32 -60) rotate(${(w + flap).toFixed(1)})`); q('.wingR', `translate(32 -60) rotate(${(-w - flap - n * 60).toFixed(1)})`)
     q('.face', `translate(${(turn * 9).toFixed(1)} ${(turn * 2).toFixed(1)})`)
     q('.beak', `translate(${(turn * BEAK.x).toFixed(1)} ${(BEAK.y + this.m.beak * -3).toFixed(1)}) rotate(${(turn * -60).toFixed(1)})`); q('.lower', `translate(0 ${(this.m.beak * 14).toFixed(1)})`)
     this.sprite.$('.tongue')?.setAttribute('d', `M0 6V${(6 + this.m.tongue * 34).toFixed(1)}`)

@@ -5,9 +5,11 @@ import { layoutOf } from './layout'
 import { L } from './lines'
 import { P } from './palette'
 import { Potato } from './potato'
+import { WORN } from './potato-art'
 import { foamBand, puffArt } from './props-art'
 import { nineEight, SLEEPY } from './sound'
 import type { Tellak } from './tellak'
+import { TELLAK_WORN } from './tellak-art'
 import type { Wear } from './wear'
 
 export type PoseName = 'pyramid' | 'fan' | 'feet' | 'star'
@@ -17,6 +19,12 @@ interface Spot { x: number; y: number; rot: number; scale: number }
 interface Puff { x: number; y: number; s: Sprite; gone: boolean }
 
 const WIPE = 88, AROUND = 120, SHARE = 0.6
+/** How far from its middle a puff still hides something; its thin outermost rim does not count. */
+const PUFF = 92
+type Circle = readonly [x: number, y: number, r: number]
+/** What has to be seen of somebody who is out, in his own units: his face, and what he wears on his head. The rest lies on the face. */
+const FACES: Record<'potato' | 'tellak', readonly Circle[]> = { potato: [[0, -70, 46], [0, -90, 40]], tellak: [[0, -122, 46], [0, -70, 38]] }
+const ON_HEAD: Partial<Record<Wear, readonly Circle[]>> = { hat: [[0, -13, 40], [-3, -40, 17]], flower: [[0, 0, 27]] }
 
 /** Everybody goes down, foam fills the bathhouse, the child wipes seven bathers free, and they strike a pose. */
 export class Finale {
@@ -68,7 +76,7 @@ export class Finale {
     scene.on.machine.visible = true
     bath.enable(true)
     g.music(SLEEPY)
-    bath.running = false; bath.live = true
+    bath.active = null; bath.live = true
   }
 
   private best(): Move | null {
@@ -186,8 +194,18 @@ export class Finale {
     return a === tellak ? (this.wearing(a, 'hat') ? 320 : 275) : this.wearing(a, 'hat') ? 280 : this.wearing(a, 'flower') ? 225 : 200
   }
   private wearing(a: Actor, w: Wear): boolean { return a instanceof Potato ? a.wears.includes(w) : a.copy === w }
-  /** Whether a puff would still hide part of somebody who is out. */
-  private covers(f: Puff, a: Actor): boolean { const h = this.heart(a), dy = f.y - h.y; return Math.abs(f.x - h.x) < (dy < -90 && this.wearing(a, 'hat') ? 150 : 125) && dy < 150 && dy > -this.reach(a) }
+  /** Face, hat and flower of somebody, in stage units. */
+  private sights(a: Actor): Circle[] {
+    const s = this.row(a), potato = a instanceof Potato, list = [...FACES[potato ? 'potato' : 'tellak']]
+    for (const w of ['hat', 'flower'] as const) if (this.wearing(a, w)) { const [x, y] = (potato ? WORN : TELLAK_WORN)[w]; list.push(...ON_HEAD[w]!.map(([dx, dy, r]): Circle => [x + dx, y + dy, r])) }
+    return list.map(([x, y, r]): Circle => [s.x + x * s.scale, s.y + y * s.scale, r * s.scale])
+  }
+  /** Whether a puff would still hide part of somebody who is out: it lies in front of him, or reaches in from the side. */
+  private covers(f: Puff, a: Actor): boolean {
+    const h = this.heart(a), dy = f.y - h.y
+    return (Math.abs(f.x - h.x) < (dy < -90 && this.wearing(a, 'hat') ? 150 : 125) && dy < 150 && dy > -this.reach(a)) ||
+      this.sights(a).some(([x, y, r]) => Math.hypot(f.x - x, f.y - y) < r + PUFF)
+  }
   private free(a: Actor): void {
     if (!this.hidden.delete(a)) return
     const { g, bath } = this, h = this.heart(a), spot = this.row(a), n = this.cast.length - this.hidden.size
@@ -225,8 +243,10 @@ export class Finale {
     }
     if (this.pose === 'fan') {
       if (i === 1) return { x: c, y: foot + 20, rot: 0, scale: l.big }
-      const n = [0, 3, 4, 5, 6, 2].indexOf(i), a = -80 + n * 32, r = (a * Math.PI) / 180, wide = l.portrait ? 206 : 236
-      return { x: c + Math.sin(r) * wide, y: foot - 6 - Math.cos(r) * wide, rot: a, scale: 1.2 }
+      // An upright screen has height to spare but no width: there the fan is a tall one, so that even bobble hats stay inside it.
+      const f = l.portrait ? { first: -66, wide: 166, high: 300, k: 1.1 } : { first: -80, wide: 236, high: 236, k: 1.2 }
+      const a = f.first * (1 - [0, 3, 4, 5, 6, 2].indexOf(i) / 2.5), r = (a * Math.PI) / 180
+      return { x: c + Math.sin(r) * f.wide, y: foot - 6 - Math.cos(r) * f.high, rot: a, scale: f.k }
     }
     if (this.pose === 'feet') return { ...this.row(this.cast[i]), rot: 180, y: this.row(this.cast[i]).y - (i < 3 ? 52 : 60) }
     const a = ((i + 6) % 7) * (360 / 7) + 180, r = (a * Math.PI) / 180, k = layoutOf(this.g).portrait ? 1.35 : 1.18, len = ((i === 1 ? 160 : 116) + 78) * k

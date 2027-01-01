@@ -1,7 +1,7 @@
 import type { Pt } from '../../kit'
 import { P } from './palette'
 import { COLS, ROWS, clearShare, type Field } from './reading'
-import { circle, oval, paint, path, sheet, type Shape } from './shapes'
+import { fine, circle, oval, paint, path, sheet, type Shape } from './shapes'
 
 export const GW = 720, GH = 560
 const RES = 1.5
@@ -12,8 +12,8 @@ const TAU = Math.PI * 2
 
 /** One drawing: where the glass is clear, a pale rim along the lines, and a coarse copy to read from. */
 class Page {
-  readonly mask = sheet(GW, GH, RES)
-  readonly rim = sheet(GW, GH, 0.75)
+  readonly mask = sheet(GW, GH, RES * fine.share)
+  readonly rim = sheet(GW, GH, 0.75 * fine.share)
   private coarse = sheet(COLS, ROWS, 1, true)
   ink = 0
   /** The mitten has been over it: breath covers it for good instead of keeping it. */
@@ -54,9 +54,9 @@ interface Ghost { pts: Pt[]; t: number; speed: number; len: number }
 /** The steamed-up pane: the child's drawings, the breath, and everything that is cut by the lines. */
 export class Glass {
   /** Fog, shadow and misty heads with the lines cut out; and the same in one dark colour, as the shadow it casts. */
-  private comp = sheet(GW, GH, RES)
-  private shade = sheet(GW, GH, 0.75)
-  private fog = sheet(GW, GH, 0.75)
+  private comp = sheet(GW, GH, RES * fine.share)
+  private shade = sheet(GW, GH, 0.75 * fine.share)
+  private fog = sheet(GW, GH, 0.75 * fine.share)
   private pages: Page[] = [new Page()]
   private at = 0
   private spare: Page[] = []

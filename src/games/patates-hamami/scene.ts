@@ -21,14 +21,16 @@ const arches = (l: Layout, w: number): string => {
     Array.from({ length: 48 }, (_, i) => `<path d="${star(11, 8, 0.72, 1)}" fill="${i % 2 ? P.marble3 : P.marble2}" transform="translate(${-FAR + 26 + i * 50} ${foot - 35})"/>`).join('')
 }
 /** The dome with its small round skylights ("elephant eyes"). Three of the holes are star windows. */
-const dome = (l: Layout): string => {
+const dome = (l: Layout, top: number): string => {
   const c = l.middle, y = l.cornice, holes: string[] = []
+  // Where the progress beads hang, at the top edge of the screen (`top`), the dome stays plain: a bead must not look like one more skylight.
+  const beads = top + (l.portrait ? 120 : 60)
   const rows = l.portrait ? [[68, 17], [-8, 14], [-66, 12], [-116, 10], [-160, 8]] : [[60, 17], [-8, 12], [-50, 10]]
   rows.forEach(([hy, r], n) => {
     const step = n ? 96 - n * 8 : 70
     for (let i = -9; i <= 9; i++) {
       const x = c + (i + (n % 2 ? 0.5 : 0)) * step
-      if (n === 0 && l.windows.some(w => Math.abs(w.x - x) < 76)) continue
+      if ((n === 0 && l.windows.some(w => Math.abs(w.x - x) < 76)) || (Math.abs(x - c) < 84 + r && hy - r - 5 < beads)) continue
       holes.push(dot(x, hy, r + 5, P.domeDark) + dot(x, hy, r, '#9fd6c4') + dot(x - r * 0.25, hy - r * 0.25, r * 0.45, '#d9f5e6'))
     }
   })
@@ -50,7 +52,7 @@ const scenery = (g: Game): string => {
     ? cut.rect(-FAR, 262, w, 20, 0, P.white) + `<rect x="${-FAR}" y="278" width="${w}" height="8" fill="${P.marble3}"/>`
     : cut.rect(6, l.cornice + 24, 138, l.foamBack - l.cornice, 0, mix(P.marble, P.marble2, 0.75), { sh: 5 }) + basin(-150, l.foamBack - 20) + basin(1190, l.foamBack - 20) +
       cut.rect(l.exit.x - 92, l.exit.y + 70, 184, 16, 7, P.white, { sh: 4 }) + cut.rect(l.exit.x - 112, l.exit.y + 85, 224, 40, 7, P.marble2, { sh: 0 })
-  return `<rect x="${-FAR}" y="${-FAR}" width="${w}" height="${w}" fill="${P.marble}"/>${arches(l, w)}${dome(l)}${walls}${niches}${at(l.exit, doorFrame())}
+  return `<rect x="${-FAR}" y="${-FAR}" width="${w}" height="${w}" fill="${P.marble}"/>${arches(l, w)}${dome(l, g.view.y)}${walls}${niches}${at(l.exit, doorFrame())}
     <rect x="${-FAR}" y="${l.foamBack - 22}" width="${w}" height="26" fill="${P.white}"/><rect x="${-FAR}" y="${l.foamBack + 2}" width="${w}" height="1400" fill="${P.water}"/>`
 }
 

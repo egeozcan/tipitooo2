@@ -58,7 +58,8 @@ export class World {
   /** Changes with every swap of a letter: whatever was going on for the word before must stop. */
   version = 0
   /** The sign or the blocks were touched while the curtain is down. */
-  onSign: () => void = () => {}
+  /** True: nothing else comes of this touch. */
+  onSign: () => boolean = () => false
   onCord: () => void = () => {}
   /** True: this touch is used up, somebody has finished the job for the child. */
   helped: () => boolean = () => false
@@ -106,7 +107,7 @@ export class World {
     this.machine = new Machine(g, front, this.snd, {
       swap: (letter, sec) => this.swap(letter, sec),
       tapEnding: () => this.mode.ending(),
-      touch: () => { this.touch(); if (this.curtain.closed) this.onSign(); return this.helped() },
+      touch: () => { this.touch(); return (this.curtain.closed && this.onSign()) || this.helped() },
       held: () => { this.touch(); g.sfx('drumroll', { vol: 0.35 }) },
       hat: () => ({ x: this.zuhtu.place.x, y: this.zuhtu.place.y - 262 }),
       empty: () => this.mode.wantsEmpty() && (this.callMoon = true),

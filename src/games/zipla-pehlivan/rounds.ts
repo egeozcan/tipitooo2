@@ -161,8 +161,8 @@ function watchCrossing(show: Show): () => void {
   const messes = show.messes
   const off = g.tick(() => {
     if (show.messes > messes) g.save('crossed', false)
-    // The last wish may have come true with this very lump: then there is nothing left to show.
-    if (!armed || held || show.allLit) return
+    // Nothing to show any more when the last wish has just come true, or is coming true in this moment.
+    if (!armed || held || !show.goals.some(x => !x.lit && !x.rider.busy)) return
     const n = show.upcoming(), goal = n && show.goalOf(n.rider)
     if (!n || !goal || (goal.wish !== 'tray' && goal.wish !== 'gull') || n.lump.shape === goal.wants || (goal.lit && !harms(goal, n.lump.shape!)) || !n.lump.luck.lucky || n.deg > 26 || show.wheel.hold) return
     held = true; armed = false
@@ -211,7 +211,7 @@ async function payoff(show: Show, goal: Goal, first: boolean): Promise<void> {
 /** Solemn handshakes all round, until a giggle leaks out. */
 async function handshake(show: Show): Promise<void> {
   const { g } = show
-  await g.until(() => show.riders.every(r => !r.airborne))
+  await g.until(() => show.riders.every(r => !r.airborne && !r.busy))
   const row = [...show.riders].sort((a, b) => a.seat - b.seat)
   const cheer = g.cheer(L[(show.rider('husmen') ?? row[0]).who].ahem)
   row.forEach((r, i) => {
@@ -230,7 +230,7 @@ async function handshake(show: Show): Promise<void> {
 /** The biggest bell has rung: whoever still sits flies, too. */
 async function allUp(show: Show, last: Rider): Promise<void> {
   const { g } = show
-  const sitting = show.riders.filter(r => r !== last && !r.airborne)
+  const sitting = show.riders.filter(r => r !== last && !r.airborne && !r.busy)
   void g.cheer()
   sitting.forEach((r, i) => g.after(i * 0.16, () => void fly(show, r)))
   const off = g.every(0.34, () => { const empty = show.riders.filter(r => r.airborne); if (empty.length) { g.rnd.pick(empty).kick(g.rnd.float(120, 260)); g.sfx('squeak', { pitch: g.rnd.float(0.6, 1), vol: 0.35 }) } })

@@ -176,7 +176,8 @@ export class Show {
         if (r.busy) return
         r.asleep = false
         r.puppet.take('cover', 'shy', 0.1); r.keep(1.3)
-        g.after(0.55, () => { if (!r.busy && r.puppet.poseName === 'cover') { r.puppet.take('point', 'shy'); r.puppet.look = { x: 0.35, y: 1 } } })
+        // To the front with him, or his neighbour's moustache would hide the finger.
+        g.after(0.55, () => { if (!r.busy && r.puppet.poseName === 'cover') { r.unit.toFront(); r.puppet.take('point', 'shy'); r.puppet.look = { x: 0.35, y: 1 } } })
       },
       onMove: p => {
         if (dough) { this.wheel.drag(p); return }

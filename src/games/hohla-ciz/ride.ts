@@ -12,7 +12,7 @@ import { MIDDLE_GAP, onHead, type Place } from './reading'
 import { Sound } from './sound'
 import { Speech } from './speech'
 import { DISTRICTS, type District } from './street'
-import { sheet } from './shapes'
+import { fine, sheet } from './shapes'
 
 /** What happens while no window is being drawn on: a stop, or the fireworks. They take over bell, touches and hints. */
 export interface Scene {
@@ -35,7 +35,7 @@ const REST = [4, 4, 4, 6]
 /** One bus ride: the pane, the city behind it, the passengers in front of it, and the drawing in between. */
 export class Ride {
   readonly bus: Bus
-  readonly glass = new Glass()
+  readonly glass: Glass
   readonly out: Outside
   readonly snd: Sound
   readonly speech: Speech
@@ -71,8 +71,11 @@ export class Ride {
   private ringTold = false
   private askedAt = -9
   private lookIn = 0
+  private frames = 0
 
   constructor(readonly g: Game, readonly rides: number, readonly districts: readonly District[]) {
+    fine.share = g.paperShare
+    this.glass = new Glass()
     this.out = new Outside(g)
     this.paper = g.paper(GW, GH)
     this.paper.el.style.borderRadius = `${(48 / GW) * 100}% / ${(48 / GH) * 100}%`
@@ -392,7 +395,8 @@ export class Ride {
     for (const q of this.guests) for (const h of q.heads) { h.tick(dt); h.watch(eye, dt) }
     this.lookThrough(dt)
     this.turnShadows(dt)
-    this.paint(now)
+    // A device that cannot keep up gets every second picture.
+    if (!g.slow || this.frames++ % 2 === 0) this.paint(now)
   }
   /** Where the glass is wiped wide open, whoever stands behind it is seen as he is, and not only eyes and mouth. */
   private lookThrough(dt: number): void {

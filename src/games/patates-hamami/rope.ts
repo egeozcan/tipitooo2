@@ -95,13 +95,16 @@ export class Rope {
     await this.g.tween(this.out, { t: 1 }, { d: this.golden ? 0.7 : 0.45, ease: 'back' })
   }
   hangNow(): void { this.out.t = 1 }
+  /** A finger may still hold a rope whose round is over. Letting go of it must not pull it in the next one. */
+  private forget(): void { this.spent = true; this.pressed = false; this.want = this.side = 0 }
   /** Golden rim while everybody wears its picture. */
   gild(on: boolean): void { if (this.rule !== 'everybody') this.sprite.draw(medallion(this.rule, on)) }
   /** Up to the wheel and away. */
   async rollUp(): Promise<void> {
     this.drag.enabled = false; this.sprite.touchable = false
+    this.forget()
     await this.g.tween(this.out, { t: 0 }, { d: 0.25, ease: 'in' })
     this.cut()
   }
-  cut(): void { this.gone = true; this.sprite.remove(); this.line.remove(); this.wheel.remove() }
+  cut(): void { this.gone = true; this.forget(); this.sprite.remove(); this.line.remove(); this.wheel.remove() }
 }

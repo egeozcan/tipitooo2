@@ -1,7 +1,7 @@
 import { ease, type Game, type Pt } from '../../kit'
 import { GH, GW } from './glass'
 import { P, ROCKETS } from './palette'
-import { circle, paint, path, sheet, type Shape } from './shapes'
+import { fine, circle, paint, path, sheet, type Shape } from './shapes'
 import { bayPicture, carPicture, CARS, LOOP, SPEED, stripPicture, UMBRELLA, umbrellaPicture, type Car, type District, type Pattern } from './street'
 
 /** An open umbrella behind the glass: whoever holds it, its pattern shows through every line. */
@@ -34,7 +34,7 @@ export class Outside {
   umbrellas: Umbrella[] = []
   /** The bay of the last stop slides in from the right: 0 … 1. */
   bay = 0
-  private lit = sheet(GW, GH, 1)
+  private lit = sheet(GW, GH, fine.share)
   private bursts: Burst[] = []
   private rockets: Rocket[] = []
   private sinceBurst = 9

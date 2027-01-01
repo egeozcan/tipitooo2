@@ -126,6 +126,8 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
     // Whoever is still on a cord has no reason to go on climbing.
     for (const p of bath.crew) if (p.state === 'climb') void p.fall().then(() => p.surface())
     if (!bath.standing.length) return
+    // There is no mud left to ask about: from now on Tipi only reminds of the ropes.
+    void g.instruct(L.tipi.pull, { silent: true })
     await g.wait(won ? 0.5 : 0.9)
     for (const p of bath.standing) { p.after(p.door * 0.05, () => p.cheer()); p.after(1.1 + p.door * 0.06, () => p.cheer()) }
     g.sfx('chirp', { pitch: 0.8 })

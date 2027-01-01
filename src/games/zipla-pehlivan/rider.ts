@@ -39,6 +39,8 @@ export class Rider {
   private lift = 0; private liftV = 0
   private readonly coil: SVGPathElement
   readonly inside: SVGGElement
+  /** Before the bucket: for an arm that hangs out, or for somebody who sits on the rim. */
+  readonly outside: SVGGElement
   private readonly front: SVGGElement
   private tugged = { x: 0, y: 0 }
 
@@ -50,7 +52,8 @@ export class Rider {
     this.inside = el('g', { 'clip-path': 'url(#zipla-pehlivan-in)' }, this.unit.art)
     this.front = el('g', {}, this.unit.art)
     setMarkup(this.front, bucketFront(who))
-    this.puppet = new Wrestler(g, who, this.inside, el('g', {}, this.unit.art))
+    this.outside = el('g', {}, this.unit.art)
+    this.puppet = new Wrestler(g, who, this.inside, this.outside)
   }
   /** Where the rim of his bucket rests when the dough is smooth. */
   get home(): Pt { return { x: this.l.seatX[this.seat], y: seatY(this.l, this.seat) } }

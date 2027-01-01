@@ -19,6 +19,14 @@ const CARD = 112
 /** Every picture has its own tone of the hicaz scale. */
 const TONES = [69, 70, 73, 74, 76, 77]
 
+/** Who stands where in the morning, from left to right: no stretched arm points out of the picture, or behind the guard. */
+function seated(all: Statue[]): Statue[] {
+  const trouble = ({ notch: { armL, armR } }: Statue, seat: number) => [+(armL === 1) + +(armR === 1), +(armR === 1), +(armL === 1) * 0.5, +(armL === 1) + +(armR === 1) * 2][seat]
+  const orders = (rest: Statue[]): Statue[][] => (rest.length ? rest.flatMap(s => orders(rest.filter(x => x !== s)).map(o => [s, ...o])) : [[]])
+  const cost = (o: Statue[]) => o.reduce((n, s, i) => n + trouble(s, i), 0)
+  return orders([...all].sort((a, b) => STATUES.indexOf(a.who) - STATUES.indexOf(b.who))).reduce((best, o) => (cost(o) < cost(best) ? o : best))
+}
+
 /** The guard sleeps, the child's pictures become a dance, and the shutter lets the morning in. */
 export class Finale {
   private readonly g: Game
@@ -329,16 +337,16 @@ export class Finale {
     void dazzle.to({ alpha: 0 }, { d: 0.5 }).then(() => dazzle.remove())
     h.band.full = false; h.band.onBeat = null
     h.light(true)
-    this.dancers.sort((a, b) => STATUES.indexOf(a.who) - STATUES.indexOf(b.who)).forEach((d, i) => {
-      const look = this.looks.find(x => x.who === d.who)
-      g.clock.stop(d.fig); d.body.stop(); d.body.at(0, 0); d.body.sx = 1
-      if (look) { d.notch = { ...look.pose }; d.fig.stand(look.pose) }
-      d.where = q => q.wings[i]; d.place()
-      this.base(d, true)
-      d.fig.express('smile')
-    })
+    for (const d of this.dancers) {
+      // Everybody stands as on a picture; who has none takes up little room.
+      d.notch = { ...(this.looks.find(x => x.who === d.who)?.pose ?? { armL: 0, armR: 2, leg: 1, head: 1 }) }
+      g.clock.stop(d.fig); d.body.stop(); d.body.at(0, 0); d.body.sx = 1; d.fig.stand(d.notch)
+    }
+    this.dancers = h.statues = seated(this.dancers)
+    this.dancers.forEach((d, i) => { d.where = q => q.wings[i]; d.place(); this.base(d, true); d.fig.express('smile') })
     for (const c of this.cards) c.remove()
     this.cards = []
+    this.layer()
     this.looks.forEach((s, i) => { h.gallery.pictures[i] = s; h.gallery.redraw(i) })
     const plinth = g.add(plinthArt('day'), { inert: true, layer: 'front' })
     g.onLayout(() => { const q = places(g).hero; plinth.at(q.x, q.y); plinth.scale = q.s })

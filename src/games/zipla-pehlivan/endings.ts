@@ -10,7 +10,8 @@ import type { Wrestler } from './wrestler'
 /** How a big ride ends is decided by the dough: its commonest shape. About three seconds each. */
 export async function ending(show: Show, shape: Shape): Promise<void> {
   const { g } = show
-  await Promise.race([g.until(() => show.riders.every(r => !r.airborne)), g.wait(1.4)])
+  // The last rides have to be over, also the short ones: they end by setting everybody free, in the middle of the scene.
+  await Promise.race([g.until(() => show.riders.every(r => !r.airborne && !r.busy)), g.wait(1.4)])
   for (const r of show.riders) { r.busy = true; r.asleep = false; r.puppet.shiver = 0; r.puppet.moustache(r.who); r.bucketOf(r.who) }
   if (shape === 'spike') await oneUmbrella(show)
   else if (shape === 'bump') await mixedUp(show)
@@ -33,22 +34,21 @@ const into = ({ unit }: Rider, at: Spot): Spot => {
 }
 /**
  * Jumps out of one bucket into another. A bucket hides whatever is lower than its rim, also far beside it, so he changes over
- * at the top of the jump, where his feet are above both.
+ * at the top of the jump, where his feet are above both. `rim`: he sits down on it. `legs`: how much of them is left when he has landed.
  */
-async function hopOver(show: Show, p: Wrestler, from: Rider, to: Rider, goal: Spot, d: number): Promise<void> {
+async function hopOver(show: Show, p: Wrestler, from: Rider, to: Rider, goal: Spot & { rim?: boolean; legs?: number }, d: number): Promise<void> {
   const start = { ...p.at }, t = { n: 0 }
+  const { rim, legs = 0 } = goal
   let over = false
   await show.g.tween(t, { n: 1 }, {
     d, ease: 'linear',
     onUpdate: () => {
       const a = outOf(from, start), b = outOf(to, goal), side = Math.max(0, Math.min(1, (t.n - 0.12) / 0.76)), s = side * side * (3 - 2 * side)
-      if (!over && t.n >= 0.5) { over = true; to.inside.append(p.root) }
+      if (!over && t.n >= 0.5) { over = true; (rim ? to.outside : to.inside).append(p.root) }
       Object.assign(p.at, into(over ? to : from, { x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * t.n - Math.sin(t.n * Math.PI) * 170, rot: a.rot + (b.rot - a.rot) * t.n }))
-      // He pulls up his legs to land.
-      p.legs = Math.min(1, (1 - t.n) * 4)
+      p.legs = Math.max(legs, Math.min(1, (1 - t.n) * 4))
     },
   })
-  p.legs = 0
 }
 const arrive = (r: Rider) => { const p = r.puppet; p.legs = p.flap = 0; p.at.x = p.at.y = p.at.rot = 0; r.airborne = false }
 
@@ -143,9 +143,9 @@ async function mixedUp(show: Show): Promise<void> {
 /** Everybody asleep in one bucket, each with his neighbour's thumb in his mouth. */
 async function oneBed(show: Show): Promise<void> {
   const { g } = show, mid = show.riders.find(r => r.seat === 1)!, husmen = show.rider('husmen')!, dursun = show.rider('dursun')!, minik = show.rider('minik')!
-  const place = new Map([[dursun, { x: -62, y: 14, rot: -9 }], [husmen, { x: 6, y: -20, rot: 4 }], [minik, { x: 72, y: 4, rot: 12 }]])
+  const place = new Map([[dursun, { x: -64, y: -20, rot: -8, legs: 1, rim: true }], [husmen, { x: 6, y: -58, rot: 4, legs: 1 }], [minik, { x: 68, y: -20, rot: 10, legs: 1, rim: true }]])
   g.sfx('creak'); g.sfx('swish')
-  // Hüsmen sits behind, the other two lean on him.
+  // Hüsmen sits in it, the other two on its rim, and lean on him.
   await Promise.all([husmen, dursun, minik].map(async r => {
     r.puppet.take('rock', 'asleep', 0.3)
     await hopOver(show, r.puppet, r, mid, place.get(r)!, 0.6)
