@@ -29,6 +29,8 @@ export const L = {
     pull: 'Çek şu ipi, bak neler oluyor!',
     grab: 'Tut şuradan, oynat bakalım!',
     giveBack: 'Heykelin elinde ne vardı? Onu geri ver!',
+    whoseMoustache: 'Bu bıyık kimindi? Hadi, geri ver!',
+    whoseThings: 'Bunlar kimindi? Hadi, geri ver!',
     card: 'Karta bak, işte böyle duruyordu!',
     /** Both arms alike: arms on the hips, out, up × knee up, planted, kicked out. */
     secret: [['Flamingo!', 'Vazo!', 'Futbolcu!'], ['Zeybek!', 'Korkuluk!', 'Uçak!'], ['Balerin!', 'Göbek havası!', 'Kaleci!']],

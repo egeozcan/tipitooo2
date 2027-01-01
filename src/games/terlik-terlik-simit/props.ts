@@ -86,7 +86,10 @@ export class Cat {
   readonly art: Sprite
   private arm: Sprite
   private where: 'road' | 'arm' | 'engine' = 'road'
-  private t = 0
+  /** How far the arm has swung her, 0 = road … 1 = engine, and whether it is swinging her up. */
+  private t = 0; private up = false
+  /** Where she is put down next. Until then she rides along. */
+  private next: number | null = null
   /** `cell`: street cell she sleeps on. */
   constructor(private g: Game, private street: Street, private roller: Roller, layer: Sprite, private cell: number, private kerb = false) {
     this.arm = g.add('', { parent: layer, inert: true })
@@ -100,27 +103,43 @@ export class Cat {
     this.art.setHit([-w / 2 + 2, -h + 16 / k, w, h])
   }
   private small = 1
-  get onRoad(): boolean { return this.where === 'road' && !this.kerb }
+  /** In the way, also when she is just being put there. */
+  get onRoad(): boolean { return !this.riding && !this.kerb }
+  /** On the engine or on her way there. */
+  get riding(): boolean { return this.where === 'engine' || (this.where === 'arm' && this.up) }
   get at(): number { return this.cell }
   private road(): Pt { const q = geo(this.g); return { x: this.street.x(this.cell + 0.5), y: this.kerb ? q.top - 6 : q.mid + 26 * q.print } }
   private seat(): Pt { return this.roller.point(-118 - geo(this.g).engine / 2, -70) }
   /** The machine's folding arm puts her on the engine. She sleeps on. */
-  lift(): void {
-    if (this.where !== 'road') return
-    this.where = 'arm'; this.t = 0; this.size()
-    this.g.sfx('zip', { pitch: 0.8 }); this.g.sfx('creak', { vol: 0.5, pitch: 1.5 })
-    this.art.draw(catArt(true)); void this.art.squash(0.3)
-    void this.g.tween(this as unknown as { t: number }, { t: 1 }, { d: 0.62, ease: 'inOut' }).then(() => { if (this.where !== 'arm') return; this.where = 'engine'; this.arm.draw(''); void this.art.squash(0.35); this.g.sfx('squish', { pitch: 1.3, vol: 0.5 }) })
+  lift(): void { if (!this.riding) this.swing(true) }
+  /** She comes along to this cell of the next road. */
+  ride(cell: number): void { this.next = cell }
+  /** And there the arm puts her down. She still sleeps. */
+  putDown(): void {
+    if (this.next === null) return
+    this.cell = this.next; this.next = null
+    this.swing(false)
   }
-  /** The machine drives on without her: she is put down on the kerb. */
+  private swing(up: boolean): void {
+    this.where = 'arm'; this.up = up; this.size()
+    this.g.sfx('zip', { pitch: up ? 0.8 : 0.65 }); this.g.sfx('creak', { vol: 0.5, pitch: 1.5 })
+    this.art.draw(catArt(true)); void this.art.squash(0.3)
+    void this.g.tween(this as unknown as { t: number }, { t: up ? 1 : 0 }, { d: 0.62, ease: 'inOut' }).then(() => {
+      if (this.where !== 'arm' || this.up !== up) return
+      this.where = up ? 'engine' : 'road'; this.size()
+      this.arm.draw(''); if (!up) { this.art.draw(catArt()); this.art.rot = 0 }
+      void this.art.squash(0.35); this.g.sfx('squish', { pitch: 1.3, vol: 0.5 })
+    })
+  }
+  /** The machine drives on without her, unless she is to come along: she is put down on the kerb. */
   leave(): void {
-    if (this.where === 'road') return
-    this.where = 'road'; this.kerb = true; this.cell = this.street.scroll + this.art.x / geo(this.g).cell - 0.5
+    if (this.where === 'road' || this.next !== null) return
+    this.where = 'road'; this.t = 0; this.kerb = true; this.cell = this.street.scroll + this.art.x / geo(this.g).cell - 0.5
     this.arm.draw(''); this.art.draw(catArt()); this.art.rot = 0; this.size()
   }
   update(): void {
     const a = this.road(), k = this.small
-    if (this.where === 'road') { this.art.at(a.x, a.y); this.art.scale = k; if (a.x < this.g.view.x - 200) this.remove(); return }
+    if (this.where === 'road') { this.art.at(a.x, a.y); this.art.scale = k; if (a.x < this.g.view.x - 80) this.remove(); return }
     const b = this.seat(), t = this.where === 'engine' ? 1 : this.t
     this.art.at(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - Math.sin(t * Math.PI) * 190); this.art.scale = k + (ON_ENGINE - k) * t
     this.art.rot = this.where === 'engine' ? this.roller.tilt : Math.sin(t * Math.PI * 2) * 9

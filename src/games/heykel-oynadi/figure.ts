@@ -7,6 +7,8 @@ import { armAt, FEET, HEAD_TILT, HIP, kneeOf, lerp, NECK, SHOULDER, type Part, t
 
 /** `peek`: big eyeballs that can slide while everything else is stone. `cross`: they meet at the nose. */
 export type Expression = Mood | 'peek' | 'cross'
+/** What can tremble besides the limbs: the thing in the hand, and the one on the face. */
+export type Worn = 'item' | 'face'
 /** What a figure wears and how it stands: enough to redraw it on a picture. */
 export interface Snapshot { who: Who; pose: Pose; item: Item | null; faceItem: FaceItem | null }
 
@@ -47,7 +49,7 @@ export class Figure {
   /** One slipper is gone. */
   bare = false
   /** Parts that tremble. */
-  readonly tremble = new Set<Part>()
+  readonly tremble = new Set<Part | Worn>()
   /** Joints that shine gold hold. */
   readonly gold = new Set<Part>()
   readonly cast: Look
@@ -59,7 +61,7 @@ export class Figure {
   private key = ''
   private g!: {
     legL: Limb; legR: Limb; armL: Limb; armR: Limb; torso: Element; hip: Element; footL: Element; footR: Element; ballL: Element; ballR: Element
-    collar: Element; head: Element; hat: Element; face: Element; fistL: Element; fistR: Element; thing: Element | null; plait: Element | null
+    collar: Element; head: Element; hat: Element; face: Element; worn: Element | null; fistL: Element; fistR: Element; thing: Element | null; plait: Element | null
   }
 
   constructor(readonly who: Who, light: Light = 'day') {
@@ -113,12 +115,13 @@ export class Figure {
     const head = group(back?.head ?? c.head(p))
     const face = el('g', {}, head), hat = el('g', {}, head)
     setMarkup(hat, back?.hat ?? c.hat(p))
-    if (this.faceItem && !back) setMarkup(el('g', { transform: `translate(${c.face.x} ${c.mouth})` }, head), faceItemArt(p, this.faceItem))
+    const worn = this.faceItem && !back ? el('g', {}, head) : null
+    if (worn) setMarkup(worn, faceItemArt(p, this.faceItem!))
     const plait = c.plait ? group(c.plait(p)) : null
     if (plait) this.el.insertBefore(plait, head)
     const thing = this.item ? group(itemArt(p, this.item)) : null
     const fistL = group(`<g transform="scale(-1 1)">${c.fist(p)}</g>`), fistR = group(c.fist(p))
-    this.g = { legR, footR, ...moving, torso, hip, armL, armR, ballL, ballR, collar, head, hat, face, plait, thing, fistL, fistR }
+    this.g = { legR, footR, ...moving, torso, hip, armL, armR, ballL, ballR, collar, head, hat, face, worn, plait, thing, fistL, fistR }
     this.drawFace()
     this.key = ''
     this.update(0)
@@ -184,7 +187,7 @@ export class Figure {
       this.hatY, this.hatRot, this.belly, this.plait, this.tremble.size ? now : 0].map(v => v.toFixed(3)).join()
     if (key === this.key) return
     this.key = key
-    const shake = (part: Part, amp: number) => (this.tremble.has(part) ? Math.sin(now * 58) * amp : 0)
+    const shake = (part: Part | Worn, amp: number) => (this.tremble.has(part) ? Math.sin(now * 58) * amp : 0)
     const saved = { armL: this.armL, armR: this.armR, head: this.head, footX: this.footX }
     this.armL += shake('armL', 0.035); this.armR += shake('armR', 0.035); this.head += shake('head', 0.12); this.footX += shake('leg', 4)
     const g = this.g
@@ -207,7 +210,8 @@ export class Figure {
     place(g.head, { x: neck.x, y: neck.y - this.chin }, this.headTurn)
     g.hat.setAttribute('transform', `translate(0 ${f(this.hatY)}) rotate(${f(this.hatRot)} 0 -90)`)
     if (g.plait) place(g.plait, { x: neck.x + 40, y: neck.y + 2 }, -this.lean * 0.8 - (this.head - 1) * 8 + this.plait)
-    if (g.thing) { const h = this.grip(); place(g.thing, h, h.rot) }
+    if (g.thing) { const h = this.grip(); place(g.thing, { x: h.x + shake('item', 5), y: h.y }, h.rot + shake('item', 5)) }
+    if (g.worn) place(g.worn, { x: this.cast.face.x + shake('face', 7), y: this.cast.mouth }, shake('face', 6))
     Object.assign(this, saved)
   }
 

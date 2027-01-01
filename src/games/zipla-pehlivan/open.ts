@@ -29,6 +29,8 @@ export async function openPlay(show: Show): Promise<void> {
   const shaped = () => wheel.lumps.filter(l => l.shape).length
   g.tick(() => { organ.ready = !riding && !baking && shaped() >= 3 })
 
+  show.mayBake = () => rides > 0 && !riding && !baking
+
   const ride = async (): Promise<void> => {
     if (baking) return
     // Pulled once more while it turns: one extra, fast lap.

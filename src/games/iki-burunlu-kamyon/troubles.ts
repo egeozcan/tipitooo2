@@ -273,7 +273,12 @@ export class Gap implements TroubleView {
   private chalk: Sprite
   private off: () => void
   private stopWipers: () => void
-  private v = { in: 0, k: 1, out: 0 }
+  private stopHops: () => void
+  /** Lengths of the two parked ones, in car units. */
+  private long: number[]
+  /** It would fit right now, and the child has been told so. */
+  private fits = false
+  private v = { in: 0, k: 1, out: 0, /** How far the near car leans into the picture. */ peek: 0 }
   private favs: Double[]
   constructor(private h: Garage, readonly t: Trouble) {
     const { g } = h
@@ -281,6 +286,7 @@ export class Gap implements TroubleView {
     this.favs = h.saved.favs
     this.chalk = g.add('', { inert: true })
     h.underVehicle(this.chalk)
+    this.long = [0, 1].map(i => this.carSize(i).w)
     for (const i of [0, 1]) {
       const s = g.add(this.carArt(i))
       h.beforeMirror(s)
@@ -288,21 +294,42 @@ export class Gap implements TroubleView {
       this.cars.push(s)
     }
     this.stopWipers = g.tick((_, now) => this.cars.forEach((s, i) => s.$('.wiper')?.setAttribute('transform', `rotate(${(Math.sin(now * 7 + i * 1.5) * 26).toFixed(1)} 30 -60)`)))
+    // Favourites have no wipers to wave with: they take turns to hop, and the far one toots, until somebody fills the gap.
+    let turn = 0
+    this.stopHops = g.every(2, () => {
+      const i = turn++ % 2
+      if (this.favs[i] && this.v.in >= 1 && !this.v.out && !this.fits && h.canPlay) this.beckon(i)
+    })
     this.off = g.onLayout(() => this.place())
+  }
+  private beckon(i: number) {
+    const s = this.cars[i], { g } = this.h
+    void s.hop(20, 0.34); void s.wobble(i ? -4 : 4)
+    // The near one is mostly outside the picture: it puts its nose in.
+    if (!i) void g.tween(this.v, { peek: 1 }, { d: 0.2, onUpdate: this.place }).then(() => g.tween(this.v, { peek: 0 }, { d: 0.45, ease: 'inOut', onUpdate: this.place }))
+    if (i && !g.isTalking && !g.input.busy) g.sfx('toot', { pitch: 1.7, vol: 0.25 })
+  }
+  /** As high as a small car, and if it is a long one, most of it stands beyond the edge of the picture: its near end is what shows where the gap ends. */
+  private carSize(i: number): { s: number; w: number } {
+    const f = this.favs[i]
+    if (!f) return { s: 1, w: 130 }
+    const { w, h } = sizeOf(f), s = Math.min(290 / w, 92 / h)
+    return { s, w: w * s }
   }
   /** The two latest favourites park here, as small as cars. Before there are any, two plain cars do. */
   private carArt(i: number, mood: 'calm' | 'wow' | 'glad' = 'calm'): string {
     const f = this.favs[i]
     if (!f) return put(0, 0, smallCar(['#FF8A70', '#7A4FBF'][i], mood), { sx: i ? -1 : 1, sy: 1 })
-    return put(0, 0, doubleArt(f, [{ mood: mood === 'glad' ? 'joy' : mood === 'wow' ? 'wow' : 'happy' }, { mood: mood === 'wow' ? 'wow' : 'cheeky' }]), { s: Math.min(130 / sizeOf(f).w, 88 / sizeOf(f).h) })
+    return put(0, 0, doubleArt(f, [{ mood: mood === 'glad' ? 'joy' : mood === 'wow' ? 'wow' : 'happy' }, { mood: mood === 'wow' ? 'wow' : 'cheeky' }]), { s: this.carSize(i).s })
   }
   mood(m: 'calm' | 'wow' | 'glad') { this.cars.forEach((s, i) => s.draw(this.carArt(i, m))) }
   /** Left and right end of the chalk box, in stage units. */
   get ends(): [number, number] { const L = this.h.L; return [L.ox, L.ox + 2 * this.v.k * LEN * L.S] }
   private place = () => {
-    const L = this.h.L, [a, b] = this.ends, w = b - a, [y0, y1] = L.chalk, away = (1 - this.v.in) * 340 + this.v.out * 1200, half = 69 * L.car.s
-    this.cars[0].at(a - half - away, L.car.y); this.cars[1].at(b + half + away, L.car.y)
-    this.cars.forEach(s => { s.scale = L.car.s; s.setHit([-68, 12 - 104 / L.car.s, 136, 104 / L.car.s]) })
+    const L = this.h.L, [a, b] = this.ends, w = b - a, [y0, y1] = L.chalk, away = (1 - this.v.in) * 340 + this.v.out * 1200, half = this.long.map(l => (l / 2 + 4) * L.car.s)
+    this.cars[0].at(a - half[0] - away + 30 * this.v.peek * L.car.s, L.car.y); this.cars[1].at(b + half[1] + away, L.car.y)
+    // Only the near end can be touched: the rest would lie on top of other things.
+    this.cars.forEach((s, i) => { s.scale = L.car.s; s.setHit([i ? -this.long[i] / 2 - 3 : this.long[i] / 2 - 133, 12 - 104 / L.car.s, 136, 104 / L.car.s]) })
     const d = `M${a} ${y1}L${a + 12} ${y0}H${b - 12}L${b} ${y1}Z`, len = (w + 60) * 2
     this.chalk.draw(`<path d="${d}" fill="#fff" opacity="${0.16 * this.v.in}"/><path d="${d}" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" stroke-dasharray="${this.v.in >= 1 ? '26 15' : `${len * this.v.in} ${len}`}"/>`)
   }
@@ -314,7 +341,7 @@ export class Gap implements TroubleView {
   }
   wobble() { this.h.g.sfx('toot', { pitch: 1.6, vol: 0.6 }); this.cars.forEach((s, i) => { void s.hop(18 + i * 6); void s.wobble(5) }); this.flash() }
   private flash() { const c = this.chalk; c.alpha = 0.25; void c.to({ alpha: 1 }, { d: 0.25 }).then(() => { c.alpha = 0.25; return c.to({ alpha: 1 }, { d: 0.35 }) }) }
-  answer(ok: boolean) { this.mood(ok ? 'glad' : 'calm'); if (ok) { this.cars.forEach(s => void s.hop(16, 0.3)); this.h.g.sfx('ding', { pitch: 1.5, vol: 0.6 }); this.flash() } else this.cars.forEach(s => void s.shake(5)) }
+  answer(ok: boolean) { this.fits = ok; this.mood(ok ? 'glad' : 'calm'); if (ok) { this.cars.forEach(s => void s.hop(16, 0.3)); this.h.g.sfx('ding', { pitch: 1.5, vol: 0.6 }); this.flash() } else this.cars.forEach(s => void s.shake(5)) }
   async gag(real: Real) {
     const { g } = this.h, L = this.h.L, [a, b] = this.ends, mid = (a + b) / 2, long = real.d.k > this.v.k
     real.edgeOn()
@@ -324,7 +351,7 @@ export class Gap implements TroubleView {
       g.sfx('thud'); g.sfx('squish'); g.sfx('alarm')
       this.mood('wow'); real.face({ mood: 'wow' })
       for (const [i, s] of this.cars.entries()) { s.sy = L.car.s * 0.62; void s.to({ sy: L.car.s }, { d: 1.1, ease: 'elastic', delay: 0.25 }); void s.wobble(i ? -12 : 12) }
-      for (let i = 0; i < 4; i++) g.after(i * 0.2, () => this.cars.forEach((s, j) => g.burst(s.x, s.y - 90 * L.car.s, { n: 2, shape: 'note', colors: [P.lorry, P.grip], power: 200, angle: j ? -60 : -120, size: 24, life: 0.6 })))
+      for (let i = 0; i < 4; i++) g.after(i * 0.2, () => this.cars.forEach((s, j) => g.burst(j ? b + 55 * L.car.s : Math.max(a - 55 * L.car.s, g.view.x + 20), s.y - 90 * L.car.s, { n: 2, shape: 'note', colors: [P.lorry, P.grip], power: 200, angle: j ? -60 : -120, size: 24, life: 0.6 })))
       void real.root.wobble(5)
     } else {
       // Too short: it slips about in the box like a piece of soap.
@@ -366,7 +393,7 @@ export class Gap implements TroubleView {
   /** One finger from Gülbahar, and the far car stands where it is needed. */
   async lifted() { this.h.g.sfx('creak'); this.mood('wow'); await this.h.g.tween(this.v, { k: this.h.rig.k }, { d: 0.5, ease: 'back', onUpdate: this.place }); this.mood('glad') }
   leave() {
-    this.stopWipers()
+    this.stopWipers(); this.stopHops()
     void this.h.g.tween(this.v, { out: 1 }, { d: 0.6, ease: 'in', onUpdate: this.place }).then(() => { this.off(); this.cars.forEach(s => s.remove()); this.chalk.remove() })
     void this.chalk.to({ alpha: 0 }, { d: 0.3 })
   }

@@ -11,6 +11,13 @@ export function drawPicture(at: Sprite, s: Snapshot, w: number, h: number, faint
   at.$('.who')!.append(Figure.of(s, faint ? 'dark' : 'day').el)
 }
 
+/** The same card with a figure from the left hand to the thing in the right one, as big as it gets; `legs` or only down to the hips. */
+export function drawCloseUp(at: Sprite, s: Snapshot, w: number, h: number, legs: boolean): void {
+  // A little window of its own cuts off what does not fit.
+  at.draw(`<svg x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" overflow="hidden"><rect width="${w}" height="${h}" rx="5" fill="#5B2BB5"/><path d="M0 ${h}V${h * 0.8}Q${w / 2} ${h * 0.7} ${w} ${h * 0.8}V${h}Z" fill="#46208F"/><g class="who" transform="translate(${w * 0.595} ${legs ? h * 0.955 : h * 1.28}) scale(${w / 445})"></g></svg>`)
+  at.$('.who')!.append(Figure.of(s).el)
+}
+
 /** Six gold frames on the wall. They keep what the child invents. */
 export class Gallery {
   readonly pictures: (Snapshot | null)[] = [null, null, null, null, null, null]

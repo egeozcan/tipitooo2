@@ -39,7 +39,6 @@ export class Finale implements Scene {
     const { w } = this, { roller } = w
     roller.rebuild(3); roller.max = 3
     for (const s of [0, 1]) w.jumpIn(s, 'terlik')
-    roller.parked = false
     const over = new Promise<void>(r => { this.ended = r })
     void this.arrive()
     await over
@@ -86,7 +85,7 @@ export class Finale implements Scene {
     g.burst(hole.x, hole.y, { n: 14, shape: ['star', 'paper'], colors: [C.marigold, P.sash, C.snow] })
     w.street.mood('wow', 2); w.dudu.show({ look: [0, 1] }, 1.6)
     void g.instruct(L.tipi.stuck)
-    this.stage = 'printing'
+    this.stage = 'printing'; roller.parked = false // not a moment earlier: without him there is nothing to print
   }
 
   // ------------------------------------------------------------------ touches
@@ -94,7 +93,7 @@ export class Finale implements Scene {
   move(): Move | null {
     const { w } = this, { roller, tray } = w, q = geo(w.g)
     switch (this.stage) {
-      case 'arriving': case 'printing': return roller.atRest && !roller.parked ? w.pushMove(roller.max - roller.done) : null
+      case 'arriving': case 'printing': return roller.atRest ? w.pushMove(roller.max - roller.done) : null
       case 'wild': { const k = tray.kinds.find(k => !roller.loads.includes(k)) ?? tray.kinds[0]; return { tap: tray.item(k)!.art } }
       case 'cut': return { tap: { x: q.ribbon, y: q.mid } }
       case 'play': return this.faces < 5 ? this.faceMove() : null

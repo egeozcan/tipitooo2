@@ -1,6 +1,6 @@
 import type { Game, Move, Pt, Sprite } from '../../kit'
 import { BEAT, standStill, strike, sway } from './band'
-import { Figure, type Snapshot } from './figure'
+import { Figure, type Snapshot, type Worn } from './figure'
 import { sameLook } from './gallery'
 import type { Gag } from './guard'
 import type { Hall } from './hall'
@@ -34,7 +34,15 @@ export class Round {
   private bentSinceVisit = false
   private acted = false
   private quiet = 0
+  /** Since lights-on or the last tumble: bends and swaps, and seconds since the first of them. */
+  private tries = 0
+  private since = 0
+  /** Seconds since he has heard enough of it and only waits for the finger to lift. */
+  private due = 0
   private yawned = false
+  private shed = 0
+  /** The right things are back where they belong, and stay there. */
+  private kept = false
   private tumbles = 0
   /** Falls, whether or not anything had been bent. */
   private falls = 0
@@ -44,6 +52,8 @@ export class Round {
   private touched = new Set<string>()
   private bent = new Set<Statue>()
   private pokes = 0
+  /** How often Tipi has asked for the right thing. */
+  private asked = 0
   private litAt = 0
   private idle = 0
   private hinted = false
@@ -73,7 +83,7 @@ export class Round {
     h.onDarkTap = p => this.lure(p)
     g.nextMove(() => this.move())
     g.onHelp(() => this.help())
-    this.offs.push(g.tick(dt => this.watch(dt)))
+    this.offs.push(g.tick(dt => this.watch(dt)), g.onLayout(() => { if (h.dark) this.pools() }))
     await this.enter()
     const cord = new Promise<void>(go => { this.pulled = go })
     if (this.plan.kind === 'invent') this.invent()
@@ -130,7 +140,8 @@ export class Round {
     this.pokes++
     if (this.phase === 'bend') {
       // Only gold is being pulled: point at what does move.
-      if (this.plan.kind === 'object') this.hopLoose()
+      if (this.plan.kind === 'object' && !this.kept) this.hopLoose()
+      if (this.plan.kind === 'trade') for (const f of this.faults()) if (f.what === 'thing') f.st.fig.tremble.add(this.worn)
       if (this.pokes % 3 === 0) { void this.g.showHint(); this.sayHint() }
       return
     }
@@ -138,6 +149,7 @@ export class Round {
     // Still tugging at a golden statue? It looks over to the cord.
     this.g.after(0.5, () => { if (this.phase === 'look') st.fig.express('peek', [-1, 0.1]) })
     this.h.tassel.eager = 1.8; this.h.tassel.nudge()
+    if (this.pokes % 4 === 0) { void this.g.showHint(); this.sayHint() }
   }
 
   // ------------------------------------------------------------------ round 2: a statue without a pose
@@ -253,7 +265,7 @@ export class Round {
 
   private lightsOn(): void {
     const { g, h, plan } = this
-    this.phase = 'bend'; this.litAt = g.clock.now; this.acted = false; this.quiet = this.bends = this.strays = 0
+    this.phase = 'bend'; this.litAt = g.clock.now; this.bends = this.strays = 0; this.startOver()
     g.sfx('cit')
     h.statues.forEach((s, i) => {
       const { after } = plan.statues[i]
@@ -268,6 +280,9 @@ export class Round {
     if (plan.puffs) {
       let t = 0.3
       plan.statues.forEach((s, i) => s.changed.forEach(part => { g.after(t, () => { g.sfx('tok', { pitch: 1.2, vol: 0.6 }); dust(h, h.statues[i].handle(part), 12, 200) }); t += 0.28 }))
+      // What has changed hands puffs too, on both statues at once.
+      const swapped = h.statues.filter(s => this.strange(s))
+      if (swapped.length) g.after(t, () => { g.sfx('tok', { pitch: 1.4, vol: 0.6 }); for (const s of swapped) dust(h, s.thing(this.worn), 12, 200) })
     }
     if (this.marked) this.showMarks()
     void g.instruct(this.movedLine())
@@ -283,17 +298,21 @@ export class Round {
   // ------------------------------------------------------------------ bending back
 
   private faults(): Fault[] {
-    return this.h.statues.flatMap(st => {
-      const { item, faceItem } = st.wears, list: Fault[] = PARTS.filter(p => !st.isHome(p)).map(what => ({ st, what }))
-      if (item !== st.home.item || faceItem !== st.home.faceItem) list.push({ st, what: 'thing' })
-      return list
-    })
+    return this.h.statues.flatMap(st => [...PARTS.filter(p => !st.isHome(p)).map((what): Fault => ({ st, what })), ...(this.strange(st) ? [{ st, what: 'thing' } as Fault] : [])])
   }
+  /** Something in its hand or on its face is not its own. */
+  private strange(st: Statue): boolean { const { item, faceItem } = st.wears; return item !== st.home.item || faceItem !== st.home.faceItem }
+  /** What can be given back in this round: things in hands, or things on faces. */
+  private get worn(): Worn { const s = this.plan.statues[0]; return s.home.faceItem !== s.after.faceItem ? 'face' : 'item' }
+  private get askForThing(): string { const t = L.tipi; return this.plan.kind === 'object' ? t.giveBack : this.worn === 'face' ? t.whoseMoustache : t.whoseThings }
+  /** Lights-on or a tumble: everything starts anew for the guard. */
+  private startOver(): void { this.acted = false; this.quiet = this.tries = this.since = this.due = 0 }
+  private tried(): void { this.acted = this.bentSinceVisit = true; this.bends++; this.tries++; this.quiet = 0 }
   private set(st: Statue, part: Part, changed: boolean): void {
     if (this.phase !== 'bend' && this.phase !== 'invent') return
     this.quiet = 0
     if (!changed) return
-    this.bends++; this.acted = this.bentSinceVisit = true; this.bent.add(st); this.pokes = 0
+    this.tried(); this.bent.add(st); this.pokes = 0
     if (!this.plan.statues[this.h.statues.indexOf(st)].changed.includes(part)) this.strays++
     if (this.marked) this.showMarks()
     if (this.phase === 'invent') this.invented(st, part)
@@ -307,27 +326,42 @@ export class Round {
       this.idle += dt
       if (this.idle > 6 && !this.hinted) { this.hinted = true; this.sayHint() }
     } else { this.idle = 0; this.hinted = false }
-    if (this.phase !== 'bend' || this.busy) return
+    if (this.phase !== 'bend') return
+    // All that grinding wakes him: whoever never pauses gets his visit too, as soon as no finger is on the stage, right or wrong.
+    if (this.acted) this.since += dt
+    if (this.due || this.since > 8 || this.tries >= Math.max(5, 3 + this.changes)) this.due += dt
+    if (this.busy) return
+    this.crumble(dt)
+    if (this.due) this.yawn()
     if (h.touch.working) { this.quiet = 0; return }
     if (!this.acted) return
     this.quiet += dt
     const wrong = this.faults(), tried = wrong.every(f => this.touched.has(f.st.who + f.what))
-    // A home pose is confirmed quickly, but not so quickly that aimless tapping wins.
-    const limit = !wrong.length ? (this.n ? 1.4 : 1) : tried ? 2.5 : 4
-    if (limit === 4 && this.quiet > 1.5 && !this.yawned) { this.yawned = true; h.guard.yawn() }
-    if (this.quiet >= limit) void this.visit()
+    // A home pose is confirmed quickly, but hardly quicker than a wrong one is judged: aimless tapping must not win.
+    const limit = this.n ? (!wrong.length ? 1.4 : tried ? 1.8 : 3) : !wrong.length ? 1 : tried ? 2.5 : 4
+    if (!tried && this.quiet > limit * 0.4) this.yawn()
+    const breath = Math.max(0.25, 0.7 - this.due * 0.05)
+    if (this.quiet >= limit || (this.due > 0.5 && this.quiet >= breath && !h.touch.holding)) void this.visit()
+  }
+  private yawn(): void { if (!this.yawned) { this.yawned = true; this.h.guard.yawn() } }
+  /** What trembles sheds a little dust. */
+  private crumble(dt: number): void {
+    this.shed += dt
+    if (this.shed < 0.5) return
+    this.shed = 0
+    for (const st of this.h.statues) for (const w of st.fig.tremble) dust(this.h, w === 'item' || w === 'face' ? st.thing(w) : st.handle(w), 2, 110)
   }
   private sayHint(): void {
     const t = L.tipi, { g } = this
     if (g.isTalking) return
     if (this.phase === 'look' || (this.phase === 'invent' && this.untied)) void g.say(t.pull)
     else if (this.phase === 'invent') void g.say(t.grab)
-    else if (this.phase === 'bend') void g.say(this.faults()[0]?.what === 'thing' && this.plan.kind === 'object' ? t.giveBack : t.grab)
+    else if (this.phase === 'bend') void g.say(this.faults()[0]?.what === 'thing' ? this.askForThing : t.grab)
   }
   private help(): boolean {
     if (this.phase !== 'bend' || this.busy) return false
     const { h, g } = this
-    h.showCard(h.statues.map(s => s.home))
+    h.showCard(h.statues.map(s => s.home), { closeUp: this.plan.kind === 'trade', spotTaken: this.loose.some(l => !l.spot) })
     void g.say(L.tipi.card)
     return true
   }
@@ -374,8 +408,9 @@ export class Round {
       g.burst(p.x, p.y, { n: 18, shape: 'star', power: 420 })
     }
     this.busy = false
-    // Everything right? The spin was wait enough, the guard may come.
+    // Everything right, or is he overdue? The spin was wait enough, he may come.
     this.quiet = this.faults().length ? 0 : 1
+    if (this.due && !h.touch.holding) void this.visit()
   }
   /** The pose flies into a gold frame. */
   private hang(st: Statue, talk = true): void {
@@ -387,8 +422,8 @@ export class Round {
     if (talk) { this.firstPicture = true; void g.say(L.tipi.hung) }
   }
   private showMarks(): void {
-    const sts = this.h.statues
-    for (const st of sts) st.drawMarks(PARTS.filter(p => !st.isHome(p)))
+    const wrong = this.faults()
+    for (const st of this.h.statues) st.drawMarks(wrong.filter(f => f.st === st).map(f => (f.what === 'thing' ? this.worn : f.what)))
   }
 
   // ------------------------------------------------------------------ things
@@ -410,21 +445,20 @@ export class Round {
     if (this.plan.kind === 'object') {
       const far = (l: Loose) => alongItem(p, l.sprite, l.item, l.sprite.rot, l.sprite.scale)
       const l = [...this.loose].sort((a, b) => far(a) - far(b))[0], st = this.h.statues[0], held = st.toItem(p)
-      if (l && far(l) <= 75) return { d: far(l), grip: () => this.gripLoose(l, p) }
-      if (held <= 60) return { d: held, grip: () => { this.hopLoose(); return gripLimb(this.h, st, 'armR', p, this.bending) } }
+      if (l && far(l) <= 75) return { d: far(l), grip: () => { if (!this.kept) return this.gripLoose(l, p); this.hopLoose(); return DONE } }
+      if (held <= 60) return { d: held, grip: () => { if (!this.kept) this.hopLoose(); return gripLimb(this.h, st, 'armR', p, this.bending) } }
     }
-    if (this.plan.kind === 'trade') {
-      const kind = this.tradeKind, st = [...this.h.statues].sort((a, b) => near(a.thing(kind)) - near(b.thing(kind)))[0], d = near(st.thing(kind))
+    if (this.plan.kind === 'trade' && !this.kept) {
+      const kind = this.worn, st = [...this.h.statues].sort((a, b) => near(a.thing(kind)) - near(b.thing(kind)))[0], d = near(st.thing(kind))
       if (d <= 75) return { d: d * 0.5, grip: () => this.gripTraded(st, p) }
     }
     return null
   }
-  private get tradeKind(): 'item' | 'face' { const s = this.plan.statues[0]; return s.home.faceItem !== s.after.faceItem ? 'face' : 'item' }
 
   private gripLoose(l: Loose, p: Pt): Grip {
     const { g, h } = this, s = l.sprite, off = { x: s.x - p.x, y: s.y - p.y }, st = h.statues[0]
     s.stop(); s.held = true; s.toFront(); void s.to({ scale: st.root.scale * 1.12, rot: 0 }, { d: 0.12 }); g.sfx('grab')
-    this.touched.add(st.who + 'thing')
+    this.touched.add(st.who + 'thing'); st.fig.tremble.delete('item')
     return {
       busy: true,
       move: q => { s.at(q.x + off.x, q.y + off.y); const m = st.middle; st.fig.express('peek', [Math.sign(q.x - m.x) * Math.min(1, Math.abs(q.x - m.x) / 120), Math.max(-1, Math.min(1, (q.y - m.y) / 200))]) },
@@ -449,7 +483,8 @@ export class Round {
     void flight.then(() => {
       down.remove()
       st.fig.carry(item); l.item = old; l.sprite.draw(looseArt(old)); this.settleLoose(l); l.sprite.toBack()
-      this.busy = false; this.acted = this.bentSinceVisit = true; this.bends++; this.quiet = 0
+      this.busy = false; this.tried()
+      if (this.marked) this.showMarks()
       this.landed(st, st.thing('item'))
     })
   }
@@ -460,9 +495,9 @@ export class Round {
   }
 
   private gripTraded(st: Statue, p: Pt): Grip {
-    const { g, h } = this, kind = this.tradeKind, other = h.statues.find(s => s !== st)!, at = st.thing(kind), off = { x: at.x - p.x, y: at.y - p.y }
+    const { g, h } = this, kind = this.worn, other = h.statues.find(s => s !== st)!, at = st.thing(kind), off = { x: at.x - p.x, y: at.y - p.y }
     const [mine, theirs] = [st, other].map(s => ({ id: kind === 'face' ? s.wears.faceItem! : s.wears.item!, art: this.thingArt(s, kind), at: s.thing(kind) }))
-    this.touched.add(st.who + 'thing'); this.touched.add(other.who + 'thing')
+    for (const s of h.statues) { this.touched.add(s.who + 'thing'); s.fig.tremble.delete(kind) }
     this.busy = true
     const fly = g.add(mine.art, { ...at, scale: st.root.scale, rot: kind === 'item' ? st.fig.grip().rot : 0, layer: 'front', inert: true })
     this.dress(st, kind, null); void fly.pop(1.25); g.sfx('pop'); st.fig.express('wow')
@@ -482,14 +517,15 @@ export class Round {
         void fly.leap(theirs.at.x, theirs.at.y, { d: 0.42, height: tap ? 90 : 40 }).then(() => {
           fly.remove(); back.remove()
           this.dress(st, kind, theirs.id); this.dress(other, kind, mine.id)
-          this.busy = false; this.acted = this.bentSinceVisit = true; this.bends++; this.quiet = 0
+          this.busy = false; this.tried()
+          if (this.marked) this.showMarks()
           this.landed(st, st.thing(kind)); this.landed(other, other.thing(kind))
         })
       },
     }
   }
-  private thingArt(s: Statue, kind: 'item' | 'face'): string { return kind === 'face' ? faceItemArt(new Paint('day'), s.wears.faceItem!) : looseArt(s.wears.item!) }
-  private dress(s: Statue, kind: 'item' | 'face', id: Item | FaceItem | null): void {
+  private thingArt(s: Statue, kind: Worn): string { return kind === 'face' ? faceItemArt(new Paint('day'), s.wears.faceItem!) : looseArt(s.wears.item!) }
+  private dress(s: Statue, kind: Worn, id: Item | FaceItem | null): void {
     if (kind === 'face') s.fig.carry(s.fig.item, id as FaceItem | null); else s.fig.carry(id as Item | null)
   }
 
@@ -518,6 +554,7 @@ export class Round {
       if (s.after.item !== s.home.item && st.wears.item === s.home.item) shineAt(st.thing('item'), i++)
       if (s.after.faceItem !== s.home.faceItem && st.wears.faceItem === s.home.faceItem) shineAt(st.thing('face'), i++)
     })
+    if (this.marked && !h.statues.some(s => this.strange(s))) this.kept = true
     t = 0
     void guard.walk('check', 0.7)
     await g.wait(0.8)
@@ -555,11 +592,15 @@ export class Round {
     this.saidHung ||= this.today.hung
     void h.guard.limpToBed()
     await this.flicker(undefined, this.falls > 1 ? 1 : 2)
-    this.phase = 'bend'; this.busy = false; this.acted = false; this.quiet = 0
+    this.phase = 'bend'; this.busy = false; this.startOver()
     if (this.tumbles >= 2) { this.marked = this.everMarked = true; this.showMarks() }
-    for (const f of this.faults()) if (f.what !== 'thing') f.st.fig.tremble.add(f.what); else if (this.tumbles) this.hopLoose()
+    const wrong = this.faults(), onlyThings = wrong.every(f => f.what === 'thing')
+    for (const f of wrong) f.st.fig.tremble.add(f.what === 'thing' ? this.worn : f.what)
+    if (this.h.statues.some(s => this.strange(s))) this.hopLoose()
+    // The line comes after his own: by then the child may have touched it, and nothing trembles any more.
+    const still = () => this.phase === 'bend' && h.statues.some(s => s.fig.tremble.size > 0)
     if (wasFirst && this.n === 0) void g.say(L.tipi.hung, { queue: true })
-    else if (this.tumbles === 1) void g.instruct(L.tipi.trembles, { queue: true })
+    else if (onlyThings ? this.tumbles && this.asked++ < 3 : this.tumbles === 1) void g.instruct(onlyThings ? this.askForThing : L.tipi.trembles, { queue: true, still })
   }
   private saidHung = false
 
@@ -681,7 +722,7 @@ export class Round {
     if (f.what === 'thing') {
       if (this.plan.kind === 'object') { const l = this.loose.find(x => x.item === f.st.home.item); return l ? { drag: [l.sprite, f.st.thing('item')] } : null }
       const other = h.statues.find(s => s !== f.st)!
-      return { drag: [f.st.thing(this.tradeKind), other.thing(this.tradeKind)] }
+      return { drag: [f.st.thing(this.worn), other.thing(this.worn)] }
     }
     // Without help the hand only says "this one"; a tap moves it on.
     if (!this.marked) return { tap: f.st.handle(f.what) }

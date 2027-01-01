@@ -48,3 +48,19 @@ export class Paint {
   oval(x: number, y: number, rx: number, ry: number, colour: string): string { return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${rx}" ry="${ry}" fill="${this.c(colour)}"/>` }
   line(d: string, colour: string, w: number): string { return `<path d="${d}" fill="none" stroke="${this.c(colour)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` }
 }
+
+/** How a dusty outline is drawn: where something used to be. */
+export const DUSTY = 'fill="#FFFDF7" fill-opacity=".34" stroke="#FFFDF7" stroke-width="6" stroke-dasharray="3 13" stroke-linecap="round" stroke-linejoin="round"'
+const DOTS = 'fill="none" stroke="#FFFDF7" stroke-width="15" stroke-dasharray="2 17" stroke-linecap="round"'
+/** Leaves only dots round the outer shapes of a thing. */
+class Dots extends Paint {
+  constructor() { super('day') }
+  cut(d: string): string { return `<path d="${d}" ${DOTS}/>` }
+  cutOval(x: number, y: number, rx: number, ry: number): string { return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${rx}" ry="${ry}" ${DOTS}/>` }
+  cutLine(): string { return '' }
+  flat(): string { return '' }
+  oval(): string { return '' }
+  line(): string { return '' }
+}
+/** A thing one can see through, with dusty dots all round: what belongs here. */
+export const ghostly = (art: (p: Paint) => string): string => `<g opacity=".62">${art(new Dots())}${art(new Paint('day'))}</g>`

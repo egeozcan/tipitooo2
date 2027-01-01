@@ -34,8 +34,8 @@ export const L = {
     ahem: 'Öhöm! Pehlivan dediğin ciddi olur!',
     pulled: 'Pehlivan çekilmez, hamur çekilir!',
     peek: 'Ce-eee! Ben buradayım!',
-    finger: 'Olmadı! Azıcık daha yükseğe!',
-    bell: 'Hay Allah! Çan kafamda kalmış!',
+    finger: 'Ah! Neredeyse değiyordum! Azıcık daha!',
+    bell: 'Hoppala! Çan kafamda kalmış!',
   },
   civik: {
     hoppa: 'Hoppaaa! Daha yükseğe!',

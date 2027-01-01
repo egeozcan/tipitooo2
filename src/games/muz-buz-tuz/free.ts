@@ -187,7 +187,7 @@ export class FreeStage implements Mode {
   private drop({ up, far, to }: Pull): void {
     const { w } = this, high = up > 0.25
     if (this.phase === 'curtain') {
-      if (up > 0.5 || far > 110) void this.reopen()
+      if (up > 0.5) void this.reopen()
       else { if (up > 0) void w.curtain.move(0, 0.3, 'bounce'); if (far < 20) void w.brow.twitch() }
       return
     }

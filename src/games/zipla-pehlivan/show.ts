@@ -87,7 +87,12 @@ export class Show {
     this.saziye = new Saziye(g)
     this.hook = new Hook(g); this.organ = new Organ(g)
     this.above = layer()
-    this.paddle = new Paddle(g, { open: () => this.open && !this.steady, grabbed: () => { if (this.open) this.talk.chat(L.saziye.bake) }, bake: () => this.onBake() })
+    this.paddle = new Paddle(g, {
+      open: () => this.mayBake(), bake: () => this.onBake(),
+      grabbed: () => { if (this.mayBake()) this.talk.chat(L.saziye.bake) },
+      // Too early, it goes back to its nail, and the hand shows what there is to do instead.
+      early: () => g.after(0.5, () => { if (this.open && this.live && !this.steady) void g.showHint() }),
+    })
     this.barrel = new Barrel(g); this.talk = new Talk(g)
     this.hour = hour
     this.sheet = g.background(backdrop)
@@ -99,6 +104,8 @@ export class Show {
     g.surface({ down: p => this.down(p), move: p => this.wheel.drag(p), up: () => this.letGo() })
     g.tick(dt => this.tick(dt))
   }
+  /** May the peel take the wheel to the oven, which ends the visit? Only between big rides, and never before the first one is over. */
+  mayBake: () => boolean = () => false
   onBake: () => void = () => {}
   onOrgan: () => void = () => this.organ.cough()
   onHook: () => void = () => this.hook.toot(s => this.barrel.read(s))
@@ -169,7 +176,7 @@ export class Show {
         if (r.busy) return
         r.asleep = false
         r.puppet.take('cover', 'shy', 0.1); r.keep(1.3)
-        g.after(0.55, () => { if (!r.busy && r.puppet.poseName === 'cover') r.puppet.take('point', 'shy') })
+        g.after(0.55, () => { if (!r.busy && r.puppet.poseName === 'cover') { r.puppet.take('point', 'shy'); r.puppet.look = { x: 0.35, y: 1 } } })
       },
       onMove: p => {
         if (dough) { this.wheel.drag(p); return }
@@ -308,7 +315,7 @@ export class Show {
   // ------------------------------------------------------------------------------------------- every frame
 
   private tick(dt: number): void {
-    const { g, wheel, l } = this
+    const { g, wheel } = this
     this.turn(dt)
     wheel.tick(dt)
     this.barrel.turn(wheel.rot)
@@ -317,12 +324,16 @@ export class Show {
     this.feel()
     this.drum()
     for (const r of this.riders) {
-      const x = l.seatX[r.seat]
-      r.tick(dt, wheel.risen(x), clamp((wheel.risen(x - 13) - wheel.risen(x + 13)) / 45, -1, 1))
+      this.carry(r, dt)
       if (!r.busy) r.think({ gauge: this.gauge, coming: this.coming(r), wish: this.wishOf(r), proud: !!this.goalOf(r)?.lit, gaze: this.gaze(r) }, dt)
     }
     for (const x of this.goals) x.tick(dt)
     if (this.watching && g.clock.now > this.watching.until) this.watching = null
+  }
+  /** The dough lifts and tilts his bucket. Without `dt`: puts it where it belongs at once, after a change of seats. */
+  carry(r: Rider, dt = 0): void {
+    const { wheel } = this, x = this.l.seatX[r.seat]
+    r.tick(dt, wheel.risen(x), clamp((wheel.risen(x - 13) - wheel.risen(x + 13)) / 45, -1, 1))
   }
   private wishOf(r: Rider) { const x = this.goalOf(r); return x && !x.lit ? x.wish : null }
   private gaze(r: Rider): Pt {

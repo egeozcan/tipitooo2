@@ -4,7 +4,7 @@ import { L } from './lines'
 import type { Saved } from './memory'
 import { Rope } from './props'
 import { handMade } from './rules'
-import { addCat, CAT_CELL, flood, layOwn, liftCat, makeWay, Show, travel } from './show'
+import { CAT_CELL, flood, layOwn, liftCat, makeWay, nextCat, Show, travel } from './show'
 import type { Scene, World } from './world'
 
 /** Painted stretches before the rope comes down, before Tipi first says what it is for, and between two times she says it. */
@@ -92,7 +92,8 @@ export class OwnRoad implements Scene {
     if (this.rope?.held) { await g.until(() => !this.rope!.held); if (this.over) return }
     this.base += WET
     layOwn(w, this.base)
-    if (g.rnd.chance(0.5)) addCat(w, this.base + OLD + CAT_CELL)
+    // As long as she can still be seen on the kerb, she can't be lying further on, too.
+    if (w.cats.every(c => c.riding) && g.rnd.chance(0.5)) nextCat(w, this.base + OLD + CAT_CELL)
     g.after(0.3, () => w.tray.set(g.rnd.shuffle(w.tray.kinds)))
     void this.rope?.ride(this.base)
     await travel(w, this.base, 0.9)

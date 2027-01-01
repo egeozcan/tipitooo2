@@ -261,12 +261,12 @@ export class World {
   }
   /** Take what is in this slot back to the crate. */
   sendHome(slot: number): void { const p = this.roller.unplug(slot); if (p) void this.tray.takeHome(p.art, p.load as Kind) }
-  /** The crate helps: one of its objects jumps into this slot by itself. */
+  /** An object jumps into this slot by itself: out of the crate, or from below the screen if there is none in it. */
   jumpIn(slot: number, kind: Kind): void {
-    const i = this.tray.item(kind); if (!i) return
+    const i = this.tray.item(kind), from = i?.art ?? { ...this.tray.below, rot: 0, scale: geo(this.g).tray.scale }
     this.g.sfx('boing', { pitch: 1.4, vol: 0.6 })
-    this.insert(slot, kind, { x: i.art.x, y: i.art.y, rot: i.art.rot, scale: i.art.scale }, 'help')
-    void i.art.squash(0.3)
+    this.insert(slot, kind, { x: from.x, y: from.y, rot: from.rot, scale: from.scale }, 'help')
+    void i?.art.squash(0.3)
   }
 
   // ------------------------------------------------------------------ moves for the ghost hand

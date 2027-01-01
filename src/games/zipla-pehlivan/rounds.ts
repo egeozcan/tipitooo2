@@ -157,11 +157,12 @@ function speak(show: Show, round: Round, index: number, turned: boolean): () => 
  */
 function watchCrossing(show: Show): () => void {
   const { g } = show
-  let armed = !g.load('crossed', false), held = false
+  let armed = !g.load('crossed', false), held = false, over = false
   const messes = show.messes
   const off = g.tick(() => {
     if (show.messes > messes) g.save('crossed', false)
-    if (!armed || held) return
+    // The last wish may have come true with this very lump: then there is nothing left to show.
+    if (!armed || held || show.allLit) return
     const n = show.upcoming(), goal = n && show.goalOf(n.rider)
     if (!n || !goal || (goal.wish !== 'tray' && goal.wish !== 'gull') || n.lump.shape === goal.wants || (goal.lit && !harms(goal, n.lump.shape!)) || !n.lump.luck.lucky || n.deg > 26 || show.wheel.hold) return
     held = true; armed = false
@@ -169,9 +170,14 @@ function watchCrossing(show: Show): () => void {
     void g.instruct(L.tipi.cross)
     g.after(0.25, () => void g.showHint())
     const until = g.clock.now + 4.5
-    const wait = g.tick(() => { if (show.waiting && g.clock.now > until) show.waiting = null; if (!show.waiting && !show.wheel.hold) { wait(); g.save('crossed', true) } })
+    const wait = g.tick(() => {
+      // Cut short by the end of the round, it has shown nothing and comes again another time.
+      if (over) { wait(); return }
+      if (show.waiting && g.clock.now > until) show.waiting = null
+      if (!show.waiting && !show.wheel.hold) { wait(); g.save('crossed', true) }
+    })
   })
-  return () => { off(); show.waiting = null; show.tapHint = null }
+  return () => { over = true; off(); show.waiting = null; show.tapHint = null }
 }
 
 /** The first whose bell has rung looks up, shrugs and wants the other kind of bell, so the dough has to come round again. */

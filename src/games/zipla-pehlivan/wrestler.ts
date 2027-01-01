@@ -1,10 +1,11 @@
 import { C, darken, el, setMarkup, type Game } from '../../kit'
 import { BUILDS, fingerArt, handArt, headArt, leafArt, legArt, lollyArt, noseArt, torsoArt, umbrellaArt, wrestlerFace, type Build, type Mood, type Who } from './body'
-import { MOOD_OF, pose, type Pose, type PoseName } from './poses'
+import { MOOD_OF, pose, UP_L, UP_R, type Pose, type PoseName } from './poses'
 
 const f = (v: number) => +v.toFixed(1)
 const group = (parent: Element, markup = '') => { const e = el('g', {}, parent); if (markup) setMarkup(e, markup); return e }
-const move = (e: Element, x: number, y: number, rot = 0, s = '') => e.setAttribute('transform', `translate(${f(x)} ${f(y)}) rotate(${f(rot)})${s}`)
+const at = (x: number, y: number, rot = 0, s = '') => `translate(${f(x)} ${f(y)}) rotate(${f(rot)})${s}`
+const move = (e: Element, x: number, y: number, rot = 0, s = '') => e.setAttribute('transform', at(x, y, rot, s))
 
 /** A wrestler puppet. Scenes choose poses and moods; the puppet does the in-betweens, the breathing and the flapping. */
 export class Wrestler {
@@ -35,8 +36,12 @@ export class Wrestler {
   private t: number
   private drawn = ''
   private holding = false
+  /** Each arm with its hand, so that it can change places: behind the head, before the chest, or out over the rim of the bucket. */
+  private readonly limbs: { l: SVGGElement; r: SVGGElement }
+  private reachesOut = false
 
-  constructor(private g: Game, readonly who: Who, parent: Element) {
+  /** `outside`: a layer before the bucket, for an arm that hangs out of it. */
+  constructor(private g: Game, readonly who: Who, parent: Element, private readonly outside: Element) {
     const b = (this.b = BUILDS[who])
     this.p = pose('rest', b, who === 'dursun')
     this.t = b.top / 37
@@ -49,10 +54,11 @@ export class Wrestler {
     group(head, noseArt(who))
     this.hat = group(head)
     this.hat.setAttribute('transform', `translate(0 ${-b.headR})`)
-    const limb = (c: string, o: number) => el('path', { fill: 'none', stroke: c, opacity: o, 'stroke-width': b.armW, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, body)
-    const skin = darken(b.skin, 0.035)
-    const shL = limb(C.ink, 0.16), armL = limb(skin, 1), hold = group(body), handL = group(body, handArt(who))
-    const shR = limb(C.ink, 0.16), armR = limb(skin, 1), finger = group(body, fingerArt(who)), handR = group(body, handArt(who))
+    const l = group(body), r = group(body), skin = darken(b.skin, 0.035)
+    this.limbs = { l, r }
+    const limb = (to: Element, c: string, o: number) => el('path', { fill: 'none', stroke: c, opacity: o, 'stroke-width': b.armW, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, to)
+    const shL = limb(l, C.ink, 0.16), armL = limb(l, skin, 1), hold = group(l), handL = group(l, handArt(who))
+    const shR = limb(r, C.ink, 0.16), armR = limb(r, skin, 1), finger = group(r, fingerArt(who)), handR = group(r, handArt(who))
     handL.firstElementChild!.setAttribute('transform', 'scale(-1 1)')
     const bub = el('circle', { r: 0, fill: '#fff', opacity: 0.75 }, head)
     this.parts = { legL, legR, body, torso, head, face, leafL, leafR, armL, armR, shL, shR, handL, handR, finger, hold, umb, bub }
@@ -65,8 +71,14 @@ export class Wrestler {
     this.mood = mood
     if (name === this.poseName) return
     this.poseName = name
+    this.sortArms()
     this.finger(name === 'low' || name === 'reach' || name === 'hush' || name === 'point')
     void this.g.tween(this.p, pose(name, this.b, this.who === 'dursun'), { d, ease })
+  }
+  private sortArms(): void {
+    const { l, r } = this.limbs, { head, body } = this.parts
+    if (UP_L.includes(this.poseName)) head.before(l); else head.after(l)
+    if (this.reachesOut) this.outside.append(r); else if (UP_R.includes(this.poseName)) head.before(r); else body.append(r)
   }
   private finger(on: boolean): void { this.parts.finger.style.display = on ? '' : 'none' }
   lolly(bitten: boolean): void {
@@ -89,21 +101,25 @@ export class Wrestler {
     if (key !== this.drawn) { this.drawn = key; setMarkup(q.face, `<g transform="scale(${b.face})">${wrestlerFace(this.mood, b.skin, b.headR * 0.37)}</g>`) }
     for (const e of q.face.querySelectorAll('.look')) e.setAttribute('transform', `translate(${f(this.look.x * 5)} ${f(this.look.y * 4)})`)
     const sy = this.stretch.y * (1 + breath * 0.012), sx = 1 / Math.sqrt(sy)
-    this.root.setAttribute('transform', `translate(${f(this.at.x + jit)} ${f(this.at.y)}) rotate(${f(this.at.rot)}) translate(0 30) scale(${(sx * this.size).toFixed(3)} ${(sy * this.size).toFixed(3)}) translate(0 -30)`)
-    move(q.body, 0, p.by + 24, p.lean, ' translate(0 -24)')
+    const whole = at(this.at.x + jit, this.at.y, this.at.rot, ` translate(0 30) scale(${(sx * this.size).toFixed(3)} ${(sy * this.size).toFixed(3)}) translate(0 -30)`), trunk = at(0, p.by + 24, p.lean, ' translate(0 -24)')
+    this.root.setAttribute('transform', whole); q.body.setAttribute('transform', trunk)
+    // The arm that points down at the dough hangs out over the rim. On its way back it stays there until the hand is above the rim again.
+    const points = this.poseName === 'point', out = points || (this.reachesOut && p.ry > -b.hand * 1.5)
+    if (out !== this.reachesOut) { this.reachesOut = out; this.sortArms() }
+    this.limbs.r.setAttribute('transform', out ? `${whole} ${trunk}` : '')
     const nod = Math.sin(t * 2.3 - 0.6) * 1.2
     move(q.head, p.hx, b.headY + p.hy + nod, p.hr)
     const wave = this.flap ? Math.sin(t * 46) * 15 * this.flap : Math.sin(t * 62) * 4 * this.shiver, k = b.face, roll = this.unrolled.n === 1 ? '' : ` scale(${this.unrolled.n.toFixed(3)} ${Math.min(1.1, 0.3 + this.unrolled.n * 0.7).toFixed(3)})`
     q.leafR.setAttribute('transform', `translate(${3 * k} ${14 * k}) rotate(${f(-p.must - wave)})${roll}`)
     q.leafL.setAttribute('transform', `translate(${-3 * k} ${14 * k}) scale(-1 1) rotate(${f(-p.must + wave * 0.8)})${roll}`)
-    this.arm('L', p.lx, p.ly + this.wag(0), p.lb); this.arm('R', p.rx, p.ry + this.wag(2), p.rb)
+    this.arm('L', p.lx, p.ly + this.wag(0), p.lb); this.arm('R', p.rx, p.ry + this.wag(2) + (points ? Math.abs(Math.sin(t * 7)) * 10 : 0), p.rb)
     move(q.hold, p.lx, p.ly + this.wag(0), this.holding ? p.lean - 8 + this.flap * Math.sin(t * 20) * 8 : 0)
     const handUp = { x: p.rx, y: p.ry + p.by }
     move(q.umb, handUp.x, handUp.y, this.at.rot * -0.3)
-    const out = this.legs > 0.02
+    const legs = this.legs > 0.02
     for (const [e, s] of [[q.legL, -1], [q.legR, 1]] as const) {
-      e.style.display = out ? '' : 'none'
-      if (out) e.setAttribute('transform', `translate(${f(s * b.hip * 0.86)} ${f(18 + p.by)}) rotate(${f(-s * 7 + Math.sin(t * 24 + (s > 0 ? 0 : 2.6)) * 26 * this.flap)}) scale(1 ${this.legs.toFixed(2)})`)
+      e.style.display = legs ? '' : 'none'
+      if (legs) e.setAttribute('transform', `translate(${f(s * b.hip * 0.86)} ${f(18 + p.by)}) rotate(${f(-s * 7 + Math.sin(t * 24 + (s > 0 ? 0 : 2.6)) * 26 * this.flap)}) scale(1 ${this.legs.toFixed(2)})`)
     }
     // A bubble at the nose of a sleeper
     const sleep = this.mood === 'asleep' ? Math.max(0, Math.sin(t * 2.3)) : 0

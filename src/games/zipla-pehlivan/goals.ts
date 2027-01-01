@@ -88,6 +88,9 @@ export class Bell extends Goal {
   leave(): void { void this.g.tween(this.off, { y: -460 }, { d: 0.4, ease: 'inBack' }).then(() => { this.sprite.remove(); this.rope.remove() }) }
 }
 
+/** The root of its beak above its feet: 16 further right when it has turned to the lolly. `LEAN`: how far it bends over on a dive, in degrees. */
+const BEAK = { x: 16, y: -60 }, LEAN = 18
+
 /** A gull on a swing, with its own napkin and an eye on Dursun's lolly. */
 export class Gull extends Goal {
   readonly sprite: Sprite
@@ -96,7 +99,11 @@ export class Gull extends Goal {
   private readonly off = { x: 0, y: -330 }
   /** Flight away from the swing, in stage units. */
   private readonly fly = { x: 0, y: 0, rot: 0 }
-  private readonly m = { wings: 0, beak: 0, tongue: 0, tilt: 0 }
+  /** Where its beak is headed on a dive, asked on every frame because Dursun may be up in the air, and how close it has come, 0…1. */
+  private prey: (() => Pt) | null = null
+  private readonly dash = { n: 0 }
+  /** `turn`: from looking at us (0) to looking down at the lolly on its right (1). */
+  private readonly m = { wings: 0, beak: 0, tongue: 0, tilt: 0, turn: 0 }
   /** How far Dursun's head lifts the swing while the dough holds him up. */
   private push = 0
   private flying = false
@@ -132,41 +139,48 @@ export class Gull extends Goal {
     const top = this.g.view.y - 20
     this.ropes.setAttribute('d', `M${b.x - 54} ${top}L${b.x - 54 + sway} ${y}M${b.x + 54} ${top}L${b.x + 54 + sway} ${y}`)
     const c = this.show.coming(this.rider), near = c && !this.flying && !this.lit ? c.near : 0
-    this.sprite.at(b.x + sway + this.fly.x, y - 6 + this.fly.y); this.sprite.rot = this.fly.rot
+    const at = { x: b.x + sway + this.fly.x, y: y - 6 + this.fly.y }, { n } = this.dash, { turn } = this.m, lean = LEAN * n
+    if (this.prey) {
+      // It hovers beside what it wants, outwards, so that nobody is hidden: from the beak to its feet.
+      const p = this.prey(), a = (lean * Math.PI) / 180, k = BEAK.x * turn
+      at.x += (p.x - k * Math.cos(a) + BEAK.y * Math.sin(a) - at.x) * n; at.y += (p.y - k * Math.sin(a) - BEAK.y * Math.cos(a) - at.y) * n
+    }
+    this.sprite.at(at.x, at.y); this.sprite.rot = this.fly.rot + lean
     if (!this.flying && !this.lit) this.face(near > 0.2 ? 'eager' : 'sly')
     this.m.tilt += ((near ? 7 + near * 10 : 5) * (this.rider.puppet.p.lx < 0 ? -1 : 1) - this.m.tilt) * Math.min(1, dt * 8)
     const q = (s: string, v: string) => this.sprite.$(s)?.setAttribute('transform', v), flap = this.flying ? Math.sin(t * 34) * 26 : 0, w = this.m.wings * 62 + near * 16
     q('.tilt', `rotate(${(this.flying ? 0 : this.m.tilt).toFixed(1)})`)
-    q('.wingL', `translate(-32 -60) rotate(${(w + flap).toFixed(1)})`); q('.wingR', `translate(32 -60) rotate(${(-w - flap).toFixed(1)})`)
-    q('.beak', `translate(0 ${(-60 + this.m.beak * -3).toFixed(1)})`); q('.lower', `translate(0 ${(this.m.beak * 14).toFixed(1)})`)
-    this.sprite.$('.tongue')?.setAttribute('d', `M0 6V${(6 + this.m.tongue * 22).toFixed(1)}`)
+    q('.wingL', `translate(-32 -60) rotate(${(w + flap).toFixed(1)})`); q('.wingR', `translate(32 -60) rotate(${(-w - flap - turn * 60).toFixed(1)})`)
+    q('.face', `translate(${(turn * 9).toFixed(1)} ${(turn * 2).toFixed(1)})`)
+    q('.beak', `translate(${(turn * BEAK.x).toFixed(1)} ${(BEAK.y + this.m.beak * -3).toFixed(1)}) rotate(${(turn * -60).toFixed(1)})`); q('.lower', `translate(0 ${(this.m.beak * 14).toFixed(1)})`)
+    this.sprite.$('.tongue')?.setAttribute('d', `M0 6V${(6 + this.m.tongue * 34).toFixed(1)}`)
   }
   /** It dives for the lolly. `hidden`: Dursun is down in his bucket, and the beak snaps on air. */
   async dive(hidden: boolean): Promise<void> {
     if (this.flying || this.gone) return
     this.flying = true
-    const { g } = this, b = this.bar
+    const { g } = this
     g.sfx('marti', { vol: 0.8 }); this.face('eager')
-    void g.tween(this.m, { wings: 1, beak: 1 }, { d: 0.12 })
-    // Aim at where the lolly is now, on every frame: Dursun may be up in the air with it.
-    const t = { n: 0 }, aim = (): Pt => hidden ? { x: this.rider.unit.x - 20, y: this.rider.unit.y - 62 } : this.rider.spot(this.rider.puppet.lollyPoint)
-    await g.tween(t, { n: 1 }, { d: 0.26, ease: 'in', onUpdate: () => { const a = aim(); this.fly.x = (a.x - b.x + 4) * t.n; this.fly.y = (a.y - b.y + 62) * t.n } })
+    void g.tween(this.m, { wings: 1, beak: 1, turn: 1 }, { d: 0.12 })
+    // Either at the lolly, or at the place above his head where there was one a moment ago.
+    const { rider } = this
+    this.prey = hidden ? () => ({ x: rider.unit.x - 62, y: rider.unit.y - 118 }) : () => { const p = rider.spot(rider.puppet.lollyPoint); return { x: p.x - 38, y: p.y - 34 } }
+    await g.tween(this.dash, { n: 1 }, { d: 0.26, ease: 'in' })
     if (hidden) {
       for (const pitch of [1, 1.15]) { this.m.beak = 1; await g.tween(this.m, { beak: 0 }, { d: 0.07 }); g.sfx('knock', { pitch }); await g.wait(0.08) }
-      this.face('baffled')
+      this.face('baffled'); void g.tween(this.m, { turn: 0 }, { d: 0.15 })
       await g.wait(0.3)
       this.light({ x: this.sprite.x, y: this.sprite.y - 60 })
     } else {
-      const off = g.tick(() => { const a = aim(); this.fly.x = a.x - b.x + 4; this.fly.y = a.y - b.y + 62 })
       for (let i = 0; i < 2; i++) { this.m.tongue = 0; await g.tween(this.m, { tongue: 1 }, { d: 0.1 }); g.sfx('hup', { pitch: 1.3 }); await g.tween(this.m, { tongue: 0 }, { d: 0.12 }) }
-      off()
       this.face('happy'); this.rider.puppet.lolly(true)
       this.show.talk.say(L.dursun.lick)
       this.show.mess()
       g.after(2.6, () => { this.rider.puppet.lolly(false) })
     }
-    void g.tween(this.m, { wings: 0, beak: 0 }, { d: 0.3, delay: 0.3 })
-    await g.tween(this.fly, { x: 0, y: 0 }, { d: 0.5, ease: 'inOut' })
+    void g.tween(this.m, { wings: 0, beak: 0, turn: 0 }, { d: 0.3, delay: 0.3 })
+    await g.tween(this.dash, { n: 0 }, { d: 0.5, ease: 'inOut' })
+    this.prey = null
     this.flying = false
   }
   /** Lit: it cannot understand where the lolly went. Looks below its own wing and leaves. */

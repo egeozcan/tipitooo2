@@ -17,9 +17,10 @@ export async function testDrive(h: Garage, real: Real, alive: Alive): Promise<vo
 }
 /** "Bu yana!" "O yana!" Each wants to go his own way, so they go neither: sideways it is. */
 async function twoDrivers(h: Garage, real: Real, alive: Alive): Promise<boolean> {
-  const { g } = h, words = h.talks < 2, first = h.talks === 0, root = real.root, x = root.x
+  // The very first time it is a scene of its own. Whoever comes back gets the twin, two honks and off, and the shouting on the next drive.
+  const { g } = h, first = h.talks === 0, words = h.talks < 2 && (!first || h.firstVisit), root = real.root, x = root.x
   h.talks++
-  h.whole = first
+  h.whole = first && h.firstVisit
   if (first) {
     // The twin stops copying: a wink, and that was the last thing they did in step.
     const line = spoken(g, SAY.rustem.twin)

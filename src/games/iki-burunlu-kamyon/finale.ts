@@ -14,7 +14,8 @@ export async function finale(g: Game, kept: Double): Promise<void> {
     return `<g transform="translate(${x} ${y})">${shutterArt(w, fl - y, '#3C8F8C')}</g><rect x="${x}" y="${fl}" width="${w}" height="1200" fill="#B9AFC0"/><rect x="${x}" y="${fl}" width="${w}" height="14" fill="#8F85A0"/><ellipse cx="${g.W / 2}" cy="${fl + 70}" rx="${g.W * 0.62}" ry="86" fill="#FFF1C9" opacity=".4"/>` +
       put(g.pos(905, 600), fl + g.pos(60, 178), doubleArt(kept, [{ mood: 'sleepy' }, { mood: 'sleepy' }]), { s: Math.min(150 / sizeOf(kept).w, 72 / sizeOf(kept).h) })
   })
-  const size = () => g.pos(1.72, 2.1), her = () => ({ x: g.W * 0.35, y: g.pos(670, 890) }), START = 0.75, MEET = 0.5
+  // At the meeting point there are about 90 of her units between her and the middle: the two of them stand apart, and come nose to nose.
+  const size = () => g.pos(1.72, 1.9), her = () => ({ x: g.W * g.pos(0.35, 0.255), y: g.pos(670, 890) }), START = 0.75, MEET = 0.5
   const root = g.add('', { inert: true }), band = g.add(''), pole = g.add('', { inert: true }), handle = g.add(grip(), { hitRect: [-64, -58, 128, 116] })
   let m = START, ready = false, done = false, meet: () => void = () => {}
   const met = new Promise<void>(r => { meet = r })

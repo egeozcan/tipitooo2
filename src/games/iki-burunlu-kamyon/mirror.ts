@@ -24,6 +24,8 @@ export class Mirror {
     g.onLayout(() => this.draw())
   }
   get L(): Layout { return layout(this.g) }
+  /** On its castors, not in the air. */
+  get stands(): boolean { return !this.air.y }
   private draw(): void {
     const L = this.L
     this.post.draw(post(L.post[1] - L.post[0], `${ID}-post`))

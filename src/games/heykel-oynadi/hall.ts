@@ -1,9 +1,9 @@
 import { mix, type Game, type Pt, type Sprite } from '../../kit'
 import { Band } from './band'
 import type { Figure, Snapshot } from './figure'
-import { drawPicture, Gallery } from './gallery'
+import { drawCloseUp, drawPicture, Gallery } from './gallery'
 import { Guard } from './guard'
-import { places } from './layout'
+import { places, type Spot } from './layout'
 import { P } from './palette'
 import { booth, hall, pigeon, shutterArt, sillArt, windowArt } from './scenery'
 import type { Statue } from './statue'
@@ -35,6 +35,9 @@ export class Hall {
   private veil: Sprite
   private card: Sprite
   private cardUntil = 0
+  private cardFor: 'one' | 'taken' | 'two' = 'one'
+  /** The bird once it has flown, and where it sits. */
+  private flown: { bird: Sprite; seat: () => Pt } | null = null
   private pools: Sprite
   private figures = new Set<Figure>()
   private lastTap = new Map<string, number>()
@@ -59,7 +62,8 @@ export class Hall {
     this.touch.pick = p => (this.dark && !this.pickInDark ? this.lightUp(p) : this.pick(p) ?? this.scenery(p))
     g.onLayout(() => {
       const p = places(g)
-      this.booth.at(p.booth.x, p.booth.y); this.window.at(p.window.x, p.window.y); this.card.at(p.card.x, p.card.y)
+      this.booth.at(p.booth.x, p.booth.y); this.window.at(p.window.x, p.window.y); this.hangCard()
+      if (this.flown) { const q = this.flown.seat(); this.flown.bird.at(q.x, q.y) }
       for (const s of this.statues) s.place()
     })
     g.tick((_, now) => {
@@ -153,9 +157,9 @@ export class Hall {
     g.after(1.2, () => bird.draw(pigeon(false, this.dark)))
   }
   /** The bird leaves its sill for a better seat. */
-  sendBird(to: Pt, scale: number): void {
-    const from = this.window, { g } = this, b = g.add(pigeon(true), { x: from.x + this.bird.x, y: from.y + 86, scale: 0.9, layer: 'front', inert: true })
-    this.bird.visible = false
+  sendBird(seat: () => Pt, scale: number): void {
+    const from = this.window, { g } = this, to = seat(), b = g.add(pigeon(true), { x: from.x + this.bird.x, y: from.y + 86, scale: 0.9, layer: 'front', inert: true })
+    this.bird.visible = false; this.flown = { bird: b, seat }
     g.sfx('guvercin')
     void b.leap(to.x, to.y, { d: 0.75, height: 130 }); void b.to({ scale }, { d: 0.7 })
   }
@@ -163,13 +167,20 @@ export class Hall {
   morning(): void { this.sunny = true; this.drawWindow() }
   private sunny = false
 
-  /** The postcard on the wall shows how the statues stood. */
-  showCard(looks: Snapshot[], sec = 4): void {
-    const { g } = this
-    this.card.draw(`<rect x="-92" y="-108" width="188" height="222" rx="10" fill="#2b2657" opacity=".18"/><rect x="-96" y="-114" width="188" height="222" rx="10" fill="#FFFDF7"/>`)
-    looks.forEach((s, i) => drawPicture(g.add('', { parent: this.card, x: looks.length > 1 ? (i ? 43 : -47) : -2, y: -3 }), s, looks.length > 1 ? 84 : 168, 202))
+  private get cardSpot(): Spot {
+    const { view, portrait, W, H } = this.g, room = portrait ? view.y + view.h - H : view.x + view.w - W
+    return places(this.g).card[this.cardFor][room > 140 ? 1 : 0]
+  }
+  private hangCard(): void { const { card, cardSpot: q } = this; card.stop(); card.at(q.x, q.y); card.scale = this.cardUntil ? q.s : 0; card.rot = -5 }
+  /** The postcard shows how the statues stood. `closeUp`: two of them without their legs, because only faces, arms and things matter. `spotTaken`: something lies where it would hang. */
+  showCard(looks: Snapshot[], { closeUp = false, spotTaken = false, sec = 4 } = {}): void {
+    const { g } = this, two = looks.length > 1, w = two ? 288 : 188, h = two ? (closeUp ? 160 : 212) : 222
+    this.cardFor = two ? 'two' : spotTaken ? 'taken' : 'one'
+    this.cardUntil = 0; this.hangCard()
+    this.card.draw([[6, 0.18, '#2b2657'], [0, 1, '#FFFDF7']].map(([d, op, fill]) => `<rect x="${-w / 2 - 2 + +d * 0.6}" y="${-h / 2 - 3 + +d}" width="${w}" height="${h}" rx="10" fill="${fill}" opacity="${op}"/>`).join(''))
+    looks.forEach((s, i) => { const at = g.add('', { parent: this.card, x: two ? (i ? 67 : -71) : -2, y: -3 }); if (two) drawCloseUp(at, s, 130, h - 20, !closeUp); else drawPicture(at, s, 168, 202) })
     this.card.rot = -20
-    void this.card.to({ scale: places(g).card.s, rot: -5 }, { d: 0.35, ease: 'back' })
+    void this.card.to({ scale: this.cardSpot.s, rot: -5 }, { d: 0.35, ease: 'back' })
     g.sfx('whoosh')
     this.cardUntil = g.clock.now + sec
   }

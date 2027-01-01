@@ -37,6 +37,8 @@ export async function flood(w: World, from: number, to: number, show: Show, pace
     if (!show.skipped) await show.wait(pace)
   }
 }
+/** How long before the end of the way the cat is put down, so that she lies there when it ends. */
+const CAT_DOWN = 0.62
 /** The street slides on, with the machine, until `base` is its first cell. */
 export async function travel(w: World, base: number, d = 1.2): Promise<void> {
   const { roller, street } = w, here = roller.origin + roller.pos
@@ -44,8 +46,15 @@ export async function travel(w: World, base: number, d = 1.2): Promise<void> {
   roller.parked = true
   roller.begin(base + OLD, base + OLD - here)
   for (const c of w.cats) c.leave()
+  w.g.after(Math.max(0, d - CAT_DOWN), () => { for (const c of w.cats) c.putDown() })
   void street.slide(base, d)
   await roller.driveTo(0, d)
+  w.letGo()
+}
+/** Where she must not lie on the next road. There is only one Kedi Hanım: if she is on the engine, she comes along and is put down there. */
+export function nextCat(w: World, cell: number): void {
+  const c = w.cats.find(c => c.riding)
+  if (c) c.ride(cell); else addCat(w, cell)
 }
 /** Kedi Hanım has found the next place where she must not lie, or a harmless one on the kerb. */
 export function addCat(w: World, cell: number, kerb = false): Cat {

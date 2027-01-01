@@ -48,9 +48,9 @@ export class Rider {
     this.coil = el('path', { fill: 'none', stroke: '#6B4A63', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.unit.art)
     setMarkup(el('g', {}, this.unit.art), bucketBack())
     this.inside = el('g', { 'clip-path': 'url(#zipla-pehlivan-in)' }, this.unit.art)
-    this.puppet = new Wrestler(g, who, this.inside)
     this.front = el('g', {}, this.unit.art)
     setMarkup(this.front, bucketFront(who))
+    this.puppet = new Wrestler(g, who, this.inside, el('g', {}, this.unit.art))
   }
   /** Where the rim of his bucket rests when the dough is smooth. */
   get home(): Pt { return { x: this.l.seatX[this.seat], y: seatY(this.l, this.seat) } }
@@ -102,6 +102,8 @@ export class Rider {
   }
   /** Sit in somebody else's bucket. */
   bucketOf(who: Who): void { setMarkup(this.front, bucketFront(who)) }
+  /** Change over to this seat and the bucket that stands there, `raised` as high as the dough holds it just now. */
+  moveTo(seat: number, who: Who, raised: number): void { this.seat = seat; this.bucketOf(who); this.lift = raised; this.liftV = 0 }
   /** Bucket upside down, 0…1, with nothing but a moustache looking out. */
   flip(n: number): void {
     const on = n > 0.5

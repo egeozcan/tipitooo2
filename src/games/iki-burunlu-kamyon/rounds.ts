@@ -25,7 +25,7 @@ export async function playRound(h: Garage): Promise<void> {
   await g.wait(0.55)
   rig.glass(!p.sheet)
   void g.instruct(p.sheet ? SAY.tipi.sheet : views.length > 1 ? SAY.tipi.many : views[0].line)
-  await g.wait((views.length - 1) * 0.3)
+  // The vehicle stands: from now on everything can be touched, even if the last of several troubles is still on its way.
 
   let was = views.map(v => ok(v.t)), turn = 0
   h.nudge = () => { const open = views.filter(v => !ok(v.t)), v = open[turn++ % Math.max(1, open.length)]; if (!v) return SAY.tipi.bell; v.wobble(); h.usta.look(v instanceof Gap ? 'child' : 'up'); return v.line }

@@ -1,11 +1,11 @@
 import type { Pt, Sprite } from '../../kit'
-import { Figure, type Snapshot } from './figure'
+import { Figure, type Snapshot, type Worn } from './figure'
 import type { Hall } from './hall'
 import type { FaceItem, Item } from './items'
-import { ITEM_HALF, ITEM_MIDDLE } from './items'
+import { faceItemArt, itemArt, ITEM_HALF, ITEM_MIDDLE, itemLean } from './items'
 import { places, type Places, type Spot } from './layout'
-import { capsule, FEET, PARTS, toLine, type Notch, type Part, type Pose } from './rig'
-import type { Light } from './palette'
+import { capsule, FEET, HEAD_TILT, PARTS, toLine, type Notch, type Part, type Pose } from './rig'
+import { DUSTY, ghostly, type Light } from './palette'
 import { plinthArt, shelfArt } from './scenery'
 import type { Who } from './cast'
 
@@ -80,7 +80,7 @@ export class Statue {
     return b
   }
   /** Middle of the held thing, or of what it wears on its face. */
-  thing(kind: 'item' | 'face'): Pt {
+  thing(kind: Worn): Pt {
     if (kind === 'face') { const n = this.fig.joint('head'); return this.stage({ x: n.x, y: n.y + this.fig.cast.mouth }) }
     const h = this.fig.grip(), a = (h.rot * Math.PI) / 180
     return this.stage({ x: h.x - Math.sin(a) * ITEM_MIDDLE, y: h.y + Math.cos(a) * ITEM_MIDDLE })
@@ -114,13 +114,15 @@ export class Statue {
   }
   /** Nobody sees dust in the dark. */
   hideMarks(on: boolean): void { this.marks.visible = !on }
-  /** Dusty outlines where limbs used to be. */
-  drawMarks(parts: Part[]): void {
-    const line = `fill="#FFFDF7" fill-opacity=".34" stroke="#FFFDF7" stroke-width="6" stroke-dasharray="3 13" stroke-linecap="round" stroke-linejoin="round"`
-    this.marks.draw(parts.map(part => {
-      const n = this.home.pose[part], [a, b, c] = this.bonesAt(part, n)
-      if (part === 'head') return `<path d="${this.fig.cast.outline}" transform="translate(${a.x} ${a.y}) rotate(${(n - 1) * 25})" ${line}/>`
-      return `<path d="${capsule(a, b, c, part === 'leg' ? 33 : 28)}" ${line}/>`
+  /** Dusty outlines where limbs and things used to be. */
+  drawMarks(what: (Part | Worn)[]): void {
+    const { home: { pose, item, faceItem }, fig: { cast } } = this
+    this.marks.draw(what.map(part => {
+      if (part === 'item') { const h = this.bonesAt('armR', pose.armR)[2]; return item ? `<g transform="translate(${h.x} ${h.y}) rotate(${itemLean(item, pose.armR)})">${ghostly(p => itemArt(p, item))}</g>` : '' }
+      const n = pose[part === 'face' ? 'head' : part], [a, b, c] = this.bonesAt(part === 'face' ? 'head' : part, n), head = `transform="translate(${a.x} ${a.y}) rotate(${(n - 1) * HEAD_TILT})"`
+      if (part === 'face') return faceItem ? `<g ${head}><g transform="translate(${cast.face.x} ${cast.mouth})">${ghostly(p => faceItemArt(p, faceItem))}</g></g>` : ''
+      if (part === 'head') return `<path d="${cast.outline}" ${head} ${DUSTY}/>`
+      return `<path d="${capsule(a, b, c, part === 'leg' ? 33 : 28)}" ${DUSTY}/>`
     }).join(''))
   }
   remove(): void { this.h.forget(this.fig); this.root.remove() }

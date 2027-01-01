@@ -8,7 +8,7 @@ import { OwnStreet } from './opening'
 import { OwnRoad } from './own'
 import { preload, Round } from './round'
 import { keyOf, makeTask } from './rules'
-import { addCat, CAT_CELL, layOwn, layRound, travel } from './show'
+import { CAT_CELL, layOwn, layRound, nextCat, travel } from './show'
 import { PATIENCE, World } from './world'
 
 const ROUNDS = 3, BEADS = ROUNDS + 2
@@ -30,7 +30,7 @@ export default defineGame(async g => {
     const task = makeTask(step, { kinds: memory.kinds, rhymed: memory.session <= 2, fresh, last: memory.lastUnit(step), rnd: g.rnd })
     layRound(w, base, task.unit)
     // Older children find her on one of the old prints, where she hides what they want to read.
-    addCat(w, base + (memory.session >= 4 && step > 1 ? g.rnd.int(0, OLD - 1) : OLD + CAT_CELL))
+    nextCat(w, base + (memory.session >= 4 && step > 1 ? g.rnd.int(0, OLD - 1) : OLD + CAT_CELL))
     const round = new Round(w, task, base, { daftLine: () => daft[daftRoads++ % 2], onBack: r === 0 && own ? () => void visitStreet() : undefined })
     const visitStreet = async () => {
       if (!own || w.scene !== round) return
@@ -61,9 +61,10 @@ export default defineGame(async g => {
   }
   memory.roundsDone(helped)
 
-  // The child's own road, for as long as it likes.
-  const ownBase = ROUNDS * STRIDE, kinds: Kind[] = memory.gift ? [memory.gift, ...g.rnd.sample(memory.kinds, 3)] : g.rnd.sample(memory.kinds, 4)
-  layOwn(w, ownBase); addCat(w, ownBase + OLD + CAT_CELL)
+  // The child's own road, for as long as it likes. The slipper is always in the crate: the finale begins with two of them.
+  const ownBase = ROUNDS * STRIDE, others = g.rnd.sample(memory.kinds.filter(k => k !== 'terlik'), memory.gift ? 2 : 3)
+  const kinds: Kind[] = [...(memory.gift ? [memory.gift] : []), ...g.rnd.shuffle<Kind>(['terlik', ...others])]
+  layOwn(w, ownBase); nextCat(w, ownBase + OLD + CAT_CELL)
   await goTo(ownBase, () => { roller.rebuild(3); tray.set(kinds, memory.gift) })
   void w.barrier.close(ownBase + OLD + WET)
   const road = new OwnRoad(w, ownBase)
@@ -81,7 +82,8 @@ export default defineGame(async g => {
 
   /** Empty the drum and drive to the next road. `change` happens on the way. */
   async function goTo(base: number, change: () => void): Promise<void> {
-    w.scene = { move: () => null, open: () => false }
+    // Whoever takes hold of the machine on the way has to do it again when it has arrived.
+    w.scene = { move: () => null, open: () => false, grabbed: () => false }
     roller.slots.forEach((_, i) => w.sendHome(i))
     g.after(0.5, change)
     await travel(w, base)

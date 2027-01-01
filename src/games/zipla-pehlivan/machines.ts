@@ -89,7 +89,8 @@ export class Paddle {
   readonly drag: DragControl
   /** It carries the wheel to the oven. */
   private working = false
-  constructor(private g: Game, o: { open: () => boolean; grabbed: () => void; bake: () => void }) {
+  /** `open`: may it bake now? `early`: it has been laid on the dough, but it is not time for that yet. */
+  constructor(private g: Game, o: { open: () => boolean; early: () => void; grabbed: () => void; bake: () => void }) {
     this.sprite = g.add(paddleArt(), { hitRect: [-62, -92, 124, 184] })
     this.drag = g.drag(this.sprite, {
       targets: () => { const { hub, R } = layoutFor(g.portrait); return [{ ...hub, r: R + 40 }] },
@@ -97,7 +98,8 @@ export class Paddle {
       // In portrait it hangs in front of the wheel, so being near is not enough: it has to lie on the visible dough.
       onDrop: () => {
         const l = layoutFor(g.portrait), at = this.sprite, far = Math.hypot(at.x - l.paddle.x, at.y - l.paddle.y) > g.pos(300, 175)
-        if (!o.open() || !far || radiusOf(l, at) > l.R + 40 || (l.portrait && at.y > COUNTER)) return false
+        if (!far || radiusOf(l, at) > l.R + 40 || (l.portrait && at.y > COUNTER)) return false
+        if (!o.open()) { o.early(); return false }
         this.working = true
         o.bake()
         return true

@@ -18,6 +18,38 @@ export async function ending(show: Show, shape: Shape): Promise<void> {
   else await upsideDown(show)
   for (const r of show.riders) { r.busy = r.airborne = false; r.puppet.take('rest') }
 }
+
+type Spot = { x: number; y: number; rot: number }
+const RAD = Math.PI / 180
+/** A place in this bucket, seen from the stage … */
+const outOf = ({ unit }: Rider, at: Spot): Spot => {
+  const c = Math.cos(unit.rot * RAD) * unit.scale, s = Math.sin(unit.rot * RAD) * unit.scale
+  return { x: unit.x + at.x * c - at.y * s, y: unit.y + at.x * s + at.y * c, rot: at.rot + unit.rot }
+}
+/** … and a place on the stage, seen from this bucket. */
+const into = ({ unit }: Rider, at: Spot): Spot => {
+  const c = Math.cos(unit.rot * RAD) / unit.scale, s = Math.sin(unit.rot * RAD) / unit.scale, x = at.x - unit.x, y = at.y - unit.y
+  return { x: x * c + y * s, y: y * c - x * s, rot: at.rot - unit.rot }
+}
+/**
+ * Jumps out of one bucket into another. A bucket hides whatever is lower than its rim, also far beside it, so he changes over
+ * at the top of the jump, where his feet are above both.
+ */
+async function hopOver(show: Show, p: Wrestler, from: Rider, to: Rider, goal: Spot, d: number): Promise<void> {
+  const start = { ...p.at }, t = { n: 0 }
+  let over = false
+  await show.g.tween(t, { n: 1 }, {
+    d, ease: 'linear',
+    onUpdate: () => {
+      const a = outOf(from, start), b = outOf(to, goal), side = Math.max(0, Math.min(1, (t.n - 0.12) / 0.76)), s = side * side * (3 - 2 * side)
+      if (!over && t.n >= 0.5) { over = true; to.inside.append(p.root) }
+      Object.assign(p.at, into(over ? to : from, { x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * t.n - Math.sin(t.n * Math.PI) * 170, rot: a.rot + (b.rot - a.rot) * t.n }))
+      // He pulls up his legs to land.
+      p.legs = Math.min(1, (1 - t.n) * 4)
+    },
+  })
+  p.legs = 0
+}
 const arrive = (r: Rider) => { const p = r.puppet; p.legs = p.flap = 0; p.at.x = p.at.y = p.at.rot = 0; r.airborne = false }
 
 /** All three off the top of the screen. */
@@ -73,15 +105,11 @@ async function oneUmbrella(show: Show): Promise<void> {
 
 /** Back from the shared bucket, everybody to his own. */
 async function home(show: Show, mid: Rider): Promise<void> {
-  const { g, l } = show
+  const { g } = show
   g.sfx('boing', { pitch: 1.2 })
   await Promise.all(show.riders.map(async (r, i) => {
-    const p = r.puppet
-    if (r !== mid) { p.at.x += (mid.home.x - r.home.x) / l.size; p.at.y += (mid.home.y - r.home.y) / l.size }
-    r.inside.append(p.root)
-    const x = p.at.x, y = p.at.y, rot = p.at.rot, t = { n: 1 }
-    p.take('fly', 'grin', 0.12); p.legs = 1
-    await g.tween(t, { n: 0 }, { d: 0.5 + i * 0.05, ease: 'linear', onUpdate: () => { p.at.x = x * t.n; p.at.y = y * t.n - Math.sin(t.n * Math.PI) * 120; p.at.rot = rot * t.n } })
+    r.puppet.take('fly', 'grin', 0.12)
+    await hopOver(show, r.puppet, mid, r, { x: 0, y: 0, rot: 0 }, 0.55 + i * 0.05)
     arrive(r); r.kick(-420); g.sfx('thud', { pitch: 1.3, vol: 0.6 })
   }))
 }
@@ -92,10 +120,9 @@ async function mixedUp(show: Show): Promise<void> {
   await allOff(show)
   const row = show.row, owners = row.map(r => r.who), shift = g.rnd.pick([1, 2])
   row.forEach((r, i) => { const other = owners[(i + shift) % 3]; r.puppet.moustache(other) })
-  const seats = row.map(r => r.seat)
-  row.forEach((r, i) => { r.seat = seats[(i + 1) % 3] })
-  // The buckets have stayed where they were.
-  for (const r of show.riders) r.bucketOf(owners[seats.indexOf(r.seat)])
+  // The buckets stay where they are.
+  const seats = row.map(r => r.seat), raised = row.map(r => r.raised)
+  row.forEach((r, i) => { const n = (i + 1) % 3; r.moveTo(seats[n], owners[n], raised[n]); show.carry(r) })
   await g.wait(0.45)
   await Promise.all(show.riders.map(async (r, i) => {
     const p = r.puppet, far = (r.home.y - g.view.y + 190) / show.l.size, t = { n: 0 }
@@ -115,15 +142,13 @@ async function mixedUp(show: Show): Promise<void> {
 
 /** Everybody asleep in one bucket, each with his neighbour's thumb in his mouth. */
 async function oneBed(show: Show): Promise<void> {
-  const { g, l } = show, mid = show.riders.find(r => r.seat === 1)!, husmen = show.rider('husmen')!, dursun = show.rider('dursun')!, minik = show.rider('minik')!
+  const { g } = show, mid = show.riders.find(r => r.seat === 1)!, husmen = show.rider('husmen')!, dursun = show.rider('dursun')!, minik = show.rider('minik')!
   const place = new Map([[dursun, { x: -62, y: 14, rot: -9 }], [husmen, { x: 6, y: -20, rot: 4 }], [minik, { x: 72, y: 4, rot: 12 }]])
   g.sfx('creak'); g.sfx('swish')
   // Hüsmen sits behind, the other two lean on him.
   await Promise.all([husmen, dursun, minik].map(async r => {
-    const p = r.puppet, goal = place.get(r)!, x = (r.home.x - mid.home.x) / l.size, y = (r.home.y - mid.home.y) / l.size, t = { n: 0 }
-    mid.inside.append(p.root)
-    p.take('rock', 'asleep', 0.3)
-    await g.tween(t, { n: 1 }, { d: 0.5, ease: 'linear', onUpdate: () => { p.at.x = x + (goal.x - x) * t.n; p.at.y = y + (goal.y - y) * t.n - Math.sin(t.n * Math.PI) * 90; p.at.rot = goal.rot * t.n } })
+    r.puppet.take('rock', 'asleep', 0.3)
+    await hopOver(show, r.puppet, r, mid, place.get(r)!, 0.6)
   }))
   g.sfx('thud', { pitch: 0.9, vol: 0.5 }); mid.kick(-300)
   const thumb = (from: Rider, side: 'l' | 'r', to: Rider) => {

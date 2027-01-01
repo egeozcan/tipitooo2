@@ -14,8 +14,9 @@ export interface Places {
   tassel: Pt; tied: Pt
   booth: Pt; bed: Pt; check: Pt; guard: number
   window: Pt
-  /** Where the help card hangs: never in front of a hand. */
-  card: Spot
+  /** Where the help card hangs, first on a screen that ends with the stage, then on one with room around it: never in front of what it is about.
+   * `one` statue, one while the floor there is taken, `two` statues on a wide card. */
+  card: Record<'one' | 'taken' | 'two', readonly [Spot, Spot]>
   loose: [Rest, Rest]
   leader: Spot; band: [Spot, Spot, Spot]
   /** The i-th of n pictures on the floor, and how high they are. */
@@ -29,7 +30,8 @@ const LANDSCAPE: Places = {
   frame: i => ({ x: 217 + i * 106, y: 138 }),
   tassel: { x: 78, y: 350 }, tied: { x: 78, y: 280 },
   booth: { x: 898, y: 612 }, bed: { x: 894, y: 606 }, check: { x: 822, y: 622 }, guard: 0.55,
-  window: { x: 902, y: 212 }, card: { x: 898, y: 218, s: 1.08 }, loose: [{ x: 246, y: 628, rot: -68 }, { x: 692, y: 628, rot: 68 }],
+  window: { x: 902, y: 212 }, card: { one: [{ x: 898, y: 218, s: 1.08 }, { x: 898, y: 218, s: 1.08 }], taken: [{ x: 898, y: 218, s: 1.08 }, { x: 898, y: 218, s: 1.08 }], two: [{ x: 882, y: 214, s: 0.78 }, { x: 938, y: 222, s: 1.08 }] },
+  loose: [{ x: 246, y: 628, rot: -68 }, { x: 692, y: 628, rot: 68 }],
   leader: { x: 412, y: 556, s: 0.8 }, band: [{ x: 192, y: 474, s: 0.42 }, { x: 628, y: 462, s: 0.42 }, { x: 728, y: 552, s: 0.42 }],
   picture: (i, n) => ({ x: 412 + (i - (n - 1) / 2) * 131, y: 634 }), pictureH: 112, hero: { x: 482, y: 604, s: 0.92 }, wings: [{ x: 214, y: 596, s: 0.46 }, { x: 318, y: 560, s: 0.42 }, { x: 652, y: 560, s: 0.42 }, { x: 742, y: 596, s: 0.46 }],
 }
@@ -39,7 +41,8 @@ const PORTRAIT: Places = {
   frame: i => ({ x: 154 + i * 97, y: 190 }),
   tassel: { x: 76, y: 325 }, tied: { x: 76, y: 290 },
   booth: { x: 606, y: 978 }, bed: { x: 603, y: 972 }, check: { x: 545, y: 984 }, guard: 0.55,
-  window: { x: 612, y: 372 }, card: { x: 474, y: 896, s: 0.9 }, loose: [{ x: 120, y: 916, rot: -68 }, { x: 336, y: 916, rot: 68 }],
+  window: { x: 612, y: 372 }, card: { one: [{ x: 110, y: 884, s: 0.84 }, { x: 116, y: 938, s: 1.05 }], taken: [{ x: 620, y: 350, s: 0.8 }, { x: 620, y: 350, s: 0.8 }], two: [{ x: 258, y: 924, s: 0.86 }, { x: 258, y: 976, s: 1.3 }] },
+  loose: [{ x: 120, y: 916, rot: -68 }, { x: 336, y: 916, rot: 68 }],
   leader: { x: 345, y: 752, s: 0.8 }, band: [{ x: 90, y: 690, s: 0.42 }, { x: 235, y: 430, s: 0.42 }, { x: 436, y: 412, s: 0.42 }],
   picture: i => ({ x: 88 + (i % 3) * 142, y: i < 3 ? 818 : 939 }), pictureH: 100, hero: { x: 348, y: 872, s: 1 }, wings: [{ x: 82, y: 938, s: 0.5 }, { x: 74, y: 796, s: 0.42 }, { x: 200, y: 786, s: 0.42 }, { x: 476, y: 786, s: 0.42 }],
 }

@@ -70,6 +70,10 @@ export class Finale {
     await cord
     await this.takeTheFloor()
     this.phase = 'press'; this.since = 0
+    // From here on the child may leave whenever it likes: the sticker is earned.
+    const { saved, planner } = this.today
+    Object.assign(saved, { sessions: saved.sessions + 1, step: planner.nextStep })
+    g.save('saved', saved); g.earn()
     g.tick(dt => this.watch(dt))
     await sunrise
     await g.wait(3.6)
@@ -226,13 +230,11 @@ export class Finale {
 
   private skipToFree(): void { if (this.phase === 'press' || this.phase === 'solo') this.free() }
   private free(): void {
-    const { g, h, today } = this, { saved, planner } = today
+    const { g, h } = this
     this.phase = 'free'; this.step = 'gobek'; this.idle = 0; this.count = 0
     this.spots()
     h.guard.join()
     h.gripShutter = p => this.gripShutter(p)
-    Object.assign(saved, { sessions: saved.sessions + 1, step: planner.nextStep })
-    g.save('saved', saved); g.earn()
     void g.instruct(L.tipi.yourDance)
     g.after(5, () => { if (this.phase === 'free' && !this.bends) void g.instruct(L.tipi.copyMe, { queue: true }) })
   }
@@ -344,7 +346,7 @@ export class Finale {
     guard.freeze(() => places(g).hero, this.guardPose)
     g.after(0.7, () => { guard.fig.express('peek', [0, 0.3]); g.sfx('tok', { pitch: 1.6, vol: 0.4 }) })
     g.after(0.3, () => void g.say(L.tipi.morning))
-    g.after(1.3, () => h.sendBird(guard.crown, 1.15))
+    g.after(1.3, () => h.sendBird(() => guard.crown, 1.15))
     g.after(2.1, () => { guard.fig.express('peek', [0.2, -1]); void guard.root.squash(0.06) })
     this.risen()
   }
@@ -381,7 +383,8 @@ export class Finale {
   private press(i: number): void {
     const { g } = this
     this.pressed++; this.since = 0; this.pause = 4
-    if (this.phase === 'solo') this.free()
+    // Who can't stop pressing goes straight on to the dance: the guard wakes, the window opens, and the pictures still answer.
+    if (this.phase === 'solo' || (this.phase === 'press' && this.pressed > 6)) this.free()
     void this.cards[i].squash(0.2)
     g.note('pluck', TONES[i], { vol: 0.5 }); g.note('darbuka', 'D3', { vol: 0.6 })
     this.show(i)

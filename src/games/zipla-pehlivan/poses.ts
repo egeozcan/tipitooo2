@@ -39,7 +39,7 @@ export function pose(name: PoseName, b: Build, lolly = false): Pose {
     umbrella: { lx: -sx - 16, ly: sy + 34, lb: -0.3, rx: sx * 0.72, ry: hy - r - 4, rb: 0.3, must: 3 },
     tidy: { lx: -r * 0.66, ly: hy + r * 0.3, lb: -0.7, rx: r * 0.66, ry: hy + r * 0.3, rb: 0.7, must: 7 },
     cover: { lx: -r * 0.2, ly: hy + r * 0.66, lb: -0.75, rx: r * 0.24, ry: hy + r * 0.56, rb: 0.75, hy: 5, must: 2 },
-    point: { lx: -r * 0.1, ly: hy + r * 0.6, lb: -0.75, rx: sx + 20, ry: 14, rb: 0.3, hy: 4, hr: 5, must: 2 },
+    point: { lx: -r * 0.1, ly: hy + r * 0.6, lb: -0.75, rx: 46 + sx * 0.53, ry: 30, rb: 0.3, hx: -4, hy: 2, hr: -5, must: 7 },
     salute: { ...rimL, rx: r * 0.72, ry: hy - r * 0.3, rb: 0.75, hy: -6, by: -5, must: 8 },
     shakeL: { lx: -sx - 42, ly: sy + 16, lb: 0.12, ...rimR, lean: -7, hr: -5 },
     shakeR: { ...rimL, rx: sx + 42, ry: sy + 16, rb: -0.12, lean: 7, hr: 5 },
@@ -52,6 +52,9 @@ export function pose(name: PoseName, b: Build, lolly = false): Pose {
   const held: Partial<Pose> = !lolly || BOTH.includes(name) ? {} : name === 'duck' || name === 'afraid' ? { lx: -sx * 0.45, ly: sy + 40, lb: -0.6 } : { lx: -sx - 4, ly: sy + 30, lb: -0.5 }
   return { ...base, ...over[name], ...held }
 }
+
+/** Arms that go up in these poses go up behind the head: nothing may cut a moustache in half. */
+export const UP_L: readonly PoseName[] = ['high', 'fly', 'hangOn'], UP_R: readonly PoseName[] = [...UP_L, 'low', 'reach', 'umbrella']
 
 /** The look that goes with a pose unless a scene asks for another. */
 export const MOOD_OF: Partial<Record<PoseName, Mood>> = {

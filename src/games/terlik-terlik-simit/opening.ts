@@ -3,12 +3,12 @@ import { GAP, geo, OLD, SPAN, WET } from './layout'
 import { L } from './lines'
 import type { Saved } from './memory'
 import { travel } from './show'
-import type { Scene, World } from './world'
+import { PATIENCE, type Scene, type World } from './world'
 
 /** Seconds without a touch before the machine drives on to work. */
 const STAY = 8
-/** The session in which the ghost hand shows that one can drive back. */
-const SHOW_BACK = 3
+/** The session in which the ghost hand shows that one can drive back; how soon it comes then, and how long it shows it. */
+const SHOW_BACK = 3, TEACH_AFTER = 2.7, HAND = 3.5
 
 /**
  * The child's own street: everything printed on earlier days, still painted and playable, left of today's works.
@@ -20,6 +20,8 @@ export class OwnStreet implements Scene {
   private busy = false
   private quiet = 0
   private seen = 0
+  /** The hand has shown the way back during this visit. */
+  private taught = false
   private leave: () => void = () => {}
 
   constructor(private w: World, private home: number) {
@@ -38,14 +40,15 @@ export class OwnStreet implements Scene {
   /** Resolves when the child, or the clock, wants to go on. */
   async visit(): Promise<void> {
     const { w } = this, { g } = w
-    this.quiet = 0
-    const go = new Promise<void>(r => { this.leave = r })
+    this.quiet = 0; this.taught = false
+    const go = new Promise<void>(r => { this.leave = r }), patience = w.patience
+    if (this.teach) w.patience = TEACH_AFTER
     const off = g.tick(dt => {
       if (this.busy || g.input.busy || w.touches !== this.seen) { this.quiet = 0; this.seen = w.touches } else if ((this.quiet += dt) > STAY) this.leave()
     })
     void g.instruct(L.tipi.street)
     await go
-    off(); this.busy = true
+    off(); this.busy = true; w.patience = patience
   }
 
   move(): Move | null {
@@ -57,6 +60,12 @@ export class OwnStreet implements Scene {
   }
   /** Once in a lifetime the hand shows the way back. */
   get teach(): boolean { const m = this.w.memory; return m.session >= SHOW_BACK && !m.shownBack && this.w.street.scroll > this.first }
+  /** Whoever has been shown something gets the whole time again to copy it. The clock must not run off with the machine. */
+  point(waiting: boolean): void {
+    if (waiting && this.taught) return
+    this.taught = true; this.quiet = -HAND
+    this.w.patience = Math.max(this.w.patience, PATIENCE)
+  }
   grabbed(): boolean { return !this.busy }
   pushed(): boolean { if (!this.busy) this.leave(); return false }
   pulledBack(): void { if (!this.busy) void this.further() }

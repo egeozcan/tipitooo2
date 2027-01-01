@@ -171,8 +171,8 @@ export class Round implements Mode {
     if (this.swaps >= HASTY) { counts(); return }
     void (async () => {
       await g.wait(stand)
-      // Made while the guest was still saying what he needs: he finishes his sentence, it gets its name, and then it is his.
-      if (w.say.opening) { await g.until(() => !w.say.opening); await g.wait(0.6) }
+      // Made while the guest was still saying what he needs: he finishes his sentence, a new thing gets its name, and then it is his.
+      if (w.say.opening) { await g.until(() => !w.say.opening); await g.wait(fresh ? 0.6 : 0.1) }
       if (v === w.version) counts()
     })()
   }
