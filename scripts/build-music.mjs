@@ -1,6 +1,7 @@
 // Composes the background music: one seamless loop per entry of music.config.json -> public/audio/music/<name>.mp3 + src/audio/tracks.json.
 //   node scripts/build-music.mjs [names…] [--dry]
 // A song uses it through `track: '<name>'`; the built-in songs of the kit look for a track of their own name. Without one, the kit plays by itself.
+// `shift` moves a piece by semitones where the composer missed the key and children's notes would rub against it.
 // Takes are cached in .audio-cache. Every take is heard by an audio model; the best of up to three stays.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -89,9 +90,9 @@ function findLoop(file) {
 /** Below this nobody would call the join clean. Then the whole piece plays to its end and begins again. */
 const CLEAN = 0.86
 /** Cuts the loop out; its last third of a second fades into what comes before the beginning. */
-function cutLoop(file, { from, to, alike }, out) {
+function cutLoop(file, { from, to, alike }, out, shift = 0) {
   const gain = LOUD - loudness(file)
-  const x = pcm(file, RATE, `highpass=f=55,equalizer=f=2300:t=q:w=0.7:g=-3,volume=${gain.toFixed(2)}dB,alimiter=limit=0.8:level=false`)
+  const x = pcm(file, RATE, `${shift ? `rubberband=pitch=${2 ** (shift / 12)},` : ''}highpass=f=55,equalizer=f=2300:t=q:w=0.7:g=-3,volume=${gain.toFixed(2)}dB,alimiter=limit=0.8:level=false`)
   if (alike < CLEAN) {
     let a = 0, b = x.length - 1
     while (Math.abs(x[a]) < 0.004) a++
@@ -132,7 +133,7 @@ async function build(name) {
     r.score = (r.fits + r.charm + r.quality + 2 * r.pleasant_for_5_minutes) / 5 - (r.vocals ? 5 : 0) - (r.spooky_or_sad ? 3 : 0) + (r.loop.alike >= CLEAN ? 0.3 : 0) || 0
     if (!best || r.score > best.score) best = { ...r, file, take }
   }
-  const sec = cutLoop(best.file, best.loop, join(OUT, name + '.mp3'))
+  const sec = cutLoop(best.file, best.loop, join(OUT, name + '.mp3'), c.shift)
   tracks[name] = [EDGE, +(EDGE + sec).toFixed(4)]
   console.log(`${name}: take ${best.take}, score ${best.score.toFixed(1)}, loop ${sec.toFixed(1)} s (alike ${best.loop.alike.toFixed(2)}): ${best.heard} Worst: ${best.worst}`)
 }
