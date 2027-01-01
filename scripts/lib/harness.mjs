@@ -151,11 +151,14 @@ export const inspect = page => page.evaluate(() => {
   const T = window.__tipi, stage = document.querySelector('.stage')
   if (!T || !stage) return null
   const u = T.g.toClient(1, 0).x - T.g.toClient(0, 0).x, small = []
+  // Whatever is popping in or out just now has no size of its own yet.
+  const growing = T.g.clock.tweens.filter(w => w.target.el && ['scale', 'sx', 'sy'].some(k => k in w.goal)).map(w => w.target.el)
   for (const [e, r] of T.g.input.regs) {
     if (!(r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled) || !e.isConnected) continue
+    if (growing.some(el => el.contains(e))) continue
     const b = e.getBoundingClientRect()
     if (b.width < 1 || b.height < 1) continue // hidden or scaled away: nobody can touch it
-    if (b.width / u < 100 || b.height / u < 100) small.push(`${Math.round(b.width / u)}×${Math.round(b.height / u)}`)
+    if (b.width / u < 100 || b.height / u < 100) { const c = r.sprite.center(); small.push(`${Math.round(b.width / u)}×${Math.round(b.height / u)} near (${Math.round(c.x / 20) * 20}, ${Math.round(c.y / 20) * 20})`) }
   }
   return { nodes: stage.querySelectorAll('*').length, small }
 })
