@@ -90,7 +90,7 @@ export class Round implements Mode {
   /** The guest slides in and thinks of what he needs. */
   private async ask(): Promise<void> {
     const { w, plan } = this, { act } = plan
-    await w.enter(plan.who)
+    await w.enter(plan.who, act.riddle || this.isAct ? undefined : act.star)
     this.lead()
     this.order = { star: act.star, helpers: act.helpers, riddle: act.riddle, got: [] }
     this.swaps = 0

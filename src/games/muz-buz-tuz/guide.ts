@@ -54,7 +54,7 @@ export class Guide {
     g.hintAfter = Infinity
     g.tick(dt => this.tick(dt))
     // Tipi was tapped. In the middle of a show the hand has nothing to point at: it comes later by itself.
-    g.onHelp(() => { w.say.task = this.led?.task?.() ?? w.say.task; if (this.level < 2 && !this.led?.move()) w.say.repeat(); else this.stronger(); return true })
+    g.onHelp(() => { w.say.task = this.led?.task?.() ?? w.say.task; if (this.level < 2 && !this.led?.move()) w.say.repeat(); else this.stronger(); if (!g.isTalking) w.say.repeat(); return true })
     // A second tap right behind the one that did it must not undo it.
     w.helped = () => g.clock.now - this.doneAt < TWICE || this.finish()
   }

@@ -2,7 +2,7 @@ import { C, cut, darken, face, lighten, type Mood } from '../../kit'
 import { dot, fill, line, oval, put, type Body, type Pose } from './body'
 import { P } from './palette'
 import { MOUTH } from './things'
-import type { Who } from './words'
+import type { Thing, Who } from './words'
 
 /** Eight little people of the audience. Each has one rig: a round body on two feet, a big head, hands. */
 const guest = (o: Pick<Body, 'h' | 'head' | 'face' | 'waist'> & { w?: number }, art: (mood: Mood, want: boolean) => string): Body =>
@@ -37,7 +37,12 @@ const kardan = guest({ h: 236, head: { x: 0, y: -192, w: 92 }, face: { x: 0, y: 
   // a bucket for a hat
   put(4, -192, cut.path('M-44 0L-34 -46Q0 -54 34 -46L44 0Q0 10 -44 0Z', C.ocean) + fill('M18 -50Q28 -49 34 -46L44 0Q36 3 26 4Z', darken(C.ocean, 0.22)) + line('M-42 0Q0 10 42 0', lighten(C.ocean, 0.3), 8) + line('M-40 -6Q-62 -34 -30 -44', '#C8D2E0', 5), 'rotate(8)'))
 
-const aşçı = guest({ h: 262, head: { x: -2, y: -250, w: 104 }, face: { x: 0, y: -136, s: 1.3 }, waist: { x: 0, y: -62, w: 130 } }, (mood, want) =>
+/** What he is missing something for: soup without salt, or a simit without tea. */
+const SUPPER: Partial<Record<Thing, string>> = {
+  tuz: line('M-12 -40q-9 -11 0 -21t0 -21M14 -42q-9 -11 0 -21', '#fff', 6, 'opacity=".8"') + cut.path('M-50 -24H50C48 8 26 20 0 20C-26 20 -48 8 -50 -24Z', C.ocean, { sh: 3 }) + oval(0, -24, 50, 12, lighten(C.ocean, 0.45)) + oval(0, -23, 41, 8, '#F2A03D') + line('M-36 -4Q0 12 36 -4', C.snow, 5),
+  çay: cut.stroke('M-29 -18A29 29 0 1 1 -29 -17.9', '#C77A32', 21, { sh: 3 }) + line('M-32 -32A30 30 0 0 1 12 -47', '#E2A35C', 6) + [[-29, -8], [-20, 5], [-4, 11], [12, 9], [26, -2], [30, -20], [24, -36], [2, -45], [-27, -26]].map(([x, y]) => dot(x, y, 2.800, '#FFF0CF')).join(''),
+}
+const aşçı = (wish?: Thing): Body => guest({ h: 262, head: { x: -2, y: -250, w: 104 }, face: { x: 0, y: -136, s: 1.3 }, waist: { x: 0, y: -62, w: 130 } }, (mood, want) =>
   feet(C.ink) + cut.path('M-62 -8C-72 -60 -48 -98 0 -98C48 -98 72 -60 62 -8Q0 8 -62 -8Z', C.snow) + fill('M-46 -4C-50 -46 -40 -70 0 -70C40 -70 50 -46 46 -4Q0 6 -46 -4Z', C.teal) + line('M-34 -36H34', lighten(C.teal, 0.3), 6) +
   cut.path('M-60 -146C-84 -140 -80 -96 -56 -96ZM60 -146C84 -140 80 -96 56 -96Z', '#33233F', { sh: 3 }) +
   cut.ellipse(0, -138, 62, 54, '#C98A5E') + fill('M-54 -150C-46 -172 -26 -184 0 -184C-16 -172 -30 -158 -34 -140Z', '#DDA377') +
@@ -45,7 +50,7 @@ const aşçı = guest({ h: 262, head: { x: -2, y: -250, w: 104 }, face: { x: 0, 
   // a hat that has sunk like a cake
   cut.path('M-52 -172C-84 -184 -88 -226 -54 -232C-46 -262 -4 -266 8 -246C38 -262 76 -240 64 -214C78 -196 68 -178 52 -172Q0 -158 -52 -172Z', C.snow) + fill('M8 -246C38 -262 76 -240 64 -214C78 -196 68 -178 52 -172Q40 -168 26 -167C50 -190 42 -226 8 -246Z', '#DDE2F0') + line('M-26 -182Q-34 -202 -26 -220M4 -180Q0 -206 8 -226', '#D0D6E8', 5) +
   cut.path('M-54 -182Q0 -164 54 -182V-162Q0 -146 -54 -162Z', C.snow, { sh: 2 }) +
-  (want ? cut.stroke('M-58 -72Q-70 -52 -50 -44M58 -72Q70 -52 50 -44', C.snow, 20, { sh: 3 }) : arms(C.snow, 54, -76, mood, 20)))
+  (want ? put(0, -38, SUPPER[wish!] ?? '') + cut.stroke('M-58 -72Q-76 -50 -46 -38M58 -72Q76 -50 46 -38', C.snow, 20, { sh: 3 }) : arms(C.snow, 54, -76, mood, 20)))
 
 const fare = guest({ w: 170, h: 178, head: { x: 0, y: -152, w: 92 }, face: { x: 0, y: -96, s: 1.15 }, waist: { x: 0, y: -40, w: 92 } }, mood =>
   cut.stroke('M34 -18C70 -4 92 -26 84 -52', '#E59AAE', 9, { sh: 3 }) + feet('#E59AAE', 24, 20) +
@@ -107,4 +112,6 @@ function beak(mood: Mood): string {
     cut.path(mood === 'sad' ? 'M-34 -136C-26 -154 -10 -160 0 -160C10 -160 26 -154 34 -136C22 -142 10 -142 0 -142C-10 -142 -22 -142 -34 -136Z' : 'M-34 -146C-22 -150 -12 -160 0 -160C12 -160 22 -150 34 -146C26 -134 12 -131 0 -131C-12 -131 -26 -134 -34 -146Z', '#F08A2C', { sh: 3 })
 }
 
-export const GUESTS: Record<Who, Body> = { maymun, kardan, aşçı, fare, kaplumbağa, robot, kurbağa, ördek }
+/** The cook holds his supper while he waits for `wish`. */
+export const guestOf = (who: Who, wish?: Thing): Body => (who === 'aşçı' ? aşçı(wish) : GUESTS[who])
+export const GUESTS: Record<Who, Body> = { maymun, kardan, aşçı: aşçı(), fare, kaplumbağa, robot, kurbağa, ördek }

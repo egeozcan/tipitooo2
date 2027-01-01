@@ -116,7 +116,7 @@ export class Machine {
       onGrab: () => { carried = false; this.face(b, false); this.snd.letter(letter) },
       onMove: () => { const p = this.placeOf(b); if (!carried && Math.hypot(sprite.x - p.x, sprite.y - p.y) > 45) { carried = true; this.on.held() } },
       onEnd: () => this.settle(b, 0.18),
-      onDrop: t => { if (this.nudged(b)) return true; if (t.hat) void this.balance(b); else if (this.letter !== letter && !this.on.touch() && !this.justOut(b)) this.insert(letter, 0.13); return true },
+      onDrop: t => { if (this.nudged(b)) return true; if (t.hat) void this.balance(b); else if (!this.letters.includes(letter)) this.goHome(b); else if (this.letter !== letter && !this.on.touch() && !this.justOut(b)) this.insert(letter, 0.13); return true },
       onMiss: () => {
         if (this.nudged(b)) return
         if (this.letter === letter) this.eject()
@@ -149,7 +149,12 @@ export class Machine {
   private tapSlot(i: number): void {
     if (this.on.touch()) return
     // The second half of a fat double tap: its block is already up there.
-    if (this.letters[i] && this.letters[i] === this.letter) void this.block(this.letter).wobble(9)
+    const l = this.letters[i]
+    if (!l) return
+    const b = this.make(l)
+    if (l === this.letter) void b.sprite.wobble(9)
+    // Pushed out by another letter and still on its way home: the newest wish counts.
+    else if (!this.ready(l) && !this.justOut(b) && !b.sprite.held && !b.onHat) this.insert(l, 0.3)
   }
   private tapGap(): void {
     if (this.on.touch()) return

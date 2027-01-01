@@ -4,7 +4,7 @@ import { put, type Body } from './body'
 import { Bubble } from './bubble'
 import { BrowToy, type Pull, type Wearer } from './browtoy'
 import { Cord, Curtain, type Poster } from './curtain'
-import { GUESTS } from './guests'
+import { guestOf } from './guests'
 import { JOINS } from './joins'
 import { layout, type Lay } from './layout'
 import { L } from './lines'
@@ -441,12 +441,12 @@ export class World {
 
   /** Tall hats stay below the bubble. */
   private guestSize(b: Body): number { return this.l.guest.s * Math.min(1, 234 / b.h) }
-  async enter(who: Who): Promise<Actor> {
+  async enter(who: Who, wish?: Thing): Promise<Actor> {
     const { g } = this
     await this.leave()
-    const { l } = this
+    const { l } = this, body = guestOf(who, wish)
     this.who = who
-    const a = (this.guest = new Actor(g, this.crew, GUESTS[who], { x: l.W + 330, y: l.guest.y, s: this.guestSize(GUESTS[who]) }))
+    const a = (this.guest = new Actor(g, this.crew, body, { x: l.W + 330, y: l.guest.y, s: this.guestSize(body) }))
     a.setPose('want'); a.rider.idle('breathe')
     g.tap(a.root, () => { this.touch(); this.mode.tapGuest() })
     g.sfx('swish', { pitch: 0.8 })
