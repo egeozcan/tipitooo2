@@ -69,7 +69,9 @@ interface Active {
   reg?: Reg
   surface?: SurfaceOpts
   trace?: { move: (p: Pt) => void }
-  start: Pt; last: Pt; moved: number; at: number; movedAt: number
+  start: Pt; last: Pt; moved: number; at: number
+  /** When it last got anywhere, and where that was: a finger that only trembles is resting. */
+  movedAt: number; mark: Pt
   grab?: Pt; from?: Pt; scale?: number
   end: (cancelled: boolean) => void
 }
@@ -106,8 +108,11 @@ export class Input {
       if (a?.kind === 'hold') a.reg!.hold!.o.onTick?.(dt, host.clock.now - a.at)
     })
   }
-  /** True while a finger is doing something. */
-  get busy(): boolean { return !!this.active }
+  /** True while a finger is doing something. A thumb that only lies on a drawing surface (no movement for 3 s) is not; whoever holds a thing always is. */
+  get busy(): boolean {
+    const a = this.active
+    return !!a && (a.kind === 'drag' || a.kind === 'hold' || this.host.clock.now - a.movedAt < 3)
+  }
   /** Let go of whatever is held. */
   release(): void { const a = this.active; if (a) { this.active = null; a.end(true) } }
   dispose(): void { this.active = null; this.abort.abort(); this.regs.clear(); this.surfaces = []; this.traces = [] }
@@ -231,7 +236,7 @@ export class Input {
     const p = this.host.toStage(e.clientX, e.clientY)
     if (this.frozen) { this.host.touched(p, false); return }
     const { clock } = this.host
-    const base = { id: e.pointerId, start: p, last: p, moved: 0, at: clock.now, movedAt: clock.now }
+    const base = { id: e.pointerId, start: p, last: p, moved: 0, at: clock.now, movedAt: clock.now, mark: p }
     // A finger that has been resting without moving gives way to the new one.
     const cur = this.active
     if (cur) {
@@ -339,7 +344,7 @@ export class Input {
       const step = dist(p, prev)
       if (step < 0.01) continue
       a.moved += step
-      if (dist(p, a.start) > 10) a.movedAt = this.host.clock.now
+      if (dist(p, a.mark) > 8) { a.movedAt = this.host.clock.now; a.mark = p }
       a.last = p
       if (a.kind === 'surface') a.surface!.move?.(p, prev)
       else if (a.kind === 'trace') a.trace!.move(p)

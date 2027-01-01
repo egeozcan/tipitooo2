@@ -259,7 +259,9 @@ export class Game {
     if (this.talking > 0) this.talking -= dt
     // Nothing to do right now: no hand, and the wait for the next one starts afresh.
     if (!this.currentMove()) { this.idleFor = 0; this.hideGhost(); return }
-    if (this.input.busy || this.input.frozen || this.ghosting) return
+    // A finger at work, also one that had only been resting until now.
+    if (this.input.busy) { this.idleFor = 0; this.hideGhost(); return }
+    if (this.input.frozen || this.ghosting) return
     this.idleFor += dt
     if (this.idleFor > this.hintAfter) { this.idleFor = -1.5; this.showHint() }
   }
