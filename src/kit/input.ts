@@ -304,6 +304,8 @@ export class Input {
       end: cancelled => {
         s.held = false
         delete s.data.__scale
+        // Cleared away under the finger, by the next round for example: it lands nowhere.
+        if (s.removed) { o.onEnd?.(true); return }
         void s.to({ scale: a.scale! }, { d: 0.18 })
         o.onEnd?.(cancelled)
         // A mere touch is a tap, never a drop.
