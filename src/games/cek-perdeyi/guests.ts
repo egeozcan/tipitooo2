@@ -13,8 +13,9 @@ interface Shape {
   /** Where slippers go, and where something can be stacked. */
   feet: [number, number][]
   top: [number, number]
-  /** Upside down it stands on its highest point. */
+  /** Upside down it stands on its highest point, and others can stand on its soles here. */
   tall: number
+  sole?: number
   art: (k: Ink, own: string) => string
   /** Drawn after the face. */
   over?: (k: Ink, own: string) => string
@@ -49,14 +50,14 @@ export const GUEST: Record<Mask, Shape> = {
       k.on('M-48 -72Q4 -46 54 -72Q53 -60 46 -51Q4 -30 -40 -51Q-47 -60 -48 -72Z', INK, 2) + k.on('M-31 -40Q4 -24 38 -40Q24 -28 4 -28Q-18 -28 -31 -40Z', INK, 2) + k.oval(4, -90, 43, 30, lighten(own, 0.4), 2),
   },
   [BLUE]: {
-    own: '#FF6F61', face: [24, -74, 0.86], feet: [[-10, -22], [28, -22]], top: [6, -122], tall: 144, from: [-280, 0], hover: 14,
+    own: '#FF6F61', face: [24, -74, 0.86], feet: [[-10, -22], [28, -22]], top: [6, -122], tall: 144, sole: 16, from: [-280, 0], hover: 14,
     art: (k, own) => k.cut('M-44 -72C-66 -92 -88 -116 -92 -104C-96 -88 -88 -80 -80 -70C-90 -60 -98 -48 -92 -36C-86 -28 -64 -50 -44 -66Z', own, 1) +
       k.cut('M-30 -106Q-22 -140 10 -142Q34 -142 40 -132Q24 -124 26 -108Z', darken(own, 0.18), 1) + k.cut('M-56 -70C-40 -112 0 -122 28 -116C66 -108 82 -88 80 -66C78 -40 50 -26 18 -26C-14 -26 -44 -40 -56 -70Z', own) +
       k.on('M-34 -94Q-20 -72 -34 -48M-16 -102Q0 -72 -16 -40', darken(own, 0.18), 1).replace(/fill="([^"]+)"/, 'fill="none" stroke="$1" stroke-width="6" stroke-linecap="round"') + k.oval(30, -70, 44, 34, lighten(own, 0.42), 2),
     over: (k, own) => k.cut('M-8 -56C-26 -50 -34 -34 -26 -26C-14 -22 0 -34 4 -48Z', darken(own, 0.18), 1),
   },
   [RED | YELLOW]: {
-    own: '#D9A35B', face: [46, -134, 0.72], feet: [[-44, -2], [30, -2]], top: [47, -164], tall: 172, from: [-280, 0], jaw: 27,
+    own: '#D9A35B', face: [46, -134, 0.72], feet: [[-44, -2], [30, -2]], top: [47, -164], tall: 172, sole: 24, from: [-280, 0], jaw: 27,
     art: (k, own) => k.limb('M-68 -84Q-86 -70 -80 -48', own, 7) + k.cut(circle(-80, -44, 8), darken(own, 0.3), 1) +
       k.limb('M-30 -50V-10M14 -50V-10', darken(own, 0.2), 15, 1) + k.limb('M-50 -50L-52 -8M32 -52L34 -8', own, 16) +
       k.cut('M-74 -72C-74 -96 -52 -98 -44 -120C-36 -142 -8 -142 0 -120C6 -102 16 -96 22 -96C24 -112 22 -124 26 -140L60 -132C56 -108 56 -84 48 -62C40 -44 -52 -38 -66 -52Q-74 -60 -74 -72Z', own) +
@@ -143,13 +144,26 @@ export const tinyTuba = (m: Mask): string => doll('fikret', m, 'joy')
 /** Three of them, standing on each other's heads. */
 export const stack = (light: Mask, s = 0.24): string => [0, 1, 2].map(i => at(0, -i * 275 * s, tinyTuba(light), { s })).join('')
 
+/** The three on the roof of the train: how large each is, how far the next one's feet are above his, and how high he and the whole tower are. */
+const MAN = 0.27, STEP = 275 * MAN
+export const MAN_H = 87, TOWER_H = 2 * STEP + MAN_H
+/** One of them in his tower (v = 0), side by side with the others, where there is no room for a tower (v = 1), or on his way down with a somersault. */
+export function manAt(i: number, v: number): string {
+  const side = [0, -1, 1][i], y = -i * STEP * (1 - v) + (side ? 12 * v - Math.sin(v * Math.PI) * 44 : 0)
+  return `translate(${(side * 62 * v).toFixed(1)} ${y.toFixed(1)}) rotate(${(side * 13 * v).toFixed(1)}) rotate(${(side * 360 * v).toFixed(1)} 0 -38) scale(${MAN})`
+}
+const squeeze = (marks: ReadonlySet<Mark>): [number, number] => (marks.has('flat') ? [1.3, 0.46] : [1, 1])
+/** The highest place of somebody, where the tuba players stand: on the head, or on the soles of whoever is upside down. */
+export function perch(m: Mask, marks: ReadonlySet<Mark>): [number, number] {
+  const { top, tall, feet, sole = 0 } = GUEST[m], [sx, sy] = squeeze(marks)
+  return marks.has('upside') ? [sole, -(tall + feet[0][1]) * sy - (marks.has('slippers') ? 14 : 0)] : [top[0] * sx, top[1] * sy]
+}
+
 /** A guest on the roof of the train, wearing everything it has collected there. */
 export function dressed(m: Mask, marks: ReadonlySet<Mark>): string {
   const k = nightInk(m), own = new Ink(null), flat = marks.has('flat'), upside = marks.has('upside')
-  const [sx, sy] = flat ? [1.3, 0.46] : [1, 1], { top, tall } = GUEST[m]
+  const [sx, sy] = squeeze(marks), { tall } = GUEST[m], [x, y] = perch(m, marks)
   const body = `<g transform="scale(${sx} ${sy})">${guest(m, k, flat ? 'wow' : marks.size > 1 ? 'joy' : 'happy')}</g>` +
     (marks.has('slippers') ? (flat ? slippers(m, own, 1.05, flatPair(m, sx, sy)) : slippers(m, own, 1.3)) : '')
-  // The three tuba players stand on whatever is on top right now.
-  const soles = tall + GUEST[m].feet[0][1], [x, y] = upside ? [0, -soles * sy - (marks.has('slippers') ? 14 : 0)] : [top[0] * sx, top[1] * sy]
-  return (upside ? `<g transform="translate(0 ${-tall * sy}) scale(1 -1)">${body}</g>` : body) + (marks.has('stack') ? at(x, y, `<g class="tower">${stack(0, 0.27)}</g>`) : '')
+  return (upside ? `<g transform="translate(0 ${-tall * sy}) scale(1 -1)">${body}</g>` : body) + (marks.has('stack') ? at(x, y, `<g class="tower">${stack(0, MAN)}</g>`) : '')
 }

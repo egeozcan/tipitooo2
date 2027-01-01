@@ -46,6 +46,7 @@ export class Cauldron {
   private face: SVGGElement; private patch: SVGGElement; private frost: SVGGElement; private soup: SVGGElement; private eddy: SVGGElement
   private bubbles: SVGGElement[] = []
   private shownSoup = ''
+  private homing = false
   private level = 1
   private wig: Sprite | null = null
   /** Cools the steam rings of the trumpet. */
@@ -67,7 +68,7 @@ export class Cauldron {
     }
     this.bobAt(0)
     if (o.little) this.lid = g.add(littleLid(o.little.knob), { parent: this.rig, y: MOUTH.y, inert: true })
-    else this.fire = g.add([[-72, 62], [2, 78], [80, 56]].map(([x, h]) => `<g transform="translate(${x} 0)"><g class="flame">${flameArt(h)}</g></g>`).join(''), { parent: this.sprite, y: 16, inert: true })
+    else this.fire = g.add([[-92, 66], [2, 50], [98, 60]].map(([x, h]) => `<g transform="translate(${x} 0)"><g class="flame">${flameArt(h)}</g></g>`).join(''), { parent: this.sprite, y: 16, inert: true })
     this.drawFace()
   }
   private markup(clip: string): string {
@@ -209,6 +210,8 @@ export class Cauldron {
     void this.wig.to({ scale: 1 }, { d: 0.45, ease: 'back' })
     this.g.sfx('squish', { pitch: 1.4 }); this.flash('cheeky', 1.4)
   }
+  /** After a spin: turns its face to the front without dawdling, and resolves when it is there. */
+  async faceUs(): Promise<void> { this.homing = true; await this.g.until(() => this.phase.top < 0.01); this.homing = false }
   get wigged(): boolean { return !!this.wig }
   /** Opens (1) or closes (0) the lid of a little pot. */
   lift(open: number): void { void this.lid?.to({ rot: open * 32, x: open * 92, y: MOUTH.y - open * 66 }, { d: 0.25, ease: 'back' }) }
@@ -227,7 +230,7 @@ export class Cauldron {
     // The face goes on round until it is in front again.
     if (want.top > 0.02 || phase.top % 360 > 0.01) {
       const was = phase.top
-      phase.top += dt * 430 * Math.max(0.3, amp.top)
+      phase.top += dt * 430 * Math.max(this.homing ? 1.3 : 0.3, amp.top)
       if (want.top < 0.02 && Math.floor(phase.top / 360) > Math.floor(was / 360)) phase.top = 0
     }
     this.slide(this.face, phase.top, -112); this.slide(this.patch, phase.top + 180, -100)

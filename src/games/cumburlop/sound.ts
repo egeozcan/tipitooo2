@@ -35,10 +35,10 @@ export class Sound {
     this.g.noise({ type: 'highpass', from: 2600, to: 5200, dur: 0.07, vol: 0.22 })
     this.g.note('marimba', n, { vol: 0.75 }); this.g.note('bell', n + 12, { vol: 0.16, delay: 0.02, dur: 0.7 })
   }
-  /** Stuck. */
-  jam(): void { this.g.sfx('boing', { pitch: 0.7 }); this.g.sfx('thud', { pitch: 1.3, vol: 0.7 }) }
+  /** Stuck, for the `nth` time in this dive: higher every time. */
+  jam(nth = 0): void { const k = 1 + nth * 0.2; this.g.sfx('boing', { pitch: 0.7 * k }); this.g.sfx('thud', { pitch: 1.3 * k, vol: 0.7 }) }
   /** Cırrrt! */
-  rip(): void { this.g.sfx('kagitYirt'); for (let i = 0; i < 5; i++) this.g.noise({ type: 'bandpass', from: 1500 + i * 500, to: 3000 + i * 500, q: 1.4, dur: 0.07, vol: 0.22, delay: i * 0.045 }) }
+  rip(nth = 0): void { this.g.sfx('kagitYirt', { pitch: 1 + nth * 0.12 }); for (let i = 0; i < 5; i++) this.g.noise({ type: 'bandpass', from: 1500 + i * 500, to: 3000 + i * 500, q: 1.4, dur: 0.07, vol: 0.22, delay: i * 0.045 }) }
   /** Fiyuuu… goes down with the diver. */
   fall(who: Who): void { const c = CRY[who]; if (c) this.g.sfx(c, { vol: 0.5 }); this.whistle?.stop(); this.whistle = this.g.steady({ wave: 'sine', pitch: 1500, vol: 0.055 }) }
   /** 0 = on the board, 1 = at the water. */

@@ -48,6 +48,8 @@ export class Curtain {
   private l!: Lay
   /** 0 is closed, 1 is out of sight. */
   private up = 1
+  /** Since when it has been out of the way. */
+  private openAt: number | null = null
   constructor(private g: Game, parent: Sprite, private snd: Sound, private onTouch: () => void, private onPoster: (p: Poster) => void) {
     this.sheet = g.add('', { parent })
     g.tap(this.sheet, () => this.onTouch())
@@ -63,8 +65,9 @@ export class Curtain {
     const { l } = this, i = this.posters.filter(q => !q.today).findIndex(q => q.sprite === p.sprite), at = p.today ? l.poster : l.old[i]
     p.sprite.at(at.x, at.y - l.curtain); p.sprite.scale = p.today ? l.poster.w / 190 : 120 / 190; p.sprite.rot = p.today ? -2 : [5, -4, 3, -6][i] ?? 0
   }
-  set(up: number): void { this.up = up; this.sheet.visible = up < 0.999; this.sheet.at(0, this.l.curtain - up * (this.l.curtain + 260)) }
-  get open(): number { return this.up }
+  set(up: number): void { this.up = up; this.openAt = up < 0.999 ? null : this.openAt ?? this.g.clock.now; this.sheet.visible = up < 0.999; this.sheet.at(0, this.l.curtain - up * (this.l.curtain + 260)) }
+  /** For how many seconds the stage has been in full view. */
+  get openFor(): number { return this.openAt == null ? 0 : this.g.clock.now - this.openAt }
 
   hang(list: readonly Poster[], today: Poster | null): void {
     for (const p of this.posters) p.sprite.remove()
@@ -80,8 +83,9 @@ export class Curtain {
   }
   /** Slap: a wet brush, and today's poster is up. */
   async paste(data: Poster): Promise<Sprite> {
-    const { g, l } = this, b = g.add(brush(), { parent: this.sheet, x: l.poster.x + 260, y: l.poster.y - l.curtain + 260, rot: 30, inert: true })
-    void b.to({ x: l.poster.x + 40, y: l.poster.y - l.curtain - 30, rot: -24 }, { d: 0.3 })
+    // Measured from the poster, wherever that is by now.
+    const { g } = this, at = (dx: number, dy: number) => ({ x: this.l.poster.x + dx, y: this.l.poster.y - this.l.curtain + dy }), b = g.add(brush(), { parent: this.sheet, ...at(260, 260), rot: 30, inert: true })
+    void b.to({ ...at(40, -30), rot: -24 }, { d: 0.3 })
     await g.wait(0.3)
     g.sfx('squish', { pitch: 0.8 })
     const s = this.stick(data, true, 0), k = s.scale
@@ -90,8 +94,8 @@ export class Curtain {
     void s.to({ alpha: 1 }, { d: 0.08 }); void s.to({ scale: k }, { d: 0.16, ease: 'in' })
     await g.wait(0.16)
     this.snd.pat(1.2); void s.squash(0.14)
-    await b.to({ x: l.poster.x - 60, y: l.poster.y - l.curtain + 70, rot: 20 }, { d: 0.22, ease: 'inOut' })
-    void b.to({ x: l.poster.x + 300, y: l.poster.y - l.curtain + 420, rot: 60 }, { d: 0.4, ease: 'in' }).then(() => b.remove())
+    await b.to({ ...at(-60, 70), rot: 20 }, { d: 0.22, ease: 'inOut' })
+    void b.to({ ...at(300, 420), rot: 60 }, { d: 0.4, ease: 'in' }).then(() => b.remove())
     return s
   }
   get today(): Sprite | null { return this.posters.find(p => p.today)?.sprite ?? null }
@@ -127,7 +131,7 @@ export class Cord {
     this.show(false)
   }
   private show(on: boolean): void { for (const s of [this.ring, this.rope, this.sprite]) s.visible = on }
-  relayout(l: Lay): void { this.at = { x: l.cord.x, y: l.cord.y }; this.ring.at(l.cord.x, l.cord.y); this.sprite.stop().at(l.cord.x, l.cord.y); this.stretch() }
+  relayout(l: Lay): void { this.at = { x: l.cord.x, y: l.cord.y }; this.ring.at(l.cord.x, l.cord.y); this.sprite.stop().at(l.cord.x, l.cord.y); this.sprite.scale = 1; this.stretch() }
   private stretch(): void { this.rope.at(this.sprite.x, this.sprite.y - 40); this.rope.sy = Math.max(0.1, (this.sprite.y - 40 - (this.at.y - 58)) / 100); this.rope.rot = 0 }
   unroll(): void {
     if (this.out) return

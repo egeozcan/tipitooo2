@@ -33,7 +33,8 @@ export interface Piece {
 }
 export interface Place { who: Who; part: Part; col: number; row: number }
 export interface Spot { x: number; y: number; s: number }
-export type DropResult = 'join' | 'swap' | 'home' | 'refuse'
+/** `home` is a mere touch, `slip` a set that was pulled along and let go too early. */
+export type DropResult = 'join' | 'swap' | 'home' | 'slip' | 'refuse'
 export interface Hooks {
   /** A finger is on a set. */
   grabbed?: () => void
@@ -156,7 +157,7 @@ export class Wall {
         if (lifted) this.light(p, this.target(p, pt))
       },
       onEnd: () => { p.held = false; band.humOff(); this.light(null, null) },
-      onDrop: () => this.drop(p, Math.hypot(last.x - start.x, last.y - start.y) < 60 ? null : this.target(p, last)),
+      onDrop: () => this.drop(p, Math.hypot(last.x - start.x, last.y - start.y) < 60 ? null : this.target(p, last), lifted),
     })
     g.tap(s, () => this.release(p))
     this.arm(p)
@@ -182,12 +183,12 @@ export class Wall {
 
   // ------------------------------------------------------------------ dropping
 
-  private drop(p: Piece, q: Piece | null): boolean {
+  private drop(p: Piece, q: Piece | null, moved: boolean): boolean {
     // Taken apart in the child's hand: there is nothing left to put anywhere.
     if (!this.pieces.includes(p)) return false
     // Turning the tablet lets go of everything: the set goes home instead of landing on what was below it.
     const turned = Math.abs(this.g.root.clientWidth / this.g.view.w - this.g.root.clientHeight / this.g.view.h) > 0.01
-    if (!q || q.busy || q.joining || turned || this.locked) { this.release(p); return false }
+    if (!q || q.busy || q.joining || turned || this.locked) { this.release(p, !turned && moved); return false }
     if (!this.free && p.part !== 'whole' && q.part === 'whole') {
       q.cross = 1.1
       void q.s.sprite.shake(20)
@@ -200,16 +201,16 @@ export class Wall {
     return true
   }
   /** Set down where it was: home, pat!, and both halves of the person hop on the same note. */
-  private release(p: Piece): void {
+  private release(p: Piece, moved = false): void {
     if (p.busy || !this.pieces.includes(p)) return
     this.band.pat()
     p.s.fizz(0.16)
     if (this.hooks.touched?.(p)) return
+    if (!this.locked) this.hooks.dropped?.(moved ? 'slip' : 'home', p)
     if (p.part === 'whole') { this.show(p); return }
     // Black and white must not give itself away, but a child who has just tried gets a second look.
     const alone = p.s.bw && this.g.clock.now - this.wrongAt > 4
     this.hopTogether(p.who, alone ? p : undefined)
-    if (!this.locked) this.hooks.dropped?.('home', p)
   }
   hopTogether(who: Who, only?: Piece): void {
     for (const q of this.pieces) if (only ? q === only : q.who === who) {

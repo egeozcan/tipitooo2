@@ -127,7 +127,8 @@ export class Station {
       // Learn the pull first; what it is good for comes with the first room.
       void g.instruct(L0.pull, { silent: true })
       g.after(1, () => {
-        if (this.moves || this.touch) return
+        // Whoever has asked Tipi meanwhile has heard it, and sees the hand.
+        if (this.moves || this.touch || this.aided) return
         const b = win.blind(plan.blinds.includes(1) ? 1 : plan.blinds[0]), dip = { v: 0 }, set = () => { if (b.state === 'rest') b.pull = dip.v }
         sound.zip(g, b.i)
         void g.tween(dip, { v: 46 }, { d: 0.22, onUpdate: set }).then(() => g.tween(dip, { v: 0 }, { d: 0.5, ease: 'elastic', onUpdate: set }))
@@ -137,18 +138,23 @@ export class Station {
       return
     }
     const line = w ? this.wishLine() : L0.free
-    void g.instruct(line, { silent: true })
+    // Whoever asks in a window without a wish sees a blind go down half-way, so that is what Tipi says.
+    void g.instruct(w ? line : L0.half, { silent: true })
     this.wishSaid = 1
-    g.after(0.4, () => { if (here()) this.speech.say(line, PRIO.wish) })
+    g.after(0.4, () => { if (here() && !this.aided) this.speech.say(line, PRIO.wish) })
     const how = !w ? L0.half : this.step === 1 && this.index === 1 ? L0.tassel : this.step === 2 && plan.who === 'twins' ? L0.halfAndFull : null
-    if (how) g.after(0.5, () => { if (here() && !this.moves) this.speech.say(how, PRIO.task, () => here() && !this.moves) })
+    if (how) g.after(0.5, () => { if (here() && !this.moves && !this.aided) this.speech.say(how, PRIO.task, () => here() && !this.moves) })
   }
 
+  /** The halves that look different when a blind goes from one stop to another. */
+  private changed(from: Stop, to: Stop): Half[] {
+    return this.plan.rail ? ([(from >= 1) !== (to >= 1) && 'up', (from === 2) !== (to === 2) && 'down'] as const).filter(h => h !== false) : ['down']
+  }
   private settled(b: Blind, from: Stop, to: Stop): void {
     const { win, plan, speech } = this, was: Stops = [...win.stops]
     was[b.i] = from
     this.moves++; this.right = 0; this.stir()
-    const changed: Half[] = plan.rail ? ([(from >= 1) !== (to >= 1) && 'up', (from === 2) !== (to === 2) && 'down'] as const).filter(h => h !== false) : ['down']
+    const changed = this.changed(from, to)
     this.lastHalf = changed[changed.length - 1] ?? this.lastHalf
     this.sing()
     for (const p of win.weigh()) { void p.el.hop(34); this.g.sfx('chirp', { pitch: 1.1 }) }
@@ -169,7 +175,7 @@ export class Station {
       else if (m) speech.say(ROOM_LINE[m], PRIO.room)
     }
     if (plan.target) {
-      if (!this.granted && isWrong(plan.target, b.i, from, to) && ++this.wrong === (this.step === 1 ? 1 : 2)) this.g.after(1.9, () => { if (!this.granted && !this.touch && this.win === win) this.lean() })
+      if (!this.granted && isWrong(plan.target, b.i, from, to) && ++this.wrong === (this.step === 1 ? 1 : 2)) this.g.after(1.9, () => { if (!this.granted && !this.touch && !this.moving && this.win === win) this.lean() })
       if (this.moves >= 8) this.raiseFlag()
     } else {
       this.raiseFlag()
@@ -213,11 +219,13 @@ export class Station {
     this.lady.draw(mubeccel(false, mood)); this.poseFlag()
     if (back) this.g.after(back, () => { if (!this.lady.removed) { this.lady.draw(mubeccel()); this.poseFlag() } })
   }
-  /** The window may be left now. Nothing glows and nobody calls: she just stands there with her flag. */
+  /** The window may be left now. Nothing glows and nobody calls: she just stands there with her flag. Once the child has pushed, it is too late for that. */
   private raiseFlag(): void {
-    if (this.flagUp) return
+    if (this.flagUp || !this.done) return
     this.flagUp = true; this.stir()
     const { g } = this
+    // From now on the hand shows the push, so Tipi must not ask for a light any more.
+    void g.instruct(L.tipi.push, { silent: true })
     g.sfx('duduk', { vol: 0.7 }); this.lady.calm()
     void g.tween(this.flag, { up: 1 }, { d: 0.45, ease: 'back', onUpdate: () => this.poseFlag() })
   }
@@ -405,7 +413,14 @@ export class Station {
     g.sfx('creak', { pitch: 0.7 })
     void g.tween(this.off, { x: -PEEK }, { d: 0.7, ease: 'inOut', onUpdate: () => this.shift(this.off.x) }).then(() => { if (!this.moving && this.touch?.mode !== 'train') void g.tween(this.off, { x: 0 }, { d: 0.7, delay: 0.25, ease: 'inOut', onUpdate: () => this.shift(this.off.x) }) })
   }
-  private finishWindow(): void { const d = this.done; this.done = null; this.flagUp = false; d?.() }
+  /** The child has pushed. A blind that is still flying belongs to the window that is left behind, not to the next one. */
+  private finishWindow(): void {
+    const d = this.done
+    this.done = null; this.flagUp = false
+    for (const b of this.win.blinds) if (b.goal !== b.stop) this.lastHalf = this.changed(b.stop, b.goal).pop() ?? this.lastHalf
+    this.win.close()
+    d?.()
+  }
 
   // ---------------------------------------------------------------- help
 
@@ -432,8 +447,17 @@ export class Station {
     return (this.asked = this.g.rnd.pick(lines))
   }
   private asked = ''
-  /** Tipi was tapped: the kit repeats the task and shows the hand. That counts as help. */
-  helped(): void { if (!this.granted) this.aided = true; this.stir() }
+  /** Tipi was tapped: the kit says the task and shows the hand, which counts as help. `true` if there is no task just now. */
+  help(): boolean {
+    const { g, win } = this
+    this.stir(); this.speech.drop()
+    if (this.moving || !this.done) { g.sfx('lokomotif', { pitch: 1.2, vol: 0.5 }); return true }
+    if (this.granted) this.raiseFlag()
+    // All is right already, it only has not been noticed yet: then that is the answer.
+    else if (this.right > 0 && win.calm && !this.touch) { this.grant(); return true }
+    else this.aided = true
+    return false
+  }
   private stir(): void { this.idle = 0; this.leaned = false }
 
   private watch(dt: number): void {
@@ -449,7 +473,6 @@ export class Station {
       // The first time soon, later only when really nothing happens: a trick is worth watching.
       if (this.idle > (this.pushHints || this.index ? 12 : 6)) {
         this.stir(); this.pushHints++
-        void g.instruct(L.tipi.push, { silent: true })
         if (this.pushHints < 3) this.speech.say(L.tipi.push, PRIO.task)
         void g.showHint(); g.after(0.65, () => this.peek())
       }

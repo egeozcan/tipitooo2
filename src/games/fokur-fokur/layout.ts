@@ -46,7 +46,7 @@ const PORTRAIT: Layout = {
   pot: { x: 270, y: 858 }, bob: { x: -105, y: -256 },
   dondu: { x: 612, y: 742, k: 0.86, side: -1 }, grip: { x: 430, y: 520 }, swirl: { x: 20, y: -258, rx: 70, ry: 26 },
   pegs: row(110, 582, 460, 280), line: { from: { x: 30, y: 362 }, to: { x: 1000, y: 0 }, pole: 420 },
-  lid: { x: 615, y: 800 }, sheep: { x: 560, y: 982 }, offstage: 960, baby: { x: 600, y: 975 },
+  lid: { x: 604, y: 800 }, sheep: { x: 560, y: 982 }, offstage: 960, baby: { x: 552, y: 975 },
   cloth: { at: { x: 350, y: 940 }, w: 690, h: 128, places: [{ x: 95, y: 932 }, { x: 265, y: 932 }, { x: 435, y: 932 }, { x: 605, y: 932 }] },
   table: { at: { x: 290, y: 968 }, w: 540, legs: 130, pots: [{ x: 120, y: 956 }, { x: 290, y: 956 }, { x: 460, y: 956 }] },
   horizon: 470, sun: { x: 210, y: 190, r: 74 }, feast: { x: 420, y: 462, w: 180 },

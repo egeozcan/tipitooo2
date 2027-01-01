@@ -1,5 +1,6 @@
 import type { Move } from '../../kit'
 import type { Actor } from './actor'
+import type { Pull } from './browtoy'
 import type { Poster } from './curtain'
 import type { Goal, Guide } from './guide'
 import { L } from './lines'
@@ -22,7 +23,12 @@ export class FreeStage implements Mode {
   /** The boulder may stand under a full pile once, when AŞ turns up by itself. */
   private stone = false
   private moons = 0
-  private lifted = false; private spun = false; private told = ''
+  private lifted = false; private spun = false
+  private liftedAt = 0
+  /** The line that went with the hand last, and how often the hand has come with it. */
+  private told = ''; private shows = 0
+  /** The eyebrow has been moved about, but not lifted: so the child wants to know how it goes. */
+  private tried = false
   private sinceCord = 0
   /** Nobody else than Zühtü, as soon as it is lifted for the first time. */
   private aim: Actor | null = null
@@ -33,7 +39,7 @@ export class FreeStage implements Mode {
   async play(): Promise<void> {
     const { w, guide } = this, { g, machine: m } = w
     w.mode = this
-    w.onDrop = up => this.drop(up)
+    w.onDrop = pull => this.drop(pull)
     w.browLanded = (a, hard) => this.landed(a, hard)
     w.onCord = () => void this.close()
     w.onSign = () => void this.reopen()
@@ -105,6 +111,7 @@ export class FreeStage implements Mode {
     await g.wait(0.35)
     // From here on it can be grabbed.
     this.phase = 'brow'
+    w.quiet = 0
     g.musicLevel(1, 1)
     w.say.now(L.tipi.words.kaş)
     w.say.task = L.tipi.guide.lift
@@ -113,15 +120,17 @@ export class FreeStage implements Mode {
     if (on === w.zuhtu) { if (w.brow.on === on) w.zuhtu.setPose('shocked'); w.say.soon(L.zuhtu.never, 2) } else { w.zuhtu.setPose('proud'); w.say.soon(L.zuhtu.pleased, 2) }
     for (const a of [w.zuhtu, w.guest, w.pile, w.side]) if (a && a !== w.brow.on) a.setMood(null)
     g.after(2.6, () => this.calmDown())
-    g.after(20, () => this.unroll())
+    void this.unroll()
   }
   private calmDown(): void { if (this.phase !== 'falling') this.w.zuhtu.setPose('idle') }
-  private unroll(): void {
-    const { w } = this
-    if (this.phase !== 'brow') { w.g.after(2, () => this.unroll()); return }
+  /** The way out. The best trick comes first, and nobody is talked to about the end while he is playing. */
+  private async unroll(): Promise<void> {
+    const { w } = this, { g } = w, from = g.clock.now, open = () => this.phase === 'brow', since = () => g.clock.now - from
+    await g.until(() => open() && since() > 20 && ((this.lifted && g.clock.now - this.liftedAt > 7) || since() > 45))
     w.cord.unroll()
     this.sinceCord = 0
-    w.say.soon(L.tipi.guide.cord, 10)
+    await g.until(() => this.closing > 0 || (open() && !g.input.busy && !w.brow.flying && w.sinceTouch > 1.8 && w.say.quiet))
+    if (!this.closing) w.say.now(L.tipi.guide.cord)
   }
 
   // ------------------------------------------------------------------ words: everything stays
@@ -134,7 +143,7 @@ export class FreeStage implements Mode {
     if (word === 'kaş') {
       if (this.phase === 'pile') { void this.fall(); return }
       w.say.word(L.tipi.words.kaş, () => true)
-      if (this.phase === 'brow' && !w.brow.flying) void w.brow.fling()
+      if (this.phase === 'brow' && !w.brow.flying && !w.brow.sprite.held) void w.brow.fling()
       return
     }
     if (!isThing(word)) return
@@ -169,19 +178,24 @@ export class FreeStage implements Mode {
     void this.spin(known[(known.indexOf(m.ending) + 1) % known.length])
   }
   moonAfter(): number | null { const { pile } = this.w; return this.moons || this.phase === 'falling' || this.phase === 'curtain' || pile?.root.data.word === 'ay' || pile?.has('ay') ? null : 3 }
+  wantsEmpty(): boolean { return false }
   tapPile(): void { this.w.blow() }
   tapGuest(): void { this.w.giggle() }
 
   // ------------------------------------------------------------------ the eyebrow toy
 
-  private drop(up: number): void {
-    const { w } = this
-    if (this.phase === 'curtain') { if (up > 0.5) void this.reopen(); else void w.curtain.move(0, 0.3, 'bounce'); return }
+  private drop({ up, far, to }: Pull): void {
+    const { w } = this, high = up > 0.25
+    if (this.phase === 'curtain') {
+      if (up > 0.5 || far > 110) void this.reopen()
+      else { if (up > 0) void w.curtain.move(0, 0.3, 'bounce'); if (far < 20) void w.brow.twitch() }
+      return
+    }
     if (this.phase !== 'brow') return
     this.sinceCord++
-    if (up > 0) { this.lifted = true; void w.dropAll() }
-    void w.brow.fling({ high: up > 0, prefer: this.aim ?? undefined })
-    this.aim = null
+    if (high) { if (!this.lifted) { this.lifted = true; this.liftedAt = w.g.clock.now } void w.dropAll() } else this.tried = true
+    void w.brow.fling({ high, prefer: to ?? this.aim ?? undefined })
+    if (!to || to === this.aim) this.aim = null
   }
   private landed(a: Actor, hard: boolean): void {
     const { w } = this, { g } = w
@@ -194,7 +208,8 @@ export class FreeStage implements Mode {
   /** Tonight's poster follows whatever stands there now. */
   private keep(): void { this.mem.poster(this.poster()) }
   private poster(): Poster {
-    const { w } = this, p = w.pile ?? w.side, on = w.brow.on
+    // Whoever wears the eyebrow has to be on it, even if he has been sent to the side.
+    const { w } = this, on = w.brow.on, p = on && on === w.side ? w.side : w.pile ?? w.side
     return { star: (p?.root.data.word as Thing | undefined) ?? null, joins: p?.joins ?? [], wearer: !on || on === w.zuhtu ? 'zuhtu' : on === w.guest ? w.who! : on === p ? 'pile' : 'zuhtu' }
   }
 
@@ -202,7 +217,7 @@ export class FreeStage implements Mode {
 
   private closing = 0
   private async close(): Promise<void> {
-    const { w, mem } = this, { g, l } = w
+    const { w, mem } = this, { g } = w
     if (this.phase !== 'brow') return
     this.phase = 'curtain'
     const run = ++this.closing, still = () => run === this.closing
@@ -214,7 +229,7 @@ export class FreeStage implements Mode {
     g.sfx('whoosh', { pitch: 0.6 })
     await w.curtain.move(0, 0.55, 'bounce'); if (!still()) return
     w.snd.gum()
-    await w.brow.poke(l.peep); if (!still()) return
+    await w.brow.poke(); if (!still()) return
     await w.curtain.paste(mem.data.posters[0]); if (!still()) return
     g.sfx('alkis')
     w.say.now(L.tipi.guide.poster)
@@ -231,7 +246,6 @@ export class FreeStage implements Mode {
     this.phase = 'brow'
     this.sinceCord = 0
     w.curtain.closed = false
-    w.brow.peep = null
     void w.brow.fling({ high: true })
     await w.curtain.raise(0.6)
   }
@@ -242,15 +256,17 @@ export class FreeStage implements Mode {
   /** Seconds of quiet before the hand comes. */
   private patience(): number {
     if (this.phase === 'curtain') return Infinity
-    if (this.phase === 'pile') return 6
-    return !this.lifted && !this.told ? 1.5 : !this.lifted || !this.spun ? 8 : 25
+    if (this.phase === 'pile') return this.w.sinceTouch < 12 ? 6 : 10
+    if (!this.lifted) return !this.told ? 1.5 : this.tried && this.w.sinceTouch < 6 ? 3.5 : 8
+    return this.spun ? 25 : 8
   }
+  /** Said with the first hand and then with every second one. */
   private line(): string | null {
     const { guide } = L.tipi, { w } = this
     if (this.phase !== 'brow') return null
     const line = !this.lifted ? guide.lift : !this.spun ? guide.ending : w.cord.out ? guide.cord : null
-    if (!line || line === this.told) return this.lifted && this.spun ? line : null
-    return (this.told = line)
+    if (line !== this.told) { this.told = line ?? ''; this.shows = 0 }
+    return this.shows++ % 2 && line !== guide.cord ? null : line
   }
   move(): Move | null {
     const { w } = this, { machine: m, brow, cord, l } = w

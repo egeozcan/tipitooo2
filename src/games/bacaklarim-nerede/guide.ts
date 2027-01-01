@@ -1,7 +1,7 @@
 import type { Game, Move } from '../../kit'
 import { L } from './lines'
-import { type Drawing, same, outcome, towards } from './plans'
-import type { Piece, Wall } from './wall'
+import { type Drawing, towards } from './plans'
+import type { DropResult, Piece, Wall } from './wall'
 
 /** What is going on, as far as help is concerned. */
 export type Task =
@@ -18,13 +18,14 @@ export type Task =
 export class Guide {
   task: Task = { kind: 'none' }
   drawing: Drawing | null = null
-  /** After two landed plans the drawing also shows the way. */
-  path = false
   private idle = 0
   private level = 0
   private drops = 0
   /** How often the hand came by itself; it only speaks every third time. */
   private hands = 0
+  /** The opener pokes and slips again and again: the hand comes as soon as the finger rests. */
+  private owed = false
+  private spoke = -99
   private forced: Move | null = null
   private cancel: (() => void) | null = null
 
@@ -35,13 +36,23 @@ export class Guide {
     g.onHelp(() => { this.help(); return true })
     g.tick(dt => { if (this.g.input.busy) this.touched(); else this.wait(dt) })
   }
-  set(task: Task): void { this.task = task; this.idle = 0; this.level = 0; this.drops = 0; this.hands = 0; this.cancel?.() }
+  set(task: Task): void { this.task = task; this.idle = 0; this.level = 0; this.drops = 0; this.hands = 0; this.owed = false; this.cancel?.() }
   touched(): void { this.idle = 0; this.level = 0; this.cancel?.() }
-  dropped(joined: boolean): void {
-    if (joined) { this.drops = 0; return }
-    this.drops++
-    if (this.drops === 4) this.g.after(0.9, () => this.sign())
-    if (this.drops >= 6) { this.drops = 3; this.g.after(0.9, () => this.hand()) }
+  /** Anything that was tried without a join. While there are legs to find, a mere touch is half a try; on the very first screen it counts in full. */
+  dropped(r: DropResult): void {
+    const { task, g } = this, before = this.drops
+    if (task.kind !== 'fix') return
+    if (r === 'join') { this.drops = 0; this.owed = false; return }
+    this.drops += r === 'home' && !task.first && this.unfinished() ? 0.5 : 1
+    if (task.first) {
+      if (this.drops < 3) return
+      this.drops = 0; this.owed = true
+      // Words reach also a child whose finger never rests.
+      if (g.clock.now - this.spoke > 8) { this.spoke = g.clock.now; void g.say(L.tipi.swap, { queue: true, still: () => this.task === task }) }
+      return
+    }
+    if (before < 4 && this.drops >= 4) g.after(0.9, () => this.sign())
+    if (this.drops >= 6) { this.drops = 2; g.after(0.9, () => this.hand()) }
   }
   /** Show one particular move with the ghost hand. */
   demo(m: Move | null): void { this.forced = m; void this.g.showHint(); this.forced = null }
@@ -57,7 +68,7 @@ export class Guide {
   }
   /** A body that still looks for its legs. */
   private unfinished(): Piece | undefined { return this.wall.pieces.find(p => p.part === 'body') }
-  private plan(): Move | null { const d = this.drawing; return d && !same(d.plan, outcome(this.wall), this.path) ? towards(d.plan, this.wall, this.path) : null }
+  private plan(): Move | null { const d = this.drawing; return d && !d.done ? towards(d.plan, this.wall) : null }
 
   /** Both steps wait longer in black and white, where a child has to watch, and twice as long over a drawing. */
   private get pace(): [number, number] {
@@ -72,6 +83,7 @@ export class Guide {
     if (this.g.input.frozen || !this.next()) return
     this.idle += dt
     if (task.kind === 'scene') { if (task.idle && this.idle > task.idle.after) { this.idle = 0; task.idle.fn() } return }
+    if (this.owed && this.idle > 0.9) { this.owed = false; this.idle = -2; this.hand(false); return }
     const [a, b] = this.pace
     if (this.level === 0 && this.idle > a) { this.level = 1; this.sign() }
     if (this.idle > b) { this.level = 0; this.idle = -3; this.hand(this.hands++ % 3 === 0) }
@@ -90,7 +102,7 @@ export class Guide {
   private hand(aloud = true): void {
     const { g, task } = this, m = this.next()
     if (task.kind !== 'fix' || !m || g.input.busy) return
-    if (aloud) void g.say(task.first ? L.tipi.swap : 'tap' in m ? L.tipi.pan : L.tipi.here)
+    if (aloud) { this.spoke = g.clock.now; void g.say(task.first ? L.tipi.swap : 'tap' in m ? L.tipi.pan : L.tipi.here) }
     void g.showHint()
   }
   private help(): void {

@@ -25,7 +25,7 @@ export class Actor {
     this.start()
     const { h } = this
     this.g.clock.stop(h)
-    Object.assign(h, { tilt: 0, sx: 1, sy: 1, shy: 0, roll: 0 })
+    Object.assign(h, { tilt: 0, sx: 1, sy: 1, shy: 0, roll: 0, crisp: Math.round(h.crisp) })
     Object.assign(h.look, { swell: 1, lid: 0, flat: 0 })
     if (bare) this.face('cross', 'wavy'); else this.face('open', 'grin')
   }
@@ -85,8 +85,8 @@ export class Actor {
       }
       case 'hair': {
         this.face('open', 'smile'); h.look.brow = 0.8
-        // Under the top of the window, however high the head is.
-        const top = Math.max(-176, (30 - h.y) / h.scale)
+        // Inside the window, however close to its edge the crown is.
+        const top = Math.max(-176, -(Math.abs(h.rot) > 90 ? 530 - h.y : h.y - 30) / h.scale)
         Object.assign(h.hand, { x: 80, y: top, rot: -64, show: 0 }); void g.tween(h.hand, { show: 1 }, { d: 0.25, ease: 'back' })
         if (!await until(0.25)) return
         for (let i = 0; i < 4; i++) {

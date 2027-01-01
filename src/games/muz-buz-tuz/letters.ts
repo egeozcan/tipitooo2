@@ -32,4 +32,4 @@ const block = (inside: string): string =>
   <path d="M-62 -39a24 24 0 0 1 24 -24H38a24 24 0 0 1 24 24v3a24 24 0 0 0 -24 -22H-38a24 24 0 0 0 -24 22Z" fill="${P.woodLight}"/>
   <path d="M-48 32Q-20 26 4 33T50 30M-50 44Q-12 38 50 44" stroke="${darken(P.wood, 0.09)}" stroke-width="3.500" fill="none" stroke-linecap="round"/>${inside}`
 export const blockArt = (l: Letter): string => block(`<g transform="translate(0 -4)">${letterArt(l, 0.92)}</g>`)
-export const blockBack = (picture: string): string => block(`<rect x="-50" y="-52" width="100" height="98" rx="16" fill="${P.paper}"/>${picture}`)
+export const blockBack = (picture: string): string => block(`<rect x="-50" y="-52" width="100" height="98" rx="16" fill="${P.lilac}"/><g transform="translate(0 -3)">${picture}</g>`)

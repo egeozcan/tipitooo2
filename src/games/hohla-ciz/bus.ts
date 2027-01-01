@@ -52,13 +52,22 @@ function interior(g: Game, l: Lay): string {
   for (const p of l.seats) s += seatBack(p.x, top, 154 * l.seat - 6, y1 - top)
   return s
 }
+/** The shopping of the people in the next row, standing on the lower edge of a tall screen. */
+const shopping = (x: number, y: number, k: number): string => {
+  const leek = (a: number, d: number) => `<g transform="translate(${d} -96) rotate(${a})">${cut.path('M-9 0L-11 -62Q-34 -92 -40 -128Q-16 -112 -5 -84Q-4 -118 8 -140Q16 -110 8 -82Q22 -106 42 -116Q36 -84 11 -60L9 0Z', '#5FAE5B', { sh: 4 })}<path d="M-9 0L-10 -44H10L9 0Z" fill="#EFF6DC"/></g>`
+  const tote = leek(-13, -34) + leek(6, 2) + `<g transform="translate(44 -92) rotate(17)">${cut.rect(-17, -108, 34, 130, 17, '#DDA15E', { sh: 4 })}${[-86, -60, -34].map(b => `<path d="M-9 ${b + 7}L9 ${b - 7}" stroke="#F6D09A" stroke-width="7" stroke-linecap="round"/>`).join('')}</g>` +
+    `<path d="M-46 -108C-46 -60 46 -60 46 -108" fill="none" stroke="#C7B184" stroke-width="10"/>` + cut.path('M-82 -112H82L92 30H-92Z', '#EDDDBB', { sh: 7 }) + '<path d="M-84 -84H84L86 -56H-86Z" fill="#DB7566"/><path d="M-87 -44H87L88 -34H-88Z" fill="#DB7566"/>'
+  const oranges = ([[-38, -104], [34, -106], [0, -128], [-4, -98]] as const).map(([a, b]) => cut.circle(a, b, 31, '#EE9A45', { sh: 4 }) + `<ellipse cx="${a - 10}" cy="${b - 11}" rx="9" ry="6" fill="#F9C07C"/>`).join('') + '<path d="M0 -158Q14 -184 38 -176Q28 -154 0 -158Z" fill="#5FAE5B"/>' +
+    cut.path('M-74 -92L-58 -84L-40 -94L-20 -84L0 -94L20 -84L40 -94L58 -84L74 -92L70 30H-70Z', '#C79F6E', { sh: 7 }) + '<path d="M-46 -66V30M46 -66V30" stroke="#AE8553" stroke-width="5" stroke-linecap="round"/>'
+  return `<g transform="translate(${x + 430} ${y}) scale(${k})">${tote}</g><g transform="translate(${x} ${y}) scale(${k}) translate(0 26)">${oranges}</g>`
+}
 /** Below the passengers: the backs of the next row, a handrail, and the bell's own post. */
 function foreground(g: Game, l: Lay): string {
   const { x: vx, y: vy, w: vw, h: vh } = g.view, y1 = vy + vh + 40
   if (!l.portrait) return Array.from({ length: 13 }, (_, i) => seatBack(500 + (i - 6) * 178, 762, 168, Math.max(60, y1 - 762))).join('')
   const y = 826
   return `<rect x="${vx - 40}" y="${y}" width="${vw + 80}" height="${y1 - y}" fill="${darken(P.seat, 0.3)}"/>` + [-420, -120, 140, 560, 820, 1120].map(x => seatBack(x, y + 10, 274, y1 - y)).join('') +
-    pole(vx - 40, y + 4, vx + vw + 40, y + 4, 22) + pole(350, y + 4, 350, y1, 24)
+    pole(vx - 40, y + 4, vx + vw + 40, y + 4, 22) + pole(350, y + 4, 350, y1, 24) + (vy + vh > 1110 ? shopping(130, vy + vh, Math.min(1.25, (vy + vh - 1010) / 190)) : '')
 }
 const bellArt = (lit: boolean, down: boolean): string => {
   const cap = lit ? P.bell : '#B4584F', dy = down ? 3 : -7

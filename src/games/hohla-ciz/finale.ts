@@ -27,10 +27,8 @@ export class Finale implements Scene {
     g.sfx('fren'); void out.brake()
     out.startBay()
     // Glass wiped clean has no lines to light: everybody breathes, and what hides in the fog comes back.
-    if (glass.wipedShare > (glass.hidden && glass.page.wiped ? 0.45 : 0.7) || glass.ink < 60) {
-      const fog = () => { g.sfx('hoh', { pitch: 0.85 }); r.changeSheet(NAMES.map(n => bus.toGlass(bus.crew[n].mouth))) }
-      NAMES.forEach((n, i) => g.after(0.2 + i * 0.05, () => void bus.breath(n, i ? {} : { onBlow: fog })))
-    } else bus.sway(1)
+    if (glass.wipedShare > (glass.hidden && glass.page.wiped ? 0.45 : 0.7) || glass.ink < 60) this.steam(0.2)
+    else bus.sway(1)
     await g.wait(0.35)
     await g.tween(out, { bay: 1 }, { d: 0.9, ease: 'out' })
     snd.music('finale')
@@ -40,6 +38,7 @@ export class Finale implements Scene {
       if (big && g.rnd.chance(0.35)) for (const n of NAMES) if (!bus.crew[n].busy) void bus.crew[n].s.hop(12)
     }
     this.on = this.bellLit = true; this.touchedAt = g.clock.now
+    glass.keep()
     this.look()
     this.launch({ x: 360, y: 230 }, 330)
     g.after(0.9, () => { if (this.touches < 5) speech.say(L.tipi.fireworks, { instruct: true, times: 2 }) })
@@ -51,11 +50,19 @@ export class Finale implements Scene {
     })
     await new Promise<void>(done => { this.over = done })
     this.on = this.bellLit = false; stopTick()
+    // Who has rubbed the whole pane clear while it was flashing still gets the drawing of the tunnel on the postcard.
+    if (glass.wipedShare > 0.5 && glass.hidden) { this.steam(0); await g.wait(1.9) }
     out.lightEverything(); void g.tween(glass, { opacity: 0.58 }, { d: 0.8 })
     snd.burst(true); this.look()
     await g.wait(0.9)
     this.postmark()
     await g.wait(1.5)
+  }
+  /** All four breathe, and the drawing in the fog comes back. */
+  private steam(delay: number): void {
+    const { r } = this, { g, bus } = r
+    const fog = () => { g.sfx('hoh', { pitch: 0.85 }); r.changeSheet(NAMES.map(n => bus.toGlass(bus.crew[n].mouth))) }
+    NAMES.forEach((n, i) => g.after(delay + i * 0.05, () => void bus.breath(n, i ? {} : { onBlow: fog })))
   }
   private look(): void {
     const { g, bus } = this.r

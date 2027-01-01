@@ -62,6 +62,29 @@ export const floorOf = (l: Lay, r: RoomId): number => l.at[r].y + l.room.h / 2 -
 export const roomRect = (l: Lay, r: RoomId): Rect => ({ x: l.at[r].x - l.room.w / 2, y: l.at[r].y - l.room.h / 2, w: l.room.w, h: l.room.h })
 export const inside = (p: Pt, r: Rect, by = 0): boolean => p.x >= r.x - by && p.x <= r.x + r.w + by && p.y >= r.y - by && p.y <= r.y + r.h + by
 
+/** How far `p` is from the middle of the pipe, and how far along the pipe that is, counted from its mouth. */
+export function nearPipe(l: Lay, p: Pt): { far: number; along: number } {
+  let best = { far: Infinity, along: 0 }, before = 0
+  for (const [i, b] of l.pipe.slice(1).entries()) {
+    const a = l.pipe[i], dx = b.x - a.x, dy = b.y - a.y, long = Math.hypot(dx, dy)
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / long ** 2)), far = Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t)
+    if (far < best.far) best = { far, along: before + long * t }
+    before += long
+  }
+  return best
+}
+/** The point of the pipe that lies so far from its mouth. */
+export function alongPipe(l: Lay, along: number): Pt {
+  for (const [i, b] of l.pipe.slice(1).entries()) {
+    const a = l.pipe[i], long = Math.hypot(b.x - a.x, b.y - a.y), t = Math.min(1, along / long)
+    if (t < 1 || i === l.pipe.length - 2) return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+    along -= long
+  }
+  return l.pipe[0]
+}
+/** Middle of the trumpet's rim at the lower end of the pipe. */
+export const pipeMouth = (l: Lay): Pt => ({ x: l.at.B3.x + l.room.w / 2 - 38, y: l.pipe[0].y })
+
 /** Where a finger finds the exit from `from` to `to`, and where a guide points. */
 export function exitSpot(l: Lay, from: RoomId, to: Place): Rect {
   const c = l.at[from], { w, h } = l.room, fl = floorOf(l, from)

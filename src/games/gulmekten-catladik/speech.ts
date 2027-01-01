@@ -15,8 +15,9 @@ export class Talk {
    * `still`: is it (still) true? Asked at the moment of speaking, because a quick child may have done it by then.
    */
   task(line: string, kinds: Kind[] = [], o: { after?: boolean; still?: () => boolean } = {}): void {
-    const { g } = this, mine = ++this.turn, holds = () => !o.still || o.still()
+    const { g } = this, holds = () => !o.still || o.still()
     if (!holds()) return
+    const mine = ++this.turn
     this.remember(line)
     const speak = () => {
       void g.say(line)

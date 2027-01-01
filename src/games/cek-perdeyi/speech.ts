@@ -7,6 +7,7 @@ interface Line { text: string; prio: number; valid?: () => boolean }
 /**
  * One mouth for the whole train. Success cuts everybody off; tasks and wishes wait for their turn (only the most
  * important one is kept); remarks about rooms and by passengers are dropped unless it has been quiet for a while.
+ * Only Tipi's answer to a tap comes from the kit.
  */
 export class Speech {
   private now: Line | null = null
@@ -18,7 +19,7 @@ export class Speech {
   say(text: string, prio: number, valid?: () => boolean): boolean {
     const line = { text, prio, valid }
     if (prio <= PRIO.room) {
-      if (this.now || this.next || this.g.clock.now - this.quietSince < (prio === PRIO.room ? 2 : 1)) return false
+      if (this.now || this.next || this.g.isTalking || this.g.clock.now - this.quietSince < (prio === PRIO.room ? 2 : 1)) return false
     } else if (this.now && prio < PRIO.success && this.now.prio > PRIO.room) {
       if (!this.next || this.next.prio <= prio) this.next = line
       return true

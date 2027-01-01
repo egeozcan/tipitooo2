@@ -144,7 +144,7 @@ async function birth(k: Kitchen, lid: Lid, recipe: readonly Kind[]): Promise<Bab
   void lid.hat(330)
   g.sfx('pop', { pitch: 0.7 }); g.sfx('thud', { pitch: 1.5 }); void pot.rig.squash(0.34); pot.feel('joy'); k.dondu.feel('joy', 3); k.dondu.twirl(2)
   g.burst(m.x, m.y, { n: 40, shape: ['star', 'heart', 'paper'], power: 700, angle: -90, spread: 150, size: 24, life: 1.2 })
-  talk.say(L.dondu.baby)
+  talk.say(L.dondu.baby); talk.quietTask(L.tipi.tapPot)
   s.rot = -720; void s.to({ rot: 0 }, { d: 0.85, ease: 'linear' }); void s.to({ scale: 0.42 }, { d: 0.5 })
   await s.leap(k.l.baby.x, k.l.baby.y, { d: 0.85, height: 260 })
   landed = true
@@ -165,13 +165,15 @@ async function birth(k: Kitchen, lid: Lid, recipe: readonly Kind[]): Promise<Bab
 }
 async function tumble(k: Kitchen, baby: Baby): Promise<void> {
   const { g } = k, { pot } = baby
-  pot.flash('dizzy', 1.5)
-  await g.tween(pot, { tilt: 96 }, { d: 0.35, ease: 'in' })
+  pot.flash('dizzy', 2.4)
+  await pot.faceUs()
+  // Towards the middle, so that nothing of it leaves the picture.
+  await g.tween(pot, { tilt: k.l.portrait ? -96 : 96 }, { d: 0.35, ease: 'in' })
   k.tune.tin(1.3, 1); g.sfx('thud', { pitch: 1.8, vol: 0.6 }); void pot.rig.squash(0.2)
   k.talk.say(L.dondu.likeMother); k.dondu.feel('joy', 2)
   await g.wait(0.75)
   await g.tween(pot, { tilt: 0 }, { d: 0.4, ease: 'back' })
-  pot.feel('happy'); void pot.rig.squash(0.14)
+  pot.feel('happy'); pot.flash('joy', 0.8); void pot.rig.squash(0.14)
 }
 
 /** The baby and its brothers and sisters make music for as long as she likes. The lid on the big pot ends it. */
@@ -180,7 +182,7 @@ async function band(k: Kitchen, lid: Lid, baby: Baby, earlier: readonly Kind[][]
   // Alone on the table it would cover the face of its mother when the screen stands upright.
   const seats = () => (pots.length === 1 ? [g.portrait ? 2 : 1] : pots.length === 2 ? [0, 2] : [1, 0, 2]), waiting = new Set<Baby>(), played = new Set<Baby>()
   const table = g.add('', { parent: k.layers.meadow, inert: true }), seat = (i: number): Pt => k.l.table.pots[seats()[i]]
-  let over = false, clock = 0, settled = false
+  let over = false, clock = 0, settled = false, lulled = false
   table.toBack()
   const offTable = g.onLayout(() => { const t = k.l.table; table.at(t.at.x, t.at.y); table.draw(tableArt(t.w, t.legs)); for (const b of pots) void b.pot.sprite.to({ scale: size() }, { d: 0.3 }); if (settled) pots.forEach((b, i) => b.at(seat(i))) })
   // The ingredients have done their work; their pictures stay.
@@ -199,6 +201,7 @@ async function band(k: Kitchen, lid: Lid, baby: Baby, earlier: readonly Kind[][]
     clock += dt
     if (Math.floor(was / BEAT) !== Math.floor(clock / BEAT)) { for (const b of waiting) b.perform({ step: BEAT * 2, peep: true, vol: 0.9 }); waiting.clear() }
     const all = played.size === pots.length
+    if (all && !lulled) { lulled = true; talk.quietTask(L.tipi.bedtime) }
     // Here, too, the lid is the way out, so the hand takes its time.
     g.hintAfter = all ? LID_AFTER : 6.5
     if (g.clock.now - k.lastTouch > BEDTIME && !pots.some(b => b.performing)) end()

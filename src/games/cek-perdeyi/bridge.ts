@@ -1,7 +1,7 @@
 import { el, mix, setMarkup, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { SPAN, WAGON_W, boat, bridgePlan, carriage, engine, farAway, lastWagon, river, shimmer, viaduct, type BridgePlan } from './bridge-art'
 import { windowFrame } from './geometry'
-import { dressed, type Mark } from './guests'
+import { MAN_H, TOWER_H, dressed, manAt, perch, type Mark } from './guests'
 import { ALL, NAVY, glowOf, lightOf, type Mask } from './light'
 import { L } from './lines'
 import type { Tune } from './music'
@@ -22,12 +22,22 @@ function wear(marks: Set<Mark>, gift: Mark): void {
   const old = INSTEAD[gift]
   if (old) marks.delete(old)
 }
-interface RoofGuest { m: Mask; marks: Set<Mark>; sprite: Sprite; slot: number }
+interface RoofGuest {
+  m: Mask; marks: Set<Mark>; sprite: Sprite; slot: number
+  /** Its three tuba players: 0 = a tower, 1 = side by side, and how large each is then. */
+  men: { row: number; size: number }
+}
 interface Giant { sprite: Sprite; slot: number; light: Mask; guest: RoofGuest | null; until: number; scale: number; down: boolean }
-interface Touch { start: Pt; at: number; mode: 'wait' | 'done' | 'leaving'; onLast: boolean; dx: number }
-const LEAVE = 450
-/** Three tuba players on top of each other. They stay small when their giant grows. */
-const TOWER = 224
+interface Touch {
+  start: Pt; mode: 'wait' | 'done' | 'leaving'; onLast: boolean; dx: number
+  /** When the train began to roll under the finger, and whether the hand had just asked for that. */
+  since: number; asked: boolean
+}
+/** How long the push that ends everything has to take at least, unless it was asked for. Whatever is quicker was meant for the guests. */
+const SLOW = 0.5
+/** What can be done here, and what is said while the hand shows it. */
+type Show = 'shuffle' | 'giant' | 'exit'
+const LINE: Record<Show, string> = { shuffle: L.tipi.shuffle, giant: L.tipi.tapWindow, exit: L.mubeccel.lastWagon }
 
 /** The finale: the whole train on a high bridge by moonlight, glowing as the child has left it. */
 export class Bridge {
@@ -45,7 +55,11 @@ export class Bridge {
   private shuffled = 0; private grown = 0; private flagUp = false; private flag = { up: 0 }
   private idle = 0; private ready = false; private leaving = false
   /** Hints given since the last touch. */
-  private hints = 0; private showTap = false
+  private hints = 0
+  /** What the hand shows until the next touch; null = whatever leads on. */
+  private show: Show | null = null
+  /** The toy that was played with or shown last. */
+  private toy: 'shuffle' | 'giant' = 'giant'
   private smoke: { e: Element; t: number }[] = []
   private shake = { v: 0 }
   private done!: () => void
@@ -70,7 +84,7 @@ export class Bridge {
     for (let i = 0; i < 4; i++) this.paint(i)
     g.onLayout(() => this.layout())
     g.tick((dt, now) => this.tick(dt, now))
-    g.surface({ down: p => this.down(p), move: p => this.move(p), up: () => this.up() })
+    g.surface({ down: p => this.down(p), move: p => this.move(p), up: (_, cancelled) => this.up(cancelled) })
   }
   private get p(): BridgePlan { return bridgePlan(this.g) }
 
@@ -95,8 +109,7 @@ export class Bridge {
     // All the lights are on. From here on everything is play, and many children leave it by the home button.
     g.earn()
     this.idle = 0
-    void g.instruct(L.tipi.shuffle, { silent: true })
-    if (!this.shuffled) this.speech.say(L.tipi.shuffle, PRIO.task, () => !this.shuffled)
+    if (!this.shuffled && !this.show) this.speech.say(L.tipi.shuffle, PRIO.task, () => !this.shuffled)
   }
   /** Lamp on, one more part in the tune, and somebody climbs out onto the roof. */
   private switchOn(i: number): void {
@@ -106,7 +119,7 @@ export class Bridge {
     if (this.lit[i] && !climber) return
     this.lit[i] = true
     if (climber) {
-      const s = g.add('', { parent: this.train, scale: 0.05 }), guest: RoofGuest = { m: climber, marks: new Set(), sprite: s, slot: i }
+      const s = g.add('', { parent: this.train, scale: 0.05 }), guest: RoofGuest = { m: climber, marks: new Set(), sprite: s, slot: i, men: { row: 0, size: 1 } }
       this.guests[i] = guest
       s.draw(dressed(climber, guest.marks))
       const { x, y, k } = this.roof(i)
@@ -152,8 +165,8 @@ export class Bridge {
       this.windows[i].at(-300 * p.win, p.top - p.deck); this.windows[i].scale = p.win
       this.paint(i)
     })
-    for (const r of this.guests) if (r && r !== this.giant?.guest) { const { x, y, k } = this.roof(r.slot); r.sprite.stop().at(x, y); r.sprite.scale = k }
-    if (this.giant) { this.giant.scale = this.giantSize(this.giant.guest); this.giant.sprite.stop().at(this.giantX(this.giant), p.roof + 2); this.giant.sprite.scale = this.giant.scale }
+    for (const r of this.guests) if (r && r !== this.giant?.guest) { const { x, y, k } = this.roof(r.slot); r.sprite.stop().at(x, y); r.sprite.scale = k; g.clock.stop(r.men); r.men.row = 0 }
+    if (this.giant) { const r = this.giant.guest, fit = this.giantSize(r); if (r) { g.clock.stop(r.men); Object.assign(r.men, fit.men) } this.giant.scale = fit.scale; this.giant.sprite.stop().at(this.giantX(this.giant), p.roof + 2); this.giant.sprite.scale = this.giant.scale }
   }
 
   private tick(dt: number, now: number): void {
@@ -171,7 +184,7 @@ export class Bridge {
       const r = this.guests[i]
       if (r && r !== this.giant?.guest && !g.clock.isTweening(r.sprite)) r.sprite.y = this.roof(i).y - jog
     }
-    for (const r of this.guests) if (r?.marks.has('stack')) r.sprite.$('.tower')?.setAttribute('transform', `scale(${Math.min(1, p.guest / Math.max(0.05, r.sprite.sx)).toFixed(3)} ${Math.min(1, p.guest / Math.max(0.05, r.sprite.sy)).toFixed(3)})`)
+    for (const r of this.guests) if (r) this.poseMen(r)
     if (this.giant?.down && !g.clock.isTweening(this.giant.sprite)) this.giant.sprite.y = p.roof + 2 + this.sag[this.giant.slot]
     ;[...this.glow.children].forEach((c, i) => [...c.children].forEach((b, k) => b.setAttribute('transform', `translate(${(Math.sin(now * 1.7 + k * 0.9 + i) * (5 + k * 1.2)).toFixed(1)} 0)`)))
     for (const s of this.smoke) {
@@ -184,13 +197,22 @@ export class Bridge {
     this.watch(dt)
   }
 
+  /** The tuba players do not grow with their giant. */
+  private poseMen(r: RoofGuest): void {
+    const tower = r.sprite.$('.tower'), { row, size } = r.men
+    if (!tower) return
+    const own = this.p.guest * (1 + (size - 1) * row), k = (v: number) => Math.min(1, own / Math.max(0.05, v)).toFixed(3)
+    tower.setAttribute('transform', `scale(${k(r.sprite.sx)} ${k(r.sprite.sy)})`)
+    for (let i = 0; i < 3; i++) tower.children[i]?.setAttribute('transform', manAt(i, row))
+  }
+
   // ---------------------------------------------------------------- the two toys
 
   /** The train gives a jerk: every guest slides one window along and gets what the passenger there has to give. */
   private shuffle(dir: number): void {
     const { g } = this
     this.ensureLit(); if (this.giant) this.shrink()
-    this.shuffled++; this.idle = 0
+    this.shuffled++; this.idle = 0; this.toy = 'shuffle'
     const old = this.guests, order = dir > 0 ? [0, 1, 2, 3] : [3, 2, 1, 0]
     this.guests = old.map((_, i) => old[(i - dir + 4) % 4])
     const t = { v: 0 }
@@ -206,18 +228,15 @@ export class Bridge {
       const wraps = Math.abs(i - r.slot) > 1, gift = GIFT[this.left[i].plan.who], mine = this.shuffled
       r.slot = i
       wear(r.marks, gift)
-      const { x, y, k } = this.roof(i), s = r.sprite, wait = 0.05 + n * 0.15
+      const { x, k } = this.roof(i), s = r.sprite, wait = 0.05 + n * 0.15
       const arrive = () => { if (mine === this.shuffled && !s.removed) this.unwrap(r, gift) }
       s.rot = 0
       if (wraps) {
-        // Ducks into its window and comes up at the other end.
-        void s.to({ sx: k * 0.7, sy: 0.02, y: y + 20 }, { d: 0.16, ease: 'in' }).then(async () => { if (mine !== this.shuffled) return; s.at(x, y + 40); await s.to({ sx: k, sy: k, y }, { d: 0.3, delay: wait * 0.4, ease: 'back' }); arrive() })
+        // Ducks into its window and comes up at the other end, wherever that is by then: the screen may have been turned.
+        void s.to({ sx: k * 0.7, sy: 0.02, y: s.y + 20 }, { d: 0.16, ease: 'in' }).then(async () => { if (mine !== this.shuffled) return; const { x, y, k } = this.roof(i); s.at(x, y + 40); await s.to({ sx: k, sy: k, y }, { d: 0.3, delay: wait * 0.4, ease: 'back' }); arrive() })
       } else { s.scale = k; void s.to({ rot: dir * -14 }, { d: 0.1 }).then(() => s.to({ rot: 0 }, { d: 0.35, ease: 'back' })); void s.to({ x }, { d: 0.32, ease: 'inOut' }).then(() => g.wait(wait * 0.6)).then(arrive) }
     }
-    if (this.shuffled === 1) {
-      void g.instruct(L.tipi.tapWindow, { silent: true })
-      g.after(1.6, () => { if (!this.grown) this.speech.say(L.tipi.tapWindow, PRIO.task, () => !this.grown) })
-    }
+    if (this.shuffled === 1) g.after(1.6, () => { if (!this.grown && !this.show) this.speech.say(L.tipi.tapWindow, PRIO.task, () => !this.grown) })
   }
   private unwrap(r: RoofGuest, gift: Mark): void {
     const { g } = this
@@ -227,12 +246,17 @@ export class Bridge {
     g.burst(c.x, c.y - 40, { n: 6, colors: [lightOf(r.m), NAVY.stripe], shape: 'star', power: 220, life: 0.5 })
   }
 
-  /** How big somebody can get without losing his hat off the screen. */
-  private giantSize(r: RoofGuest | null): number {
-    const { g, p } = this, room = p.roof - Math.max(g.view.y, -40) - 24
-    if (!r) return Math.min(g.pos(0.92, 1.3), room / 330)
-    const flat = r.marks.has('flat'), high = 160 * (flat ? 0.5 : 1)
-    return Math.min(flat ? 1.8 : g.pos(1.6, 2.1), (room - (r.marks.has('stack') ? TOWER * p.guest : 0)) / high)
+  /**
+   * How big somebody can get without losing his hat off the screen. Everyone is to be equally huge, so a tower of
+   * tuba players that does not fit above its giant has to give way, and not the giant: they stand side by side then.
+   */
+  private giantSize(r: RoofGuest | null): { scale: number; men: RoofGuest['men'] } {
+    const { g, p } = this, top = p.roof - Math.max(g.view.y, -40), room = top - 24, tower = { row: 0, size: 1 }
+    if (!r) return { scale: Math.min(g.pos(0.92, 1.3), room / 330), men: tower }
+    const flat = r.marks.has('flat'), scale = Math.min(flat ? 1.8 : g.pos(1.6, 2.1), room / (flat ? 80 : 160)), high = -perch(r.m, r.marks)[1]
+    if (!r.marks.has('stack') || high * scale + TOWER_H * p.guest <= room) return { scale, men: tower }
+    const man = MAN_H * p.guest, size = Math.min(0.85, Math.max(0.68, (top - 8 - high * scale) / man))
+    return { scale: Math.min(scale, (top - 8 - man * size) / high), men: { row: 1, size } }
   }
   private giantX(q: Giant): number { const half = (!q.guest ? 120 : q.guest.marks.has('flat') ? 140 : 105) * q.scale; return Math.min(this.g.W - half, Math.max(half, this.p.xs[q.slot])) }
 
@@ -240,25 +264,27 @@ export class Bridge {
     const { g } = this
     this.ensureLit()
     if (this.giant) { if (this.giant.slot === i) { this.stomp(); return } this.shrink() }
-    this.grown++; this.idle = 0
-    const r = this.guests[i], sprite = r?.sprite ?? g.add(doll(this.left[i].plan.who === 'twins' ? 'lale' : this.left[i].plan.who as Who, 0, this.left[i].plan.who === 'mujgan' ? 'grumpy' : 'joy'), { parent: this.train, x: this.p.xs[i], y: this.p.roof, scale: this.p.win })
-    const q: Giant = (this.giant = { sprite, slot: i, light: r ? r.m : 0, guest: r, until: Infinity, scale: this.giantSize(r), down: false })
+    this.grown++; this.idle = 0; this.toy = 'giant'
+    const r = this.guests[i], { scale, men } = this.giantSize(r), sprite = r?.sprite ?? g.add(doll(this.left[i].plan.who === 'twins' ? 'lale' : this.left[i].plan.who as Who, 0, this.left[i].plan.who === 'mujgan' ? 'grumpy' : 'joy'), { parent: this.train, x: this.p.xs[i], y: this.p.roof, scale: this.p.win })
+    const q: Giant = (this.giant = { sprite, slot: i, light: r ? r.m : 0, guest: r, until: Infinity, scale, down: false })
     sprite.stop(); sprite.rot = 0; sprite.toFront()
     this.paint(i)
     g.sfx('slideUp', { pitch: 0.7 }); this.speech.drop()
-    const x = this.giantX(q), y = this.p.roof + 2
+    if (r) { r.men.size = men.size; void g.tween(r.men, { row: men.row }, { d: 0.5, delay: 0.06, ease: 'inOut' }) }
+    // Asked anew at every step, because the screen may be turned in between.
+    const y = () => this.p.roof + 2
     void (async () => {
       const k = sprite.scale
       await sprite.to({ sx: k * 1.3, sy: k * 0.7 }, { d: 0.12 }); if (this.giant !== q) return
-      void sprite.to({ x }, { d: 0.42, ease: 'inOut' })
-      void sprite.to({ y: y - g.pos(40, 90) }, { d: 0.3, ease: 'out' })
+      void sprite.to({ x: this.giantX(q) }, { d: 0.42, ease: 'inOut' })
+      void sprite.to({ y: y() - g.pos(40, 90) }, { d: 0.3, ease: 'out' })
       await sprite.to({ sx: q.scale * 0.92, sy: q.scale * 1.08 }, { d: 0.32, ease: 'back' }); if (this.giant !== q) return
-      await sprite.to({ y, sx: q.scale, sy: q.scale }, { d: 0.13, ease: 'in' }); if (this.giant !== q) return
+      await sprite.to({ y: y(), sx: q.scale, sy: q.scale }, { d: 0.13, ease: 'in' }); if (this.giant !== q) return
       q.down = true
       this.impact(1)
       for (let k = 0; k < 4; k++) this.paint(k)
       this.sing(); sound.arrival(g, q.light)
-      if (this.grown === 1) this.speech.say(L.tipi.giant, PRIO.success)
+      if (!this.flagUp) this.speech.say(L.tipi.giant, PRIO.success)
       q.until = g.clock.now + 4
       if (!r) this.stillIroning(q)
       this.raiseFlag()
@@ -285,7 +311,7 @@ export class Bridge {
   private stomp(): void {
     const { g, giant: q } = this
     if (!q?.down) return
-    this.idle = 0; q.until = g.clock.now + 4
+    this.idle = 0; this.toy = 'giant'; q.until = g.clock.now + 4
     void q.sprite.hop(g.pos(46, 80), 0.3).then(() => { if (this.giant === q) this.impact(0.85) })
   }
   private shrink(): void {
@@ -295,7 +321,7 @@ export class Bridge {
     g.sfx('pop', { pitch: 0.6 }); g.sfx('slideDown', { pitch: 1.4, vol: 0.6 })
     void g.tween(this.bow, { v: 0 }, { d: 0.5, ease: 'elastic' })
     q.sprite.stop()
-    if (q.guest) { const { x, y, k } = this.roof(q.guest.slot); q.sprite.at(q.sprite.x, y); void q.sprite.to({ x, scale: k }, { d: 0.25, ease: 'back' }) } else void q.sprite.to({ scale: 0.02, y: p.roof + 40 }, { d: 0.22, ease: 'in' }).then(() => q.sprite.remove())
+    if (q.guest) { const { x, y, k } = this.roof(q.guest.slot); void g.tween(q.guest.men, { row: 0 }, { d: 0.35, ease: 'inOut' }); q.sprite.at(q.sprite.x, y); void q.sprite.to({ x, scale: k }, { d: 0.25, ease: 'back' }) } else void q.sprite.to({ scale: 0.02, y: p.roof + 40 }, { d: 0.22, ease: 'in' }).then(() => q.sprite.remove())
     for (let k = 0; k < 4; k++) this.paint(k)
     this.sing()
   }
@@ -306,13 +332,14 @@ export class Bridge {
   private column(q: Pt): number { const { p } = this, half = WAGON_W(p) / 2 + 3, i = p.xs.findIndex(x => Math.abs(q.x - x) <= half); return q.y > p.roof - 150 * p.guest - 40 && q.y < p.deck + 12 ? i : -1 }
   private onLast(q: Pt): boolean { const { p } = this, half = 66 * p.s; return Math.abs(q.x - p.last) < half && q.y > p.deck - 190 * p.s && q.y < p.deck + 24 }
   private onLoco(q: Pt): boolean { const { p } = this; return Math.abs(q.x - p.loco) < 90 * p.s && q.y > p.deck - 190 * p.s && q.y < p.deck + 24 }
-  private onGiant(q: Pt): boolean { const z = this.giant; return !!z?.down && Math.abs(q.x - z.sprite.x) < (z.guest ? 90 : 95) * z.scale && q.y < this.p.roof && q.y > this.p.roof - (z.guest ? 165 : 330) * z.scale - (z.guest?.marks.has('stack') ? TOWER * this.p.guest : 0) }
+  private onGiant(q: Pt): boolean { const z = this.giant; return !!z?.down && Math.abs(q.x - z.sprite.x) < (z.guest ? 90 : 95) * z.scale && q.y < this.p.roof && q.y > this.p.roof - (z.guest ? 165 : 330) * z.scale - (z.guest?.marks.has('stack') ? (z.guest.men.row ? MAN_H : TOWER_H) * this.p.guest : 0) }
 
   private down(q: Pt): void {
-    this.idle = this.hints = 0
+    const asked = this.show === 'exit'
+    this.idle = this.hints = 0; this.show = null
     if (!this.ready || this.leaving) return
     const { g } = this
-    this.touch = { start: q, at: g.clock.now, mode: 'wait', onLast: this.onLast(q), dx: 0 }
+    this.touch = { start: q, since: 0, asked, mode: 'wait', onLast: this.onLast(q), dx: 0 }
     const i = this.column(q)
     if (this.onGiant(q)) void this.giant!.sprite.squash(0.08)
     else if (i >= 0) { void this.windows[i].squash(0.08); this.guests[i]?.sprite.squash(0.12); g.sfx('tap') }
@@ -328,7 +355,7 @@ export class Bridge {
     const dx = q.x - t.start.x, dy = q.y - t.start.y
     t.dx = dx
     if (t.mode === 'leaving') { this.roll(dx); return }
-    if (t.onLast && this.flagUp && dx > 30 && Math.abs(dx) > Math.abs(dy)) { t.mode = 'leaving'; g.clock.stop(this.train); this.roll(dx) }
+    if (t.onLast && this.flagUp && dx > 30 && Math.abs(dx) > Math.abs(dy)) { t.mode = 'leaving'; t.since = g.clock.now; g.clock.stop(this.train); this.roll(dx) }
     else if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy)) { t.mode = 'done'; this.shuffle(Math.sign(dx)) }
     else if (Math.abs(dy) >= 45 && Math.abs(dy) > Math.abs(dx)) {
       const i = this.column(t.start)
@@ -336,12 +363,14 @@ export class Bridge {
       if (this.onGiant(t.start)) this.stomp(); else if (i >= 0) this.grow(i)
     }
   }
-  private up(): void {
+  /** How far the last wagon has to be pushed: as far as half the screen is wide, and no hand does that by accident. */
+  private get way(): number { return Math.min(780, Math.max(450, this.g.view.w * 0.5)) }
+  private up(cancelled = false): void {
     const t = this.touch
     this.touch = null; this.idle = 0
     if (!t || !this.ready || this.leaving) return
     if (t.mode === 'leaving') {
-      if (t.dx >= LEAVE) { void this.leave(); return }
+      if (!cancelled && t.dx >= this.way && (t.asked || this.g.clock.now - t.since >= SLOW)) { void this.leave(); return }
       // Not a real push: the train rolls back, and everybody has slid along.
       this.speed = 1; this.train.x = 0
       if (t.dx >= 60) this.shuffle(1)
@@ -427,24 +456,42 @@ export class Bridge {
     const { g } = this
     if (!this.ready || this.leaving || this.touch) return
     this.idle += dt
-    const learnt = this.shuffled > 0 && this.grown > 0
+    const learnt = this.shuffled > 0 && this.flagUp
     if (this.idle > 45) { void this.leave(); return }
     if (this.idle < (learnt ? 20 : 6) + this.hints * 11) return
     this.hints++
-    // Push the train, tap a window, by turns, until both have been found.
-    this.showTap = !this.grown && (this.shuffled > 0 || this.hints % 2 === 0)
-    if (learnt) { if (this.hints < 3) this.speech.say(L.mubeccel.lastWagon, PRIO.task) }
-    else if (this.hints > 1 && this.hints < 4) this.speech.say(this.showTap ? L.tipi.tapWindow : L.tipi.shuffle, PRIO.task)
+    // Push the train, tap a window, by turns, until both have been found. Only then, and only after a long rest, the way out.
+    this.show = learnt ? 'exit' : !this.flagUp && (this.shuffled > 0 || this.hints % 2 === 0) ? 'giant' : 'shuffle'
+    if (learnt ? this.hints < 3 : this.hints > 1 && this.hints < 4) this.speech.say(LINE[this.show], PRIO.task)
     void g.showHint()
   }
   nextMove(): Move | null {
     if (!this.ready || this.leaving || this.touch) return null
-    const { p, g } = this
-    if (!this.shuffled && !(this.showTap && !this.grown)) return { drag: [{ x: p.xs[1], y: p.top + 60 }, { x: p.xs[1] + g.pos(180, 150), y: p.top + 60 }] }
-    if (!this.grown) { const i = Math.max(0, this.guests.findIndex(r => r && r.m !== ALL)); return { tap: { x: p.xs[i], y: p.top + 40 * p.s } } }
-    if (!this.flagUp) return null
-    const y = p.deck - 80 * p.s
-    return { drag: [{ x: p.last, y }, { x: p.last + LEAVE + 40, y }] }
+    const { p, g } = this, y = p.deck - 80 * p.s, n = 24
+    switch (this.show ?? (!this.shuffled ? 'shuffle' : !this.flagUp ? 'giant' : 'exit')) {
+      case 'shuffle': return { drag: [{ x: p.xs[1], y: p.top + 60 }, { x: p.xs[1] + g.pos(180, 150), y: p.top + 60 }] }
+      case 'giant': return this.giant && !this.giant.down ? null : { tap: { x: p.xs[this.next()], y: p.top + 40 * p.s } }
+      // Many points make a steady push, neither hasty for the hand nor for the robot.
+      case 'exit': return this.flagUp ? { drag: Array.from({ length: n + 1 }, (_, i) => ({ x: p.last + ((this.way + 40) * i) / n, y })) } : null
+    }
   }
-  helped(): void { this.idle = this.hints = 0 }
+  /** Whose turn it is to be the giant: somebody on the roof, rather not the cat that is as dark as the night, and not who is one already. */
+  private next(): number {
+    const free = [0, 1, 2, 3].filter(i => i !== this.giant?.slot), { guests } = this
+    return free.find(i => guests[i] && guests[i].m !== ALL) ?? free.find(i => guests[i]) ?? free[0]
+  }
+  /**
+   * Tipi was tapped. He shows what has not been found yet, and once everything has, one toy and the other by turns;
+   * what he says is always what the hand does. The way out is not his business. `true` if there is nothing to show.
+   */
+  help(): boolean {
+    const { g } = this
+    this.speech.drop()
+    if (!this.ready || this.leaving) { g.sfx('lokomotif', { pitch: 1.2, vol: 0.5 }); return true }
+    this.idle = this.hints = 0
+    const found = this.shuffled > 0, big = this.flagUp || !!this.giant
+    this.show = this.toy = found !== big ? (found ? 'giant' : 'shuffle') : this.toy === 'shuffle' ? 'giant' : 'shuffle'
+    void g.instruct(LINE[this.show], { silent: true })
+    return false
+  }
 }

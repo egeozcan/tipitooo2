@@ -42,7 +42,7 @@ const PORTRAIT: Lay = {
   bubble: { x: 572, y: 212, w: 156, h: 136, wide: 196, tail: [{ x: 520, y: 298 }, { x: 530, y: 320 }] },
   sign: { x: 350, y: 692 }, gap: { x: 350 + GAP_DX, y: 692 }, ending: { x: 350 + END_DX, y: 692 },
   row: { x: 350, y: 886 }, pitch: n => (n > 3 ? 165 : 150), side: { x: 104, y: 322, w: 176, h: 174 }, cord: { x: 640, y: 722 }, curtain: 615,
-  poster: { x: 350, y: 300, w: 220, h: 270 }, old: [{ x: 110, y: 225 }, { x: 110, y: 395 }, { x: 590, y: 225 }, { x: 590, y: 395 }], peep: { x: 350, y: 520 }, browOff: 210,
+  poster: { x: 350, y: 300, w: 220, h: 270 }, old: [{ x: 110, y: 225 }, { x: 110, y: 395 }, { x: 590, y: 225 }, { x: 590, y: 395 }], peep: { x: 350, y: 520 }, browOff: 204,
 }
 /** A phone lying down: the bubble is smaller and hangs lower, clear of what Tipi says. */
 const PHONE: Lay = { ...LANDSCAPE, bubble: { x: 750, y: 172, w: 138, h: 118, wide: 174, tail: [{ x: 762, y: 249 }, { x: 771, y: 268 }] } }

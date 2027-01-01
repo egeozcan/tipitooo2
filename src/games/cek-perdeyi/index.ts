@@ -15,7 +15,7 @@ export default defineGame(async g => {
   const speech = new Speech(g), tune = new Tune(g), station = new Station(g, speech, tune)
   let bridge: Bridge | null = null
   g.nextMove(() => (bridge ?? station).nextMove())
-  g.onHelp(() => { (bridge ?? station).helped() })
+  g.onHelp(() => (bridge ?? station).help())
   await station.play(plans, step, first)
   g.save('step', nextStep(step, station.unaided))
   g.progress(4, 5)

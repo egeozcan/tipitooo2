@@ -70,9 +70,10 @@ export function rollPaper(): string {
 /** The cardboard tube, end-on. The hole is the roll's mouth. */
 export const rollCore = (): string => `<circle r="${ROLL_CORE}" fill="${P.card}"/><path d="M-15 -16A${ROLL_CORE} ${ROLL_CORE} 0 0 1 12 -18" fill="none" stroke="#DDB98D" stroke-width="4" stroke-linecap="round"/>`
 export type RollMood = 'smile' | 'joy' | 'wow' | 'squint'
-/** Hole and tongue; the eyes and cheeks sit on the paper above it. `r` is the roll's radius. */
-export function rollFace(mood: RollMood, r: number): string {
-  const wide = r > 36, y = wide ? -(ROLL_CORE + r) / 2 - 1 : -r + 5, k = Math.min(1.25, Math.max(0.62, (r - ROLL_CORE) / 34)), g = wide ? r * 0.31 : 11
+const faceSize = (r: number) => ({ wide: r > 36, k: Math.min(1.25, Math.max(0.62, (r - ROLL_CORE) / 34)) })
+/** Eyes on the paper above the hole. `r` is the roll's radius. */
+export function rollEyes(mood: RollMood, r: number): string {
+  const { wide, k } = faceSize(r), y = wide ? -(ROLL_CORE + r) / 2 - 1 : -r + 5, g = wide ? r * 0.31 : 11
   const eye = (s: number) => {
     const x = s * g
     if (mood === 'joy') return line(`M${f1(x - 8 * k)} ${f1(y + 3 * k)}Q${f1(x)} ${f1(y - 9 * k)} ${f1(x + 8 * k)} ${f1(y + 3 * k)}`, C.ink, f1(4.6 * k))
@@ -80,10 +81,16 @@ export function rollFace(mood: RollMood, r: number): string {
     const q = (mood === 'wow' ? 8.6 : 6.8) * k
     return dot(f1(x), f1(y), f1(q), C.ink) + dot(f1(x + q * 0.32), f1(y - q * 0.36), f1(q * 0.34), '#fff')
   }
+  return `<g class="eyes ${mood === 'smile' || mood === 'wow' ? 'blink' : ''}">${eye(-1)}${eye(1)}</g>`
+}
+/** Hole and tongue, and cheeks on the paper beside it. */
+export function rollMouth(mood: RollMood, r: number): string {
+  const { wide, k } = faceSize(r)
   const mouth = mood === 'squint' ? oval(0, 0, 15, 6, P.hole) : mood === 'wow' ? dot(0, 0, 15.5, P.hole) : fill('M-14.500 -4Q0 -11 14.500 -4Q15 14 0 14.500Q-15 14 -14.500 -4Z', P.hole) + oval(0, 10.5, 8, 4, '#E9707F')
   const cheeks = wide ? [-1, 1].map(s => oval(f1(s * (ROLL_CORE + (r - ROLL_CORE) * 0.48)), -4, f1(8.5 * k), f1(6 * k), C.pink, 'opacity=".75"')).join('') : ''
-  return cheeks + mouth + `<g class="eyes ${mood === 'smile' || mood === 'wow' ? 'blink' : ''}">${eye(-1)}${eye(1)}</g>`
+  return cheeks + mouth
 }
+export const rollFace = (mood: RollMood, r: number): string => rollMouth(mood, r) + rollEyes(mood, r)
 
 // ------------------------------------------------------------------ what the occupied cabins lend
 
@@ -97,7 +104,8 @@ const bow = cut.path('M0 0L-34 -20Q-42 0 -34 20ZM0 0L34 -20Q42 0 34 20Z', '#8A49
 
 /** Lent things: how they look and where they sit on the roll (radius `r`). The captain wears them too. */
 export const PROP: Record<Exclude<Theme, 'cay'>, { art: string; onRoll: (r: number) => string }> = {
-  salon: { art: simit, onRoll: r => at(0, -r - 3, simit, 'rotate(-7) scale(.86)') },
+  // On a big roll the simit is a crown above the eyes, on a small one they look out through its hole.
+  salon: { art: simit, onRoll: r => at(0, r > 44 ? -r - 18 : r > 36 ? -r + 3 : -r - 1, simit, 'rotate(-7) scale(.86)') },
   makine: { art: goggles, onRoll: r => at(0, r > 36 ? -(ROLL_CORE + r) / 2 - 1 : -r + 5, goggles, `scale(${f1(Math.max(0.5, r / 62))})`) },
   hamam: { art: beard, onRoll: r => at(0, 20, beard, `scale(${f1(Math.max(0.6, r / 66))})`) },
   depo: { art: lifeRing, onRoll: () => at(0, 0, lifeRing, 'scale(.88)') },

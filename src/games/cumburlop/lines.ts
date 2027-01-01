@@ -22,6 +22,8 @@ export const L = {
     blank: 'Bu kâğıt bomboş! Ne işe yarar acaba?',
     own: 'Bu delikleri sen açmıştın, hatırladın mı?',
     miss: 'Aaa, sığmadı! Değiştir resmi, bir daha dürt!',
+    // The same, where no picture hangs that could be changed.
+    bare: 'Aaa, sığmadı! Boş kancaya bir resim as!',
     drop: 'Koca damla havada kaldı! Dürt de düşsün!',
     show: 'Kâğıtlar bomboş! Canın ne isterse onu as!',
   },

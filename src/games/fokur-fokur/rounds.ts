@@ -54,7 +54,7 @@ export async function rascalRound(k: Kitchen, sheep: Sheep, order: readonly Kind
   let over = false, asked = false
   const done = new Promise<void>(finish => {
     const check = () => { if (!over && !out().length && veg().every(it => it.place === 'pot') && !k.cur) { over = true; finish() } }
-    const welcome = (it: Ingredient) => { if (isRascal(it.kind)) sheep.come() }
+    const toBasket = () => { if (!asked) talk.task(L.tipi.basket, QUEUED); asked = true }
     const catchIt = (it: Ingredient) => {
       const kind = it.kind as Rascal
       if (caught.includes(kind)) return
@@ -63,26 +63,24 @@ export async function rascalRound(k: Kitchen, sheep: Sheep, order: readonly Kind
       k.remove(it); sheep.take(kind); sheep.hungry(false)
       g.hit(); g.sfx('snap', { pitch: 0.8 }); g.sfx('drop'); g.burst(m.x, m.y, { n: 14, shape: ['star', 'paper'], power: 300 })
       if (kind === 'trumpet') g.after(0.25, () => g.sfx('melodi-duut', { pitch: 1.3 }))
-      if (out().length) talk.quietTask(L.tipi.back)
-      else if (veg().some(it => it.place !== 'pot')) talk.task(L.tipi.cook)
+      if (!out().length && veg().some(it => it.place !== 'pot')) talk.task(L.tipi.cook)
       check()
     }
     k.rules = {
       cling: true, pegs: order.length,
-      surfaced: welcome,
       popped: it => {
         if (!isRascal(it.kind)) return
-        welcome(it)
         talk.onceNow(it.kind === 'trumpet' ? L.dondu.trumpet : L.dondu.rascal)
         k.dondu.feel('wow', 1.4)
-        if (asked) talk.quietTask(L.tipi.basket); else talk.task(L.tipi.basket, QUEUED)
-        asked = true
+        toBasket()
       },
-      sunk: it => { if (isRascal(it.kind)) talk.quietTask(L.tipi.back); check() },
+      // A pot that boils over throws its rascals out, too.
+      hung: it => { if (isRascal(it.kind)) toBasket() },
+      sunk: check,
       grabbed: it => { if (isRascal(it.kind) && sheep.here) sheep.hungry(true) },
       dropped: (it, near) => {
         sheep.hungry(false)
-        if (!sheep.here || !near(sheep.mouth, 130)) return false
+        if (!sheep.here || !(near(sheep.mouth, 130) || sheep.has(it.finger!) || sheep.has(it.sprite))) return false
         if (isRascal(it.kind)) { catchIt(it); return true }
         // Vegetables taste of nothing to a basket. Pöh!
         sheep.spit(); g.sfx('gegir', { pitch: 1.5 }); it.feel('wow', 0.8); k.send(it, 'line', { d: 0.55, h: 150, spin: 360 }); g.miss(undefined, { quiet: true })
@@ -105,12 +103,18 @@ export async function rascalRound(k: Kitchen, sheep: Sheep, order: readonly Kind
     }
     k.basket = () => sheep.mouth
   })
+  // Wherever a rascal looks out, and however it got there, the sheep comes for it: without her the round could not end.
+  const watch = () => { if (out().some(it => it.place !== 'pot')) sheep.come() }
+  k.extras.add(watch)
+  // Asked for help, Tipi says what the hand shows.
+  g.onHelp(() => { if (!over) talk.quietTask(k.in('line').some(it => isRascal(it.kind)) ? L.tipi.basket : out().length ? L.tipi.back : L.tipi.cook) })
   k.paused = false
-  const task = rascals.length > 1 ? L.tipi.two : L.tipi.back
-  if (o.opening) talk.onceNow(HABIT[rascals[0]])
-  talk.task(task, o.opening && QUEUED)
+  const begin = () => talk.task(rascals.length > 1 ? L.tipi.two : L.tipi.back, o.opening && QUEUED)
+  // First the pot does it, then she wonders why.
+  if (o.opening) { k.showOff(rascals[0], rascals[0] === 'trumpet' ? 0.3 : 1.7); g.after(0.4, () => { if (asked || over) return; talk.onceNow(HABIT[rascals[0]]); begin() }) } else begin()
   if (o.teach) g.after(1, () => { if (!k.lastTouch) void g.showHint() })
   await done
+  k.extras.delete(watch)
   k.paused = true
   k.rules = { hint: () => null }
   pot.sigh(); pot.feel('joy'); k.dondu.feel('joy', 2)
@@ -131,17 +135,27 @@ export async function recipeRound(k: Kitchen, puzzle: Puzzle): Promise<number> {
   talk.say(secret ? L.dondu.forgot : L.dondu.mixedUp); k.dondu.feel('wow', 2)
   const baby = puzzle.baby ? new Baby(k, target, 0.4, secret) : null, place = baby && g.onLayout(() => baby.at(k.l.baby))
   const demo = () => baby?.perform({ vol: k.stirring ? 0.4 : 1, onStep: i => line.cheer(i) })
-  let asked = !secret, others = 0, judged = false, swapSoon = false, won = false
+  let asked = !secret, others = 0, judged = false, swapSoon = false, won = false, ready = false
   if (baby) { const s = baby.pot.sprite; s.at(k.l.offstage, k.l.baby.y); void s.leap(k.l.baby.x, k.l.baby.y, { d: 0.7, height: 170 }); g.sfx('minik-kikir') }
 
   const right = (it: Ingredient) => target[it.slot] === it.kind, home = (it: Ingredient) => target.indexOf(it.kind)
   const known = (i: number) => line.kerchiefs[i]?.printed
   /** Hangs here although another kerchief is its own. */
   const strays = () => k.in('line').filter(it => !it.flying && !right(it))
+  /** What there is to do now, in the words of Tipi: the same that the hand shows. */
+  const task = () => { const stray = strays()[0]; return k.members.every(right) ? L.tipi.cook : !stray ? L.tipi.back : asked && known(home(stray)) ? L.tipi.pictures : L.tipi.copyBaby }
+  /** Everybody hangs where he belongs: time to cook. Said once, and only if the kerchiefs have said so, too. */
+  const announce = () => {
+    const all = k.members, done = all.every(it => right(it) && !it.flying && it.place !== 'hand')
+    if (!done) { if (strays().length) ready = false; return }
+    if (ready || !all.some(it => it.place === 'line') || !all.every(it => known(it.slot))) return
+    ready = true; talk.task(L.tipi.cook, talk.dondu, () => ready && !won)
+  }
   const winner = new Promise<void>(finish => {
-    const look = (it: Ingredient) => {
+    const look = (it: Ingredient) => { judgePlace(it); if (!won) announce() }
+    const judgePlace = (it: Ingredient) => {
       if (it.place !== 'line' || won) return
-      if (known(it.slot) && right(it)) { line.tie(it.slot, true); it.feel('joy', 1); return }
+      if (known(it.slot) && right(it)) { line.tie(it.slot, true); it.cheerUp(); it.feel('joy', 1); return }
       if (!known(it.slot)) return
       line.flap(it.slot)
       const to = k.l.pegs[home(it)], from = k.l.pegs[it.slot], d = Math.hypot(to.x - from.x, to.y - 88 - from.y) || 1
@@ -164,7 +178,7 @@ export async function recipeRound(k: Kitchen, puzzle: Puzzle): Promise<number> {
       others++; asked = !secret
       if (others % 3 === 0) swapSoon = true
       k.dondu.feel('wow', 1.6); g.miss(undefined, { quiet: true })
-      talk.say(L.dondu.another)
+      ready = false; talk.say(L.dondu.another); talk.task(L.tipi.back, QUEUED, () => k.isCooked && !won)
       // What was right is settled: the picture appears by itself.
       for (const it of k.members) if (right(it) && !known(it.slot)) { line.print(it.slot); g.sfx('snap'); g.hit() }
     }
@@ -199,6 +213,7 @@ export async function recipeRound(k: Kitchen, puzzle: Puzzle): Promise<number> {
       },
     }
   })
+  g.onHelp(() => { if (!won) talk.quietTask(task()) })
   k.paused = false
   if (baby) { talk.task(L.tipi.copyBaby, QUEUED); g.after(1.1, () => { if (!won) demo() }) } else talk.task(L.tipi.pictures, QUEUED)
   await winner
@@ -298,7 +313,11 @@ export async function inventRound(k: Kitchen, lid: Lid, o: { sure: Kind | null }
   })
   // The lid ends the round, so the hand is slow to point at it, unless Tipi is asked.
   function watch(): void { g.hintAfter = k.in('pot').length >= 5 ? LID_AFTER : 6.5; if (askedFor && k.lastTouch > askedFor) askedFor = 0; if (leaned && !k.stirring) { leaned = 0; for (const it of onCloth()) it.sprite.rot = 0 } }
-  g.onHelp(() => { if (!over && lidReady) askedFor = g.clock.now })
+  g.onHelp(() => {
+    if (over) return
+    if (lidReady) askedFor = g.clock.now
+    talk.quietTask(lidReady && !k.cur && !k.in('line').length && k.in('pot').length >= 3 ? L.tipi.lidOn : L.tipi.anything)
+  })
 
   void cloth.to({ scale: 1 }, { d: 0.4, ease: 'back' }); g.sfx('swish', { pitch: 0.7 })
   void lid.rollIn()

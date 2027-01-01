@@ -159,10 +159,16 @@ export class Voyage implements Hands {
       g.sfx('boing', { vol: 0.6 }); void roll.body.hop(26, 0.36); roll.feel('joy'); ship.wiggle(this.at, open)
       return
     }
-    const thing = ship.whatAt(q), exit = open.find(e => inside(q, ship.exit(this.at, e))) ?? (thing.kind === 'loo' ? open.find(e => e === 'loo') : thing.kind === 'room' ? open.find(e => e === thing.room) : undefined)
+    const thing = ship.whatAt(q)
+    // What lies beyond an exit counts as the exit: for the pipe all of it, seen from B3; from next door its mouth stands for the room.
+    const beyond: Place | null = thing.kind === 'loo' ? 'loo' : thing.kind === 'room' ? thing.room : thing.kind !== 'pipe' ? null : this.at === 'B3' ? 'loo' : thing.mouth ? 'B3' : null
+    const exit = open.find(e => inside(q, ship.exit(this.at, e))) ?? open.find(e => e === beyond)
     if (exit) { this.go(exit); return }
     switch (thing.kind) {
       case 'room': ship.perform(thing.room); break
+      // Whoever is curious about the pipe is on to something: that must not call for help, which leads away from it.
+      case 'pipe': this.touches = Math.max(0, this.touches - 1); ship.knockPipe(q); break
+      case 'light': ship.tickleLight(); if (!this.w.greeted) { this.w.greeted = true; say.answer(L.fener.again) } break
       case 'loo':
         // He has had his at the feast: thumb up once more, and a sigh of relief.
         if (this.served.has('loo')) { ship.thumbUp(0); ship.shakeLoo(12); g.sfx('oh'); g.sfx('pop'); break }

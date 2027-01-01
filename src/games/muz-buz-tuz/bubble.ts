@@ -53,7 +53,7 @@ export class Bubble {
     const tail = l.bubble.tail.map((p, i) => cut.circle(p.x - l.bubble.x, p.y - l.bubble.y, i ? 7 : 10, SHEET, { sh: 3 })).join('')
     const part = w / all.length, gold = all.map((t, i) => (o.got.includes(t) ? `<rect x="${-w / 2 + part * i}" y="${-h / 2 - 4}" width="${part + 0.5}" height="${h + 8}" fill="${P.goldLight}"/>` : '')).join('')
     const ticks = all.length > 1 ? all.map((t, i) => { const x = -w / 2 + part * (i + 0.5); return o.got.includes(t) ? dot(x, h * 0.4, 9, C.grass) + line(`M${x - 4} ${h * 0.4}l3 4l6 -8`, SHEET, 3.5) : dot(x, h * 0.4, 7, mix(SHEET, P.velvet, 0.25)) }).join('') : ''
-    const inside = this.dots ? [-34, 0, 34].map(x => dot(x, 4, 11, P.velvet)).join('') : pileArt({ star: o.star, joins: o.helpers }, w * 0.8, h * (all.length > 1 ? 0.8 : 0.84), { marks: o.riddle && !this.told })
-    this.sprite.draw(tail + cut.path(d, SHEET) + `<clipPath id="${clip}"><path d="${d}"/></clipPath><g clip-path="url(#${clip})">${gold}${fill(`M${-w / 2} ${h * 0.34}Q0 ${h * 0.2} ${w / 2} ${h * 0.34}V${h}H${-w / 2}Z`, P.velvet, 'opacity=".07"')}</g><g transform="translate(0 ${all.length > 1 ? -8 : 2})">${inside}</g>${ticks}`)
+    const inside = this.dots ? [-34, 0, 34].map(x => dot(x, 4, 11, P.velvet)).join('') : pileArt({ star: o.star, joins: o.helpers }, w * (all.length > 1 ? 0.8 : 0.76), h * (all.length > 1 ? 0.8 : 0.84), { marks: o.riddle && !this.told, middle: true })
+    this.sprite.draw(tail + cut.path(d, SHEET) + `<clipPath id="${clip}"><path d="${d}"/></clipPath><g clip-path="url(#${clip})">${gold}${fill(`M${-w / 2} ${h * 0.34}Q0 ${h * 0.2} ${w / 2} ${h * 0.34}V${h}H${-w / 2}Z`, P.velvet, 'opacity=".07"')}</g><g transform="translate(0 ${all.length > 1 ? -8 : 0})">${inside}</g>${ticks}`)
   }
 }

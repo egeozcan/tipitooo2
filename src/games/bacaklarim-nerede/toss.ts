@@ -2,7 +2,6 @@ import { C, type Game, type Pt, type Sprite } from '../../kit'
 import type { Band } from './band'
 import { flying, plastered, shapeOf, type Shape } from './dough'
 import { H, P, W } from './palette'
-import type { Who } from './people'
 import { mixPose, ownBody, ownLegs, ownRoot, panHip, trick, type Body } from './poses'
 import { beatOf, FIT, Screen, type Cell } from './screens'
 import type { Usta } from './usta'
@@ -56,7 +55,8 @@ export interface TossOpts {
   landed?: (shape: Shape) => void
   /** Row that throws, for the shop window; whole people throw along both. */
   row?: number
-  touched?: (who: Who) => void
+  /** Somebody in this column has touched it, Naciye first of all. */
+  touched?: (col: number) => void
 }
 
 /** Naciye throws. Everybody to her right gets it for a moment, and every touch reshapes it. */
@@ -86,6 +86,7 @@ export async function toss(g: Game, wall: Wall, usta: Usta, band: Band, o: TossO
   await g.wait(0.11)
   thrower.dough(null)
   g.sfx('whoosh', { pitch: 1.2 }); band.note('naciye')
+  o.touched?.(from)
   g.after(0.35, () => void g.tween(arm, { rx: 14, ry: -44, prop: 0, r: 0, hip: 0 }, { d: 0.3 }))
 
   const px = (i: number, fx: number) => wide.x(i) + fx * FIT, py = (i: number, fy: number) => row0(cells[i].part) + fy * FIT
@@ -104,7 +105,7 @@ export async function toss(g: Game, wall: Wall, usta: Usta, band: Band, o: TossO
     dough.draw(flying(shape)); dough.rot = shape === 'chimney' ? -20 : 0
     void dough.pop(1.5)
     wide.perform(i)
-    o.touched?.(c.who)
+    o.touched?.(i)
     sound(g, c, i)
     const q = wall.toStage({ x: dough.x, y: y0 + dough.y })
     g.burst(q.x, q.y, { n: 6, shape: 'dot', colors: ['#FFF6E2', P.dough, C.lemon], power: 200, life: 0.45, size: 10 })

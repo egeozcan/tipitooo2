@@ -6,7 +6,9 @@ import type { Pt } from '../../kit'
  */
 export interface Cam { x: number; y: number; s: number }
 export const TOWER = -315, TOWER_L = -390, TOWER_R = -240, POLE = 250
-export const SHEET_W = 480, SHEET_H = 180
+export const SHEET_W = 480, SHEET_H = 184
+/** Size of a falling diver and of her holes: even hands stretched overhead leave a strip of paper above and below. */
+export const FIT = 0.94
 /** Distance between two sheets while planning and while somebody falls. */
 export const GAP = 200, GAP_RUN = 340
 /** Water depth, and how far beside the fall line somebody tears her own hole. */

@@ -20,6 +20,7 @@ export const L = {
     whoIsIt: 'Kapağa bir dokun bakalım, kim varmış?',
     tapPot: 'Dokun tencereye, bak neler yapıyor!',
     tapPots: 'Dokun tencerelere, bak neler yapıyorlar!',
+    bedtime: 'Hadi, kazanın kapağını kapat da uyusunlar!',
   },
   dondu: {
     tooting: 'Ayol, bu kazan niye ötüyor?',

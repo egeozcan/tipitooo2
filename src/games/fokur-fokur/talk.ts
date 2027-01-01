@@ -9,8 +9,8 @@ export class Talk {
   private last = ''
   constructor(private g: Game) {}
   get dondu(): boolean { return this.g.isTalking && DONDU.has(this.last) }
-  /** What to do next. `queue`: let the line before it finish. */
-  task(line: string, queue = false): void { this.last = line; void this.g.instruct(line, { queue }) }
+  /** What to do next. `queue`: let the line before it finish. `still`: left out if that is no longer so when its turn comes. */
+  task(line: string, queue = false, still?: () => boolean): void { this.last = line; void this.g.instruct(line, { queue, still }) }
   /** What Tipi repeats from now on, without saying it now. */
   quietTask(line: string): void { void this.g.instruct(line, { silent: true }) }
   say(line: string, queue = false): void { this.last = line; void this.g.say(line, { queue }) }

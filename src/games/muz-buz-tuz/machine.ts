@@ -24,7 +24,11 @@ export interface MachineEvents {
   held: () => void
   /** Where a block lands that is dropped on the magician. */
   hat: () => Pt
+  /** The empty gap was touched. True: it is wanted just like that, and no letter may hop back into it. */
+  empty: () => boolean
 }
+/** Small fingers often tap twice. For so long the second tap must not undo what the first one has done. */
+export const TWICE = 0.75
 /**
  * The sign and the shelf: one gap, one reel with word endings, and the wooden letters. It knows nothing about the show.
  * `letter` is set the moment a block starts to fly, so the newest letter always wins and nothing is ever locked.
@@ -42,6 +46,10 @@ export class Machine {
   private sign: Sprite; private gap: Sprite; private window: Sprite; private strip: Sprite
   private bulbs: SVGElement[]
   private clickedAt = -9
+  /** The letter that left the gap last, and when. */
+  private out: { letter: Letter | null; at: number } = { letter: null, at: -9 }
+  /** Hangs over the gap. It may be taken from there. */
+  private leaning: Letter | null = null
   private chase = { left: 0, step: 0, t: 0 }
   private l!: Lay
 
@@ -69,7 +77,7 @@ export class Machine {
   // ------------------------------------------------------------------ where things are
 
   relayout(l: Lay): void {
-    this.l = l
+    this.l = l; this.leaning = null
     this.sign.at(l.sign.x, l.sign.y); this.gap.at(l.gap.x, l.gap.y); this.window.at(l.ending.x, l.ending.y)
     this.shelf.forEach((s, i) => { const on = i < this.letters.length; s.touchable = on; if (on) { const p = slot(l, i, this.letters.length); s.at(p.x, p.y) } else s.at(-2000, 0) })
     for (const b of this.blocks.values()) if (!b.sprite.held) { b.sprite.stop(); const p = this.placeOf(b); b.sprite.at(p.x, p.y); b.sprite.scale = p.s; b.sprite.rot = 0 }
@@ -85,7 +93,7 @@ export class Machine {
   get signSprite(): Sprite { return this.sign }
   get endingSprite(): Sprite { return this.window }
   /** It lies where it belongs, or near enough to be taken. */
-  ready(l: Letter): boolean { const b = this.make(l), p = this.placeOf(b); return Math.hypot(b.sprite.x - p.x, b.sprite.y - p.y) < 60 }
+  ready(l: Letter): boolean { if (l === this.leaning) return true; const b = this.make(l), p = this.placeOf(b); return Math.hypot(b.sprite.x - p.x, b.sprite.y - p.y) < 60 }
   get held(): boolean { return [...this.blocks.values()].some(b => b.sprite.held) }
 
   // ------------------------------------------------------------------ blocks
@@ -108,7 +116,7 @@ export class Machine {
       onGrab: () => { carried = false; this.face(b, false); this.snd.letter(letter) },
       onMove: () => { const p = this.placeOf(b); if (!carried && Math.hypot(sprite.x - p.x, sprite.y - p.y) > 45) { carried = true; this.on.held() } },
       onEnd: () => this.settle(b, 0.18),
-      onDrop: t => { if (this.nudged(b)) return true; if (t.hat) void this.balance(b); else if (this.letter !== letter && !this.on.touch()) this.insert(letter, 0.13); return true },
+      onDrop: t => { if (this.nudged(b)) return true; if (t.hat) void this.balance(b); else if (this.letter !== letter && !this.on.touch() && !this.justOut(b)) this.insert(letter, 0.13); return true },
       onMiss: () => {
         if (this.nudged(b)) return
         if (this.letter === letter) this.eject()
@@ -126,14 +134,18 @@ export class Machine {
     return true
   }
   private settle(b: Block, d: number, ease: 'out' | 'back' | 'bounce' = 'back'): void {
+    if (this.leaning === b.letter) this.leaning = null
     const p = this.placeOf(b)
     void b.sprite.to({ x: p.x, y: p.y, scale: p.s, rot: 0 }, { d, ease })
   }
   private tapBlock(b: Block): void {
     if (this.on.touch()) return
     if (this.letter === b.letter) { this.eject(); return }
+    if (this.justOut(b)) { void b.sprite.wobble(9); return }
     if (this.letters.includes(b.letter) && !b.onHat) this.insert(b.letter, 0.3)
   }
+  /** Still on its way home after it was taken out: caught by the second half of a fat double tap. */
+  private justOut(b: Block): boolean { return this.out.letter === b.letter && this.g.clock.now - this.out.at < TWICE && !this.ready(b.letter) }
   private tapSlot(i: number): void {
     if (this.on.touch()) return
     // The second half of a fat double tap: its block is already up there.
@@ -142,6 +154,7 @@ export class Machine {
   private tapGap(): void {
     if (this.on.touch()) return
     if (this.letter) return
+    if (this.g.clock.now - this.out.at < TWICE || this.on.empty()) { this.g.fx.ring(this.l.gap.x, this.l.gap.y, 66, P.goldLight); this.snd.tok(0.35); return }
     if (this.last && this.letters.includes(this.last)) this.insert(this.last, 0.3)
     else this.hopAll()
   }
@@ -155,7 +168,7 @@ export class Machine {
   insert(letter: Letter, sec: number): void {
     const { g } = this, b = this.make(letter), old = this.letter
     if (old === letter) return
-    this.letter = this.last = letter
+    this.letter = this.last = letter; this.leaning = null
     this.face(b, false)
     if (old) this.goHome(this.make(old))
     b.sprite.toFront()
@@ -173,7 +186,7 @@ export class Machine {
   eject(falls = false): void {
     if (!this.letter || (!falls && this.g.clock.now - this.clickedAt < 0.6)) return
     const b = this.make(this.letter)
-    this.letter = null
+    this.letter = null; this.out = { letter: b.letter, at: this.g.clock.now }
     if (falls) {
       void b.sprite.to({ rot: 26 }, { d: 0.12 }).then(() => { if (this.letter === b.letter || b.sprite.held) return; const p = this.placeOf(b); void b.sprite.to({ x: p.x, y: p.y, rot: 0, scale: p.s }, { d: 0.45, ease: 'bounce' }); this.g.after(0.18, () => this.snd.tok()) })
     } else this.goHome(b)
@@ -202,7 +215,7 @@ export class Machine {
 
   /** New letters on the shelf. Those that stay keep their block, the others hop away. */
   private deal(letters: readonly Letter[], skip: Block | null = null): void {
-    this.letters = letters
+    this.letters = letters; this.leaning = null
     for (const l of letters) this.make(l)
     let n = 0
     for (const b of this.blocks.values()) {
@@ -277,6 +290,7 @@ export class Machine {
   lean(letter: Letter): void {
     const b = this.make(letter), p = this.placeOf(b), q = this.l.gap
     if (b.sprite.held || this.letter === letter) return
+    this.leaning = letter
     void b.sprite.to({ x: q.x + (p.x - q.x) * 0.2 + 20, y: q.y + 92, rot: -16 }, { d: 0.5, ease: 'back' })
   }
   /** Nobody leans any more: back to the shelf. */

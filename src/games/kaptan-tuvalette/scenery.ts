@@ -21,11 +21,13 @@ export function roomWall(t: Theme, w: number, h: number): string {
   }
   return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">` + bar(x, y, w, h, 0, wall) + pattern[t]() + bar(x, fl - 4, w, 5, 0, mix(wall, P.teak, 0.35)) + bar(x, fl, w, FLOOR, 0, mix(wall, P.teak, 0.62)) + '</svg>'
 }
+/** The teapot on Bahri's table: it can hop on its own. */
+export const TEAPOT =
+  cut.path('M-24 -46C-30 -62 -24 -76 0 -76C24 -76 30 -62 24 -46Z', '#D8452F', { sh: 3 }) + line('M23 -62Q40 -66 36 -78', '#D8452F', 7) + line('M-24 -66Q-40 -64 -34 -50', '#8E2A20', 5) + dot(-9, -62, 4, '#fff') + dot(6, -57, 4, '#fff') + dot(12, -68, 3, '#fff') +
+    cut.path('M-15 -78C-19 -90 -14 -100 0 -100C14 -100 19 -90 15 -78Z', P.gold, { sh: 3 }) + line('M14 -88Q26 -91 24 -99', P.gold, 5) + dot(0, -103, 4.5, '#8E2A20') + line('M30 -108Q24 -118 32 -126Q38 -134 30 -142', '#fff', 5, 'opacity=".8"')
 /** One thing per room that says where we are. Stands on 0,0, about 80 wide. */
 export const FURNITURE: Record<Theme, string> = {
-  cay: cut.rect(-40, -44, 80, 8, 4, P.teak, { sh: 3 }) + bar(-34, -38, 8, 38, 2, darken(P.teak, 0.2)) + bar(26, -38, 8, 38, 2, darken(P.teak, 0.2)) +
-    cut.path('M-24 -46C-30 -62 -24 -76 0 -76C24 -76 30 -62 24 -46Z', '#D8452F', { sh: 3 }) + line('M23 -62Q40 -66 36 -78', '#D8452F', 7) + line('M-24 -66Q-40 -64 -34 -50', '#8E2A20', 5) + dot(-9, -62, 4, '#fff') + dot(6, -57, 4, '#fff') + dot(12, -68, 3, '#fff') +
-    cut.path('M-15 -78C-19 -90 -14 -100 0 -100C14 -100 19 -90 15 -78Z', P.gold, { sh: 3 }) + line('M14 -88Q26 -91 24 -99', P.gold, 5) + dot(0, -103, 4.5, '#8E2A20') + line('M30 -108Q24 -118 32 -126Q38 -134 30 -142', '#fff', 5, 'opacity=".8"'),
+  cay: cut.rect(-40, -44, 80, 8, 4, P.teak, { sh: 3 }) + bar(-34, -38, 8, 38, 2, darken(P.teak, 0.2)) + bar(26, -38, 8, 38, 2, darken(P.teak, 0.2)),
   salon: cut.rect(-42, -150, 84, 66, 18, '#fff', { sh: 3 }) + bar(-34, -142, 68, 50, 12, P.sky) + fill('M-34 -112Q-17 -119 0 -112T34 -112V-100Q34 -92 26 -92H-26Q-34 -92 -34 -100Z', '#2C6CA8') + bar(-3, -142, 6, 50, 0, '#fff') +
     bar(-4, -76, 8, 72, 3, darken(P.teak, 0.15)) + bar(-26, -6, 52, 7, 3, darken(P.teak, 0.15)) + [0, 1, 2, 3].map(i => cut.path(`M-24 ${-16 - i * 13}Q-24 ${-24 - i * 13} 0 ${-24 - i * 13}Q24 ${-24 - i * 13} 24 ${-16 - i * 13}Q24 ${-9 - i * 13} 0 ${-9 - i * 13}Q-24 ${-9 - i * 13} -24 ${-16 - i * 13}Z`, i % 2 ? '#E59A36' : '#D1832A', { sh: 2 }) + [-13, 0, 13].map(x => oval(x, -18 - i * 13, 2.4, 1.5, '#FFF0C0')).join('')).join(''),
   makine: cut.rect(-30, -70, 60, 70, 12, '#C9784A', { sh: 4 }) + bar(-30, -56, 60, 6, 0, '#A85C34') + bar(-30, -20, 60, 6, 0, '#A85C34') + bar(-7, -92, 14, 24, 0, '#A85C34') + cut.circle(0, -108, 27, '#fff', { sh: 3 }) + `<circle cx="0" cy="-108" r="24" fill="none" stroke="#8593A6" stroke-width="6"/>` +
@@ -100,13 +102,16 @@ export function wheelhouseArt(l: Lay): string {
   return cut.rect(x, y, w, h, 10, P.teak, { sh: 6 }) + steps(Math.round(w / 44)).map(i => line(`M${x + 22 + i * 44} ${y + 14}V${y + h - 4}`, darken(P.teak, 0.1), 3)).join('') +
     cut.path(`M${x - 12} ${y + 4}Q${x - 12} ${y - 14} ${x + 14} ${y - 14}H${x + w - 14}Q${x + w + 12} ${y - 14} ${x + w + 12} ${y + 4}Z`, '#fff', { sh: 4 }) + bar(x - 12, y - 1, w + 24, 6, 2, P.coat)
 }
-const RINGS = 5
-/** The funnel with its rings of honour: after the fifth the red ones turn gold, from the bottom up. Bottom middle at 0,0. */
+export const RINGS = 5
+/** The funnel with its rings of honour: after the fifth the red ones turn gold, from the bottom up. They share all the room between foot and cap. Bottom middle at 0,0. */
 export function funnelArt(w: number, h: number, rings: number): string {
-  const top = w * 0.42, foot = w * 0.5, wide = (y: number) => foot + (top - foot) * (-y / h), slot = (h - 84) / RINGS
-  const ring = steps(Math.min(RINGS, rings)).map(i => { const y = -22 - i * slot, a = wide(y), b = wide(y - slot * 0.62); return fill(`M${f1(-a)} ${f1(y)}Q0 ${f1(y + 7)} ${f1(a)} ${f1(y)}L${f1(b)} ${f1(y - slot * 0.62)}Q0 ${f1(y - slot * 0.62 + 7)} ${f1(-b)} ${f1(y - slot * 0.62)}Z`, rings - RINGS > i ? '#FFF3B8' : C.tomato, `class="ring${i}"`) }).join('')
-  return cut.path(`M${-foot} 0L${-top} ${-h}H${top}L${foot} 0Q0 10 ${-foot} 0Z`, P.open, { sh: 6 }) + fill(`M${-foot + 9} -4L${-top + 9} ${-h}H${-top + 24}L${-foot + 26} -1Z`, lighten(P.open, 0.35)) + ring +
-    cut.path(`M${-top - 4} ${-h + 34}L${-top - 1} ${-h}H${top + 1}L${top + 4} ${-h + 34}Q0 ${-h + 42} ${-top - 4} ${-h + 34}Z`, P.coat, { sh: 0 }) + oval(0, -h, top + 1, 8, '#1B2B63') + oval(0, -h + 1, top - 8, 5, '#0F1A40')
+  const top = w * 0.42, foot = w * 0.5, cap = Math.round(h * 0.21), wide = (y: number) => foot + (top - foot) * (-y / h), slot = (h - cap - 20) / RINGS, thick = slot * 0.64
+  const band = (i: number, c: string, more = '') => { const y = -12 - i * slot, a = wide(y), b = wide(y - thick); return fill(`M${f1(-a)} ${f1(y)}Q0 ${f1(y + 8)} ${f1(a)} ${f1(y)}L${f1(b)} ${f1(y - thick)}Q0 ${f1(y - thick + 8)} ${f1(-b)} ${f1(y - thick)}Z`, c, more) }
+  // A golden ring lies on its red one, so that there is something to paint over.
+  const ring = steps(Math.min(RINGS, rings)).map(i => (rings - RINGS > i ? band(i, C.tomato) + band(i, '#FFF3B8', `class="ring${i}"`) : band(i, C.tomato, `class="ring${i}"`))).join('')
+  return cut.path(`M${-foot} 0L${-top} ${-h}H${top}L${foot} 0Q0 10 ${-foot} 0Z`, P.open, { sh: 6 }) + fill(`M${-foot + 9} -4L${-top + 9} ${-h}H${-top + 24}L${-foot + 26} -1Z`, lighten(P.open, 0.35)) +
+    fill(`M${foot - 15} 2L${top - 12} ${-h}H${top}L${foot} 0Z`, darken(P.open, 0.12)) + ring +
+    cut.path(`M${-top - 4} ${-h + cap}L${-top - 1} ${-h}H${top + 1}L${top + 4} ${-h + cap}Q0 ${-h + cap + 8} ${-top - 4} ${-h + cap}Z`, P.coat, { sh: 0 }) + oval(0, -h, top + 1, 8, '#1B2B63') + oval(0, -h + 1, top - 8, 5, '#0F1A40')
 }
 
 const rounded = (pts: readonly { x: number; y: number }[], r: number): string => pts.map((p, i) => {

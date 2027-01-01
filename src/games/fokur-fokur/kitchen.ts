@@ -2,7 +2,7 @@ import { mix, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { Cauldron } from './cauldron'
 import { Ingredient, SIZE, type Place } from './ingredient'
 import { L } from './lines'
-import { RASCALS, TINT, isRascal, type Kind } from './ingredient-art'
+import { RASCALS, TINT, isRascal, type Kind, type Rascal } from './ingredient-art'
 import { GHOST_R, layoutOf, type Layout } from './layout'
 import { P, SOUP } from './palette'
 import { Dondu, placeSpoon } from './people'
@@ -23,6 +23,8 @@ const PAST_END = 360
 const TAP = 14
 /** Reach of a peg, and how far beyond the mouth counts as the soup. */
 const PEG_REACH = 95, SOUP_REACH = 60
+/** So much is enough to finish by itself: less in the direction she stirred, more against it. A stroke shorter than SHY degrees hardly counts. */
+const NEARLY = 0.65, ALMOST = 0.75, SHY = 30
 /** How strongly the habits show while the soup is only standing there. */
 const MILD = 0.32
 const JOKES: Partial<Record<Kind, string>> = { trumpet: L.dondu.tooting, top: L.dondu.spinning, ice: L.dondu.shivering, balloon: L.dondu.floating, feather: L.dondu.giggling }
@@ -32,8 +34,6 @@ export interface Rules {
   hint: () => Move | null
   /** Which way the hint hand would stir now: 1 = cook, -1 = back. */
   way?: () => 1 | -1
-  /** Comes up because somebody stirs backwards. */
-  surfaced?: (it: Ingredient) => void
   popped?: (it: Ingredient) => void
   sunk?: (it: Ingredient) => void
   hung?: (it: Ingredient) => void
@@ -89,7 +89,11 @@ export class Kitchen {
   /** Degrees of stirring that take one ingredient in or out. */
   perStep = 240
   private reader = new StirReader(); private finger: { start: Pt; at: Pt; way: number } | null = null
-  private pending = 0; private auto: { left: number; way: 1 | -1; settling?: boolean } | null = null
+  /** What the finger has asked for and the tape still has to do, in degrees; and what the tape does by itself: it ends with the first pop or sink. */
+  private pending = 0; private auto: { left: number; way: 1 | -1; settling?: Ingredient } | null = null
+  /** The stroke so far: how far it went round, whether it has brought somebody all the way in or out, and whether the finger has gone. */
+  private stroke = { turn: 0, done: false, lifted: false }
+  private boast: { kind: Rascal; until: number } | null = null
   private vel = 0; private lastWay = 0; private scratched = 0; private strain = 0; private whirl = 0; private whirlWay = 1
   private restless = 0; private slosh = 0; private net = 0; private gone = 0; private bubbled = 0; private hummed = 0; private tiptoe = 1
 
@@ -168,7 +172,7 @@ export class Kitchen {
   /** Lets it jump to a new place. Whatever it was doing ends. */
   send(it: Ingredient, place: Place, o: { d?: number; h?: number; spin?: number; land?: () => void } = {}): void {
     this.leaveBobs(it)
-    it.place = place; it.sprite.visible = true; it.peek = 0
+    it.place = place; it.sprite.visible = true; it.peek = 0; it.cheerUp()
     this.fitHit(it)
     void it.sprite.to({ scale: SIZE[place] }, { d: 0.2 })
     it.fly(o.d ?? 0.46, o.h ?? 110, () => { this.landed(it); o.land?.() }, o.spin)
@@ -195,7 +199,8 @@ export class Kitchen {
 
   // ------------------------------------------------------------------ the tape
 
-  private advance(deg: number): void {
+  /** Runs the tape. `one`: no further than the first pop or sink. */
+  private advance(deg: number, one = false): void {
     const back = deg < 0, was = this.spoon
     this.spoon += deg
     this.gurgle(Math.abs(deg), back)
@@ -215,8 +220,8 @@ export class Kitchen {
       if (back) { const d = Math.min(left, 1 - this.p); this.p += d; left -= d } else { const d = Math.min(left, this.p); this.p -= d; left -= d }
       const now = this.noteAt()
       if (now !== before) this.tune.note(it.kind, back ? now : before, back)
-      if (back && this.p >= 1 - 1e-6) this.pop(it)
-      else if (!back && this.p <= 1e-6) { this.sink(it); if (this.show && !this.show.over) return }
+      if (back && this.p >= 1 - 1e-6) { this.pop(it); if (one) return }
+      else if (!back && this.p <= 1e-6) { this.sink(it); if (one || this.performing) return }
     }
   }
   /** Breaks off a show, and off comes the wig. */
@@ -228,13 +233,13 @@ export class Kitchen {
   private surface(it: Ingredient, back: boolean): void {
     this.cur = it
     this.p = back ? 0 : 1
-    if (back) { it.place = 'surface'; it.flight = null; this.fitHit(it); it.sprite.scale = SIZE.surface; this.enterBobs(it); this.tune.splash(true, 0.5); this.tune.note(it.kind, NOTES - 1, true); it.feel('wow', 0.5); this.rules.surfaced?.(it) }
+    if (back) { it.place = 'surface'; it.flight = null; this.fitHit(it); it.sprite.scale = SIZE.surface; this.enterBobs(it); this.tune.splash(true, 0.5); this.tune.note(it.kind, NOTES - 1, true); it.feel('wow', 0.5) }
     else { this.line.tie(it.slot, false); it.feel('wow', 0.5); this.send(it, 'surface', { d: 0.34, h: 90 }); this.g.sfx('whoosh', { vol: 0.5 }); this.tune.note(it.kind, 0, false) }
   }
   /** Out it comes, onto its own peg. */
   private pop(it: Ingredient): void {
     const m = this.pot.at(this.l.bob.x, SOUP_Y - 30), { g } = this
-    this.cur = null
+    this.cur = null; this.arrived()
     g.sfx('pop', { pitch: 0.9 + it.slot * 0.08 }); this.tune.splash(true, 0.8)
     g.burst(m.x, m.y, { n: 14, shape: 'drop', colors: [this.colourNow(), TINT[it.kind]], power: 420, angle: -90, spread: 90, size: 16, life: 0.6 })
     void this.pot.rig.squash(-0.08); this.pot.flash('wow', 0.4)
@@ -242,11 +247,13 @@ export class Kitchen {
     this.launch(it, { d: 0.5, h: 130, spin: 360 })
     this.rules.popped?.(it)
   }
+  /** Somebody is all the way in or out. Whatever the tape was doing by itself is over: the next one is left alone. */
+  private arrived(): void { this.auto = null; this.stroke.done = true }
   private launch(it: Ingredient, o: { d: number; h: number; spin: number }): void {
     if (this.rules.launch) this.rules.launch(it, o); else this.send(it, 'line', { ...o, land: () => this.rules.hung?.(it) })
   }
   private sink(it: Ingredient): void {
-    this.cur = null
+    this.cur = null; this.arrived()
     it.place = 'pot'
     if (!it.flight) { this.leaveBobs(it); it.sprite.visible = false }
     this.g.sfx('bubble', { pitch: 0.55 }); this.pot.flash('yum', 0.5)
@@ -285,12 +292,16 @@ export class Kitchen {
     if (stay.length) { const slots = this.members.map(it => it.slot), order = [...this.members.filter(it => !stay.includes(it)), ...stay]; order.forEach((it, i) => { const moved = it.slot !== slots[i]; it.slot = slots[i]; if (moved && it.place === 'line' && stay.includes(it)) { it.feel('cheeky', 1.2); this.send(it, 'line', { d: 0.35, h: 36 }) } }) }
     go.forEach((it, i) => { this.line.tie(it.slot, false); it.feel('wow', 1); this.send(it, 'pot', { d: 0.4 + i * 0.09, h: 100, spin: -360, land: () => { if (i === go.length - 1 && this.isCooked) this.rules.cooked?.() } }) })
   }
-  /** After the finger has gone, whoever is nearly in or out goes the rest of the way by itself. */
+  /**
+   * After the finger has gone, whoever is nearly in or out goes the rest of the way by itself. So does whoever was only brushed by the tail of a stroke
+   * that had already brought somebody else: it goes back. But a short stroke of its own must get somewhere: it leaves its ingredient half out, and the next one finishes it.
+   */
   private settle(): void {
-    this.pending = 0
-    if (!this.cur || this.auto) return
-    if (this.p >= 0.75) this.auto = { left: (1 - this.p) * this.perStep + 1, way: -1, settling: true }
-    else if (this.p <= 0.25) this.auto = { left: this.p * this.perStep + 1, way: 1, settling: true }
+    this.stroke.lifted = false
+    const it = this.cur, { turn, done } = this.stroke, back = turn < 0, p = this.p, goBack = done || Math.abs(turn) < SHY
+    if (!it || this.auto) return
+    const way = p >= (back ? NEARLY : ALMOST) && (back || goBack) ? -1 : p <= 1 - (back ? ALMOST : NEARLY) && (!back || goBack) ? 1 : 0
+    if (way) this.auto = { left: Infinity, way, settling: it }
   }
 
   // ------------------------------------------------------------------ the finger on the meadow
@@ -298,7 +309,7 @@ export class Kitchen {
   private down(p: Pt): void {
     this.touched(); this.rules.touched?.(p)
     this.finger = { start: p, at: p, way: 0 }
-    this.reader.start(p)
+    this.reader.start(p); this.stroke = { turn: 0, done: false, lifted: false }
     this.g.fx.ring(p.x, p.y, 44, '#ffffff', 0.35)
     if (this.onPot(p)) void this.pot.rig.squash(0.035)
     this.g.sfx('tap', { pitch: 0.7, vol: 0.35 })
@@ -313,8 +324,8 @@ export class Kitchen {
     const f = this.finger
     this.finger = null
     if (!f) return
-    if (f.way < TAP && !cancelled) { this.tapMeadow(p); return }
-    this.settle()
+    this.stroke.lifted = true
+    if (f.way < TAP && !cancelled) this.tapMeadow(p)
   }
   private touched(): void { this.lastTouch = this.g.clock.now }
   /** Adds so many degrees to what the tape still has to do. */
@@ -327,7 +338,7 @@ export class Kitchen {
     const way = Math.sign(deg)
     if (this.lastWay && way !== this.lastWay && Math.abs(this.vel) > 90 && this.g.clock.now - this.scratched > 0.3) { this.scratched = this.g.clock.now; this.tune.scratch() }
     this.lastWay = way
-    this.net += deg
+    this.net += deg; this.stroke.turn += deg
   }
   /** Is this point on the cauldron? */
   onPot(p: Pt): boolean { const q = this.pot.local(p); return (q.x / 265) ** 2 + ((q.y + 140) / 165) ** 2 < 1 || ((q.x / 225) ** 2 + ((q.y - MOUTH.y) / 100) ** 2 < 1) }
@@ -349,12 +360,12 @@ export class Kitchen {
     this.touched(); this.rules.touched?.(p)
     it.before = { place: it.place, slot: it.slot, seat: it.seat, p: this.p, turned: 0 }
     it.finger = p
-    this.reader.start(p)
+    this.reader.start(p); this.stroke = { turn: 0, done: false, lifted: false }; this.pending = 0
     if (this.auto?.settling) this.auto = null
     if (this.cur === it) { this.cur = null; const next = this.in('pot').filter(x => x !== it).at(-1); if (next) { next.peek = 0.7; this.g.after(0.25, () => this.g.sfx('bubble', { pitch: 1.5, vol: 0.5 })) } }
     if (it.place === 'line') { this.line.tie(it.slot, false); this.line.tug(it.slot, -60) }
     this.leaveBobs(it)
-    it.flight = null; it.sprite.rot = 0; it.place = 'hand'
+    it.flight = null; it.sprite.rot = 0; it.place = 'hand'; it.cheerUp()
     it.feel('wow', 0.5)
     this.g.sfx('grab', { pitch: 1.1 })
     this.rules.grabbed?.(it)
@@ -376,7 +387,7 @@ export class Kitchen {
   }
   private letGo(it: Ingredient, cancelled: boolean): void {
     it.mayDrop = it.place === 'hand' && !cancelled && !this.idle
-    if (it.place === 'hand') this.putBack(it); else this.settle()
+    if (it.place === 'hand') this.putBack(it); else this.stroke.lifted = true
   }
   /** Back to where it was taken from. */
   private putBack(it: Ingredient): void {
@@ -475,12 +486,14 @@ export class Kitchen {
   perform(kinds: readonly Kind[], o: ShowOpts = {}): Show {
     this.show?.stop()
     this.pending = 0
+    const all = [...(o.before ?? []), ...kinds], both = (a: Kind, b: Kind) => all.includes(a) && all.includes(b)
     this.show = new Show(this.g, this.pot, this.tune, kinds, {
       ...o,
+      // A joke that only two can make takes its time, even if she stirs on.
+      savour: both('top', 'balloon') || both('ice', 'trumpet'),
       onStep: (k, i) => { if (isRascal(k)) this.joke(k); o.onStep?.(k, i) },
       onTogether: () => {
-        const all = [...(o.before ?? []), ...kinds]
-        if (all.includes('top') && all.includes('balloon')) this.g.after(0.45, () => { if (this.show && !this.show.over) this.pot.wearWig(true) })
+        if (both('top', 'balloon')) this.pot.wearWig(true)
         o.onTogether?.()
       },
     })
@@ -497,8 +510,8 @@ export class Kitchen {
     for (let i = 0; i <= 26; i++) { const a = -Math.PI / 2 + (way * i * Math.PI * 2) / 24; pts.push({ x: grip.x + Math.cos(a) * GHOST_R, y: grip.y + Math.sin(a) * GHOST_R }) }
     return { path: pts }
   }
-  /** Waits until no finger is down, 6 s at most. */
-  async handsOff(): Promise<void> { const until = this.g.clock.now + 6; await this.g.until(() => !this.g.input.busy || this.g.clock.now > until) }
+  /** Waits until no finger is down, but not for long: a child who stirs on and on wants the next soup, too. */
+  async handsOff(): Promise<void> { const until = this.g.clock.now + 2.5; await this.g.until(() => !this.g.input.busy || this.g.clock.now > until) }
 
   // ------------------------------------------------------------------ sound and light of stirring
 
@@ -528,6 +541,8 @@ export class Kitchen {
   private tick(dt: number): void {
     const { pot } = this
     let did = 0
+    // A quick finger is gone before the spoon has caught up with it.
+    if (this.stroke.lifted && !this.pending) this.settle()
     if (this.whirl > 0) {
       // The spoon is beyond anybody's control.
       this.whirl -= dt
@@ -536,8 +551,8 @@ export class Kitchen {
     } else if (this.auto) {
       const a = this.auto, d = Math.min(a.left, 430 * dt)
       a.left -= d
-      if (a.left <= 0.01) this.auto = null
-      did = d * a.way; this.advance(did)
+      if (a.left <= 0.01 || (a.settling && (a.settling !== this.cur || this.idle))) this.auto = null
+      if (!a.settling || this.auto) { did = d * a.way; this.advance(did, true) }
     } else if (this.pending) {
       const d = Math.sign(this.pending) * Math.min(Math.abs(this.pending), FASTEST * dt)
       this.pending = Math.abs(this.pending - d) < 0.05 ? 0 : this.pending - d
@@ -588,9 +603,12 @@ export class Kitchen {
   }
   /** While a rascal is in, its habit shows a little. The pot stays on the ground as long as somebody stirs. */
   private mild(): void {
-    const inside = new Set(this.in('pot').map(it => it.kind)), busy = this.stirring || this.fingerDown || !!this.cur
-    for (const r of RASCALS) this.pot.want[r] = inside.has(r) ? (r === 'balloon' && busy ? 0 : MILD) : 0
+    const inside = new Set(this.in('pot').map(it => it.kind)), at = this.stirring || this.fingerDown, busy = at || !!this.cur
+    if (this.boast && (at || !inside.has(this.boast.kind) || this.g.clock.now > this.boast.until)) this.boast = null
+    for (const r of RASCALS) this.pot.want[r] = r === this.boast?.kind ? 1 : inside.has(r) ? (r === 'balloon' && busy ? 0 : MILD) : 0
   }
+  /** Shows its habit off for a moment, until somebody puts a finger on the meadow. */
+  showOff(kind: Rascal, sec: number): void { this.boast = { kind, until: this.g.clock.now + sec }; this.pot.act(kind) }
   /** The next one to go in stands on tiptoe like a diver. */
   private encourage(dt: number): void {
     if ((this.tiptoe -= dt) > 0) return

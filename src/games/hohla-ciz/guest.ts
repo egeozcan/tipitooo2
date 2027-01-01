@@ -23,7 +23,7 @@ export class Head {
   tilt = 0; sx = 1; sy = 1
   /** Turns only the surface: a melon that rolls under the lines. */
   roll = 0
-  /** Squashed against clean glass, and so not misty at all. */
+  /** Squashed against clean glass, and so not misty at all: 0…1. */
   crisp = 0
   /** How much of the head shows through the pane as it is, because the glass before it is wide open, 0…1; and where that is going. */
   seen = 0; clear = 0
@@ -69,9 +69,9 @@ export class Head {
     if (this.roll) c.rotate((this.roll * Math.PI) / 180)
     paint(c, head, alpha); c.restore()
   }
-  /** Behind the pane: seen wherever it is clear, hidden wherever there is fog. */
-  paintSeen(c: CanvasRenderingContext2D): void {
-    const k = this.crisp ? 0 : this.seen, art = ART[this.who]
+  /** In its real colours, `k` = how much of it. */
+  private paintReal(c: CanvasRenderingContext2D, k: number): void {
+    const art = ART[this.who]
     if (k > 0.98) this.flesh(c, art.body, art.head)
     else if (k > 0.02) {
       // As one picture, so that hair and coat do not show through the face.
@@ -80,14 +80,16 @@ export class Head {
       c.globalAlpha = k; c.drawImage(s.canvas, 0, 0, GW, GH); c.globalAlpha = 1
     }
   }
-  paintMisty(c: CanvasRenderingContext2D): void { if (!this.crisp) { const m = mistOf(this.who); this.flesh(c, m.body, m.head) } }
+  /** Behind the pane: seen wherever it is clear, hidden wherever there is fog. */
+  paintSeen(c: CanvasRenderingContext2D): void { if (!this.crisp) this.paintReal(c, this.seen) }
+  paintMisty(c: CanvasRenderingContext2D): void { if (this.crisp < 1) { const m = mistOf(this.who); this.flesh(c, m.body, m.head) } }
   /** Only the outline, as it shows before anybody has stopped. */
   paintShadow(c: CanvasRenderingContext2D, alpha: number): void { const m = mistOf(this.who); this.flesh(c, m.bodyShade, m.headShade, alpha) }
 
   /** What lies on top of the fog and is never cut. */
   paintTop(c: CanvasRenderingContext2D): void {
     const art = ART[this.who]
-    if (this.crisp) this.flesh(c, art.body, art.head)
+    this.paintReal(c, this.crisp)
     c.save(); this.enter(c)
     c.save(); this.turn(c)
     if (this.who === 'melon' && this.roll) c.rotate((this.roll * Math.PI) / 180)

@@ -1,4 +1,4 @@
-import { cut, darken, lighten, type Game, type Mood, type Sprite } from '../../kit'
+import { cut, darken, el, lighten, type Game, type Mood, type Sprite } from '../../kit'
 import { Actor } from './actor'
 import { lolly, newspaper } from './costume'
 import { silhouette } from './figure'
@@ -37,7 +37,8 @@ export class Folk {
     this.actor = new Actor(g, world, who, world.deckSlot, this.deck)
     this.phase = index * 1.7
     this.prop = g.add('', { parent: this.actor.sprite }); this.brolly = g.add('', { parent: this.actor.sprite, inert: true })
-    this.drips = this.actor.sprite.art.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'))
+    this.drips = el('g', {}, this.actor.sprite.art)
+    for (let i = 0; i < 6; i++) el('path', { d: 'M0 -7Q7 3 0 6Q-7 3 0 -7Z' }, this.drips)
     this.actor.sprite.setHit([-86, -88, 172, 176])
     g.tap(this.actor.sprite, () => this.duck())
     this.rest()
@@ -109,11 +110,13 @@ export class Folk {
     }
     this.wet = Math.max(0, this.wet - dt * 0.06)
     // Water runs down in little beads.
-    const n = this.wet > 0.04 ? 6 : 0
-    if (!n && !this.drips.childNodes.length) return
-    this.drips.innerHTML = Array.from({ length: n }, (_, i) => {
-      const u = (now * (0.5 + (i % 3) * 0.14) + i * 0.37) % 1, x = [-26, 18, -8, 30, -34, 8][i], y = -62 + u * 132
-      return `<path d="M${x} ${y - 7}Q${x + 7} ${y + 3} ${x} ${y + 6}Q${x - 7} ${y + 3} ${x} ${y - 7}Z" fill="${this.world.pool.isTea ? P.tea : '#7FE0E6'}" opacity="${(Math.sin(u * Math.PI) * Math.min(1, this.wet * 4)).toFixed(2)}"/>`
-    }).join('')
+    this.drips.style.display = this.wet > 0.04 ? '' : 'none'
+    if (this.wet <= 0.04) return
+    this.drips.setAttribute('fill', this.world.pool.isTea ? P.tea : '#7FE0E6')
+    ;[...this.drips.children].forEach((bead, i) => {
+      const u = (now * (0.5 + (i % 3) * 0.14) + i * 0.37) % 1
+      bead.setAttribute('transform', `translate(${[-26, 18, -8, 30, -34, 8][i]} ${(-62 + u * 132).toFixed(1)})`)
+      bead.setAttribute('opacity', (Math.sin(u * Math.PI) * Math.min(1, this.wet * 4)).toFixed(2))
+    })
   }
 }

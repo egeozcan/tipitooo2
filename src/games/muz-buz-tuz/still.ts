@@ -35,9 +35,13 @@ export function still(b: Body, joins: readonly Thing[], o: { marks?: boolean; br
   }
   return art
 }
-/** The same, fitted into a frame: its middle at 0,0. */
-export function framed(b: Body, joins: readonly Thing[], w: number, h: number, o: Parameters<typeof still>[2] = {}): string {
-  const tall = stackHeight(b, joins) + (o.marks && joins.includes('yay') ? -30 : 0), s = Math.min(w / (b.w * 1.06), h / tall)
-  return `<g transform="translate(0 ${(h / 2).toFixed(1)}) scale(${s.toFixed(3)})">${still(b, joins, o).replace(STRING, '')}</g>`
+type Look = Parameters<typeof still>[2] & {
+  /** Flat and wide things hang in the middle of the frame, too, instead of standing on its lower edge. */
+  middle?: boolean
 }
-export const pileArt = (p: Pile, w: number, h: number, o: Parameters<typeof still>[2] = {}): string => framed(THINGS[p.star], p.joins, w, h, o)
+/** The same, fitted into a frame: its middle at 0,0. */
+export function framed(b: Body, joins: readonly Thing[], w: number, h: number, o: Look = {}): string {
+  const tall = stackHeight(b, joins) + (o.marks && joins.includes('yay') ? -30 : 0), s = Math.min(w / (b.w * 1.06), h / tall)
+  return `<g transform="translate(0 ${((o.middle ? tall * s : h) / 2).toFixed(1)}) scale(${s.toFixed(3)})">${still(b, joins, o).replace(STRING, '')}</g>`
+}
+export const pileArt = (p: Pile, w: number, h: number, o: Look = {}): string => framed(THINGS[p.star], p.joins, w, h, o)

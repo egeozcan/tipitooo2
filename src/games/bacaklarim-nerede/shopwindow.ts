@@ -6,7 +6,7 @@ import { L } from './lines'
 import { KINDS, Passer } from './passers'
 import { H } from './palette'
 import type { Who } from './people'
-import { Drawing, outcome, possible, same, towards, type Plan } from './plans'
+import { Drawing, outcome, possible, towards, type Plan } from './plans'
 import type { Memory } from './memory'
 import { awning, chain, dusk, shutter, sill, strap, street } from './street'
 import type { Talk } from './talk'
@@ -147,14 +147,15 @@ export class ShopWindow {
     this.flying = true
     wall.lock('toss', true)
     const last = wall.at(2, n.row)!
-    n.pan = 0
-    const shape = await toss(g, wall, usta, band, { end: 'usta', row: n.row })
+    g.clock.stop(n, ['pan']); n.pan = 0
+    const d = this.drawing
+    d?.watch()
+    const shape = await toss(g, wall, usta, band, { end: 'usta', row: n.row, touched: c => d?.touch(c) })
     n.s.rigs[0].dough(null)
     wall.lock('toss', false)
     this.throws++
     for (const p of this.passers) void p.s.hop(16, 0.3)
-    const d = this.drawing
-    if (d && !d.done && same(d.plan, plan, memory.path)) { d.develop(); memory.landed++; this.lastPlan = d.plan } else if (d) wall.hopTogether(last.who, last)
+    if (d?.landed(plan)) { memory.landed++; this.lastPlan = d.plan; wall.hopTogether('naciye', n) } else if (d) wall.hopTogether(last.who, last)
     if (shape === 'tache') memory.moustache = true
     void usta.wonder()
     await g.wait(1.5)
@@ -173,10 +174,10 @@ export class ShopWindow {
     if (this.drawing && !this.drawing.done) return
     if (this.drawing) { await g.wait(0.9); await this.drawing.leave(); this.drawing = null }
     if (this.closed) return
-    const now = outcome(wall), list = possible(wall, memory.moustache).filter(p => !same(p, now, memory.path) && !(this.lastPlan && same(p, this.lastPlan, true)))
+    const now = outcome(wall), list = possible(wall, memory.moustache).filter(p => p.shape !== now.shape && p.shape !== this.lastPlan?.shape)
     const old = memory.missed && list.find(p => p.shape === memory.missed!.shape)
     memory.missed = null
-    this.drawing = new Drawing(g, old || g.rnd.pick(list), memory.path, () => drawingInWindow(g))
+    this.drawing = new Drawing(g, old || g.rnd.pick(list), memory.path ? wall.cols : 0, () => drawingInWindow(g), () => wall.hopTogether('naciye'))
   }
 
   // ------------------------------------------------------------------ help
@@ -186,7 +187,7 @@ export class ShopWindow {
     const { wall } = this.s, c = [0, 1, 2].find(i => wall.matches(i)) ?? this.swaps % 3, o = [1, 2].map(k => (c + k) % 3).find(i => !wall.matches(i)) ?? (c + 1) % 3
     return { drag: [wall.at(c, 1)!.s.sprite, wall.at(o, 1)!.s.sprite] }
   }
-  private get plan(): Move | null { const { wall, memory } = this.s, d = this.drawing; return d && !d.done ? towards(d.plan, wall, memory.path) : null }
+  private get plan(): Move | null { const { wall } = this.s, d = this.drawing; return d && !d.done ? towards(d.plan, wall) : null }
   private next(): Move | null {
     const { wall } = this.s
     if (this.closed || wall.locked || !wall.calm) return null

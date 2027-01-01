@@ -13,6 +13,8 @@ export interface ShowOpts {
   /** Octaves above the big pot. */
   up?: number
   vol?: number
+  /** Everything together always lasts as long as it should. */
+  savour?: boolean
   onStep?: (kind: Kind, index: number) => void
   onTogether?: () => void
   onEnd?: () => void
@@ -36,7 +38,7 @@ export class Show {
   get elapsed(): number { return this.t }
   update(dt: number): void {
     if (this.over) return
-    this.t += dt * this.speed
+    this.t += dt * (this.told && this.o.savour ? 1 : this.speed)
     const { pot, kinds, step, o } = this, i = Math.floor(this.t / step), vol = o.vol ?? 1
     const tick = Math.floor((this.t / step) * NOTES)
     while (this.tick < tick && !this.over) {

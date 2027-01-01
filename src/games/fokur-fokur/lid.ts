@@ -4,6 +4,8 @@ import { MOUTH, lidArt } from './pot-art'
 
 /** Its size while it lies on the grass. */
 const LYING = 0.4, REACH = 200
+/** And as a hat. */
+const HAT = 0.36
 
 /** The big lid. It lies still on the grass: whoever puts it on has decided to. */
 export class Lid {
@@ -84,7 +86,7 @@ export class Lid {
   async hat(height = 70): Promise<void> {
     const { head } = this.k.dondu
     this.unhook(); this.place = 'fly'; this.worn = true; this.k.tune.tin(1, 0.7)
-    void this.dome.to({ scale: 0.42, rot: -6 }, { d: 0.35 })
+    void this.dome.to({ scale: HAT, rot: -9 * this.k.l.dondu.side }, { d: 0.35 })
     if (height > 200) { this.sprite.rot = 720; void this.sprite.to({ rot: 0 }, { d: 0.9 }) }
     await this.sprite.leap(head.x, head.y, { d: height > 200 ? 0.9 : 0.4, height })
     this.k.tune.tin(0.9, 0.9)

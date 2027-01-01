@@ -31,7 +31,7 @@ export class Ingredient {
   mayDrop = false
   /** Where it would rather be looked for: drawn with a sidelong glance. */
   private look: [number, number] = [0, 0]
-  private mood: Look = 'smile'; private moodFor = 0; private rest: Look = 'smile'
+  private mood: Look = 'smile'; private moodFor = 0; private rest: Look = 'smile'; private restLook: [number, number] = [0, 0]
 
   constructor(g: Game, readonly kind: Kind, parent: Sprite) {
     this.sprite = g.add(ingredientArt(kind), { parent })
@@ -39,12 +39,14 @@ export class Ingredient {
   }
   /** Changes its face, for a while or for good. */
   feel(mood: Look, sec = 0, look: [number, number] = [0, 0]): void {
-    if (!sec) this.rest = mood
+    if (!sec) { this.rest = mood; this.restLook = look }
     this.moodFor = sec
     if (mood === this.mood && look[0] === this.look[0] && look[1] === this.look[1]) return
     this.mood = mood; this.look = look
     this.sprite.draw(ingredientArt(this.kind, mood, look))
   }
+  /** Whatever it was sulking about is over: a smile again, as soon as the short face it makes just now is gone. */
+  cheerUp(): void { this.rest = 'smile'; this.restLook = [0, 0]; if (this.moodFor <= 0) this.feel('smile') }
   get hook(): number { return hookOf(this.kind) * SIZE.line }
   /** Starts an arc from wherever it is; the kitchen leads it to its place. */
   fly(d: number, h: number, land?: () => void, spin = 0): void { this.flight = { t: 0, d, h, from: { x: this.sprite.x, y: this.sprite.y }, spin, land } }
@@ -52,7 +54,7 @@ export class Ingredient {
 
   /** Moves towards `target`, which may itself be moving. */
   update(dt: number, target: Pt): void {
-    if (this.moodFor > 0 && (this.moodFor -= dt) <= 0) this.feel(this.rest)
+    if (this.moodFor > 0 && (this.moodFor -= dt) <= 0) this.feel(this.rest, 0, this.restLook)
     const f = this.flight, s = this.sprite
     if (f) {
       f.t = Math.min(1, f.t + dt / f.d)

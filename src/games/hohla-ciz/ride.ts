@@ -343,6 +343,7 @@ export class Ride {
     this.idle = -2
     if (asked) this.askedAt = g.clock.now
     if (this.scene) { if (this.scene.hint(asked)) this.showMove(); return }
+    if (!this.onRing || g.clock.now < this.open) { if (asked) speech.say(L.tipi.draw, { asked }); return }
     if (!asked && !this.move()) return
     const say = (text: string) => speech.say(text, { times: 2, instruct: true, asked })
     if (glass.ink < ENOUGH) {

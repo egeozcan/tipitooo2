@@ -10,6 +10,8 @@ export class Speech {
   private owed: string | null = null
   private next: { text: string; until: number; still?: () => boolean } | null = null
   private last = { text: '', at: -99 }
+  /** When the newest wish was made, until it has been heard to its end for the first time. */
+  private wished: number | null = null
   /** What Tipi repeats. */
   task = ''
   constructor(private g: Game) { g.tick((_dt, now) => this.flush(now)) }
@@ -24,14 +26,16 @@ export class Speech {
   /** As soon as it is quiet, or never. */
   soon(text: string, within = 3, still?: () => boolean): void { this.next = { text, until: this.g.clock.now + within, still } }
   /** What has to be done now. */
-  want(text: string): void { this.set(text); this.owed = text }
+  want(text: string): void { this.set(text); this.owed = text; this.wished = this.g.clock.now }
+  /** Somebody has only just begun to say what he needs: he has to be heard before he gets it. */
+  get opening(): boolean { return this.wished != null && this.g.clock.now - this.wished < 4 }
   /** The same without insisting: the first word of the child may cut it off. */
   invite(text: string): void { this.set(text); this.now(text) }
   private set(text: string): void { this.task = text; void this.g.instruct(text, { silent: true }) }
   /** A wish that was talked over the first time comes once more when it is quiet. */
   owe(): void { if (this.task) this.owed = this.task }
   repeat(): void { if (this.task) this.speak(this.task, true) }
-  forget(): void { this.owed = null; this.next = null }
+  forget(): void { this.owed = this.next = this.wished = null }
   get quiet(): boolean { return !this.g.isTalking && !this.current && !this.next && !this.owed }
   /** Just heard to its end: no need to say it again. */
   fresh(text: string): boolean { return this.last.text === text && this.g.clock.now - this.last.at < 5 }
@@ -44,6 +48,7 @@ export class Speech {
       if (this.current !== mine) return
       this.current = null; this.last = { text, at: this.g.clock.now }
       if (this.owed === text) this.owed = null
+      if (this.task === text) this.wished = null
     })
   }
   private flush(now: number): void {

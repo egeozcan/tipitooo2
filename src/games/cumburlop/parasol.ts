@@ -14,6 +14,8 @@ export class Parasol {
   private readonly root: Sprite; private readonly canopy: SVGGElement; private readonly handle: Sprite
   private readonly drag: DragControl
   private shiver = 0
+  /** The markup on the screen; redrawn only when something about it has changed. */
+  private drawn = ''
   /** Water on top after many drenchings. */
   private readonly puddle = { left: 1 }
 
@@ -61,7 +63,7 @@ export class Parasol {
     if (!this.root.visible) return
     const r = ring(this.g.portrait), f = Math.max(-0.12, this.fold), foot = this.g.pos(598, 748)
     if (!this.handle.held) this.handle.at(r.x, r.top + (r.bottom - r.top) * Math.max(0, this.fold))
-    this.shiver *= Math.exp(-dt * 4)
+    this.shiver = this.shiver < 0.01 ? 0 : this.shiver * Math.exp(-dt * 4)
     const sh = Math.sin(now * 50) * this.shiver * 5, w = 118 - 92 * f, rim = r.top - 62 + 74 * f, tip = r.top - 168, x = r.x
     // Five gores between the tip and the scalloped rim; they close up as the ring comes down.
     const gores = Array.from({ length: 5 }, (_, i) => {
@@ -71,7 +73,8 @@ export class Parasol {
       return `<path d="M${x + sh} ${tip}${edge(x0)}Q${((x0 + x1) / 2).toFixed(1)} ${(rim + 26).toFixed(1)} ${x1.toFixed(1)} ${rim.toFixed(1)}${back(x1)}Z" fill="${i % 2 ? P.cream : P.magenta}"/>`
     }).join('')
     const puddle = this.puddle.left > 0.05 && f > 0.5 ? `<path d="${smooth([[x - 16, tip + 34], [x + 2, tip + 10], [x + 18, tip + 36], [x + 20, tip + 66], [x, tip + 80], [x - 19, tip + 62]])}" fill="${P.aqua}" opacity="${this.puddle.left}"/>` : ''
-    setMarkup(this.canopy, `<path d="M${x} ${tip}V${foot}" stroke="${C.ink}" stroke-width="13" opacity=".14" transform="translate(4 4)"/><path d="M${x} ${tip - 10}V${foot}" stroke="${P.cream}" stroke-width="13" stroke-linecap="round"/><path d="M${x + 3} ${tip}V${foot}" stroke="#E3CFA8" stroke-width="4"/>${cut.path(`M${x - 46} ${foot + 8}Q${x - 40} ${foot - 22} ${x} ${foot - 22}Q${x + 40} ${foot - 22} ${x + 46} ${foot + 8}Z`, P.deep, { sh: 5 })}
-      <g opacity=".14" transform="translate(5 9)"><path d="M${x} ${tip}L${x - w} ${rim}H${x + w}Z" fill="${C.ink}"/></g>${gores}${puddle}<circle cx="${x + sh}" cy="${tip - 8}" r="10" fill="${P.sun}"/>`)
+    const art = `<path d="M${x} ${tip}V${foot}" stroke="${C.ink}" stroke-width="13" opacity=".14" transform="translate(4 4)"/><path d="M${x} ${tip - 10}V${foot}" stroke="${P.cream}" stroke-width="13" stroke-linecap="round"/><path d="M${x + 3} ${tip}V${foot}" stroke="#E3CFA8" stroke-width="4"/>${cut.path(`M${x - 46} ${foot + 8}Q${x - 40} ${foot - 22} ${x} ${foot - 22}Q${x + 40} ${foot - 22} ${x + 46} ${foot + 8}Z`, P.deep, { sh: 5 })}
+      <g opacity=".14" transform="translate(5 9)"><path d="M${x} ${tip}L${x - w} ${rim}H${x + w}Z" fill="${C.ink}"/></g>${gores}${puddle}<circle cx="${x + sh}" cy="${tip - 8}" r="10" fill="${P.sun}"/>`
+    if (art !== this.drawn) { this.drawn = art; setMarkup(this.canopy, art) }
   }
 }

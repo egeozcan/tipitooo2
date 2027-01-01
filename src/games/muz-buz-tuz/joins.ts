@@ -68,10 +68,16 @@ const nightcap = (b: Body): string => {
 const zzz = (x: number, y: number): string => [[0, 0, 1], [26, -30, 0.72], [44, -54, 0.5]].map(([dx, dy, s]) => put(x + dx, y + dy, line('M-11 -12H11L-11 12H11', C.snow, 8), `scale(${s}) rotate(8)`)).join('')
 const honeyRun = (b: Body): string => {
   const { x, y, w } = b.head, r = w * 0.56, d = max(50, b.h * 0.3)
-  return put(x, y, cut.path(`M${-r} 6C${-r - 4} -20 ${r + 4} -22 ${r} 6C${r + 4} 20 ${r * 0.92} ${d * 0.5} ${r * 0.82} ${d * 0.5}C${r * 0.66} ${d * 0.5} ${r * 0.72} 22 ${r * 0.56} 20C${r * 0.4} 20 ${r * 0.44} ${d} ${r * 0.26} ${d}C${r * 0.08} ${d} ${r * 0.16} 28 ${-r * 0.04} 26C${-r * 0.2} 26 ${-r * 0.14} ${d * 0.62} ${-r * 0.3} ${d * 0.62}C${-r * 0.46} ${d * 0.62} ${-r * 0.36} 22 ${-r * 0.56} 22C${-r * 0.7} 22 ${-r * 0.66} ${d * 0.86} ${-r * 0.82} ${d * 0.86}C${-r} ${d * 0.86} ${-r * 0.94} 22 ${-r} 6Z`, P.honey, { sh: 3 }) +
+  const d1 = `M${-r} 6C${-r - 4} -20 ${r + 4} -22 ${r} 6C${r + 4} 20 ${r * 0.92} ${d * 0.5} ${r * 0.82} ${d * 0.5}C${r * 0.66} ${d * 0.5} ${r * 0.72} 22 ${r * 0.56} 20C${r * 0.4} 20 ${r * 0.44} ${d} ${r * 0.26} ${d}C${r * 0.08} ${d} ${r * 0.16} 28 ${-r * 0.04} 26C${-r * 0.2} 26 ${-r * 0.14} ${d * 0.62} ${-r * 0.3} ${d * 0.62}C${-r * 0.46} ${d * 0.62} ${-r * 0.36} 22 ${-r * 0.56} 22C${-r * 0.7} 22 ${-r * 0.66} ${d * 0.86} ${-r * 0.82} ${d * 0.86}C${-r} ${d * 0.86} ${-r * 0.94} 22 ${-r} 6Z`
+  // a dark rim, or nobody could see it on the orange battery and in its own jar
+  return put(x, y, cut.path(d1, P.honey, { sh: 3, attrs: `stroke="${P.honeyRim}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"` }) +
     fill(`M${-r * 0.84} -2C${-r * 0.5} -14 ${r * 0.1} -14 ${r * 0.3} -9C0 -4 ${-r * 0.5} 0 ${-r * 0.8} 8Z`, P.honeyLight) + oval(r * 0.26, d - 9, r * 0.05 + 2, 6, P.honeyLight))
 }
-const noteArt = (x: number, y: number, s: number, c: string): string => put(x, y, line('M8 0V-44Q26 -40 24 -22', c, 7) + oval(-2, 2, 12, 9, c, 'transform="rotate(-18)"'), `scale(${s})`)
+/** With a dark edge: in a riddle the notes are all that is left of the bell, and they hang in front of a pale bubble. */
+const noteArt = (x: number, y: number, s: number, c: string): string => {
+  const shape = (col: string, more: number) => line('M8 0V-44Q26 -40 24 -22', col, 8 + more) + oval(-2, 2, 12 + more / 2, 9 + more / 2, col, 'transform="rotate(-18)"')
+  return put(x, y, shape(P.velvet, 11) + shape(c, 0), `scale(${s})`)
+}
 /** Flashes that fly off the head, with an orange edge: they are all that a riddle shows of the battery. On top only if nothing else may sit there. */
 const flash = (x: number, y: number, s: number, rot: number, side: 1 | -1 = 1): string =>
   put(x, y, `<g stroke="#E0520F" stroke-width="17" stroke-linejoin="round">${bolt(1, '#E0520F')}</g>` + bolt(1, C.lemon), `scale(${side * s} ${s}) rotate(${rot})`)

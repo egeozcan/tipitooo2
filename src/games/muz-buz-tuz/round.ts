@@ -69,7 +69,7 @@ export class Round implements Mode {
     guide.lead(null)
     await this.untried()
   }
-  private lead(): void { this.guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), tell: () => this.tell(), spin: () => this.ending(), turned: () => this.mem.turned++, after: () => (this.order ? 6 : this.tried ? 4.5 : 1.5) }) }
+  private lead(): void { this.guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), tell: () => this.tell(), spin: () => this.ending(), turned: () => this.mem.turned++, after: () => (this.order ? 6 : this.tried.length ? 4.5 : 1.5), early: () => !!this.plan.play && !this.w.touches && this.w.curtain.openFor > 1.5 }) }
   /** Until nobody holds a block. */
   private async letGo(): Promise<void> { const { w } = this; if (w.machine.held) await w.g.until(() => !w.machine.held) }
 
@@ -80,7 +80,7 @@ export class Round implements Mode {
   private async tryOut(): Promise<boolean> {
     const { w, plan } = this, { g } = w, all = plan.letters(plan.act.endings[0]).length
     const since = () => (this.seen.size ? g.clock.now - this.began : 0)
-    const enough = () => (this.seen.size >= all ? w.sinceTouch > 1.6 || this.swaps >= 6 : since() > 26 && !g.isTalking)
+    const enough = () => (this.tried.length >= all ? w.sinceTouch > 1.6 || this.swaps >= 6 : since() > 26 && !g.isTalking)
     await g.until(() => !w.machine.held && ((enough() && w.shown) || this.swaps >= 11 || since() > 42))
     return w.shown
   }
@@ -133,7 +133,7 @@ export class Round implements Mode {
     if (word === 'ay' && !w.machine.letter) this.moons++
     if (this.needs(word)) { this.guide.word(true); this.accept(word as Thing, true); return }
     this.guide.word(!this.order)
-    if (!this.order) { w.quiet = 0; if (this.tried) w.say.task = L.tipi.guide.other }
+    if (!this.order) { w.quiet = 0; if (this.tried.length) w.say.task = L.tipi.guide.other }
     const kept = !!this.order?.got.length && !this.granted
     if (kept && w.pile && (w.pile.has(word as Thing) || w.pile.root.data.word === word)) { w.show(w.pile); return }
     w.pof(word as Thing | Lump, kept)
@@ -168,7 +168,13 @@ export class Round implements Mode {
       else if (!o.riddle) w.say.soon(L.tipi.piles[word], 1)
     }
     w.busy(stand + (last ? 1 : 0.1))
-    if (this.swaps >= HASTY) counts(); else g.after(stand, () => { if (v === w.version) counts() })
+    if (this.swaps >= HASTY) { counts(); return }
+    void (async () => {
+      await g.wait(stand)
+      // Made while the guest was still saying what he needs: he finishes his sentence, it gets its name, and then it is his.
+      if (w.say.opening) { await g.until(() => !w.say.opening); await g.wait(0.6) }
+      if (v === w.version) counts()
+    })()
   }
 
   /** The guest gets the trick, and Zühtü takes the bow. */
@@ -225,6 +231,8 @@ export class Round implements Mode {
     if (!this.isAct || this.needs('ay')) return 1.2
     return this.moons ? null : 3
   }
+  /** Who wishes for the moon keeps it, too: nobody puts a letter in front of it by touching the gap. */
+  wantsEmpty(): boolean { return !!this.order && wantedOf(this.order).includes('ay') && (!this.isAct || this.granted || this.needs('ay')) }
   tapPile(): void { this.w.blow() }
   tapGuest(): void {
     const { w } = this
@@ -244,14 +252,14 @@ export class Round implements Mode {
     const s = spell(need)
     return s.ending !== m.ending ? { do: 'ending' } : s.letter ? { do: 'letter', word: need } : m.letter ? { do: 'empty' } : null
   }
-  /** The child has put a letter into the gap. The moon comes without one. */
-  private get tried(): boolean { return [...this.seen].some(word => spell(word).letter) }
+  /** Words that the child has made with a letter. The moon comes without one. */
+  private get tried(): Word[] { return [...this.seen].filter(word => spell(word).letter) }
   /** A letter that has not been in the gap yet. */
   private untouched(): Letter | undefined { const { machine: m } = this.w; return m.letters.find(x => m.letter !== x && ![...this.seen].some(word => spell(word).letter === x)) }
   private tell(): boolean { const { order: o, w } = this; return !!o?.riddle && w.bubble.tell() }
   private line(): string | null {
     const goal = this.goal(), { guide } = L.tipi
-    if (!this.order) return this.tried ? guide.other : guide.start
+    if (!this.order) return this.tried.length ? guide.other : guide.start
     return goal?.do === 'ending' ? guide.ending : goal?.do === 'empty' ? guide.take : this.w.say.task
   }
   /** While everybody is happy there is nothing to do; whoever wants to touch something may tickle somebody, once. */

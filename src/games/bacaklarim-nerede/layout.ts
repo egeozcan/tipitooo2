@@ -19,13 +19,14 @@ export const BENCH_FRONT = 982
 export interface UstaSpot { x: number; y: number; s: number }
 /** Nuri Usta, by the middle of his head. He is as big as the wall allows. */
 export const ustaAt = (g: Game, n: number): UstaSpot =>
-  g.portrait ? { x: 580, y: 892, s: 0.92 } : n <= 2 ? { x: 882, y: 420, s: 1.2 } : n === 3 ? { x: 903, y: 432, s: 1.05 } : { x: 919, y: 440, s: 0.9 }
-export const ustaInWindow = (g: Game): UstaSpot => { const [x, y, s] = g.pos([888, 408, 0.98], [588, 262, 0.9]); return { x, y, s } }
-export const drawingAt = (g: Game, n: number): UstaSpot => {
-  const [x, y, s] = g.pos(n <= 3 ? [903, 236, 1.05] : [919, 246, 1], [376, 884, 1.12])
+  g.portrait ? { x: 580, y: 884, s: 0.86 } : n <= 2 ? { x: 882, y: 420, s: 1.2 } : n === 3 ? { x: 903, y: 432, s: 1.05 } : { x: 919, y: 440, s: 0.9 }
+export const ustaInWindow = (g: Game): UstaSpot => { const [x, y, s] = g.pos([888, 408, 0.98], [454, 232, 0.82]); return { x, y, s } }
+/** `map`: the sheet is taller, with a map of the wall below the portrait. */
+export const drawingAt = (g: Game, n: number, map: boolean): UstaSpot => {
+  const [x, y, s] = g.pos(n <= 3 ? [903, 236, 1.05] : [919, 246, 1], map ? [384, 904, 1.02] : [384, 884, 1.12])
   return { x, y, s }
 }
-export const drawingInWindow = (g: Game): UstaSpot => { const [x, y, s] = g.pos([888, 222, 0.96], [408, 236, 1]); return { x, y, s } }
+export const drawingInWindow = (g: Game): UstaSpot => { const [x, y, s] = g.pos([888, 222, 0.96], [245, 226, 0.9]); return { x, y, s } }
 export const choiceAt = (g: Game, i: number): { x: number; y: number } => { const [x, y] = g.pos([[330, 572], [690, 572]], [[190, 640], [510, 640]])[i]; return { x, y } }
 
 /** The strap of the shutter: from here to the foot of the sets. */

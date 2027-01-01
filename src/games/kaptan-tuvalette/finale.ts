@@ -1,5 +1,6 @@
 import type { Pt, Rect, Sprite } from '../../kit'
 import { ROOMS } from './deck'
+import { inside } from './layout'
 import { L } from './lines'
 import { capArt, wigTop } from './captain'
 import { at, line } from './palette'
@@ -37,24 +38,35 @@ export async function relief(w: World, a: Arrival, unbroken: boolean): Promise<v
   w.paintRing()
 }
 
-/** Flags from bow to funnel to stern. Every flag plays the note of its room. */
+/** How finely the cord is drawn, and where flags may hang on it. */
+const STEP = 6
+/** Flags from bow to funnel to stern. Every flag plays the note of its room. None hangs before the captain's face, nor before the funnel, which has rings to show. */
 async function bunting(w: World, prints: readonly Theme[]): Promise<void> {
-  const { g, ship } = w, n = prints.length, cord = g.add('', { parent: ship.layer.top, inert: true }), flags = prints.map(t => g.add(flag(t), { parent: ship.layer.top, scale: 0, inert: true }))
+  const { g, ship, captain } = w, n = prints.length, cord = g.add('', { parent: ship.layer.top, inert: true }), flags = prints.map(() => g.add('', { parent: ship.layer.top, scale: 0, inert: true }))
   const hang = (): void => {
-    const { funnel: f, loo, wheelhouse: h, hull, deck } = ship.l
-    const posts: Pt[] = [{ x: hull.x + 6, y: deck - 14 }, { x: loo.x + 6, y: loo.y + 6 }, { x: h.x - 10, y: h.y + 4 }, { x: f.x + 6, y: Math.min(f.y, h.y) + 6 }, { x: hull.x + hull.w + 16, y: deck - 22 }]
-    const spans = posts.slice(1).map((b, i) => ({ a: posts[i], b, long: Math.hypot(b.x - posts[i].x, b.y - posts[i].y) }))
-    const sag = (s: (typeof spans)[number], t: number): Pt => ({ x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t + Math.sin(t * Math.PI) * s.long * 0.09 })
-    const whole = spans.reduce((l, s) => l + s.long, 0)
-    cord.draw(line('M' + spans.flatMap(s => [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map(t => { const p = sag(s, t); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}` })).join('L'), '#8A93A6', 4))
-    flags.forEach((fl, i) => {
-      let d = ((i + 0.5) / n) * whole, k = 0
-      while (k < spans.length - 1 && d > spans[k].long) d -= spans[k++].long
-      const p = sag(spans[k], d / spans[k].long)
-      fl.at(p.x, p.y)
+    const { funnel: f, loo, wheelhouse: h, hull, deck, stand, portrait } = ship.l
+    const ropes: Pt[][] = [[{ x: hull.x + 6, y: deck - 14 }, { x: loo.x + 6, y: loo.y + 6 }, { x: h.x - 10, y: h.y + 4 }]]
+    // On a tall ship it goes along the roof and is tied to the rim of the low funnel; behind the funnel only a wide ship has room for more.
+    if (portrait) ropes[0].push({ x: h.x + h.w - 4, y: h.y + 6 }, { x: f.x + 22, y: f.y + 4 })
+    else {
+      ropes[0].push({ x: f.x + 6, y: f.y + 6 })
+      ropes.push([{ x: f.x + f.w - 9, y: f.y + 12 }, { x: hull.x + hull.w + 16, y: deck - 22 }])
+    }
+    const free: Pt[] = []
+    let cords = ''
+    for (const posts of ropes) posts.slice(1).forEach((b, i) => {
+      const a = posts[i], long = Math.hypot(b.x - a.x, b.y - a.y), m = Math.ceil(long / STEP)
+      const way = Array.from({ length: m + 1 }, (_, k): Pt => { const t = k / m; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + Math.sin(t * Math.PI) * long * 0.09 } })
+      cords += line('M' + way.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L'), '#8A93A6', 4)
+      free.push(...way.filter(p => Math.abs(p.x - stand.x) > 50 && (p.x < f.x - 18 || p.x > f.x + f.w + 22)))
     })
+    cord.draw(cords)
+    const size = Math.min(1, Math.max(0.68, (free.length * STEP) / n / 38))
+    flags.forEach((fl, i) => { const p = free[Math.floor(((i + 0.5) / n) * free.length)]; fl.draw(at(0, 0, flag(prints[i]), `scale(${size.toFixed(2)})`)).at(p.x, p.y) })
   }
   hang(); ship.onPlace.add(hang)
+  // He stands in front of his bunting, however high his hair is.
+  captain.root.toFront()
   g.sfx('firr', { pitch: 1.2 })
   const step = Math.min(0.2, 1.9 / n)
   flags.forEach((f, i) => g.after(i * step, () => { void f.to({ scale: 1 }, { d: 0.3, ease: 'back' }); sing(g, prints[i], { up: i >= n - 4 ? 12 : 0 }); f.idle('sway', 7, 1.3 + (i % 3) * 0.2) }))
@@ -196,8 +208,11 @@ export async function horns(w: World): Promise<void> {
         if (quay && p.x > quay.area.x && p.y > quay.area.y && p.y < quay.area.y + quay.area.h) { quay.down(p); return }
         const q = ship.local(p), thing = ship.whatAt(q)
         g.fx.ring(p.x, p.y, 46, '#fff', 0.35)
-        if (thing.kind === 'funnel') { if (g.clock.now - lastBlast > 0.22) { lastBlast = g.clock.now; blast() } }
+        // Here the funnel is what everybody waits for: it also hears touches that are a little beside it.
+        if (thing.kind === 'funnel' || inside(q, ship.l.funnel, 16)) { if (g.clock.now - lastBlast > 0.22) { lastBlast = g.clock.now; blast() } }
         else if (Math.hypot(q.x - captain.root.x, q.y - captain.root.y + 70) < 70) { captain.proud(); void captain.root.hop(26, 0.4); g.sfx('boing') }
+        else if (thing.kind === 'pipe') ship.knockPipe(q)
+        else if (thing.kind === 'light') ship.tickleLight()
         else if (thing.kind === 'room') ship.perform(thing.room)
         else if (thing.kind === 'loo') { ship.shakeLoo(12); g.sfx('knock') }
         else if (thing.kind === 'wheelhouse') { ship.hopFrames(() => true); g.sfx('toy') }

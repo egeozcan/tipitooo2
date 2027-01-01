@@ -123,6 +123,8 @@ export class Glass {
     this.page.wiped = true
     this.dirty = true
   }
+  /** Whatever gets rubbed from here on: the next breath brings back what is on the pane now. */
+  keep(): void { this.page.wiped = false; this.startWiping() }
   /** A small round of fog over a line, for a few seconds. */
   puff(p: Pt, r = 50): void { this.discs.push({ ...p, r, t: 0 }); this.dirty = true }
 

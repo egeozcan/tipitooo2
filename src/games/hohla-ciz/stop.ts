@@ -118,10 +118,10 @@ export class Stop implements Scene {
   }
   private async farewell(last: boolean): Promise<void> {
     const { r, guest } = this, { g, bus } = r, h = guest.heads[0], many = this.kinds.length > 1
-    this.ready = this.landed = this.knocking = this.steaming = false; this.over = last; this.measure?.(); this.measure = null
+    this.ready = this.landed = this.knocking = false; this.over = last; this.measure?.(); this.measure = null
     if (guest.kind === 'short') { this.hopping = false; g.clock.stop(h); void g.tween(h, { oy: 0 }, { d: 0.24 }); await g.wait(0.28) }
     const f = r.glass.read(), wide = Math.max(400, Math.min(GW, (guest.heads.length > 1 ? 520 : 470 * h.scale)))
-    const clean = this.clean, bare = guest.heads.map(h => clean || onHead(f, this.place(h)).share < 0.03)
+    const clean = this.clean || this.steaming, bare = guest.heads.map(h => clean || onHead(f, this.place(h)).share < 0.03)
     if (bare.includes(true)) this.anyBare = true
     this.actors.forEach((a, k) => a.pose(bare[k]))
     r.repaint()
@@ -132,7 +132,7 @@ export class Stop implements Scene {
     }
     // Whoever has the stop to himself waves, and slides out of the picture as the bus pulls away.
     const u = this.umbrella, late = many ? 0 : 0.3
-    if (!many && guest.kind !== 'giant') this.actors.forEach((a, k, all) => void a.wave(all.length > 1 ? (k ? 1 : -1) : guest.x < GW / 2 ? 1 : -1))
+    if (!many && guest.kind !== 'giant') this.actors.forEach((a, k, all) => void a.wave(all.length > 1 ? (k ? 1 : -1) : (guest.x < GW / 2) !== (guest.kind === 'upside') ? 1 : -1))
     void guest.leave(0.5, late).then(() => { r.guests = r.guests.filter(q => q !== guest); r.out.umbrellas = r.out.umbrellas.filter(v => v !== u) })
     void g.tween(u, { x: -760, rot: u.rot - 1.4 }, { d: 0.55, delay: late, ease: 'in' })
     g.after(late, () => g.sfx('swish'))
@@ -187,7 +187,9 @@ export class Stop implements Scene {
     if (gone()) return
     const f = glass.read(), stay = !arriving && heads.some(h => onHead(f, this.place(h)).share >= 0.03), p = stay ? null : this.find(guest.kind), q = p && guest.places(p)
     heads.forEach((h, i) => {
-      h.crisp = 0; h.look.eyes = 'open'; h.look.mouth = 'smile'; h.look.flat = 0
+      h.look.eyes = 'open'; h.look.mouth = 'smile'; h.look.flat = 0
+      // Back into the fog while the last breath melts away.
+      void g.tween(h, { crisp: 0 }, { d: 0.6, ease: 'linear' })
       if (p) h.look.gap = p.gap
       void g.tween(h, { ...(q && { x: q[i].x, y: q[i].y, rot: q[i].rot, scale: q[i].scale }), sx: 1, sy: 1 }, { d: 0.45, ease: 'back' })
     })
@@ -220,14 +222,15 @@ export class Stop implements Scene {
     g.sfx('boing', { pitch: 1.3 })
     void g.tween(h, { oy: 0 }, { d: 0.28, ease: 'out' }).then(async () => {
       if (!this.hopping) return
-      if (this.clean && !r.glass.rolling && !r.fingers.drawing) {
-        // Up here is time for one breath.
-        h.look.eyes = 'shut'; h.look.mouth = 'blow'; g.sfx('hoh', { pitch: 1.15 })
+      // No fog? Then there is just time for one breath up here.
+      const blow = this.clean && !r.glass.rolling && !r.fingers.drawing
+      if (blow) {
+        h.crisp = 1; h.look.eyes = 'shut'; h.look.mouth = 'blow'; g.sfx('hoh', { pitch: 1.15 })
         r.changeSheet([h.on(0, 78)])
       } else if (g.rnd.chance(0.5) && !this.clean) void this.actors[0].show()
-      await g.wait(0.9)
+      await g.wait(blow ? 1.25 : 0.9)
       if (!this.hopping) return
-      if (h.look.mouth === 'blow') { h.look.eyes = 'open'; h.look.mouth = 'smile' }
+      if (blow) { h.look.eyes = 'open'; h.look.mouth = 'smile'; void g.tween(h, { crisp: 0 }, { d: 0.3 }) }
       await g.tween(h, { oy: guest.low }, { d: 0.26, ease: 'in' })
       if (!this.hopping) return
       this.hopping = false; r.snd.tok()

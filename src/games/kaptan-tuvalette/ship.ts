@@ -1,17 +1,17 @@
-import { C, type Game, type Pt, type Rect, type Sprite } from '../../kit'
+import { C, cloud, type Game, type Pt, type Rect, type Sprite } from '../../kit'
 import { beggingArm, longArm, thumbArm } from './actor'
 import { photo, shadowArt, type Outfit } from './captain'
 import { COSTUMES, linkKey, LINKS, ROOMS, type Costume, type Deal, type Place, type RoomId } from './deck'
-import { ARROW, dirOf, exitSpot, FLOOR, floorOf, inside, layout, PIPE_W, roomRect, type Dir, type Lay } from './layout'
+import { alongPipe, ARROW, dirOf, exitSpot, FLOOR, floorOf, inside, layout, nearPipe, pipeMouth, PIPE_W, roomRect, type Dir, type Lay } from './layout'
 import { at, bar, line, P } from './palette'
 import { turban, wig } from './paper'
 import { noiseOf, person, type Person } from './people'
 import { sing, type Theme } from './prints'
-import { cabinFront, deepSea, doorway, flapArt, funnelArt, FURNITURE, hatchway, hullArt, lighthouse, looArt, mouthArt, pane, pipeArt, pipePath, puff, roomWall, seaBand, skyArt, stallFrame, toiletDoor, wheelhouseArt } from './scenery'
+import { cabinFront, deepSea, doorway, flapArt, funnelArt, FURNITURE, hatchway, hullArt, lighthouse, looArt, mouthArt, pane, pipeArt, pipePath, puff, RINGS, roomWall, seaBand, skyArt, stallFrame, TEAPOT, toiletDoor, wheelhouseArt } from './scenery'
 
 interface Stall { root: Sprite; leaf: Sprite; arm: Sprite; open: boolean }
 interface Cabin { theme: Theme; person: Person; furniture: Sprite; front: Sprite | null; peeper: Sprite | null; stall: Stall | null }
-type Thing = { kind: 'room'; room: RoomId } | { kind: 'loo' | 'wheelhouse' | 'funnel' | 'sea' | 'sky' }
+type Thing = { kind: 'room'; room: RoomId } | { kind: 'pipe'; mouth: boolean } | { kind: 'loo' | 'wheelhouse' | 'funnel' | 'light' | 'sea' | 'sky' }
 
 /** Way keys: a link key, or one of the two ways to the loo. */
 const wayKey = (from: RoomId, to: Place): string => (to === 'loo' ? (from === 'A1' ? 'ladder' : 'pipe') : linkKey(from, to))
@@ -39,12 +39,17 @@ export class Ship {
   private readonly flap: Sprite
   private readonly loo: { art: Sprite; leaf: Sprite; arm: Sprite; glass: Sprite; shadow: Sprite; spring: Sprite }
   private readonly wheel: { art: Sprite; frames: Sprite[] }
+  /** It stands in front of the pipe, so that its rings can always be seen. */
   readonly funnel: Sprite
+  private readonly teapot: Sprite
   private readonly pipes: { art: Sprite; bulge: Sprite }
   private readonly sea: { back: Sprite; front: Sprite; deep: Sprite }
   private readonly clouds: Sprite[]
   private readonly light: Sprite
   private lightAt = -4
+  /** Until when the lighthouse beams at whoever has touched it, and the flap of the pipe claps. */
+  private beaming = 0
+  private clapping = 0
   private face = ''
   private sailed = 0
   private deal: Deal | null = null
@@ -82,14 +87,15 @@ export class Ship {
     this.cabins = Object.fromEntries(ROOMS.map(r => [r, {
       theme: themes[r], person: person(g, themes[r], this.layer.people), furniture: g.add(FURNITURE[themes[r]], { parent: this.layer.stalls }), front: null, peeper: null, stall: null,
     }])) as Record<RoomId, Cabin>
+    this.teapot = g.add(at(0, 46, TEAPOT), { parent: this.cabins.A1.furniture, y: -46 })
     this.guide = person(g, 'cay', this.layer.play)
     this.guide.root.visible = false
     const roof = (art = '') => g.add(art, { parent: this.layer.roof })
     this.loo = { art: roof(), glass: roof(), shadow: roof(), arm: roof(beggingArm(P.coat, P.pale, 16, true)), leaf: roof(), spring: g.add('', { parent: this.layer.top, inert: true, scale: 0 }) }
     this.loo.leaf.sx = AJAR
     this.wheel = { art: roof(), frames: COSTUMES.map(() => roof()) }
-    this.funnel = roof()
     this.pipes = { art: g.add('', { parent: this.layer.pipe }), bulge: g.add('', { parent: this.layer.pipe, scale: 0 }) }
+    this.funnel = g.add('', { parent: this.layer.pipe })
     g.defs('<clipPath id="kaptan-tuvalette-pane"><circle r="50"/></clipPath>')
     g.background(() => skyArt(g, layout(g.portrait)))
     g.onLayout(() => this.place())
@@ -142,11 +148,17 @@ export class Ship {
   }
   /** What a finger at `p` (ship units) means, outside of the ways and the roll. */
   whatAt(p: Pt): Thing {
-    const l = this.l, room = ROOMS.find(r => inside(p, roomRect(l, r), 4))
+    const l = this.l, room = ROOMS.find(r => inside(p, roomRect(l, r), 4)), { far } = nearPipe(l, p), rim = pipeMouth(l), s = this.stage(p)
+    if (inside(p, l.funnel, 3)) return { kind: 'funnel' }
+    // The pipe runs in front of rooms, loo and wheelhouse. Beside them it is only as wide as it looks; towards sea and sky a finger may miss it by more.
+    if (!this.cabins.B3.front && Math.abs(p.x - rim.x) < 18 && Math.abs(p.y - rim.y) < 64) return { kind: 'pipe', mouth: true }
+    if (far < PIPE_W / 2 + 6 && !inside(p, l.loo)) return { kind: 'pipe', mouth: false }
     if (room) return { kind: 'room', room }
     if (inside(p, l.loo, 8)) return { kind: 'loo' }
     if (inside(p, l.wheelhouse, 8)) return { kind: 'wheelhouse' }
     if (inside(p, l.funnel, 12)) return { kind: 'funnel' }
+    if (far < PIPE_W) return { kind: 'pipe', mouth: false }
+    if (this.light.visible && Math.abs(s.x - this.light.x) < 60 && s.y < this.light.y && s.y > this.light.y - this.tower - 90) return { kind: 'light' }
     return { kind: p.y > l.sea - 10 ? 'sea' : 'sky' }
   }
 
@@ -164,7 +176,7 @@ export class Ship {
       else w.draw(hatchway(open, drop, between)).at(l.at[a].x, floorOf(l, a))
     }
     this.ways.get('ladder')!.draw(hatchway(!deal?.looShut, drop, l.at.A1.y - l.room.h / 2 - l.deck)).at(l.at.A1.x, l.deck)
-    const pipe = !!deal?.pipe && !deal.looShut, mouth = { x: l.at.B3.x + half - 38, y: l.pipe[0].y }
+    const pipe = !!deal?.pipe && !deal.looShut, mouth = pipeMouth(l)
     this.ways.get('pipe')!.draw(mouthArt(pipe)).at(mouth.x, mouth.y)
     this.flap.at(mouth.x - 2, mouth.y - 58).visible = pipe
     this.pipes.art.draw(pipeArt(l, pipe))
@@ -249,9 +261,23 @@ export class Ship {
     const c = this.cabins[r]
     sing(this.g, c.theme, { up })
     if (c.front) { this.peep(r, true); void c.front.squash(0.04); this.g.sfx('knock', { vol: 0.5 }); this.g.after(0.7, () => this.peep(r, false)); return }
-    if (!c.person.root.visible) { if (c.stall) { void c.stall.root.shake(9); void c.stall.arm.wobble(30); this.g.sfx('knock', { vol: 0.5 }) } return }
+    if (!c.person.root.visible) {
+      if (c.stall) { void c.stall.root.shake(9); void c.stall.arm.wobble(30); this.g.sfx('knock', { vol: 0.5 }) } else if (r === 'A1') this.whistle()
+      return
+    }
     noiseOf(this.g, c.theme)
     c.person.act()
+  }
+  /** Bahri is out on an errand, so his teapot answers: up it hops and lets off steam. */
+  private whistle(): void {
+    const { g, teapot } = this, { furniture: f } = this.cabins.A1
+    void teapot.hop(30, 0.42); void teapot.wobble(14)
+    g.noise({ type: 'highpass', from: 2600, to: 5200, dur: 0.42, vol: 0.16, attack: 0.05 }); g.sfx('squeak', { pitch: 1.3, vol: 0.5 })
+    for (let i = 0; i < 4; i++) {
+      const s = g.add(cloud(30 + i * 5, '#fff', { sh: 0 }), { parent: f, x: 34, y: -112, scale: 0, inert: true }), delay = 0.08 + i * 0.13
+      void s.to({ x: 34 - i * 12, y: -158 - i * 13, scale: 1 }, { d: 0.6, delay })
+      void s.to({ alpha: 0 }, { d: 0.35, delay: delay + 0.5 }).then(() => s.remove())
+    }
   }
   /** The resident of an occupied cabin looks out of the porthole. */
   peep(r: RoomId, up: boolean): void {
@@ -328,9 +354,14 @@ export class Ship {
     const { funnel: f } = this.l
     this.rings = n
     this.funnel.draw(funnelArt(f.w, f.h, n))
-    const fresh = paint ? this.funnel.$(`.ring${(n - 1) % 5}`) : null
+    const fresh = paint ? this.funnel.$(`.ring${(n - 1) % RINGS}`) : null
     if (!fresh) return
-    // The new ring paints itself round the funnel from left to right.
+    // The new ring paints itself round the funnel from left to right, and the funnel is proud of it.
+    this.g.after(0.66, () => {
+      const { funnel: q } = this.l, c = this.stage({ x: q.x + q.w / 2, y: q.y + q.h * 0.6 })
+      void this.funnel.pop(1.16)
+      this.g.burst(c.x, c.y, { n: 14, shape: 'star', colors: n > RINGS ? ['#FFF3B8', '#fff'] : [C.tomato, '#FFC629', '#fff'], power: 330, size: 20, life: 0.7 })
+    })
     const o = { v: 0 }
     const clip = () => { fresh.setAttribute('transform', `translate(${(-f.w / 2) * (1 - o.v)} 0) scale(${Math.max(0.01, o.v)} 1)`) }
     clip(); void this.g.tween(o, { v: 1 }, { d: 0.7, ease: 'inOut', onUpdate: clip })
@@ -347,6 +378,35 @@ export class Ship {
     await this.g.tween(o, { t: 1 }, { d, ease: 'inOut', onUpdate: () => { const p = path.getPointAtLength(o.t * path.getTotalLength()); b.at(p.x, p.y) } })
     off(); probe.remove()
     await b.to({ scale: 0 }, { d: 0.08 })
+  }
+  /** Somebody knocks at the pipe at `p` (ship units). An open one carries the knock down to its mouth, which snaps: that is where one gets in. A shut one only goes "tonk". */
+  knockPipe(p: Pt): void {
+    const { g, l } = this, mouth = this.ways.get('pipe')!
+    if (!this.flap.visible) {
+      g.tone({ wave: 'triangle', from: 175, to: 112, dur: 0.24, vol: 0.34 }); g.note('wood', 43, { vol: 0.7 })
+      void this.pipes.art.shake(7); void mouth.shake(7)
+      return
+    }
+    const o = { s: nearPipe(l, p).along }, W = PIPE_W * 0.78
+    const b = g.add(bar(-W, -W, W * 2, W * 2, W * 0.9, '#E0AB23') + bar(-W + 3, -W + 1, W * 2 - 8, W * 2 - 9, W * 0.8, P.open) + line(`M${-W * 0.5} ${-W * 0.58}H${W * 0.2}`, '#FFE08A', 6), { parent: this.layer.pipe, inert: true, scale: 0.6 })
+    b.toBack(); this.pipes.art.toBack()
+    const ride = () => { const q = alongPipe(this.l, o.s); b.at(q.x, q.y) }
+    ride(); void b.to({ scale: 1 }, { d: 0.16, ease: 'back' })
+    void this.pipes.art.shake(5)
+    g.note('tom', 50, { vol: 0.6 }); g.tone({ from: 130, to: 260, dur: 0.4, vol: 0.2 })
+    void g.tween(o, { s: 0 }, { d: 0.22 + o.s / 2400, ease: 'in', onUpdate: ride }).then(() => {
+      b.remove()
+      const rim = pipeMouth(this.l), c = this.stage(rim)
+      this.clapping = g.clock.now + 0.9
+      void mouth.pop(1.24)
+      g.noise({ type: 'bandpass', from: 700, to: 2800, q: 1.3, dur: 0.42, vol: 0.28 })
+      for (const d of [0.12, 0.34, 0.56]) g.note('clap', 60, { vol: 0.35, delay: d })
+      g.burst(c.x - 14, c.y, { n: 12, shape: 'paper', colors: ['#fff', '#E9F0F6', '#FFE08A'], power: 460, angle: 180, spread: 70, gravity: 160, size: 24, life: 0.9 })
+      for (const [i, dy] of [-26, 20, -4].entries()) {
+        const s = g.add(puff(0.2), { parent: this.layer.play, x: rim.x - 16, y: rim.y + dy, scale: 0.4, inert: true })
+        void s.to({ x: rim.x - 74 - i * 22, y: rim.y + dy * 1.6, scale: 1.1, alpha: 0 }, { d: 0.75, delay: i * 0.05 }).then(() => s.remove())
+      }
+    })
   }
 
   // ---------------------------------------------------------------- alive
@@ -377,7 +437,8 @@ export class Ship {
       this.loo.arm.rot = busy ? Math.sin(now * 11) * (this.urgent ? 24 : 15) : this.loo.arm.rot * 0.9
     }
     for (const r of ROOMS) { const s = this.cabins[r].stall; if (s && !s.open) s.arm.rot = Math.sin(now * 10 + l.at[r].x) * 15 }
-    if (this.flap.visible) this.flap.rot = Math.max(0, Math.sin(now * 3.1)) * 46 + Math.max(0, Math.sin(now * 12.4)) * 8
+    if (now < this.clapping) this.flap.rot = Math.abs(Math.sin((this.clapping - now) * 14.2)) * 74
+    else if (this.flap.visible) this.flap.rot = Math.max(0, Math.sin(now * 3.1)) * 46 + Math.max(0, Math.sin(now * 12.4)) * 8
   }
   /** Going round in circles, one sees the same clouds and the same lighthouse again and again. */
   private passBy(dt: number, now: number): void {
@@ -388,13 +449,17 @@ export class Ship {
     const t = this.lightAt / 6
     light.visible = t >= 0 && t < 1
     if (!light.visible) return
-    const mood = !this.circling ? 'joy' : t < 0.66 ? 'wow' : 'sleepy', [gap, foot, tall] = this.l.portrait ? [440, 772, 800] : [862, 530, 500]
+    const tall = this.tower, [gap, foot] = this.l.portrait ? [440, 772] : [862, 530]
+    const mood = !this.circling || now < this.beaming ? 'joy' : t < 0.66 ? 'wow' : 'sleepy'
     if (this.face !== mood + tall) { this.face = mood + tall; light.draw(lighthouse(mood, tall)) }
     // It comes in fast, stares for a while where the ship leaves some sky free, and drops behind again.
     const from = v.x + v.w + 90, to = v.x - 90
     light.at(t < 0.25 ? from + (gap + 40 - from) * (1 - (1 - t / 0.25) ** 2) : t < 0.65 ? gap + 40 - ((t - 0.25) / 0.4) * 70 : gap - 30 + (to - gap + 30) * ((t - 0.65) / 0.35) ** 1.6, foot + this.cam.y / 2)
     light.rot = Math.sin(now * 5) * (mood === 'wow' ? 1.6 : 0.4)
   }
+  private get tower(): number { return this.l.portrait ? 800 : 500 }
+  /** The lighthouse is not used to being tickled. */
+  tickleLight(): void { this.beaming = this.g.clock.now + 1.1; void this.light.squash(0.05); void this.light.wobble(5); this.g.sfx('boing', { pitch: 0.55, vol: 0.8 }) }
   /** Where the exit from `from` to `to` can be seen and pointed at. */
   exit(from: RoomId, to: Place): Rect { return exitSpot(this.l, from, to) }
 }

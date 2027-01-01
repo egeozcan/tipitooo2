@@ -89,6 +89,10 @@ export class Pictures {
     this.who = who
     for (const p of this.all) if (!p.gone) this.paint(p)
   }
+  /** Nobody needs the rack now. Once it has slid away, its pictures are blank until the next `recast`, because six people falling are enough to draw. */
+  stow(): void {
+    void this.g.tween(this, { shown: 0 }, { d: 0.5, ease: 'in' }).then(() => { if (this.shown < 0.01) for (const p of this.all) if (p.hook === null) p.inner.replaceChildren() })
+  }
   private make(pic: Pic, at: { hook?: number; cell?: number }, quiet = false): Picture {
     const sprite = this.g.add('', { parent: this.layer }), inner = el('g', {}, sprite.art)
     const p: Picture = { pic, sprite, hook: at.hook ?? null, cell: at.cell ?? -1, dx: 0, dy: 0, vx: 0, vy: 0, swing: 0, spin: 0, size: quiet ? 1 : 0.01, turn: 0, goal: 0, pose: 'pencil', gone: false, inner, ctl: [] }
@@ -250,6 +254,14 @@ export class Pictures {
   private rackOffset(): Pt { const k = 1 - this.shown; return this.g.portrait ? { x: 0, y: k * 420 } : { x: k * (this.g.view.x + this.g.view.w - 680), y: 0 } }
   hookSpot(row: number): Pt { return this.world.toGlass({ x: TOWER, y: this.world.rowY(row) }) }
   cellSpot(cell: number): Pt { const c = rackCells(this.g.portrait, Math.max(1, this.cells.length))[Math.max(0, cell)] ?? { x: 860, y: 424 }, o = this.rackOffset(); return { x: c.x + o.x, y: c.y + o.y } }
+  /** Somewhere on the tower, between two hooks. */
+  get between(): Pt { const { world: w } = this; return w.toGlass({ x: TOWER, y: w.gap * Math.max(1, Math.floor(w.count / 2)) }) }
+  /** Along the pictures in the rack, for a hand that means "one of these". `but`: kinds that are not meant. */
+  along(but: readonly Hook[] = []): Pt[] {
+    // Two columns are walked like a snake.
+    const order = this.g.portrait || this.cells.length <= 3 ? [0, 1, 2, 3, 4] : [0, 1, 3, 2, 4], all = order.map(i => this.cells[i]).filter(p => !!p), some = all.filter(p => !but.includes(p.pic))
+    return (some.length ? some : all).map(p => this.homeOf(p))
+  }
   homeOf(p: Picture): Pt { return p.hook !== null ? this.hookSpot(p.hook) : this.cellSpot(p.cell) }
 
   tick(dt: number, now: number): void {

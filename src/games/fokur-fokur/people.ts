@@ -10,7 +10,7 @@ import { puffArt } from './scenery'
 export class Dondu {
   readonly sprite: Sprite
   private front: Sprite; private back: Sprite; private fists: Sprite
-  private turn = 0; private lastSpoon = 0; private dizzy = 0
+  private turn = 0; private lastSpoon: number | null = null; private dizzy = 0
   private mood: DonduMood = 'smile'; private shown = ''; private moodFor = 0; private jaw = 0
   private look: [number, number] = [0.6, 0.5]
   /** Where she holds the spoon, in stage units. */
@@ -33,7 +33,7 @@ export class Dondu {
   }
   /** `spoon` is how far the spoon has gone round, in degrees; `stirring` whether it is moving. */
   update(dt: number, spoon: number, stirring: boolean, talking: boolean): void {
-    const l = this.layout().dondu, d = spoon - this.lastSpoon
+    const l = this.layout().dondu, d = spoon - (this.lastSpoon ?? spoon)
     this.lastSpoon = spoon
     this.turn += d
     this.dizzy = Math.max(0, Math.min(1.6, this.dizzy + Math.abs(d) / 1100 - dt * 0.45))
@@ -52,7 +52,8 @@ export class Dondu {
   }
   /** Is this point on her? */
   has(p: Pt): boolean { const l = this.layout().dondu; return Math.abs(p.x - l.x) < 84 && p.y > l.y - 420 * l.k && p.y < l.y + 10 }
-  get head(): Pt { const l = this.layout().dondu; return { x: l.x, y: l.y - 340 * l.k } }
+  /** Where a lid sits on her head like a hat, clear of her eyes. */
+  get head(): Pt { const l = this.layout().dondu; return { x: l.x - 6 * l.side, y: l.y - 404 * l.k } }
 }
 
 /** Draws the spoon from Döndü's hands to where it stands in the soup. */

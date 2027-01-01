@@ -66,6 +66,8 @@ export interface Blind {
   /** Travel from the roller, 0 … 450, and how hard it is pulled beyond that. */
   pos: number; pull: number
   stop: Stop
+  /** Where it is on its way to. The same as `stop` when it hangs still. */
+  goal: Stop
   state: 'rest' | 'held' | 'moving'
   landedAt: number
   el: Element; hem: Element[]; tassel: Element; cord: Element; knob: Element; pattern: Element
@@ -107,7 +109,9 @@ export class TrainWindow {
   private roomOf = new Map<Mask, Room>()
   private posers: Poser[]
   private moods: Mood[]
-  private bunk = [0, 1]
+  /** How far Lale is on her way from the upper bunk (0) to the lower one (1); Jale is always at the other end. */
+  private swap = { f: 0 }
+  private get bunk(): [number, number] { return [this.swap.f, 1 - this.swap.f] }
   private look = { x: 0, y: 0 }
   private guestsAt: Record<Half, GuestState>
   private act = 0
@@ -144,7 +148,7 @@ export class TrainWindow {
     const bar = el('g', {}, bars), g = el('g', {}, hems)
     setMarkup(bar, `${cut.rect(x0 - 3, 0, x1 - x0 + 6, HEM, 4, c, { sh: 4 })}<path d="M${x0 + 6} 3H${x1 - 6}" stroke="${lighten(c, 0.45)}" stroke-width="2.500" stroke-linecap="round"/>`)
     setMarkup(g, `<g class="hang" transform="translate(${TASSEL_X[i]} ${HEM})"><g class="swing"><line x1="0" y1="-2" x2="0" y2="20" stroke="${NAVY.stripe}" stroke-width="5" stroke-linecap="round"/><g class="knob">${tassel(i)}</g></g></g>`)
-    return { i, pos, pull: 0, stop: this.stops[i], state: 'rest', landedAt: -9, el: cloth, hem: [bar, g], tassel: g.querySelector('.swing')!, cord: g.querySelector('line')!, knob: g.querySelector('.knob')!, pattern: cloth.querySelector('.pattern')!,
+    return { i, pos, pull: 0, stop: this.stops[i], goal: this.stops[i], state: 'rest', landedAt: -9, el: cloth, hem: [bar, g], tassel: g.querySelector('.swing')!, cord: g.querySelector('line')!, knob: g.querySelector('.knob')!, pattern: cloth.querySelector('.pattern')!,
       last: pos, speed: 0, angle: 0, swing: 0, len: 0, bounce: 0, spin: 0, tick: 0 }
   }
   /** 0 = asleep behind drawn curtains, 1 = lamps on. */
@@ -221,11 +225,25 @@ export class TrainWindow {
     if (m === s.m) return
     const { g } = this, was = s.m
     s.m = m
-    this.act++; this.clearFlying()
+    this.breakOff()
+    // Nothing that was meant for the one before may still pull at the newcomer.
+    g.clock.stop(s)
     Object.assign(s, { enter: 0, sx: 1, sy: 1, rot: 0, y: 0, flip: 0, upside: false, mood: 'happy' })
     s.marks.clear(); this.showMarks(m)
-    if (!m) { if (was) g.sfx('pop', { pitch: 0.7, vol: 0.5 }); g.clock.stop(s); return }
+    if (!m) { if (was) g.sfx('pop', { pitch: 0.7, vol: 0.5 }); return }
     if (this.el.isConnected) void g.tween(s, { enter: 1 }, { d: 0.5, ease: 'back' })
+  }
+  /** The trick is over before its end, for both halves: everybody stands up straight again, as nobody else will see to it. */
+  private breakOff(): void {
+    const { g } = this
+    this.act++; this.clearFlying()
+    for (const p of this.posers) void g.tween(p.extra, { ...REST }, { d: 0.25 })
+    for (const h of this.halves) {
+      const s = this.guestsAt[h]
+      if (!s.m) continue
+      void g.tween(s, { sx: 1, sy: 1, rot: 0, y: 0, flip: s.upside ? 1 : 0 }, { d: 0.25 })
+      if (s.mood !== 'happy') this.guestMood(h, 'happy')
+    }
   }
   private poseGuest(q: GuestRef, m: Mask, now: number): void {
     const s = this.guestsAt[q.half]
@@ -279,7 +297,7 @@ export class TrainWindow {
     const mine = ++this.act, { g } = this, on = () => mine === this.act, halves = this.present(only)
     this.clearFlying()
     for (const p of this.posers) { g.clock.stop(p.extra); Object.assign(p.extra, REST) }
-    for (const h of ['up', 'down'] as const) { const s = this.guestsAt[h]; if (s.enter >= 1 || !s.m) g.clock.stop(s); Object.assign(s, { sx: 1, sy: 1, rot: 0, y: 0, flip: s.upside ? 1 : 0 }) }
+    for (const h of ['up', 'down'] as const) { const s = this.guestsAt[h]; g.clock.stop(s, ['sx', 'sy', 'rot', 'y', 'flip']); Object.assign(s, { sx: 1, sy: 1, rot: 0, y: 0, flip: s.upside ? 1 : 0 }) }
     this.poke()
     if (!halves.length && this.plan.who !== 'twins') return this.shrug()
     switch (this.plan.who) {
@@ -385,11 +403,10 @@ export class TrainWindow {
   }
   /** Past each other through the rail; each takes on the light of her new bunk on the way. */
   private async swapBunks(on: () => boolean): Promise<void> {
-    const { g } = this, down = this.bunk[0] < 0.5 ? 1 : 0
+    const { g } = this, down = this.swap.f < 0.5 ? 1 : 0
     this.who.forEach((_, i) => this.mood(i, 'joy'))
     g.sfx('slideDown', { pitch: 1.2, vol: 0.6 }); g.sfx('slideUp', { pitch: 0.9, vol: 0.6 })
     for (const p of this.posers) void g.tween(p.extra, { armL: 70, armR: 70, legL: 30, legR: 30 }, { d: 0.12 })
-    const b = { f: this.bunk[0] }
     for (const h of this.present()) {
       const s = this.guestsAt[h]
       s.upside = !s.upside
@@ -397,9 +414,9 @@ export class TrainWindow {
       void g.tween(s, { y: -26 }, { d: 0.2, delay: 0.12 }).then(() => { if (on()) void g.tween(s, { y: 0 }, { d: 0.25, ease: 'in' }) })
       this.guestMood(h, 'wow')
     }
-    await g.tween(b, { f: down }, { d: 0.62, ease: 'inOut', onUpdate: () => { if (on()) this.bunk = [b.f, 1 - b.f] } })
+    // They always get there, whatever happens to the light meanwhile.
+    await g.tween(this.swap, { f: down }, { d: 0.62, ease: 'inOut' })
     if (!on()) return
-    this.bunk = [down, 1 - down]
     g.sfx('thud', { pitch: 1.6, vol: 0.6 }); this.poke(0.2)
     for (const p of this.posers) void g.tween(p.extra, { armL: 0, armR: 0, legL: 0, legR: 0 }, { d: 0.35, ease: 'back' })
     await g.wait(0.5)
@@ -427,7 +444,7 @@ export class TrainWindow {
   /** Let go: it finishes the way to its next stop. */
   release(b: Blind, to: Stop): void {
     const { g } = this, from = this.stops[b.i], y = STOP_Y[to], up = y < b.pos - 1, whole = b.pos + b.pull - y > 120
-    b.state = 'moving'
+    b.state = 'moving'; b.goal = to
     const p = { v: b.pull }
     void g.tween(p, { v: 0 }, { d: 0.3, ease: 'elastic', onUpdate: () => { if (b.state !== 'held') b.pull = p.v } })
     if (up) {
@@ -447,6 +464,8 @@ export class TrainWindow {
       if (from !== to) { b.landedAt = g.clock.now; this.onSettle(b, from, to) }
     })
   }
+  /** The child moves on. What still flies counts as landed, and nobody has to hear of it any more. */
+  close(): void { this.onSettle = () => {}; for (const b of this.blinds) this.stops[b.i] = b.goal }
   private jerk(b: Blind, by: number): void { const p = { v: by }; void this.g.tween(p, { v: 0 }, { d: 0.45, ease: 'elastic', onUpdate: () => { if (b.state === 'rest') b.pull = p.v } }) }
   /** "Not this one": tassels that could still be pulled draw attention to themselves. */
   jiggle(which: (b: Blind) => boolean = () => true, amount = 170): void { for (const b of this.blinds) if (which(b)) { b.swing += amount * (b.i % 2 ? -1 : 1); b.bounce += 120 } }

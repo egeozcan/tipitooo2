@@ -124,8 +124,10 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
   /** Everybody in one go: the child's plan as a round for six voices. */
   const everybody = async () => {
     phase = 'fall'; pics.enabled = false; parasol.reachable = false
+    pics.stow()
     const plan = pics.plan, crew: Actor[] = [b.divers[DIVERS[who]], b.folk[0].actor, b.divers[DIVERS[(who + 1) % 3]], b.folk[2].actor, b.divers[DIVERS[(who + 2) % 3]], b.folk[1].actor]
-    b.once(L.amca.jump)
+    // If he is just asking for sugar, he says it another time.
+    if (!g.isTalking) b.once(L.amca.jump)
     for (const f of b.folk) { f.away = true; f.carry(null) }
     // A human heap on the lift, in front of everything.
     w.liftAt = 0; w.lift.moveTo(w.overSlot); w.lift.scale = 1.25
@@ -177,7 +179,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     await g.wait(0.55)
     w.pool.setTea(simulate(plan).every(s => s.pose === 'teapot'))
     b.boom(true); g.confetti()
-    void g.tween(pics, { shown: 0 }, { d: 0.5, ease: 'in' }); parasol.show(false)
+    parasol.show(false)
     const [l, r] = w.pool.walls, step = (r - l) / 6
     const seats = [...crew].sort((p, q) => p.at.x - q.at.x || crew.indexOf(p) - crew.indexOf(q))
     seats.forEach((a, i) => { a.upright(0.15, 'sit'); a.fig.express('wow'); void a.go(b.sitting(l + step * (i + 0.5), 0.78), { d: 0.3, ease: 'bounce' }) })
@@ -203,6 +205,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     void b.garland.drop(false)
     w.pool.setTea(false)
     await b.drench()
+    who = (who + 1) % 3; pics.recast(DIVERS[who])
     w.focus(null); parasol.show(true); void g.tween(pics, { shown: 1 }, { d: 0.5, ease: 'back', delay: 0.3 })
     g.musicLevel(1, 0.8)
     // Everybody back to where they belong, hats included.
@@ -213,7 +216,7 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     for (const r2 of w.rows) r2.sheet.set([])
     await gone
     pics.enabled = true; parasol.reachable = true
-    who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand'
+    await b.arrive(DIVERS[who], true); think(); phase = 'stand'
   }
 
   while (!closing) {

@@ -52,7 +52,7 @@ export default defineGame(async (g: Game) => {
 
   wall.hooks = {
     grabbed: () => guide.touched(),
-    dropped: r => { if (r === 'join' || r === 'swap' || r === 'refuse') guide.dropped(r === 'join') },
+    dropped: r => guide.dropped(r),
     joined: who => { band.play(wall.pieces.filter(p => p.part === 'whole').map(p => p.who)); void talk.now(L[who].found) },
     allWhole: () => { usta.lookAt(-0.8, -0.2) },
     performs: (body, on) => { if (!wall.locked) talk.stack(body, on) },
@@ -98,17 +98,17 @@ export default defineGame(async (g: Game) => {
   }
 
   // ---- Naciye's plans ----
-  const legsLast = () => { const legs = wall.pieces.filter(p => p.part === 'legs').sort((a, b) => a.col - b.col), n = legs.findIndex(p => p.who === 'naciye'); return { shape: shapeOf(legs[legs.length - 1].who), touches: legs.length - n } }
+  const legsLast = () => shapeOf(wall.pieces.find(p => p.part !== 'body' && p.col === wall.cols - 1)!.who)
   function propose(): void {
     // Never what would come anyway when every body simply goes to its legs.
-    const lazy = legsLast(), list = possible(wall, false).filter(p => !same(p, lazy, memory.path))
-    const again = memory.missed && list.find(p => same(p, memory.missed!, memory.path))
+    const lazy = legsLast(), list = possible(wall, false).filter(p => p.shape !== lazy), old = memory.missed
+    const again = old && (list.find(p => same(p, old)) ?? list.find(p => p.shape === old.shape))
     memory.missed = null
     pin(again || g.rnd.pick(list))
   }
   function pin(plan: Plan): void {
-    drawing = guide.drawing = new Drawing(g, plan, memory.path, () => drawingAt(g, sets))
-    guide.path = memory.path
+    const cols = memory.path ? wall.cols : 0
+    drawing = guide.drawing = new Drawing(g, plan, cols, () => drawingAt(g, sets, cols > 0), () => wall.hopTogether('naciye'))
   }
   /** The very first drawing appears when everybody is whole, and always shows what the next throw will do. */
   function firstDrawing(): () => void {
@@ -135,16 +135,20 @@ export default defineGame(async (g: Game) => {
     guide.set({ kind: 'none' })
     wall.lock('toss', true)
     const plan = outcome(wall), last = wall.at(wall.cols - 1, 0)!
-    n.pan = 0
-    await toss(g, wall, usta, band, { end, landed: () => {
+    // She may have been touched while the pan was still on its way up.
+    g.clock.stop(n, ['pan']); n.pan = 0
+    drawing?.watch()
+    await toss(g, wall, usta, band, { end, touched: c => drawing?.touch(c), landed: () => {
       landed?.()
       if (!drawing) return
-      if (same(drawing.plan, plan, memory.path)) { g.after(0.25, () => drawing?.develop()); memory.landed++ }
-      else { memory.missed = drawing.plan; g.after(0.5, () => wall.show(last)) }
+      // A match is Naciye's triumph; after any other landing whoever touched it last takes a bow.
+      const match = drawing.landed(plan)
+      if (match) memory.landed++; else memory.missed = drawing.plan
+      g.after(0.5, () => wall.show(match ? n : last))
     } })
     n.s.rigs[0].dough(0)
   }
-  const unpin = () => { void drawing?.leave(); drawing = guide.drawing = null }
+  const unpin = (unseen = false) => { if (unseen) drawing?.remove(); else void drawing?.leave(); drawing = guide.drawing = null }
 
   // ------------------------------------------------------------------ round 1
   if (!old) {
@@ -218,7 +222,7 @@ export default defineGame(async (g: Game) => {
     })
     beat()
     // He has had his bite. Chewing and smiling go on in the shop window, where the child can already play.
-    await g.wait(1.8)
+    await g.wait(2.5)
   }
 
   // ------------------------------------------------------------------ the shop window
@@ -226,7 +230,7 @@ export default defineGame(async (g: Game) => {
   door.at(g.view.x + g.view.w + 950, 0)
   g.sfx('whoosh', { pitch: 0.7 }); g.sfx('bell')
   await door.to({ x: 0 }, { d: 0.32, ease: 'in' })
-  unpin(); usta.clear()
+  unpin(true); usta.clear()
   const shopWindow = new ShopWindow({ g, band, wall, usta, guide, talk, memory })
   wall.lock('toss', false)
   shelf.remove(); counter.remove()

@@ -139,7 +139,7 @@ async function badnessOfBadem(s: Stage): Promise<void> {
   const badem = board.bring({ kind: 'badem', seat: free.find(h => moodsOf(all, [...board.places, h], 'day').every(m => m === 'sleep')) ?? free[0] })
   await g.wait(0.5)
   board.spread([badem])
-  const latest = g.clock.now + 1.5
+  const latest = g.clock.now + 2.2
   await g.until(() => dozing(0.45) || g.clock.now > latest)
   board.bring({ kind: 'leblebi', ...WAIT })
   board.solver = solver(board.nuts)

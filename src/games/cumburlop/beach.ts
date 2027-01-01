@@ -1,10 +1,10 @@
-import { blob, C, type Game, type Move, type Pt, type Sprite } from '../../kit'
+import { blob, C, ease, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { Actor, type Spot } from './actor'
 import { Folk } from './bathers'
 import { lolly } from './costume'
 import { Drop } from './drop'
 import { Garland, type Doll } from './garland'
-import { DEPTH, STANDING, TOWER, type Scene } from './layout'
+import { DEPTH, FIT, STANDING, TOWER, type Scene } from './layout'
 import { L } from './lines'
 import { P } from './palette'
 import { Pictures } from './pictures'
@@ -17,8 +17,14 @@ import { World } from './world'
 
 /** What a fall came to. `torn`: the rows where the pose did not fit. */
 interface Fall { states: State[]; torn: number[] }
+/** Lets some time of a dive pass; `fn` gets 0…1. */
+type Pass = (sec: number, fn?: (u: number) => void) => Promise<void>
 /** Slow at both ends: a beat of hanging in the air at every sheet. */
 const glide = (u: number) => u - (Math.sin(u * Math.PI * 2) / (Math.PI * 2)) * 0.82
+/** Seconds of being stuck, of squeezing aside and of a last look: the joke in full, a little shorter on another try, and every further tear of the same dive. */
+const JAM = { first: [0.6, 0.2, 0.1], again: [0.42, 0.2, 0.05], more: [0.2, 0.12, 0] } as const
+/** Once something has torn nobody has to watch closely any more: seconds per sheet. */
+const TUMBLE = (sheets: number) => (sheets > 3 ? 0.48 : 0.58)
 export type Diver = (typeof DIVERS)[number]
 
 /** The whole place with everybody in it, and the things that happen in every puzzle as well as in the show. */
@@ -55,6 +61,10 @@ export class Beach {
   private acting = 0
   /** Lines that should be heard only once in a session. */
   private heard = new Set<string>()
+  /** Resolves when the latest of those lines is over. */
+  spoken: Promise<void> = Promise.resolve()
+  /** Somebody is falling, and a touch may make it faster. */
+  private hurry: (() => void) | null = null
 
   constructor(readonly g: Game) {
     const layer = () => g.add('')
@@ -96,11 +106,11 @@ export class Beach {
     })
   }
   get actors(): Actor[] { return [...DIVERS.map(w => this.divers[w]), ...this.folk.map(f => f.actor)] }
-  touch(): void { this.touchedAt = this.g.clock.now; this.onAnywhere?.() }
+  touch(): void { this.touchedAt = this.g.clock.now; this.hurry?.(); this.onAnywhere?.() }
   /** Say something only the first time it is funny. */
   once(line: string, o?: { queue?: boolean }): boolean {
     if (this.heard.has(line)) return false
-    this.heard.add(line); void this.g.say(line, o)
+    this.heard.add(line); this.spoken = this.g.say(line, o)
     return true
   }
 
@@ -108,8 +118,8 @@ export class Beach {
 
   readonly onLift: Spot = () => ({ x: TOWER, y: this.world.liftY + STANDING, s: 1 })
   readonly onBoard: Spot = () => ({ x: 0, y: STANDING, s: 1 })
-  /** On the front rim of the pool, where everybody can see her take a bow. */
-  readonly onRim: Spot = () => ({ x: 0, y: this.world.waterY + DEPTH + 16 + STANDING, s: 1 })
+  /** On the front rim of the pool, where everybody can see her take a bow: close to the glass, so she is as tall beside a high tower as beside a low one. */
+  readonly onRim: Spot = () => { const s = Math.min(1.35, 1 / this.world.rest.s); return { x: 0, y: this.world.waterY + DEPTH + 2 + STANDING * s, s } }
   /** Among the bathers, on the glass. */
   readonly onDeckMiddle = (): Pt => { const { x, y } = this.folk[2].deck(); return this.world.toGlass({ x, y: y + 20 }) }
   sitting(x = 0, s = 1): Spot { return () => ({ x, y: this.world.waterY + DEPTH - 76 * s, s }) }
@@ -190,16 +200,28 @@ export class Beach {
 
   /**
    * Somebody falls through all sheets and reads the plan on the way. `row`: seconds per sheet; `dx`: lane beside the
-   * fall line; `lead`: the camera and the whistle follow this one.
+   * fall line; `lead`: the camera and the whistle follow this one; `again`: not the first try at this puzzle, so there
+   * is less to wait for, and any touch makes it faster. On a first try touches do so once something has torn.
    */
-  async fall(a: Actor, plan: readonly Hook[], holes: readonly Hole[], o: { row: number; dx?: number; lead?: boolean; camera?: boolean; cut?: (s: State, row: number, at: { x: number; y: number }) => void }): Promise<Fall> {
+  async fall(a: Actor, plan: readonly Hook[], holes: readonly Hole[], o: { row: number; dx?: number; lead?: boolean; camera?: boolean; again?: boolean; cut?: (s: State, row: number, at: { x: number; y: number }) => void }): Promise<Fall> {
     const { g, world: w, sound } = this, lane = o.dx ?? 0, f = { p: -1, dx: lane }, n = plan.length, torn: number[] = [], states: State[] = []
-    let s = START, stuck = false, nth = 0
+    let s = START, stuck = false, nth = 0, pace = 1
+    const begun = g.clock.now
+    const pass: Pass = (sec, fn) => new Promise(done => {
+      let t = 0
+      const stop = g.tick(dt => { t = Math.min(1, t + (dt * pace) / sec); fn?.(t); if (t >= 1) { stop(); done() } })
+    })
+    const hurry = () => {
+      // The poke itself is often a double one.
+      if (pace > 1 || !(o.again || torn.length) || g.clock.now - begun < 0.4) return
+      pace = 1.7; g.sfx('whoosh', { pitch: 1.3 }); void a.sprite.squash(-0.18)
+    }
+    if (o.lead) this.hurry = hurry
     this.acting++
     a.upright(0.15, 'flail'); a.fig.express('wow'); void a.sprite.squash(0.3)
     w.bounceBoard(11); g.sfx('boing', { pitch: o.lead ? 1 : 1.3, vol: 0.8 })
     a.in(w.topSlot)
-    const spot: Spot = () => ({ x: f.dx, y: this.fallY(f.p), s: a.who === 'nine' || a.who === 'halit' || a.who === 'topac' ? 1 : 0.95 })
+    const spot: Spot = () => ({ x: f.dx, y: this.fallY(f.p), s: FIT })
     void a.go(spot, { d: 0.18 })
     if (o.camera) void g.tween<World>(w, { run: 1 }, { d: 0.5, ease: 'inOut' })
     await g.tween<Actor>(a, { up: 62 }, { d: 0.19, ease: 'out' })
@@ -209,15 +231,15 @@ export class Beach {
     for (let i = 0; i < n; i++) {
       const hook = plan[i], sheet = w.rows[i].sheet
       s = next(s, hook); states.push(s)
-      const now = s, d = o.row * (i ? 1 : 0.92)
-      g.after(d * 0.2, () => {
+      const now = s, d = (torn.length ? Math.min(o.row, TUMBLE(n)) : o.row) * (i ? 1 : 0.92)
+      void pass(d * 0.2).then(() => {
         w.flashRow(i); this.pics.flash(i)
-        a.strike(now, Math.min(0.24, d * 0.45)); sound.pose(this.soundOf(plan, i), a.who, o.lead ? 0.9 : 0.55)
+        a.strike(now, Math.min(0.24, (d * 0.45) / pace)); sound.pose(this.soundOf(plan, i), a.who, o.lead ? 0.9 : 0.55)
         a.fig.express(now.flip ? 'wow' : 'happy')
       })
-      if (a.who === 'topac') void this.pirouette(a, d * 0.86)
+      if (a.who === 'topac') void this.pirouette(a, d * 0.86, pass)
       if (f.dx !== lane) void g.tween(f, { dx: lane }, { d: d * 0.55, ease: 'inOut' })
-      await g.tween(f, { p: i }, { d, ease: glide })
+      await pass(d, u => { f.p = i - 1 + glide(u) })
       const at = () => w.toGlass({ x: f.dx, y: w.rowY(i) }), hole = holes[i]
       if (fits(s, hole)) {
         sound.fit(nth++)
@@ -225,29 +247,32 @@ export class Beach {
         else { void sheet.front.squash(-0.035); g.fx.ring(at().x, at().y, 90 * w.cam.s, C.snow, 0.35) }
         o.cut?.(s, i, at())
       } else {
+        const [jam, slip, look] = JAM[torn.length ? 'more' : o.again ? 'again' : 'first'], nr = torn.length
         torn.push(i); stuck = true
-        sheet.bulge(); sound.jam(); void a.sprite.squash(0.16); a.fig.express('wow'); w.shake(6)
-        await g.wait(0.6)
-        a.fig.express('cheeky'); g.sfx('squeak', { pitch: 0.7 })
-        await g.tween(f, { dx: lane + aside(a.who) }, { d: 0.2, ease: 'back' })
-        await g.wait(0.1)
-        sound.rip(); sheet.punch({ who: a.who, state: s, dx: lane + aside(a.who), torn: true }); w.shake(9)
+        sheet.bulge(); sound.jam(nr); void a.sprite.squash(0.16); a.fig.express('wow'); w.shake(6)
+        await pass(jam)
+        a.fig.express('cheeky'); g.sfx('squeak', { pitch: 0.7 + nr * 0.15 })
+        g.clock.stop(f, ['dx'])
+        const x = f.dx
+        await pass(slip, u => { f.dx = x + (lane + aside(a.who) - x) * ease.back(u) })
+        if (look) await pass(look)
+        sound.rip(nr); sheet.punch({ who: a.who, state: s, dx: lane + aside(a.who), torn: true }); w.shake(9)
         a.fig.tutu(torn.length); stuck = false
         g.burst(at().x, at().y, { n: 22, colors: [P.cream, P.edge, C.snow], power: 460, life: 0.9, size: 20 })
       }
       a.in(sheet.slot)
     }
-    if (f.dx !== lane) void g.tween(f, { dx: lane }, { d: 0.3, ease: 'inOut' })
+    if (f.dx !== lane) void g.tween(f, { dx: lane }, { d: 0.26, ease: 'inOut' })
     if (o.lead && plan.every(h => h === null) && w.scene === 'show') await this.readOnTheWay(a, f, n)
-    else await g.tween(f, { p: n }, { d: 0.34, ease: 'linear' })
+    else await pass(torn.length ? 0.28 : 0.34, u => { f.p = n - 1 + u })
     off(); sound.quiet()
+    if (this.hurry === hurry) this.hurry = null
     a.in(w.poolSlot)
     return { states, torn }
   }
   /** Topaç turns like a top between two sheets and faces us at the next. */
-  private async pirouette(a: Actor, d: number): Promise<void> {
-    const t = { a: 0 }
-    await this.g.tween(t, { a: Math.PI * 4 }, { d, ease: 'out', onUpdate: () => { a.whirl = Math.cos(t.a); a.fig.spin(t.a * 90) } })
+  private async pirouette(a: Actor, d: number, pass: Pass): Promise<void> {
+    await pass(d, u => { const t = Math.PI * 4 * ease.out(u); a.whirl = Math.cos(t); a.fig.spin(t * 90) })
     a.whirl = 1
   }
   /** No pictures at all: there is time to read the paper. It carries her like a parachute. */

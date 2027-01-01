@@ -1,4 +1,4 @@
-import { C, cut, darken, lighten, smooth, type Game, type Pt, type Sprite } from '../../kit'
+import { C, cut, darken, lighten, setMarkup, smooth, type Game, type Pt, type Sprite } from '../../kit'
 import { dropSpot } from './layout'
 import { duckArt } from './water'
 
@@ -10,6 +10,7 @@ export class Drop {
   private readonly now = { size: 0, fall: 0 }
   private wob = 0
   private below: () => Pt = () => ({ x: 200, y: 640 })
+  private painted = ''
   constructor(private g: Game, parent: Sprite, private tint: () => string, private poked: () => void) {
     this.sprite = g.add('', { parent })
     this.sprite.setHit([-120, -130, 240, 262])
@@ -39,8 +40,17 @@ export class Drop {
     this.sprite.sx = k * (1 + f * 0.55); this.sprite.sy = k * (1 + Math.sin(f * Math.PI) * 0.5)
     this.wob += (1 - this.wob) * 0.04
     const a = 5 * this.wob, pts: [number, number][] = [[4, -132], [22, -88], [66, -44], [108, 18], [104, 76], [58, 118], [0, 128], [-58, 118], [-104, 76], [-108, 18], [-66, -44], [-16, -88]]
-    const body = smooth(pts.map(([px, py], i) => [px * (1 - Math.sin(now * 3) * 0.02) + Math.sin(now * 7 + i * 1.9) * a, py + Math.cos(now * 6.1 + i * 2.3) * a] as const)), c = this.tint(), sway = Math.sin(now * 2.2) * 5
-    this.sprite.art.innerHTML = `${cut.path(body, c, { sh: 12 })}<g transform="translate(${sway.toFixed(1)} 0)"><path d="M86 20C96 76 44 112 -18 110C36 92 62 64 62 12Q76 4 86 20Z" fill="${darken(c, 0.2)}" opacity=".5"/><path d="M-78 34C-82 4 -58 -18 -38 -34C-46 -8 -56 10 -54 42C-54 58 -74 56 -78 34Z" fill="${lighten(c, 0.6)}"/><circle cx="-48" cy="74" r="12" fill="${lighten(c, 0.6)}"/><path d="M-30 30q16 -12 32 0t32 0M-22 58q13 -10 26 0t26 0" stroke="${lighten(c, 0.4)}" stroke-width="7" fill="none" stroke-linecap="round"/></g><circle cx="${(26 + sway).toFixed(1)}" cy="-36" r="7" fill="${C.snow}" opacity=".8"/>
-      <g transform="translate(${(16 + Math.sin(now * 2.2) * 8).toFixed(1)} ${(8 + Math.cos(now * 1.7) * 6).toFixed(1)}) rotate(${(166 + Math.sin(now * 1.9) * 14).toFixed(0)}) scale(1.15)" opacity=".92">${duckArt}</g>`
+    const body = smooth(pts.map(([px, py], i) => [px * (1 - Math.sin(now * 3) * 0.02) + Math.sin(now * 7 + i * 1.9) * a, py + Math.cos(now * 6.1 + i * 2.3) * a] as const)), sway = Math.sin(now * 2.2) * 5
+    this.paint(this.tint())
+    const [skin, shine, duck] = this.sprite.art.children
+    for (const p of skin.querySelectorAll('path')) p.setAttribute('d', body)
+    shine.setAttribute('transform', `translate(${sway.toFixed(1)} 0)`)
+    duck.setAttribute('transform', `translate(${(16 + Math.sin(now * 2.2) * 8).toFixed(1)} ${(8 + Math.cos(now * 1.7) * 6).toFixed(1)}) rotate(${(166 + Math.sin(now * 1.9) * 14).toFixed(0)}) scale(1.15)`)
+  }
+  /** Skin, shine and duck. They are made once; only their shape and place change all the time. */
+  private paint(c: string): void {
+    if (c === this.painted) return
+    this.painted = c
+    setMarkup(this.sprite.art, `<g>${cut.path('M0 0', c, { sh: 12 })}</g><g><path d="M86 20C96 76 44 112 -18 110C36 92 62 64 62 12Q76 4 86 20Z" fill="${darken(c, 0.2)}" opacity=".5"/><path d="M-78 34C-82 4 -58 -18 -38 -34C-46 -8 -56 10 -54 42C-54 58 -74 56 -78 34Z" fill="${lighten(c, 0.6)}"/><circle cx="-48" cy="74" r="12" fill="${lighten(c, 0.6)}"/><path d="M-30 30q16 -12 32 0t32 0M-22 58q13 -10 26 0t26 0" stroke="${lighten(c, 0.4)}" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="26" cy="-36" r="7" fill="${C.snow}" opacity=".8"/></g><g opacity=".92">${duckArt}</g>`)
   }
 }

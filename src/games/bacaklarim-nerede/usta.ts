@@ -26,6 +26,8 @@ export class Usta {
   /** Stage height of what he stands behind: the bench, the window sill, the top of a set. His hands slap it, and go down behind it. */
   table: () => number = () => 1e4
   private covered = false
+  /** Held upright, he always stands close behind something: a scarf hangs down less there, so that all of it can be seen. */
+  private get tail(): number { return this.g.pos(1, 0.42) }
   /** Busy with a gözleme in his hand. */
   eating = false
 
@@ -39,7 +41,7 @@ export class Usta {
     this.hat = g.add('', { parent: this.head, inert: true })
     this.arm = g.add(`<svg class="cover" x="-600" y="-900" width="1200" height="1900"><g transform="translate(600 900)"><path class="sleeve-shade" fill="none" stroke="${C.ink}" stroke-width="34" stroke-linecap="round" opacity=".14"/><path class="sleeve" fill="none" stroke="#B9A27C" stroke-width="34" stroke-linecap="round"/><g class="hand">${handArt()}</g><g class="held"></g></g></svg>`, { layer: 'front', inert: true, alpha: 0 })
     this.setMood('flat')
-    g.onLayout(() => { this.s.stop(); this.arm.stop(); this.place() })
+    g.onLayout(() => { this.s.stop(); this.arm.stop(); this.place(); if (this.shape === 'scarf') this.hat.draw(worn('scarf', this.tail)) })
     g.tap(this.s, () => void this.slap())
     g.tick((dt, now) => this.frame(dt, now))
   }
@@ -163,7 +165,7 @@ export class Usta {
         void this.hat.to({ y: 46, scale: 0.68 }, { d: 0.55, ease: 'inOut' })
       })
     } else {
-      this.hat.draw(worn(shape))
+      this.hat.draw(worn(shape, this.tail))
       void this.hat.squash(0.35)
     }
     this.steam = 0
