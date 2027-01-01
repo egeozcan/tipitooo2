@@ -33,9 +33,14 @@ export const book = defineGame(g => {
   }
   const spots = games.map(m => g.add(have[m.id] ? '' : `<circle r="50" fill="${C.snow}" opacity=".35"/><circle r="50" fill="none" stroke="${C.snow}" stroke-width="6" stroke-dasharray="14 13" stroke-linecap="round" opacity=".8"/>`, { layer: 'back', hit: 55 }))
   spots.forEach((s, i) => { if (!have[games[i].id]) g.tap(s, () => { void s.wobble(); g.sfx('hmm', { vol: 0.5 }) }) })
+  /** Everywhere on the page, but not under the two buttons in the corners. */
+  const keep = (p: { x: number; y: number }) => {
+    const v = g.view, x = Math.max(v.x + 40, Math.min(v.x + v.w - 40, p.x)), y = Math.max(v.y + 50, Math.min(v.y + v.h - 40, p.y))
+    return { x, y: Math.min(x - v.x, v.x + v.w - x) < 150 ? Math.max(v.y + 165, y) : y }
+  }
   const place = (id: string, i: number) => {
     const p = saved[id]
-    return p ? { x: p[0] * g.W, y: p[1] * g.H } : slot(i)
+    return Array.isArray(p) && p.every(Number.isFinite) ? keep({ x: p[0] * g.W, y: p[1] * g.H }) : slot(i)
   }
   games.forEach((m, i) => {
     if (!have[m.id]) return
@@ -44,7 +49,7 @@ export const book = defineGame(g => {
     g.after(0.05 * i, () => { void s.to({ scale: 1 }, { d: 0.5, ease: 'back' }) })
     g.drag(s, {
       home: false, lift: 1.25,
-      limit: p => ({ x: Math.max(30, Math.min(g.W - 30, p.x)), y: Math.max(40, Math.min(g.H - 30, p.y)) }),
+      limit: keep,
       onEnd: () => {
         saved[m.id] = [s.x / g.W, s.y / g.H]
         store.set('book', saved)

@@ -18,17 +18,11 @@ const ROLE: Record<VoiceName, [number, number]> = {
 }
 let turn = 0
 let stopNow: (() => void) | null = null
-/** The name of a game is being spoken. The first line of the game waits for it; of several, the newest. */
-let naming = false, next: { go: () => void; drop: () => void } | null = null
 
 /** How long a line roughly takes, in seconds. */
 export const seconds = (pack: string, text: string): number => lineSeconds(pack, text) ?? 0.5 + text.length * 0.068
 
 export function hush(): void {
-  naming = false; next?.drop(); next = null
-  cut()
-}
-function cut(): void {
   turn++
   stopNow?.(); stopNow = null
   try { synth?.cancel() } catch { /* some browsers throw when idle */ }
@@ -36,8 +30,7 @@ function cut(): void {
 
 /** Speak one line, cutting off the one before. `done` is called once, when the line is over or was cut. */
 export function speak(pack: string, text: string, done: () => void, role: VoiceName = 'tipi'): void {
-  if (naming) { next?.drop(); next = { go: () => speak(pack, text, done, role), drop: done }; return }
-  cut()
+  hush()
   const mine = turn
   let finished = false
   const end = () => { if (!finished) { finished = true; clearTimeout(guard); done() } }
@@ -47,7 +40,7 @@ export function speak(pack: string, text: string, done: () => void, role: VoiceN
   if (audioOff || !settings.sound || !settings.voice) { clearTimeout(guard); setTimeout(end, seconds(pack, text) * 1000); return }
   const device = () => {
     if (mine !== turn) return end()
-    if (!synth || !voice) { setTimeout(end, seconds(pack, text) * 1000); return }
+    if (!synth || !voice || document.hidden) { setTimeout(end, seconds(pack, text) * 1000); return }
     const u = new SpeechSynthesisUtterance(text)
     u.voice = voice; u.lang = 'tr-TR'
     ;[u.pitch, u.rate] = ROLE[role]
@@ -63,13 +56,9 @@ export function speak(pack: string, text: string, done: () => void, role: VoiceN
     void h.ended.then(end)
   })
 }
-/** Speak the name of a game. Children who can't read know it by this, so nothing talks over it. */
-export function speakName(pack: string, text: string): void {
-  hush()
-  if (!settings.sound || !settings.voice) return
-  const over = () => { if (!naming) return; naming = false; const n = next; next = null; n?.go() }
-  speak(pack, text, over)
-  const mine = turn
-  naming = true
-  setTimeout(() => { if (mine === turn) over() }, 2600) // on a slow network the game does not wait for ever
+/** Speak the name of a game. Resolves when it is over: children who can't read know the game by it, so nothing should talk over it. */
+export function speakName(pack: string, text: string): Promise<void> {
+  if (!settings.sound || !settings.voice) { hush(); return Promise.resolve() }
+  // On a slow network the game does not wait for ever.
+  return new Promise(res => { speak(pack, text, res); setTimeout(res, 2600) })
 }

@@ -88,11 +88,11 @@ export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => voi
   const layout = () => {
     const w = el.clientWidth || innerWidth
     // A phone on its side: small pictures in one row more, so that a whole row fits under the title.
-    const low = (el.clientHeight || innerHeight) < 500 && w > 560
-    const cols = low ? (w < 760 ? 4 : 5) : w < 560 ? 2 : w < 860 ? 3 : w < 1180 ? 4 : 5
+    const tall = el.clientHeight || innerHeight, low = tall < 500 && w > tall
+    const cols = low ? (w < 560 ? 3 : w < 760 ? 4 : 5) : w < 560 ? 2 : w < 860 ? 3 : w < 1180 ? 4 : 5
     const gutter = Math.max(14, w * 0.03), inner = Math.min(w - gutter * 2, 1320), x0 = (w - inner) / 2
     const cw = inner / cols, tile = Math.min(230, cw * 0.82), rowH = tile * 1.42
-    const top = low ? 92 : w < 560 ? 190 : Math.min(250, w * 0.24)
+    const top = low ? 92 : w < 700 ? 190 : Math.min(250, w * 0.24)
     const centers: [number, number][] = []
     tiles.forEach((b, i) => {
       const row = Math.floor(i / cols), k = i % cols, inRow = Math.min(cols, tiles.length - row * cols)
@@ -167,7 +167,7 @@ function grownUps(gear: HTMLButtonElement, host: HTMLElement, changed: () => voi
   let timer = 0
   const open = () => {
     clearTimeout(timer); gear.classList.remove('holding')
-    if (host.querySelector('.panel')) return
+    if (host.querySelector('.panel') || host.classList.contains('away') || document.querySelector('.iris.on')) return
     const p = h('div', 'panel')
     const box = h('section', 'sheet')
     p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Büyükler için')
@@ -178,11 +178,18 @@ function grownUps(gear: HTMLButtonElement, host: HTMLElement, changed: () => voi
     }
     const close = button('tool close', icons.close, 'Kapat')
     const clear = button('text', 'Çıkartmaları ve kayıtları sil', 'Çıkartmaları ve kayıtları sil')
-    let sure = false
+    let sure = 0, calm = 0
     clear.addEventListener('click', () => {
-      if (!sure) { sure = true; clear.textContent = 'Hepsi silinsin mi? Bir daha dokunun'; return }
+      // A double tap is no answer, and the question does not stand for ever.
+      if (!sure) {
+        sure = performance.now(); clear.textContent = 'Hepsi silinsin mi? Bir daha dokunun'
+        calm = window.setTimeout(() => { sure = 0; clear.textContent = 'Çıkartmaları ve kayıtları sil' }, 6000)
+        return
+      }
+      if (performance.now() - sure < 800) return
+      clearTimeout(calm)
       for (const k of ['stickers', 'book', 'game:', 'last']) store.wipe(k)
-      sure = false; clear.textContent = 'Hepsi silindi'; changed()
+      sure = 0; clear.textContent = 'Hepsi silindi'; changed()
     })
     const switches = h('div', 'switches')
     switches.append(row('sound', 'Ses'), row('music', 'Müzik'), row('voice', 'Konuşma'), row('captions', 'Altyazı'))
@@ -194,13 +201,15 @@ function grownUps(gear: HTMLButtonElement, host: HTMLElement, changed: () => voi
       // Where the app is published as a claude.ai page, this becomes its share button. Anywhere else it is nothing.
       h('div', 'share', '<claude-share></claude-share>'))
     p.append(box); host.append(p)
-    const shut = () => { p.remove(); gear.focus() }
+    const behind = ([...host.children] as HTMLElement[]).filter(e => e !== p), esc = (e: KeyboardEvent) => { if (e.key === 'Escape') shut() }
+    const shut = () => { p.remove(); for (const e of behind) e.inert = false; document.removeEventListener('keydown', esc); gear.focus() }
+    for (const e of behind) e.inert = true
+    document.addEventListener('keydown', esc)
     press(close, shut)
     // Letting go of the gear is a click on what has just appeared under the finger: that one does not count.
     let began = false
     p.addEventListener('pointerdown', e => { began = e.target === p })
     p.addEventListener('click', e => { if (began && e.target === p) shut() })
-    p.addEventListener('keydown', e => { if (e.key === 'Escape') shut() })
     close.focus()
   }
   const down = () => { gear.classList.add('holding'); clearTimeout(timer); timer = window.setTimeout(open, 1300) }

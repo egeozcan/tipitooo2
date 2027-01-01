@@ -38,6 +38,8 @@ export function press(b: HTMLElement, fn: () => void, ready: () => boolean = () 
   b.addEventListener('pointerup', e => {
     if (e.pointerId !== id) return
     id = null
+    // A thumb that has rested here since before a game opened: what it lay on is no longer there.
+    if (getComputedStyle(b).visibility === 'hidden' || (document.querySelector('.iris.on') && !b.closest('.iris'))) return
     const r = b.getBoundingClientRect(), edge = 14
     if (e.clientX < r.left - edge || e.clientX > r.right + edge || e.clientY < r.top - edge || e.clientY > r.bottom + edge) return
     pressed = performance.now(); run()

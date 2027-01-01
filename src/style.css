@@ -64,10 +64,10 @@ svg { display: block; overflow: visible; }
 .text:where(:not(svg *)) { background: #ece9f6; border-radius: 16px; padding: 12px 18px; font-weight: 600; min-height: 48px; }
 
 /* A phone on its side: the title shares one line with the buttons. */
-@media (max-height: 499px) and (min-width: 561px) {
+@media (max-height: 499px) and (orientation: landscape) {
   .head:where(:not(svg *)) { top: calc(env(safe-area-inset-top) + 2px); }
-  .head h1:where(:not(svg *)) { font-size: min(54px, 8.4vw); padding-top: 14px; }
-  .host:where(:not(svg *)) { width: 74px; margin-left: 12px; }
+  .head h1:where(:not(svg *)) { font-size: min(54px, 6.6vw); padding-top: 14px; }
+  .host:where(:not(svg *)) { width: min(74px, 9vw); margin-left: 12px; }
 }
 
 /* ---------- a game ---------- */
@@ -83,7 +83,7 @@ svg { display: block; overflow: visible; }
 .touchable:active { cursor: grabbing; }
 .corner:where(:not(svg *)) { position: absolute; top: calc(env(safe-area-inset-top) + 8px); width: clamp(54px, 11vmin, 92px); aspect-ratio: 1; z-index: 3; transition: transform .15s; }
 .corner:active:where(:not(svg *)) { transform: scale(.88); }
-.corner.home:where(:not(svg *)) { left: calc(env(safe-area-inset-left) + 8px); background: var(--snow); border-radius: 34%; padding: 1.6vmin; box-shadow: 2px 5px 0 rgb(43 38 87 / .18); }
+.corner.home:where(:not(svg *)) { z-index: 5; left: calc(env(safe-area-inset-left) + 8px); background: var(--snow); border-radius: 34%; padding: 1.6vmin; box-shadow: 2px 5px 0 rgb(43 38 87 / .18); }
 .corner.helper:where(:not(svg *)) { right: calc(env(safe-area-inset-right) + 8px); filter: drop-shadow(0 0 1.5px var(--snow)) drop-shadow(0 0 2px rgb(255 253 247 / .7)); }
 .tipi.talk .jaw { animation: jaw .22s ease-in-out infinite alternate; transform-origin: 22px -8px; }
 .tipi.joy:where(:not(svg *)) { animation: hop .6s ease-in-out 3; }
@@ -111,6 +111,14 @@ svg { display: block; overflow: visible; }
 @keyframes prize { from { transform: scale(0) rotate(-160deg); } }
 .iris:where(:not(svg *)) { position: fixed; inset: 0; z-index: 9; pointer-events: none; background: var(--marigold); clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); transition: clip-path .42s cubic-bezier(.6, 0, .3, 1); }
 .iris.on:where(:not(svg *)) { clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%)); pointer-events: auto; }
+.iris .card:where(:not(svg *)) { position: absolute; inset: 0; margin: auto; width: min(50vmin, 420px); height: min(50vmin, 420px); border-radius: 26%; overflow: hidden; border: clamp(6px, 1.2vmin, 11px) solid var(--snow); box-shadow: 4px 12px 0 rgb(43 38 87 / .2); }
+.iris .card:where(:not(svg *)):empty { visibility: hidden; }
+.iris .card svg { width: 100%; height: 100%; overflow: hidden; }
+.iris.on .card { animation: card .5s cubic-bezier(.3, 1.7, .5, 1) .12s both; }
+.iris.on.waits .card { animation: hop 1.1s ease-in-out infinite; }
+.iris .back:where(:not(svg *)) { position: absolute; left: calc(env(safe-area-inset-left) + 8px); top: calc(env(safe-area-inset-top) + 8px); width: clamp(54px, 11vmin, 92px); aspect-ratio: 1; background: var(--snow); border-radius: 34%; padding: 1.6vmin; box-shadow: 2px 5px 0 rgb(43 38 87 / .18); display: none; }
+.iris.waits .back { display: block; }
+@keyframes card { from { transform: scale(.3) rotate(-12deg); } to { transform: rotate(-2deg); } }
 .dev *:where(:not(svg *)), .dev *:where(:not(svg *))::before, .dev *:where(:not(svg *))::after { animation: none !important; transition: none !important; }
-@media (max-width: 560px) { .head:where(:not(svg *)) { top: calc(env(safe-area-inset-top) + 30px); } }
-@media (prefers-reduced-motion: reduce) { .tile.chosen .card:where(:not(svg *)), .host .hop:where(:not(svg *)) { animation: none; } .iris:where(:not(svg *)) { transition-duration: .01s; } }
+@media (max-width: 699px) and (orientation: portrait) { .head:where(:not(svg *)) { top: calc(env(safe-area-inset-top) + 30px); } }
+@media (prefers-reduced-motion: reduce) { .tile.chosen .card:where(:not(svg *)), .host .hop:where(:not(svg *)), .iris .card:where(:not(svg *)), .finale .prize:where(:not(svg *)), .tipi * { animation: none; } .iris:where(:not(svg *)) { transition-duration: .01s; } }

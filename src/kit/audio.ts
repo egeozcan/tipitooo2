@@ -78,6 +78,7 @@ document.addEventListener('visibilitychange', () => {
 const running = () => ctx?.state === 'running'
 /** Waking up takes a moment on the first touch, so a line waits for it instead of giving up. */
 async function awake(): Promise<boolean> {
+  if (document.hidden) return false // somebody has put the app away: it must not start to talk in a pocket
   if (!running()) await Promise.race([ctx?.resume().catch(() => {}), new Promise(r => setTimeout(r, 800))])
   return running()
 }
