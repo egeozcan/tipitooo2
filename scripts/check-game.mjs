@@ -161,10 +161,15 @@ async function wild(view, seed) {
     s = await t.state()
   }
   // The impatient child does not calm down either: while a scene runs it goes on pushing, grabs whatever is there and is slow to let go.
-  const meddle = async m => {
-    if (d() < 0.35) return
+  const meddle = async recent => {
+    if (d() < 0.3) return
     const all = await things(), v = (await t.state())?.view, spot = () => (all.length && d() < 0.8 ? all[Math.floor(d() * all.length)] : v ? { x: v.x + d() * v.w, y: v.y + 135 + d() * (v.h - 150) } : null), a = spot(), b = spot()
-    if (m && d() < 0.6) return t.do(m, { pace: 20 + 60 * d(), stay: d() < 0.5 ? 900 * d() : 0 })
+    // Mostly what has just worked, often further than needed.
+    const m = recent[Math.floor(d() * d() * recent.length)]
+    if (m && d() < 0.65) {
+      const [p, q] = m.points, far = 0.7 + 1.5 * d()
+      return t.do(m.kind === 'drag' && m.points.length === 2 ? { ...m, points: [p, { x: p.x + (q.x - p.x) * far, y: p.y + (q.y - p.y) * far }] } : m, { pace: 20 + 60 * d(), stay: d() < 0.5 ? 900 * d() : 0 })
+    }
     if (a && b) return d() < 0.3 ? t.tap(a.x, a.y, { pace: 40 }) : t.drag([a, b], { pace: 20 + 70 * d(), stay: d() < 0.4 ? 1500 * d() : 0 })
   }
   const slow = () => (d() < 0.25 ? { pace: 40 + 60 * d(), stay: 1200 * d() } : undefined)

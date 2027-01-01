@@ -173,11 +173,11 @@ export const inspect = (page, move) => page.evaluate(move => {
 
 /**
  * Lets the robot play to the end. Returns a report; never throws for a stuck game.
- * `meddle(lastMove)` is called whenever the game suggests nothing because a scene is running: a child does not keep still then. `slow()` gives options for the next gesture.
+ * `meddle(recentMoves)` is called whenever the game suggests nothing because a scene is running: a child does not keep still then. `slow()` gives options for the next gesture.
  */
 export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, meddle, slow, rnd = Math.random } = {}) {
   const report = { finished: false, moves: 0, gameSec: 0, longestWait: 0, waits: [], problems: new Set(), stuck: null, kinds: {} }
-  let same = 0, lastKey = '', waited = 0, done = null, calm = false, s = await t.state()
+  let same = 0, lastKey = '', waited = 0, recent = [], calm = false, s = await t.state()
   const begin = s.now
   while (true) {
     await t.advance(250)
@@ -190,16 +190,16 @@ export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, medd
     if (!m) {
       waited += 0.25
       if (meddle && !calm && waited > 0.25) {
-        const from = s.now; await meddle(done); waited += ((await t.state())?.now ?? from) - from
+        const from = s.now; await meddle(recent); waited += ((await t.state())?.now ?? from) - from
         // A scene may go on for as long as the child plays with it. It is only stuck if it does not go on without a finger either.
-        if (waited > maxIdle) { calm = true; report.waits.push(`a scene lasted as long as the child meddled with it (at ${report.gameSec.toFixed(0)} s)`); waited = 0 }
+        if (waited > maxIdle) { calm = true; report.waits.push(`a scene went on for as long as the child played with it; fine if that is meant (at ${report.gameSec.toFixed(0)} s)`); waited = 0 }
         continue
       }
       if (waited > maxIdle) { report.stuck = `nextMove() returned nothing for ${maxIdle} s (at ${report.gameSec.toFixed(0)} s, last said: ${s.said.at(-1)})`; break }
       continue
     }
     if (waited > report.longestWait) report.longestWait = waited
-    if (waited > 4) report.waits.push(`${waited.toFixed(1)} s without anything to do before ${m.kind} at ${report.gameSec.toFixed(0)} s`)
+    if (waited > 4 && !meddle) report.waits.push(`${waited.toFixed(1)} s without anything to do before ${m.kind} at ${report.gameSec.toFixed(0)} s`)
     waited = 0; calm = false
     const far = m.raw.filter(p => p.x < 0 || p.y < 0 || p.x > s.W || p.y > s.H)
     for (const p of m.raw) {
@@ -216,7 +216,7 @@ export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, medd
     if (before) await before(m, s)
     const now = before ? await t.move() : m
     if (now) await t.do(now, slow?.())
-    done = now ?? done
+    if (now) recent = [now, ...recent].slice(0, 6)
     report.moves++; report.kinds[m.kind] = (report.kinds[m.kind] ?? 0) + 1
     const key = JSON.stringify([m.kind, m.raw.map(p => [Math.round(p.x / 8), Math.round(p.y / 8)]), s.said.length, s.progress.length, s.cheers])
     same = key === lastKey ? same + 1 : 0

@@ -496,7 +496,7 @@ export class Landing implements Floor {
     }
     // Tipi's advice comes over the end of the gag, right behind whoever is still talking.
     const advice = this.crooked ? L.tipi.slow : L.tipi.copy
-    if (!rescue) g.after(gag - 0.2, () => { if (live()) void g.instruct(advice, { queue: true }) })
+    if (!rescue) g.after(gag - 0.2, () => { if (live()) void g.instruct(advice, { queue: true, still: live }) })
     await g.wait(gag)
     if (!live()) return
     if (rescue) { memory.step = Math.max(1, this.step - 1); void this.rescue() } else void this.demo(true)
