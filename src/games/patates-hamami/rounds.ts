@@ -149,7 +149,7 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
     void tellak.pat()
     // The steam may already roll in over his last word.
     void g.cheer(L.tellak.done)
-    await g.wait(0.75)
+    await g.wait(0.45)
     done({ star: star === 'won', helped })
   }
   const stopWatching = g.tick((_, now) => {

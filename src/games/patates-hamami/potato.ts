@@ -92,8 +92,12 @@ export class Potato {
     this.worn = list.map((w, i) => ({ wear: w, el: wear.children[i] as SVGElement, halo: glow.children[i] as SVGElement, pop: { s: 1 } }))
   }
   /** Put something on. Returns what fell off because he wears too much. */
+  /** A picture he wears already is no gift, unless it makes him let go of another one. */
+  wants(w: Wear, limit = MAX_WEARS): boolean { return !this.wears.includes(w) || this.wears.length > limit }
   dress(w: Wear, limit = MAX_WEARS): Wear[] {
-    if (this.wears.includes(w)) return []
+    if (!this.wants(w, limit)) return []
+    // What he wears already he keeps, and drops the rest.
+    this.wears = this.wears.filter(x => x !== w)
     const off = this.wears.splice(0, Math.max(0, this.wears.length + 1 - limit))
     this.wears.push(w); this.drawWears()
     const it = this.worn.find(x => x.wear === w)!

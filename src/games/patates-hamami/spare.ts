@@ -58,12 +58,12 @@ export class Spare {
         return { x: p.x - this.grab.x * this.pull.t, y: p.y - (this.grab.y + 26) * this.pull.t }
       },
       targets: () => !this.out ? [] : [...calls.standing().map(who => ({ x: who.sprite.x, y: who.sprite.y - 66, r: 140, who })), ...(tellak.seated ? [{ x: tellak.sprite.x, y: tellak.sprite.y - 80, r: 84, who: null }] : [])],
-      onMove: (_, goal) => this.aim(goal && goal.who && !goal.who.wears.includes(wear) ? goal.who : null),
+      onMove: (_, goal) => this.aim(goal && goal.who?.wants(wear, limit()) ? goal.who : null),
       onDrop: goal => {
         const who = goal.who
         if (lost) return false
         if (!who) { void this.handBack(); return true }
-        if (who.wears.includes(wear)) { void who.sprite.shake(8); return false }
+        if (!who.wants(wear, limit())) { void who.sprite.shake(8); return false }
         void this.give(who)
         return true
       },

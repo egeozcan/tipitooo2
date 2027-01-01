@@ -30,7 +30,7 @@ const dome = (l: Layout, top: number): string => {
     const step = n ? 96 - n * 8 : 70
     for (let i = -9; i <= 9; i++) {
       const x = c + (i + (n % 2 ? 0.5 : 0)) * step
-      if ((n === 0 && l.windows.some(w => Math.abs(w.x - x) < 76)) || (Math.abs(x - c) < 84 + r && hy - r - 5 < beads)) continue
+      if ((n === 0 && l.windows.some(w => Math.abs(w.x - x) < 76 * l.windowSize)) || (Math.abs(x - c) < 84 + r && hy - r - 5 < beads)) continue
       holes.push(dot(x, hy, r + 5, P.domeDark) + dot(x, hy, r, '#9fd6c4') + dot(x - r * 0.25, hy - r * 0.25, r * 0.45, '#d9f5e6'))
     }
   })
@@ -98,7 +98,7 @@ export class Scene {
   }
   private place(): void {
     const l = layoutOf(this.g)
-    this.windows.forEach((w, i) => { w.at(l.windows[i].x, l.windows[i].y); this.rims[i].at(l.windows[i].x, l.windows[i].y) })
+    this.windows.forEach((w, i) => { w.at(l.windows[i].x, l.windows[i].y); this.rims[i].at(l.windows[i].x, l.windows[i].y); w.scale = this.rims[i].scale = this.lids[i].scale = l.windowSize })
     this.bands[0].draw(foamBand(-FAR, 1700, 34, 900, P.foam3, P.foam2, 3) + `<g transform="translate(0 40)">${foamBand(-FAR, 1700, 40, 900, '#cfe6ec', '#e9f5f8', 8)}</g>`)
     this.bands[0].art.setAttribute('transform', `translate(0 ${l.foamBack})`)
     this.bands[1].draw(`<g transform="translate(0 ${l.foamFront + 18})">${foamBand(-FAR, 1700, 50, 900, P.foam2, P.foam, 5)}</g><g transform="translate(20 ${l.foamFront + 84})">${foamBand(-FAR - 60, 1700, 56, 900, P.foam2, P.foam, 11)}</g>`)

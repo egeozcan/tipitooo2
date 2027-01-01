@@ -24,6 +24,8 @@ export class Tellak {
   private parts: Record<string, SVGElement> = {}
   private lastY = 0; private lag = 0; private lagV = 0; private t = 0
   private busy = 0
+  /** Where his left arm rests. With a picture on the mitt he keeps it up: in landscape high above his neighbour on the plank. */
+  private get rest(): number { return !this.copy ? 6 : layoutOf(this.g).portrait ? 34 : 148 }
 
   constructor(private g: Game, private scene: Scene, private machine: Machine, private hall: Hall) {
     const parent = scene.on.stand
@@ -43,7 +45,7 @@ export class Tellak {
     this.sprite.at(x, y + 2); this.stool.at(x, y + 2)
     this.sprite.scale = this.stool.scale = tellakSize; this.sprite.rot = this.stool.rot = 0
     this.sprite.visible = this.stool.visible = true
-    Object.assign(this.pose, { armL: 6, armR: 6, legL: 0, legR: 0, spin: 0, sx: 1, sy: 1, dy: 0 })
+    Object.assign(this.pose, { armL: this.rest, armR: 6, legL: 0, legR: 0, spin: 0, sx: 1, sy: 1, dy: 0 })
   }
   face(look: TellakLook): void { this.parts.face.innerHTML = tellakFace(look) }
   private drawDirt(): void { for (const i of [0, 1, 2]) this.parts[`splat${i}`].style.display = !this.clean && i < this.splats ? '' : 'none' }
@@ -76,7 +78,7 @@ export class Tellak {
   /** Şap şap: he slaps his mitt against his side. */
   async pat(): Promise<void> {
     this.hall.play('sap', { pitch: 0.9 + this.g.rnd.next() * 0.2 }); this.forNow('side', 1)
-    for (const a of [62, 0, 48, 6]) await this.g.tween(this.pose, { armL: a }, { d: 0.09 })
+    for (const a of [62, 0, 48, this.rest]) await this.g.tween(this.pose, { armL: a }, { d: 0.09 })
     void this.sprite.squash(0.05)
   }
   /** Not yet: the mitt says no. */
@@ -84,7 +86,7 @@ export class Tellak {
     this.forNow('side', 1.2)
     await this.g.tween(this.pose, { armL: 128 }, { d: 0.18 })
     for (const a of [104, 140, 104, 140]) await this.g.tween(this.pose, { armL: a }, { d: 0.13, ease: 'inOut' })
-    await this.g.tween(this.pose, { armL: 6 }, { d: 0.25 })
+    await this.g.tween(this.pose, { armL: this.rest }, { d: 0.25 })
   }
   /** Mud in the face. He does not blink. */
   hit(): void {
@@ -101,9 +103,11 @@ export class Tellak {
     this.hall.play('fis'); this.forNow('side', 1.4)
     this.parts.picture.innerHTML = wearArt(w, { foam: true, shadow: false })
     void this.sprite.squash(0.05)
-    await this.g.tween(this.pose, { armL: 96 }, { d: 0.25, ease: 'back' })
+    // Down, and up with the new one.
+    await this.g.tween(this.pose, { armL: 40 }, { d: 0.12 })
+    await this.g.tween(this.pose, { armL: layoutOf(this.g).portrait ? 96 : 166 }, { d: 0.25, ease: 'back' })
     await this.g.wait(1.1)
-    if (this.seated) void this.g.tween(this.pose, { armL: 34 }, { d: 0.35 })
+    if (this.seated) void this.g.tween(this.pose, { armL: this.rest }, { d: 0.35 })
   }
 
   // ------------------------------------------------------------------ down he goes, stool and all
@@ -144,5 +148,5 @@ export class Tellak {
     this.parts.wear.innerHTML = w ? `<g transform="translate(${TELLAK_WORN[w][0]} ${TELLAK_WORN[w][1]}) rotate(${TELLAK_WORN[w][2]})">${wearArt(w, { foam: true })}</g>` : ''
   }
   /** Before the next bath the foam of the last one is gone. */
-  dry(): void { this.parts.beard.innerHTML = ''; this.parts.wear.innerHTML = ''; this.copy = null }
+  dry(): void { this.parts.beard.innerHTML = ''; this.parts.wear.innerHTML = ''; this.copy = null; if (this.seated) void this.g.tween(this.pose, { armL: this.rest }, { d: 0.3 }) }
 }

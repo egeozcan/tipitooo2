@@ -66,6 +66,8 @@ export class Bath {
   /** Somebody tried to carry a potato to the water, for the n-th time since the last pull or gift. */
   onTug: (n: number) => void = () => {}
   private tugs = 0
+  /** The spare that is up for giving just now. */
+  private offered: Spare | null = null
   private queue: Rope | null = null
   private leaf: Sprite
   private controls: Control[] = []
@@ -82,6 +84,8 @@ export class Bath {
     this.exit = g.add('', { parent: this.scene.on.wall, hitRect: [-62, -84, 124, 158] })
     this.leaf = g.add(doorLeaf(), { parent: this.exit, x: -50 })
     this.wire()
+    // Whoever comes up while a spare is waiting holds out his arms, too.
+    g.tick(() => { const o = this.offered; for (const p of this.crew) p.begging = !!o && p.state === 'up' && !p.wears.includes(o.wear) })
     g.onLayout(() => {
       const l = layoutOf(g)
       this.exit.at(l.exit.x, l.exit.y)
@@ -149,7 +153,7 @@ export class Bath {
         if (p.state === 'pool') { p.dropBack(); return p.duck() }
         if (p.state !== 'up') return
         const spare = this.spares.find(x => x.hovering)
-        if (spare) { if (p.wears.includes(spare.wear)) { g.sfx('hmm'); void s.shake(9) } else void spare.give(p); return }
+        if (spare) { if (!p.wants(spare.wear, this.rules.limit)) { g.sfx('hmm'); void s.shake(9) } else void spare.give(p); return }
         deaf = false
         this.tickle(p)
         // A finger that goes on to drag him gets a better answer than this.
@@ -355,7 +359,7 @@ export class Bath {
       if (this.spares.some(s => s.niche === niche)) return
       const s = new Spare(g, this.scene, this.hall, this.tellak, w, niche, () => this.rules.limit, {
         standing: () => (this.live ? this.standing : []),
-        offer: (x, on) => { this.touch(); if (on) this.cancelHover(x); for (const p of this.crew) p.begging = on && p.state === 'up' && !p.wears.includes(x.wear) },
+        offer: (x, on) => { this.touch(); if (on) { this.offered = x; this.cancelHover(x) } else if (this.offered === x) this.offered = null },
         tap: x => this.rules.spareTapped(x),
         given: (p, what, off) => { this.tugs = 0; this.regild(); this.rules.given?.(p, what); if (off.length) g.sfx('pop', { pitch: 0.8 }) },
       })
