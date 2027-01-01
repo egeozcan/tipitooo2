@@ -159,6 +159,25 @@ async function leaving() {
   await t.close()
 }
 
+/** Is there really a picture on the tile and on the sticker, and not just a disc of colour? */
+async function pictures(t) {
+  const found = await t.page.evaluate(async id => {
+    const { default: meta } = await import(`/src/games/${id}/meta.ts`), out = {}
+    for (const [k, size] of [['icon', 300], ['sticker', 200]]) {
+      const img = new Image(), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 150
+      img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 ${size} ${size}">${meta[k]}</svg>`)
+      try { await img.decode() } catch { out[k] = 'broken'; continue }
+      x.drawImage(img, 0, 0)
+      const d = x.getImageData(0, 0, 150, 150).data, n = new Map(); let full = 0
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { full++; const q = (d[i] >> 5) * 64 + (d[i + 1] >> 5) * 8 + (d[i + 2] >> 5); n.set(q, (n.get(q) ?? 0) + 1) }
+      out[k] = { filled: Math.round((full / 22500) * 100), colours: [...n.values()].filter(v => v > 60).length }
+    }
+    return out
+  }, id)
+  for (const [k, v] of Object.entries(found)) if (v === 'broken' || v.filled < 12 || v.colours < 3) bad.push(`meta.ts: the ${k} is ${v === 'broken' ? 'not valid SVG' : `almost empty (${v.filled} % filled, ${v.colours} colours)`}`)
+  return found
+}
+
 // ---------------------------------------------------------------- main
 staticCheck()
 if (!bad.length) {
@@ -170,6 +189,8 @@ if (!bad.length) {
       const silent = [...known].filter(l => !r.said.includes(l))
       say(`  spoken: ${r.said.join(' | ')}\n  sounds: ${r.sfx.join(' ')}\n  progress: ${r.progress.join(' ')}`)
       if (silent.length) say(`  lines not heard in this run: ${silent.join(' | ')}`)
+      const pic = await pictures(t)
+      say(`  pictures: ${Object.entries(pic).map(([k, v]) => `${k} ${v.filled ?? 0} % filled, ${v.colours ?? 0} colours`).join('; ')}`)
       if (r.gameSec < 45) warn.push(`a session lasts only ${r.gameSec.toFixed(0)} s for the robot`)
       if (r.gameSec > 420) warn.push(`a session lasts ${r.gameSec.toFixed(0)} s even for the robot`)
       await t.close()
