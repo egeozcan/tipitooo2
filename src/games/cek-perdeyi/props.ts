@@ -105,7 +105,7 @@ function dream(m: Mask, h: number, t: number): string {
 /** Where the dream floats, seen from the feet of whoever has it. */
 export const DREAM = { x: -88, y: -52, r: 30 }
 /** The wish prop for a light, standing on 0,0 and about 100 high. `h` is how happy it is, `t` its own time. */
-export const wish = (m: Mask, isSecret: boolean, h: number, t: number): string => (isSecret ? secret(m, h, t) : dream(m, h, t) + WISH[m](h, t))
+export const wish = (m: Mask, isSecret: boolean, h: number, t: number, dreams = true): string => (isSecret ? secret(m, h, t) : (dreams ? dream(m, h, t) : '') + WISH[m](h, t))
 
 // ------------------------------------------------------------------ tassels
 

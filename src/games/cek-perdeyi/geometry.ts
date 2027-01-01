@@ -26,7 +26,7 @@ export const clothSpan = (blind: number): [number, number] => [X0[blind], X1[bli
 
 export const PASSENGER = { x: 440, y: 436 }
 /** The twins' bunks. */
-export const BUNK = { x: 436, y: { up: 246, down: 441 }, s: 0.56 }
+export const BUNK = { x: 436, y: { up: 246, down: 441 }, s: 0.5 }
 export const GUEST_AT = { whole: { x: 270, y: 438, s: 1.1 }, up: { x: 278, y: 246, s: 0.8 }, down: { x: 278, y: 440, s: 0.8 } }
 export const PROP_AT: Record<Half, { x: number; y: number }> = { up: { x: 148, y: 232 }, down: { x: 148, y: 436 } }
 

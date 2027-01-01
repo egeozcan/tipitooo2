@@ -58,6 +58,8 @@ export class Station {
   private lastHalf: Half | null = null
   /** Seconds since anything happened, and whether the shelf has leaned in that time. */
   private idle = 0; private leaned = false
+  /** After a wrong light the shelf leans, from this moment on, as soon as the hands are quiet. A busy child needs it most. */
+  private leanAt = Infinity
   private wishSaid = 0; private pushHints = 0
   private right = 0
   private seen = new Set<Mask>()
@@ -119,7 +121,7 @@ export class Station {
   private arrive(veryFirst: boolean): void {
     const { g, win, plan } = this
     this.moves = this.wrong = 0; this.aided = this.granted = this.flagUp = this.paid = false; this.lastHalf = null
-    this.wishSaid = 0; this.pushHints = 0; this.right = 0; this.stir()
+    this.wishSaid = 0; this.pushHints = 0; this.right = 0; this.leanAt = Infinity; this.stir()
     win.onSettle = (b, from, to) => this.settled(b, from, to)
     this.sing()
     const [w] = plan.wishes, L0 = L.tipi, here = () => this.win === win && !this.granted
@@ -158,7 +160,7 @@ export class Station {
     const changed = this.changed(from, to)
     this.lastHalf = changed[changed.length - 1] ?? this.lastHalf
     this.sing()
-    for (const p of win.weigh()) { void p.el.hop(34); this.g.sfx('chirp', { pitch: 1.1 }) }
+    for (const p of win.weigh()) { void p.el.hop(this.granted ? 62 : 34); this.g.sfx('chirp', { pitch: 1.1 }) }
     win.poke(0.1)
     const lights = win.lights
     if (lights.every(m => !m)) {
@@ -176,7 +178,7 @@ export class Station {
       else if (m) speech.say(ROOM_LINE[m], PRIO.room)
     }
     if (plan.target) {
-      if (!this.granted && isWrong(plan.target, b.i, from, to) && ++this.wrong === (this.step === 1 ? 1 : 2)) this.g.after(1.9, () => { if (!this.granted && !this.holding && !this.g.input.busy && !this.moving && this.win === win) this.lean() })
+      if (!this.granted && isWrong(plan.target, b.i, from, to) && ++this.wrong === (this.step === 1 ? 1 : 2)) this.leanAt = this.g.clock.now + 1.7
       if (this.moves >= 8) this.raiseFlag()
     } else {
       this.raiseFlag()
@@ -191,7 +193,7 @@ export class Station {
   }
   private grant(): void {
     const { g, win, plan } = this, light = plan.wishes[0].light
-    this.granted = true
+    this.granted = true; this.leanAt = Infinity; win.keepWishes()
     if (!this.aided && !(this.step === 1 && this.index === 0)) this.unaided++
     const made = plan.wishes.map(w => w.light).find(m => MIXES.includes(m) && !this.seen.has(m))
     if (made) this.seen.add(made)
@@ -476,6 +478,7 @@ export class Station {
     }
     if (g.input.busy) return this.stir()
     this.idle += dt
+    if (this.idle > 0.7 && g.clock.now > this.leanAt) { this.leanAt = Infinity; this.lean() }
     const easy = this.step <= 2
     if (this.flagUp) {
       // The first time soon, later only when really nothing happens: a trick is worth watching.

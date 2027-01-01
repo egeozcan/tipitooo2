@@ -77,7 +77,7 @@ export interface Blind {
   tick: number
 }
 interface GuestState { m: Mask; enter: number; sx: number; sy: number; rot: number; y: number; flip: number; marks: Set<Mark>; mood: Mood; upside: boolean }
-interface Prop { wish: Wish; at: { x: number; y: number }; el: Sprite; h: number; goal: number; lean: number; t: number; drawn: number }
+interface Prop { wish: Wish; at: { x: number; y: number }; el: Sprite; h: number; goal: number; met: boolean; lean: number; t: number; drawn: number }
 export type Hit = { on: 'tassel'; blind: number } | { on: 'prop'; prop: Prop } | { on: 'guest' | 'doll'; half: Half } | { on: 'cloth'; blind: number } | { on: 'glass' | 'wall' }
 
 /** The frame and the drawn curtains of a window nobody has come to yet. */
@@ -134,7 +134,7 @@ export class TrainWindow {
     this.blinds = [2, 1, 0].filter(i => plan.blinds.includes(i)).map(i => this.makeBlind(i, q('.cloths'), q('.bars'), q('.hems'))).reverse()
     for (const w of plan.wishes) {
       const p = PROP_AT[w.half]
-      this.props.push({ wish: w, at: p, el: g.add('', { x: p.x, y: p.y, parent: q('.props'), inert: true }), h: 0, goal: happiness(this.stops, w), lean: 0, t: w.light, drawn: -1 })
+      this.props.push({ wish: w, at: p, el: g.add('', { x: p.x, y: p.y, parent: q('.props'), inert: true }), h: 0, goal: happiness(this.stops, w), met: false, lean: 0, t: w.light, drawn: -1 })
     }
     this.light(0)
   }
@@ -512,14 +512,21 @@ export class TrainWindow {
     p.el.rot = p.lean
     if (p.t - p.drawn < (p.h > 0.8 ? 0.033 : 0.07) && p.h === p.goal) return
     p.drawn = p.t
-    p.el.draw(wish(p.wish.light, p.wish.secret, p.h, p.t))
+    p.el.draw(wish(p.wish.light, p.wish.secret, p.h, p.t, !this.kept))
   }
   /** Look how the light suits everybody on the shelf. `true` for each wish that has just come true. */
   weigh(): Prop[] {
     const came: Prop[] = []
-    for (const p of this.props) { const h = happiness(this.stops, p.wish); if (h === 1 && p.goal < 1) came.push(p); p.goal = h }
+    for (const p of this.props) {
+      const h = happiness(this.stops, p.wish)
+      if (h === 1 && !p.met) came.push(p)
+      p.met = h === 1; p.goal = this.kept ? Math.max(h, p.wish.secret ? 1 : 0.75) : h
+    }
     return came
   }
+  private kept = false
+  /** What has been granted stays granted: whoever plays on makes nobody sad again. */
+  keepWishes(): void { this.kept = true }
   /** Lean towards a tassel, twice. */
   async lean(p: Prop, b: Blind): Promise<void> {
     const to = clamp((TASSEL_X[b.i] - p.at.x) / 9, -16, 26)
@@ -548,7 +555,7 @@ export class TrainWindow {
     }
     if (best) return { on: 'tassel', blind: best.i }
     for (const q of this.props) {
-      const { x, y } = q.at, dreams = !q.wish.secret && q.goal < 1
+      const { x, y } = q.at, dreams = !q.wish.secret && !this.kept && q.goal < 1
       if ((Math.abs(p.x - x) < 62 && p.y > y - 112 && p.y < y + 14) || (dreams && Math.hypot(p.x - x - DREAM.x, p.y - y - DREAM.y) < DREAM.r + 8)) return { on: 'prop', prop: q }
     }
     if (p.x < 0 || p.x > GLASS.w || p.y < 0 || p.y > GLASS.h) return { on: 'wall' }

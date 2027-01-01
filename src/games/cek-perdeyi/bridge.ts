@@ -113,7 +113,7 @@ export class Bridge {
     // All the lights are on. From here on everything is play, and many children leave it by the home button.
     g.earn()
     this.idle = 0
-    if (!this.shuffled && !this.show) this.speech.say(L.tipi.shuffle, PRIO.task, () => !this.shuffled)
+    if (this.empty) { if (!this.grown) this.speech.say(L.tipi.tapWindow, PRIO.task, () => !this.grown) } else if (!this.shuffled && !this.show) this.speech.say(L.tipi.shuffle, PRIO.task, () => !this.shuffled)
   }
   /** Lamp on, one more part in the tune, and somebody climbs out onto the roof. */
   private switchOn(i: number): void {
@@ -479,23 +479,26 @@ export class Bridge {
 
   // ---------------------------------------------------------------- help
 
+  /** Every window was left in lamplight, so nobody is on the roof, and there is nobody to slide along: then it is all about the windows. */
+  private get empty(): boolean { return !this.guests.some(Boolean) }
+
   private watch(dt: number): void {
     const { g } = this
     if (!this.ready || this.leaving || this.pushing || g.input.busy) return
     this.idle += dt
-    const learnt = this.shuffled > 0 && this.flagUp
+    const slid = this.shuffled > 0 || this.empty, learnt = slid && this.flagUp
     if (this.idle > 45) { void this.leave(); return }
     if (this.idle < (learnt ? 20 : 6) + this.hints * 11) return
     this.hints++
     // Push the train, tap a window, by turns, until both have been found. Only then, and only after a long rest, the way out.
-    this.show = learnt ? 'exit' : !this.flagUp && (this.shuffled > 0 || this.hints % 2 === 0) ? 'giant' : 'shuffle'
+    this.show = learnt ? 'exit' : !this.flagUp && (slid || this.hints % 2 === 0) ? 'giant' : 'shuffle'
     if (learnt ? this.hints < 3 : this.hints > 1 && this.hints < 4) this.speech.say(LINE[this.show], PRIO.task)
     void g.showHint()
   }
   nextMove(): Move | null {
     if (!this.ready || this.leaving || this.pushing) return null
     const { p, g } = this, y = p.deck - 80 * p.s, n = 24
-    switch (this.show ?? (!this.shuffled ? 'shuffle' : !this.flagUp ? 'giant' : 'exit')) {
+    switch (this.show ?? (!this.shuffled && !this.empty ? 'shuffle' : !this.flagUp ? 'giant' : 'exit')) {
       case 'shuffle': return { drag: [{ x: p.xs[1], y: p.top + 60 }, { x: p.xs[1] + g.pos(180, 150), y: p.top + 60 }] }
       case 'giant': return this.giant && !this.giant.down ? null : { tap: { x: p.xs[this.next()], y: p.top + 40 * p.s } }
       // Many points make a steady push, neither hasty for the hand nor for the robot.
@@ -517,7 +520,7 @@ export class Bridge {
     if (!this.ready || this.leaving) { g.sfx('lokomotif', { pitch: 1.2, vol: 0.5 }); return true }
     this.idle = this.hints = 0
     const found = this.shuffled > 0, big = this.flagUp || !!this.giant
-    this.show = this.toy = found !== big ? (found ? 'giant' : 'shuffle') : this.toy === 'shuffle' ? 'giant' : 'shuffle'
+    this.show = this.toy = this.empty ? 'giant' : found !== big ? (found ? 'giant' : 'shuffle') : this.toy === 'shuffle' ? 'giant' : 'shuffle'
     void g.instruct(LINE[this.show], { silent: true })
     return false
   }
