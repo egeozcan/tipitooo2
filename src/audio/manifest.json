@@ -3602,5 +3602,188 @@
     1.35
    ]
   }
+ },
+ "hohla-ciz": {
+  "file": "hohla-ciz.mp3?ed52b950",
+  "lines": {
+   "Parmağınla cama çiz bakalım!": [
+    0.28,
+    1.87
+   ],
+   "Taksi geçti, çizgin sapsarı oldu!": [
+    2.43,
+    2.98
+   ],
+   "Bas zile, bakalım kim gelecek!": [
+    5.69,
+    2.24
+   ],
+   "Bitince zile bas, e mi?": [
+    8.21,
+    1.19
+   ],
+   "Şıp! Damla da çiziyor!": [
+    9.68,
+    1.68
+   ],
+   "Atkılı kıza dokun, cama hohlasın!": [
+    11.64,
+    2.71
+   ],
+   "Bir daha dokun, çizgilerin geri gelsin!": [
+    14.63,
+    2.45
+   ],
+   "Şapka mı, gözlük mü, bıyık mı?": [
+    17.36,
+    3.66
+   ],
+   "Gölgeye bak, kim geliyor acaba?": [
+    21.3,
+    2.31
+   ],
+   "Bir şey çiz, dördüne de yakışsın!": [
+    23.89,
+    2.4
+   ],
+   "Bak sen! Karpuza bile yakıştı!": [
+    26.57,
+    2.99
+   ],
+   "Bunun yüzü yok ki! Sen çizsene!": [
+    29.84,
+    2.75
+   ],
+   "Son durak! Herkes cama baksın!": [
+    32.87,
+    2.15
+   ],
+   "Cama dokun, havai fişek patlasın!": [
+    35.3,
+    2.13
+   ],
+   "Ben hohladım, hadi sen çiz!": [
+    37.71,
+    1.83
+   ],
+   "İnecek var!": [
+    39.82,
+    1.13
+   ],
+   "Al kuzum, eldivenimle kocaman kocaman çiz!": [
+    41.23,
+    3.85
+   ],
+   "Eline sağlık, pek güzel olmuş!": [
+    45.36,
+    2.61
+   ],
+   "Geldik mi? Yok, gelmemişiz…": [
+    48.25,
+    3.39
+   ],
+   "Yeni saçım nasıl, yakışmış mı?": [
+    51.92,
+    2.149
+   ],
+   "Aaa, sakalım çıkmış benim!": [
+    54.349,
+    2.199
+   ],
+   "Oh, şimdi gördüm seni!": [
+    56.828,
+    2.233
+   ],
+   "Ooo, rengârenk olmuşum!": [
+    59.342,
+    2.131
+   ],
+   "Aaa, bu ben miyim?": [
+    61.753,
+    1.754
+   ],
+   "Vay vay, resim gibi oldum!": [
+    63.787,
+    2.35
+   ],
+   "Hani benimki? Bir şey çizsene!": [
+    66.417,
+    2.038
+   ],
+   "Burnum cama yapıştı!": [
+    68.735,
+    1.463
+   ],
+   "Hepimize yakıştı!": [
+    70.477,
+    1.249
+   ],
+   "Ben mi ters duruyorum, sen mi?": [
+    72.006,
+    2.11
+   ],
+   "Boyum yetmiyor! Hop! Bir daha, hop!": [
+    74.396,
+    4.16
+   ],
+   "Hani bana, hani bana?": [
+    78.836,
+    2.83
+   ],
+   "Hangimize daha çok yakıştı?": [
+    81.946,
+    1.65
+   ],
+   "Sığamadım! Dur, azıcık eğileyim!": [
+    83.876,
+    4.74
+   ],
+   "Bana minnacık bir şey yeter!": [
+    88.896,
+    1.844
+   ]
+  },
+  "sounds": {
+   "hoh": [
+    91.021,
+    1.4
+   ],
+   "hohcuk": [
+    92.701,
+    0.37
+   ],
+   "horlama": [
+    93.351,
+    1.54
+   ],
+   "vinn": [
+    95.171,
+    1.19
+   ],
+   "fren": [
+    96.641,
+    1.6
+   ],
+   "motor": [
+    98.521,
+    2.76
+   ],
+   "viyk": [
+    101.561,
+    0.47
+   ],
+   "deklansor": [
+    102.311,
+    0.29
+   ],
+   "fisek": [
+    102.881,
+    1.5
+   ],
+   "oooo": [
+    104.661,
+    1.6
+   ]
+  }
  }
 }

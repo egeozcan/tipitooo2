@@ -18,6 +18,8 @@ interface Contact {
   path: Pt[] | null
   /** Its dot under construction; a palm's dot fogs over again. */
   dot: { x: number; y: number; r: number; gone: boolean } | null
+  /** It has landed on the mitten that lies on the pane. */
+  mitten: boolean
   owner: boolean; inside: boolean
   /** End of the line drawn so far: halfway to the last point, so that the line bends smoothly round it. */
   tail: Pt; last: Pt
@@ -34,11 +36,19 @@ export interface Hands {
   dot: (p: Pt) => void
   /** Radius of the mark a still finger leaves, or 0 when taps do not draw. */
   dotSize: () => number
+  /** Whether the mitten lies there, waiting for a hand. */
+  onMitten: (stage: Pt) => boolean
+  /** A tap on it: take it off. */
+  tapMitten: () => void
+  /** The finger that wiped, or pulled the mitten along, has been lifted here. `drew` = it has been on the glass. */
+  laid: (stage: Pt, drew: boolean) => void
   /** The wall, a seat, a strap. */
   wall: (p: Pt) => void
   spring: () => void
 }
 const STILL = 0.4
+/** Held no longer than this (seconds), moved no further than that: a tap. */
+const TAP = 1.2, SLIP = 30
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
 
 /**
@@ -76,17 +86,17 @@ export class Fingers {
     try { this.g.root.setPointerCapture(e.pointerId) } catch { /* the pointer is already gone */ }
     const p = this.g.toStage(e.clientX, e.clientY), q = this.h.toGlass(p), now = this.g.clock.now, inside = this.h.onGlass(q)
     const inArea = (c: Control, more: number) => { const [x, y, w, h] = c.area(); return p.x > x - more && p.x < x + w + more && p.y > y - more && p.y < y + h + more }
-    const control = inside ? null : this.h.controls().find(c => inArea(c, 0)) ?? this.h.controls().find(c => inArea(c, 16)) ?? null
-    const c: Contact = { id: e.pointerId, from: p, p, at: now, anchor: p, movedAt: now, far: 0, control, pulling: false, path: null, dot: null, owner: false, inside, tail: q, last: q }
-    const drawing = [...this.all.values()].some(o => o.owner && now - o.movedAt < STILL)
+    const drawing = [...this.all.values()].some(o => o.owner && now - o.movedAt < STILL), mitten = !drawing && this.h.onMitten(p)
+    const control = inside || mitten ? null : this.h.controls().find(c => inArea(c, 0)) ?? this.h.controls().find(c => inArea(c, 16)) ?? null
+    const c: Contact = { id: e.pointerId, from: p, p, at: now, anchor: p, movedAt: now, far: 0, control, pulling: false, path: null, dot: null, mitten, owner: false, inside, tail: q, last: q }
     this.all.set(c.id, c)
     this.h.touched(p, inside ? q : null, control)
     if (control) control.sink?.(true)
     else if (inside) {
       c.path = [q]
       const r = this.h.dotSize()
-      if (!drawing && r) c.dot = { ...q, r, gone: false }
-    } else this.h.wall(p)
+      if (!drawing && !mitten && r) c.dot = { ...q, r, gone: false }
+    } else if (!mitten) this.h.wall(p)
   }
   private move(e: PointerEvent): void {
     const c = this.all.get(e.pointerId)
@@ -101,7 +111,7 @@ export class Fingers {
     if (dist(p, c.anchor) > 7) { c.anchor = p; c.movedAt = this.g.clock.now }
     c.inside = this.h.onGlass(q)
     if (c.control) {
-      if (c.far <= 30) return
+      if (c.far <= SLIP) return
       if (c.control.pull && !c.pulling) { c.pulling = true; c.control.sink?.(false) }
       if (c.pulling) c.control.pull!(p)
       // Slid off: it springs back, and the finger may draw as soon as it reaches the glass.
@@ -117,7 +127,7 @@ export class Fingers {
   /** Give the line to a finger that really moves, unless another one is busy drawing. */
   private claim(c: Contact): void {
     const now = this.g.clock.now, others = [...this.all.values()].filter(o => o !== c && !o.control)
-    if (!c.path || c.far < (others.length ? 20 : 7) || others.some(o => (o.owner || o.dot) && now - o.movedAt < STILL)) return
+    if (!c.path || c.far < (c.mitten ? SLIP : others.length ? 20 : 7) || others.some(o => (o.owner || o.dot) && now - o.movedAt < STILL)) return
     for (const o of others) { o.owner = false; if (o.dot) o.dot.gone = true }
     c.owner = true; c.dot = null
     this.start(c, c.path[0])
@@ -145,10 +155,13 @@ export class Fingers {
     const now = this.g.clock.now
     if (c.control) {
       c.control.sink?.(false)
-      if (c.pulling) return
-      if (!cancelled && now - c.at < 1.2 && c.far <= 30 && this.drawnAt < c.at - 0.3) c.control.act()
+      if (c.pulling) this.h.laid(c.p, false)
+      else if (!cancelled && now - c.at < TAP && c.far <= SLIP && this.drawnAt < c.at - 0.3) c.control.act()
       else this.h.spring()
-    } else if (c.owner) { if (c.inside) this.stop(c) } else if (c.dot && !c.dot.gone) this.h.dot({ x: c.dot.x, y: c.dot.y })
+    } else if (c.mitten && !c.owner) { if (!cancelled && now - c.at < TAP && c.far <= SLIP && this.drawnAt < c.at) this.h.tapMitten() } else {
+      if (c.owner) { if (c.inside) this.stop(c) } else if (c.dot && !c.dot.gone) this.h.dot({ x: c.dot.x, y: c.dot.y }); else if (!c.pulling) return
+      this.h.laid(c.p, true)
+    }
   }
   tick(dt: number): void {
     for (const c of this.all.values()) {

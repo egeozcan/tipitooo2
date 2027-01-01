@@ -4,11 +4,12 @@ import type { Cast } from '../../kit'
 export const CAST: Cast = {
   kiz: { voice: 'child', style: 'out of breath and proud, a girl of six in a big scarf' },
   anneanne: { voice: 'granny', style: 'warm, delighted, talks to her darling' },
-  amca: { voice: 'grandpa', style: 'half asleep, slow, drifts off into a snore at the end' },
+  amca: { voice: 'grandpa', style: 'sleepy, just woken up, mumbles and is about to fall asleep again' },
   yuz: { voice: 'tiny', style: 'squeaky little cartoon voice, surprised and vain, looks at itself in a mirror' },
   ters: { voice: 'child', style: 'cheeky boy hanging upside down' },
   kisa: { voice: 'child', style: 'small child jumping, a word with every hop, breathless' },
   ikiz: { voice: 'child', style: 'whining playfully, like the little finger in the Turkish finger rhyme' },
+  ikizler: { voice: 'child', style: 'giggling, proud, showing off a new moustache to a friend' },
   dev: { voice: 'giant', style: 'huge, gentle, embarrassed about his size' },
   fare: { voice: 'tiny', style: 'very small, very polite, hopeful' },
 }
@@ -32,7 +33,7 @@ export const L = {
   },
   kiz: { opening: 'Ben hohladım, hadi sen çiz!', stop: 'İnecek var!' },
   anneanne: { mitten: 'Al kuzum, eldivenimle kocaman kocaman çiz!', praise: 'Eline sağlık, pek güzel olmuş!' },
-  amca: { there: 'Geldik mi? Yok, gelmemişiz. Horrr…' },
+  amca: { there: 'Geldik mi? Yok, gelmemişiz…' },
   yuz: {
     hair: 'Yeni saçım nasıl, yakışmış mı?',
     beard: 'Aaa, sakalım çıkmış benim!',
@@ -47,6 +48,7 @@ export const L = {
   ters: { hello: 'Ben mi ters duruyorum, sen mi?' },
   kisa: { hello: 'Boyum yetmiyor! Hop! Bir daha, hop!' },
   ikiz: { bare: 'Hani bana, hani bana?' },
+  ikizler: { both: 'Hangimize daha çok yakıştı?' },
   dev: { hello: 'Sığamadım! Dur, azıcık eğileyim!' },
   fare: { hello: 'Bana minnacık bir şey yeter!' },
 } as const

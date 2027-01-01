@@ -6,7 +6,7 @@ import { GH, GW } from './glass'
 import { Guest, type Head, type Kind } from './guest'
 import { L } from './lines'
 import type { Umbrella } from './outside'
-import { findDrawing, findForGiant, findForMouse, findForTwins, MIDDLE_GAP, onHead, react, type Place, type Reaction } from './reading'
+import { dressed, findDrawing, findForGiant, findForMouse, findForTwins, MIDDLE_GAP, onHead, react, type Place, type Reaction } from './reading'
 import type { Ride, Scene } from './ride'
 import { sheet } from './shapes'
 import type { Pattern } from './street'
@@ -52,7 +52,7 @@ export class Stop implements Scene {
     const { r, kinds } = this, { g, bus, out } = r
     r.scene = this
     r.speech.say(L.kiz.stop, { ride: true, now: true })
-    g.sfx('fren'); bus.sway(1); void out.brake()
+    g.sfx('fren', { vol: 0.55 }); bus.sway(1); void out.brake()
     for (let i = 0; i < kinds.length; i++) {
       this.index = i
       await this.welcome(kinds[i], i)
@@ -121,7 +121,7 @@ export class Stop implements Scene {
     this.ready = this.landed = this.knocking = false; this.over = last; this.measure?.(); this.measure = null
     if (guest.kind === 'short') { this.hopping = false; g.clock.stop(h); void g.tween(h, { oy: 0 }, { d: 0.24 }); await g.wait(0.28) }
     const f = r.glass.read(), wide = Math.max(400, Math.min(GW, (guest.heads.length > 1 ? 520 : 470 * h.scale)))
-    const clean = this.clean || this.steaming, bare = guest.heads.map(h => clean || onHead(f, this.place(h)).share < 0.03)
+    const clean = this.clean || this.steaming, bare = guest.heads.map(h => clean || !dressed(f, this.place(h)))
     if (bare.includes(true)) this.anyBare = true
     this.actors.forEach((a, k) => a.pose(bare[k]))
     r.repaint()
@@ -149,6 +149,7 @@ export class Stop implements Scene {
     const hello = first ? HELLO[guest.kind] : undefined
     if (hello) speech.say(hello, { ride: true, now: true })
     if (clean) return
+    if (first && guest.kind === 'twins' && guest.heads.every(h => dressed(f, this.place(h)))) speech.say(L.ikizler.both, { ride: true, now: true })
     guest.heads.forEach((h, k) => {
       const a = actors[k], thought = react(f, this.place(h)), bare = thought === 'bare'
       if (guest.thing) {
@@ -181,11 +182,11 @@ export class Stop implements Scene {
     for (const h of heads) { h.look.eyes = 'shut'; h.look.mouth = 'blow'; void g.tween(h, { tilt: 0, sx: 1.05, sy: 0.98 }, { d: 0.2 }) }
     // Somebody else may have breathed meanwhile.
     if (!glass.rolling && glass.wipedShare > 0.5) {
-      if (thing) { await r.girlBlows(); if (gone()) return } else { g.sfx('hoh', { pitch: 0.8 }); glass.breathe(heads.map(h => h.on(0, 85))); r.drops.clear() }
+      if (thing) { await r.girlBlows(); if (gone()) return } else { g.sfx('hoh', { vol: 0.65, pitch: 0.8 }); r.fog(heads.map(h => h.on(0, 85))) }
     }
     await g.wait(1.15)
     if (gone()) return
-    const f = glass.read(), stay = !arriving && heads.some(h => onHead(f, this.place(h)).share >= 0.03), p = stay ? null : this.find(guest.kind), q = p && guest.places(p)
+    const f = glass.read(), stay = !arriving && heads.some(h => dressed(f, this.place(h))), p = stay ? null : this.find(guest.kind), q = p && guest.places(p)
     heads.forEach((h, i) => {
       h.look.eyes = 'open'; h.look.mouth = 'smile'; h.look.flat = 0
       // Back into the fog while the last breath melts away.
@@ -225,7 +226,7 @@ export class Stop implements Scene {
       // No fog? Then there is just time for one breath up here.
       const blow = this.clean && !r.glass.rolling && !r.fingers.drawing
       if (blow) {
-        h.crisp = 1; h.look.eyes = 'shut'; h.look.mouth = 'blow'; g.sfx('hoh', { pitch: 1.15 })
+        h.crisp = 1; h.look.eyes = 'shut'; h.look.mouth = 'blow'; g.sfx('hoh', { vol: 0.65, pitch: 1.15 })
         r.changeSheet([h.on(0, 78)])
       } else if (g.rnd.chance(0.5) && !this.clean) void this.actors[0].show()
       await g.wait(blow ? 1.25 : 0.9)
@@ -242,7 +243,7 @@ export class Stop implements Scene {
   bell(): void {
     const { snd } = this.r
     if (this.sheetOut) { this.sheetOut.close(); return }
-    if (this.next && (this.ready || (this.knocking && ++this.presses > 1))) { this.ready = this.knocking = false; snd.bell(); this.next(); return }
+    if (this.next && (this.ready || (this.knocking && ++this.presses > 1))) { this.ready = this.knocking = false; this.r.settle(); snd.bell(); this.next(); return }
     snd.dull()
     if (this.knocking) this.knock()
     else if (this.landed) for (const a of this.actors) a.hop()

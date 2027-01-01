@@ -17,6 +17,13 @@ const cy = (i: number) => (Math.floor(i / COLS) + 0.5) * CELL
 
 export const clearShare = (f: Field): number => f.reduce((s, v) => s + v, 0) / (255 * N)
 
+/** How many cells of a rectangle of the pane are clear. */
+export function clearIn(f: Field, x: number, y: number, w: number, h: number): number {
+  let clear = 0
+  for (let i = 0; i < N; i++) if (cx(i) > x && cx(i) < x + w && cy(i) > y && cy(i) < y + h) clear += f[i]
+  return clear / 255
+}
+
 /** How clear the glass is over a head, and how much of that lies on its hair and on its chin. */
 export function onHead(f: Field, p: Place): { share: number; hair: number; chin: number } {
   const r = 165 * p.scale, a = (-p.rot * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a)
@@ -35,6 +42,9 @@ export function onHead(f: Field, p: Place): { share: number; hair: number; chin:
   all = Math.max(all, (Math.PI * r * r) / (CELL * CELL))
   return { share: clear / (255 * all), hair: clear ? hair / clear : 0, chin: clear ? chin / clear : 0 }
 }
+
+/** Somebody wears something. On a big head a short line is a small share, and still a moustache. */
+export const dressed = (f: Field, p: Place): boolean => onHead(f, p).share >= 0.03 / Math.max(1, p.scale) ** 2
 
 const lines = (f: Field): Uint8Array => f.map(v => (v > 90 ? 1 : 0))
 function thicken(m: Uint8Array, times: number): Uint8Array {
@@ -110,8 +120,10 @@ export function glasses(hs: Hole[]): [Hole, Hole] | null {
  * The largest ring, as the circle that fits into it. Marks inside are ignored: a ring with two dots and
  * a mouth is the first thing most children draw.
  */
-export function frame(f: Field): { x: number; y: number; r: number } | null {
-  const wall = thicken(lines(f), 2), seen = new Uint8Array(N)
+export function frame(f: Field): { x: number; y: number; r: number } | null { return ring(f, 2) ?? ring(f, 5) }
+/** `grow`: how far lines are thickened first, so that a gap closes. */
+function ring(f: Field, grow: number): { x: number; y: number; r: number } | null {
+  const wall = thicken(lines(f), grow), seen = new Uint8Array(N)
   let best: { x: number; y: number; r: number } | null = null
   for (let i = 0; i < N; i++) {
     if (!wall[i] || seen[i]) continue
@@ -128,7 +140,7 @@ export function frame(f: Field): { x: number; y: number; r: number } | null {
     let at = -1
     for (let j = 0; j < N; j++) if (far[j] < 1e6 && (at < 0 || far[j] > far[at])) at = j
     if (at < 0) continue
-    const r = far[at] * CELL - 54, ring = { x: cx(at), y: cy(at), r }
+    const r = (far[at] - grow) * CELL - 38, ring = { x: cx(at), y: cy(at), r }
     if (r < 84 || (best && best.r >= r)) continue
     // A scribbled disc is no ring.
     if (onHead(f, { ...ring, rot: 0, scale: r / 165, gap: 62 }).share < 0.42) best = ring
@@ -187,7 +199,7 @@ export function findForTwins(f: Field): Place {
 /** A whole drawing is only just enough for the giant's moustache. */
 export function findForGiant(f: Field): Place {
   const line = densest(f, 190, [230, 490, 170, 390], 0.6) ?? MIDDLE
-  return keep(wear(line, { x: 0, y: 56 }, 1.9, 0), 270, 450, 110, 330)
+  return keep(wear(line, { x: 0, y: 65 }, 1.9, 0), 270, 450, 110, 330)
 }
 /** The mouse looks for one little loop or dot. */
 export function findForMouse(f: Field, rnd: Rnd, scale: number): Place {
@@ -211,7 +223,7 @@ export function react(f: Field, p: Place): Reaction {
   if (hl && hr && hl !== hr) return 'oh'
   const ring = frame(f)
   if (ring && Math.hypot(ring.x - p.x, ring.y - p.y) < 60 && ring.r > 100 * p.scale) return 'frame'
-  if (on.share < 0.03) return 'bare'
+  if (!dressed(f, p)) return 'bare'
   if (on.share >= 0.35) return 'rainbow'
   if (on.hair >= 0.55) return 'hair'
   if (on.chin >= 0.55) return 'beard'

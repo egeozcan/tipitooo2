@@ -79,8 +79,12 @@ const mittenArt = (worn: boolean): string => {
   return (worn ? '' : `<path d="M0 -84Q-16 -70 0 -58Q16 -70 0 -84Z" fill="none" stroke="${d}" stroke-width="6"/>`) + cut.path('M-40 40C-50 8 -50 -20 -44 -34C-34 -62 30 -62 40 -32C44 -20 44 -8 43 0C58 -18 76 -12 74 6C72 24 52 34 40 44Z', c, { sh: 7 }) + cut.rect(-46, 34, 92, 30, 13, '#FFF3DC', { sh: 5 }) +
     [-30, -14, 2, 18, 32].map(x => `<path d="M${x} 40V58" stroke="#E2CFA8" stroke-width="5" stroke-linecap="round"/>`).join('') + `<path d="M0 14C-12 4 -24 -4 -24 -16C-24 -28 -8 -30 0 -18C8 -30 24 -28 24 -16C24 -4 12 4 0 14Z" fill="#FFF3DC"/>`
 }
+/** Where the mitten belongs while somebody wears it: its loop and a dotted outline, like the empty pegs on the pole. */
+const mittenSpot = `<path d="M-40 40C-50 8 -50 -20 -44 -34C-34 -62 30 -62 40 -32C44 -20 44 -8 43 0C58 -18 76 -12 74 6C72 24 52 34 40 44V62H-40Z" fill="${P.mitten}" fill-opacity=".2" stroke="${P.mitten}" stroke-width="6" stroke-dasharray="1 13" stroke-linecap="round" stroke-linejoin="round"/><path d="M0 -84Q-16 -70 0 -58Q16 -70 0 -84Z" fill="none" stroke="${P.mitten}" stroke-width="6"/>`
 const peg = `<g>${cut.rect(-7, -13, 14, 34, 4, '#C98A4B', { sh: 3 })}<rect x="-7" y="0" width="14" height="4" fill="#8A5236"/></g>`
 const strap = (len: number): string => `<path d="M0 0V${len}" stroke="#8A5236" stroke-width="14"/>${cut.path(`M-34 ${len + 62}Q-40 ${len + 74} -26 ${len + 76}H26Q40 ${len + 74} 34 ${len + 62}L10 ${len}H-10Z`, P.pole, { sh: 4 })}<path d="M-16 ${len + 58}H16L4 ${len + 20}H-4Z" fill="${P.wall}"/>`
+/** Size of the mitten on the hand, as wide as what it wipes. */
+const WORN = 1.25
 export const CARD_W = 112
 const CARD_H = 90
 
@@ -105,6 +109,9 @@ export class Bus {
   /** Behind the passengers, for what is stuck to the glass. */
   readonly onPane: Sprite
   readonly mitten: Sprite
+  private mittenSpot: Sprite
+  /** Where the mitten waits while it is worn and no finger is on the glass, in glass units. */
+  private rest: Pt = { x: GW / 2, y: GH / 2 }
   readonly basket: Basket
   private front: Sprite
   private hat: Sprite
@@ -137,6 +144,7 @@ export class Bus {
     this.cards = [0, 1, 2].map(() => g.add('', { inert: true }))
     this.pegs = [0, 1, 2].map(() => g.add(peg, { inert: true }))
     this.bell = g.add(bellArt(false, false), { inert: true })
+    this.mittenSpot = g.add(mittenSpot, { inert: true, alpha: 0 })
     this.mitten = g.add(mittenArt(false), { inert: true, alpha: 0 })
     g.onLayout(() => this.layout(lipLayer))
     this.sitHat()
@@ -178,8 +186,9 @@ export class Bus {
   pressBell(down: boolean): void { this.bellDown = down; this.bell.draw(bellArt(this.bellLit, down)) }
   get offerSpot(): Pt { const p = this.lay.seats[3]; return this.lay.portrait ? { x: p.x - 82, y: p.y - 44 } : { x: p.x + 128, y: p.y - 30 } }
   private placeMitten(): void {
-    const at = this.mittenAt === 'offered' ? this.offerSpot : this.lay.hook
-    if (this.mittenAt === 'worn') return
+    const worn = this.mittenAt === 'worn', { hook: h } = this.lay, at = worn ? this.toStage(this.rest) : this.mittenAt === 'offered' ? this.offerSpot : h
+    this.mittenSpot.stop(); this.mittenSpot.at(h.x, h.y); this.mittenSpot.scale = this.lay.portrait ? 1.1 : 1; this.mittenSpot.alpha = worn ? 1 : 0
+    if (worn) { this.mitten.stop(); this.mitten.at(at.x, at.y); this.mitten.scale = WORN * this.lay.glass.k; return }
     this.mitten.stop(); this.mitten.at(at.x, at.y); this.mitten.rot = 0; this.mitten.scale = this.lay.portrait ? 1.1 : 1
     if (this.mittenAt === 'offered') this.holdOut()
   }
@@ -204,6 +213,7 @@ export class Bus {
     if (this.mittenAt === 'offered') this.lowerHand()
     this.mittenAt = 'hook'
     const { hook: h } = this.lay
+    void this.mittenSpot.to({ alpha: 0 }, { d: 0.2, delay: 0.25 })
     this.mitten.draw(mittenArt(false)).idle('sway', 0.7, 2.7)
     this.mitten.alpha = 1
     void this.mitten.to({ x: h.x, y: h.y, rot: 0, scale: this.lay.portrait ? 1.1 : 1 }, { d: 0.45, ease: 'back' })
@@ -212,9 +222,18 @@ export class Bus {
     if (this.mittenAt === 'offered') this.lowerHand()
     this.mittenAt = 'worn'
     this.mitten.stop(); this.mitten.calm(); this.mitten.draw(mittenArt(true))
-    void this.mitten.to({ scale: 1.25 * this.lay.glass.k, alpha: 1 }, { d: 0.18 })
+    void this.mitten.to({ scale: WORN * this.lay.glass.k, alpha: 1 }, { d: 0.18 })
     void this.mitten.pop(1.15)
+    void this.mittenSpot.to({ alpha: 1 }, { d: 0.2 })
   }
+  /** No finger on it: it waits on the pane, whole, and never on somebody's face below it. */
+  restMitten(stage: Pt, d = 0.25): void {
+    const q = this.toGlass(stage)
+    this.rest = { x: Math.max(70, Math.min(GW - 95, q.x)), y: Math.max(85, Math.min(GH - 100, q.y)) }
+    void this.mitten.to(this.toStage(this.rest), { d, ease: d > 0.3 ? 'back' : 'out' })
+  }
+  /** Whether the worn mitten lies under this point of the stage. */
+  onMitten(p: Pt): boolean { return this.mittenAt === 'worn' && Math.hypot(p.x - this.mitten.x - 6, p.y - this.mitten.y) < 74 * this.lay.glass.k }
   /** Anneanne waves: at a drawing, or at glass that is still empty. */
   async wave(): Promise<void> {
     const p = this.crew.granny, mine = ++this.handTurn

@@ -71,6 +71,8 @@ export class Glass {
   /** Painted into the fog before the lines are cut out. */
   misty: ((c: CanvasRenderingContext2D) => void) | null = null
   opacity = 0.84
+  /** 0…1: how dark it is behind the fog, so that only the lines let light through. For the last picture. */
+  night = 0
   /** 0…1: how clearly the hidden drawing shows. */
   shimmer = 0
   dirty = true
@@ -232,7 +234,7 @@ export class Glass {
     const s = this.shade
     s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, GW, GH)
     s.drawImage(c.canvas, 0, 0, GW, GH)
-    s.globalCompositeOperation = 'source-in'; s.fillStyle = '#141A3C'; s.fillRect(0, 0, GW, GH)
+    s.globalCompositeOperation = 'source-in'; s.fillStyle = this.night ? '#1A2266' : '#141A3C'; s.fillRect(0, 0, GW, GH)
   }
   private cutGhost(g: Ghost): void {
     if (g.t <= 0) return
@@ -253,6 +255,7 @@ export class Glass {
   paint(c: CanvasRenderingContext2D): void {
     if (this.dirty || this.misty) { this.dirty = false; this.compose() }
     c.globalAlpha = 0.34; c.drawImage(this.shade.canvas, 3, 6, GW, GH)
+    if (this.night) { c.globalAlpha = this.night; c.drawImage(this.shade.canvas, 0, 0, GW, GH) }
     c.globalAlpha = this.opacity; c.drawImage(this.comp.canvas, 0, 0, GW, GH)
     c.globalAlpha = 1
   }
