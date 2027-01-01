@@ -146,6 +146,8 @@ export class Feast implements Scene {
   private waves = 0
   private wave: Hump | null = null
   private airAt = 0
+  /** The hand has shown in this flight that flying things can be moved. */
+  private taught = false
   private touchedAt = 0
   private complained = false
   private arranged = false
@@ -235,6 +237,7 @@ export class Feast implements Scene {
     this.dx = dx
     this.back.at(dx, this.quake.y); this.leaf.at(p.door.x + p.door.w / 2 + dx, p.line - 44 + this.quake.y)
   }
+  settle(): void { this.live(0, this.g.clock.now) }
   remove(): void { this.stop(); for (const s of [this.back, this.leaf, this.mid, this.top]) s.remove(); this.w.king.wear(null); this.w.focus = () => null }
 
   things(): Thing[] {
@@ -369,7 +372,7 @@ export class Feast implements Scene {
   }
   private async arrive(): Promise<void> {
     const { g, w } = this, act = this.act
-    this.phase = 'air'; this.onThrone = true; this.airAt = this.touchedAt = g.clock.now
+    this.phase = 'air'; this.onThrone = true; this.airAt = this.touchedAt = g.clock.now; this.taught = false
     if (!this.arranged && (this.flights === 1 || !this.saved.moved)) w.talk.instruct(L.tipi.flight)
     else w.talk.prepare(L.tipi.flight)
     // The teapot pours in a high arc, and he has it in his glass: şıp.
@@ -562,6 +565,8 @@ export class Feast implements Scene {
     if (explains || late) w.talk.remark(wears, 0, true)
     w.king.express(MOODS[this.order[0]], 2)
     this.drunkAt = g.clock.now
+    // Once it was mentioned, the door is where the hand points after every tea, also if Tipi showed the tassel in between.
+    if (this.mentioned) this.showDoor = true
     if (this.o.treat && !this.treated) await this.offer(act)
   }
   /** All three sugar sums were right: this tea is for the child. */
@@ -638,7 +643,7 @@ export class Feast implements Scene {
     }
     if (this.phase === 'rising') this.riseAll()
     for (const f of this.flyers) f.live(dt, now)
-    if (this.still) for (const h of carpet.humps) { const x = feast.x[TABLE]; if (h.x > x && h.x - 400 * dt < x && !h.spent) { this.clink(h.h * 4.2 + 60); h.spent = true } }
+    if (this.still && this.active) for (const h of carpet.humps) { const x = feast.x[TABLE]; if (h.x > x && h.x - 400 * dt < x && !h.spent) { this.clink(h.h * 4.2 + 60); h.spent = true } }
     for (const d of this.pieces) this.movePiece(d, dt, now)
     this.movePlates(dt, now)
     this.moveCrown(dt, now)
@@ -652,7 +657,7 @@ export class Feast implements Scene {
     const { g, w } = this
     if (this.sips === 1 && !this.arranged && !this.reminded) {
       if (rest > 4) { this.reminded = true; this.drunkAt = g.clock.now; w.talk.instruct(L.tipi.lift[3]); void g.showHint() }
-    } else if (this.sips > 1 || rest > 10) this.mention()
+    } else if (this.sips > 2 || rest > (this.sips > 1 ? 6 : 10)) this.mention()
   }
   private mention(): void { this.mentioned = this.showDoor = true; this.g.hintAfter = 20; this.w.talk.instruct(L.tipi.exit); void this.g.showHint() }
   private riseAll(): void {
@@ -666,7 +671,10 @@ export class Feast implements Scene {
     // A finger that came to the tassel too early does not end the flight.
     w.forget()
     if (w.lift.active || this.pieces.some(d => d.held)) { this.touchedAt = now; w.lift.enabled = true; return }
-    w.lift.enabled = now - this.airAt > TASSEL_FROM
+    // Whoever has never moved anything sees the hand at once, before the tassel can end the flight.
+    const fresh = !this.arranged && !this.saved.moved
+    w.lift.enabled = now - this.airAt > (fresh ? TASSEL_FROM * 2 : TASSEL_FROM)
+    if (fresh && !this.taught && now - this.airAt > 0.3) { this.taught = true; void g.showHint() }
     if (!this.arranged && !this.saved.moved && !this.complained && idle > 2 && idle < 2.1) void g.showHint()
     if (idle > COMPLAIN && !this.complained) { this.complained = true; this.shown = null; w.talk.remark(L.kral.hovering, 0); w.king.express('grumpy', 1.6); w.lift.beckon(); g.after(0.9, () => w.lift.beckon()) }
     if (idle > SINK) void this.crash(true)
@@ -791,6 +799,9 @@ export class Feast implements Scene {
     }
     if (!this.still || !this.sips || this.over) return false
     this.showDoor = !this.showDoor
+    // Now the child knows the door, and whatever Tipi has shown stays true for a while.
+    if (this.showDoor) { this.mentioned = true; g.hintAfter = 20 }
+    this.drunkAt = g.clock.now
     w.talk.instruct(this.showDoor ? L.tipi.exit : L.tipi.lift[3])
     void g.showHint()
     return true

@@ -36,6 +36,8 @@ export interface Scene {
   layout(): void
   /** How far it is pushed aside while the view moves. */
   shift(dx: number, dy: number): void
+  /** Put everything in its place at once, before it is seen for the first time. */
+  settle?(): void
   remove(): void
 }
 
@@ -49,6 +51,8 @@ export class Palace {
   scene: Scene | null = null
   private next: Scene | null = null
   private pan = { t: 0 }
+  /** So far the view has moved on. */
+  private gone = 0
   /** Draws between carpet and king: rooms put their people here. */
   readonly people: Sprite
   /** May give something to hold him by. */
@@ -94,7 +98,7 @@ export class Palace {
       this.quiet += dt
       if (this.early && this.lift.enabled) this.resume(this.early)
       if (this.lift.active || this.grip) this.quiet = 0
-      if (this.next) this.place()
+      if (this.next) { this.drift(); this.place() }
       const look = this.eyes()
       for (const { scene } of this.parts()) for (const a of scene.actors) a.update(dt, now, look)
     })
@@ -126,12 +130,20 @@ export class Palace {
   }
   /** Stage x of something in a scene, also while the view moves. */
   toStage(scene: Scene, x: number): number { return x + (this.parts().find(s => s.scene === scene)?.dx ?? 0) }
+  /** Waves belong to the room they roll through. The next one begins without any. */
+  private drift(): void {
+    const { carpet, pan, width, g } = this, gone = pan.t * width
+    carpet.drift(gone - this.gone, g.view.x + width - gone)
+    this.gone = gone
+  }
   private place(): void { for (const s of this.parts()) s.scene.shift(s.dx, s.dy) }
-  enter(scene: Scene): void { this.scene?.remove(); this.scene = scene; scene.layout(); scene.shift(0, 0) }
+  enter(scene: Scene): void { this.scene?.remove(); this.scene = scene; scene.layout(); scene.shift(0, 0); this.settle(scene) }
+  private settle(scene: Scene): void { for (const a of scene.actors) a.update(0, this.g.clock.now, null); scene.settle?.() }
   /** The view moves on into the next room; it starts at the height where the last one ended. */
   async panTo(next: Scene, d = 1): Promise<void> {
-    this.next = next; this.pan.t = 0
-    next.layout(); this.place()
+    this.next = next; this.pan.t = this.gone = 0
+    this.carpet.tidy()
+    next.layout(); this.place(); this.settle(next)
     await this.g.tween(this.pan, { t: 1 }, { d, ease: 'inOut' })
     this.endPan()
   }
@@ -141,6 +153,7 @@ export class Palace {
     if (!next) return
     this.next = null
     this.g.clock.stop(this.pan)
+    this.carpet.humps = this.carpet.humps.filter(h => !h.slow)
     this.scene?.remove(); this.scene = next
     next.layout(); next.shift(0, 0)
   }

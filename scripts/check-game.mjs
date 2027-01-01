@@ -145,7 +145,10 @@ async function wild(view, seed) {
   }
   const things = () => t.page.evaluate(() => {
     const g = window.__tipi.g, out = []
-    for (const r of g.input.regs.values()) if (!r.sprite.removed && (r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled)) { const c = r.sprite.center(); if (Number.isFinite(c.x + c.y)) out.push(c) }
+    for (const r of g.input.regs.values()) if (!r.sprite.removed && r.sprite.el.checkVisibility() && (r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled)) {
+      // Nothing that is hidden, and not the corner with the home button.
+      const c = r.sprite.center(); if (Number.isFinite(c.x + c.y) && (c.x > 130 || c.y > 110)) out.push(c)
+    }
     return out
   })
   let s = await t.state(), shape = view, last = eager ? await t.move() : null

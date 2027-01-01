@@ -3113,5 +3113,176 @@
     0.6
    ]
   }
+ },
+ "hoppala-kral": {
+  "file": "hoppala-kral.mp3?82255e04",
+  "lines": {
+   "Tut halının ucunu, kaldır, bırak!": [
+    0.28,
+    2.89
+   ],
+   "Azıcık kaldır, yeter!": [
+    3.45,
+    1.37
+   ],
+   "Ne az ne çok, tam ortası!": [
+    5.1,
+    2.55
+   ],
+   "Kaldır kaldır, kocaman olsun!": [
+    7.93,
+    1.91
+   ],
+   "Bir tane yolla, hemen bir daha!": [
+    10.12,
+    1.62
+   ],
+   "Kralı tam tacın üstüne kondur!": [
+    12.02,
+    1.95
+   ],
+   "Her hoppalaya bir şeker! Yetecek mi?": [
+    14.25,
+    2.64
+   ],
+   "Tut uçanı, koy istediğin yere!": [
+    17.17,
+    2.52
+   ],
+   "Doyduysan kapıyı kapatıver!": [
+    19.97,
+    1.95
+   ],
+   "Yürümeye üşendim!": [
+    22.2,
+    2.19
+   ],
+   "Yine acıktım!": [
+    24.67,
+    1.83
+   ],
+   "Hoppalaaa!": [
+    26.78,
+    1.53
+   ],
+   "Bir daha, bir daha!": [
+    28.59,
+    1.83
+   ],
+   "Gıdıklandım! Biraz daha!": [
+    30.7,
+    2.83
+   ],
+   "Beni değil, halıyı kaldır!": [
+    33.81,
+    1.86
+   ],
+   "Avize de pek rahatmış!": [
+    35.95,
+    2.63
+   ],
+   "Resimde ne güzel çıkmışım!": [
+    38.86,
+    1.87
+   ],
+   "Popom basamağa tosladı!": [
+    41.01,
+    2.44
+   ],
+   "Taçsız kahvaltı mı olur?": [
+    43.73,
+    1.8
+   ],
+   "Oh, hiç yorulmadım!": [
+    45.81,
+    2.21
+   ],
+   "Uzanamıyorum ki!": [
+    48.3,
+    1.8
+   ],
+   "İndir beni, çayım soğuyor!": [
+    50.38,
+    2.23
+   ],
+   "Çaydanlık başımın tacı oldu!": [
+    52.89,
+    2.87
+   ],
+   "Kafama yumurta kondu!": [
+    56.04,
+    3.26
+   ],
+   "Taktım simidimi, hadi denize!": [
+    59.58,
+    1.96
+   ],
+   "Dürüm oldum!": [
+    61.82,
+    1.02
+   ],
+   "Her sabah böyle kahvaltı isterim!": [
+    63.12,
+    2.35
+   ],
+   "Hoppala.": [
+    65.75,
+    1.31
+   ],
+   "Hani yürümeye üşeniyordunuz, kralım?": [
+    67.34,
+    3.1
+   ],
+   "Soğumasın diye ben içiyorum, kralım.": [
+    70.72,
+    3.59
+   ],
+   "Buyurun efendim, bu çay da size.": [
+    74.59,
+    3.27
+   ]
+  },
+  "sounds": {
+   "gicirt": [
+    78.14,
+    0.34
+   ],
+   "firt": [
+    78.76,
+    0.37
+   ],
+   "gurul": [
+    79.41,
+    1.24
+   ],
+   "dan": [
+    80.93,
+    0.27
+   ],
+   "kikir": [
+    81.48,
+    0.93
+   ],
+   "hup": [
+    82.69,
+    1.52
+   ],
+   "sangir": [
+    84.49,
+    0.88
+   ],
+   "tangir": [
+    85.65,
+    0.96
+   ],
+   "pat": [
+    86.89,
+    0.26
+   ],
+   "vin": [
+    87.43,
+    1.41
+   ]
+  }
  }
 }

@@ -85,12 +85,14 @@ export class Journey {
   async travel(next: Parameters<Palace['panTo']>[0]): Promise<void> {
     const { w, r, g } = this, { king, carpet, p } = w, still = r.borrow(() => {})
     w.pause()
-    const h = carpet.send(1, 0); h.spent = true; h.slow = 0
+    const h = carpet.send(1, 0), from = king.root.x; h.x = from; h.spent = true; h.slow = 0
     king.pose('ride', 0.2); w.sound.ride(2); g.sfx('whoosh', { pitch: 0.7 })
-    const from = king.root.x, off = g.tick(() => {
+    const off = g.tick(() => {
       const t = w.panning
       if (!still() || !carpet.humps.includes(h)) { off(); return }
       h.x = from + (p.med[0] - from) * t
+      // He slides off it where the view comes to rest.
+      if (t > 0.9) h.goal = 1
       king.root.at(h.x, carpet.top(h.x) + 4 - Math.abs(Math.sin(t * 9.4)) * 26); king.lean = Math.sin(t * 12) * 7
     })
     await w.panTo(next)
@@ -98,18 +100,19 @@ export class Journey {
     const i = carpet.humps.indexOf(h); if (i >= 0) carpet.humps.splice(i, 1)
     w.lift.enabled = true
   }
-  /** One quiet second, then on to the next room. Until then waves bounce him on the doorstep. */
+  /** Half a quiet second, then on to the next room. Until then waves bounce him on the doorstep. */
   private async farewell(nr: number): Promise<void> {
     const { g, w, r, room } = this
     this.open = false; r.parked = true
     w.king.pose('proud')
     const gift = this.lumps && this.lifts <= this.lumps
     if (gift) room.rifki.whirl((['tie', 'lip', 'tray'] as const)[this.exact++ % 3])
-    void room.guard?.salute()
+    room.salute()
     void g.cheer(nr % 2 ? undefined : L.kral.arrived)
-    await g.wait(0.85)
+    // Until the guard lies flat; the view sets off gently.
+    await g.wait(1)
     const until = g.clock.now + 5
-    await g.until(() => (w.quiet > 1 && !w.lift.active) || g.clock.now > until)
+    await g.until(() => (w.quiet > 0.5 && !w.lift.active) || g.clock.now > until)
   }
 
   // ------------------------------------------------------------------ the hall
@@ -170,7 +173,7 @@ export class Journey {
 
   private async loseCrown(): Promise<void> {
     const { g, w, room } = this, { king } = w, k = room.crown!, from = king.crownAt
-    k.data.flying = true; king.crowned = false
+    k.visible = k.data.flying = true; king.crowned = false
     k.at(from.x, from.y + 20); k.scale = w.p.king * 0.95
     w.sound.boing(1.1)
     void k.to({ rot: 720 }, { d: 0.75, ease: 'linear' })
@@ -317,6 +320,8 @@ export class Journey {
     if (this.move()) void this.twice.show(w.p.knot, w.lift.goal(3))
   }
   private help(): boolean {
+    // He has just said it; by himself he says it again only after a while.
+    this.idle = NUDGE - 6
     if (!this.open || this.best !== 4) return false
     this.w.talk.instruct(this.advice()); this.show()
     return true

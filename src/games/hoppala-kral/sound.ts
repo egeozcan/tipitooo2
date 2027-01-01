@@ -3,7 +3,7 @@ import type { Size } from './rules'
 
 /** A small court that takes itself seriously: plucks and a flute. */
 const COURT: Song = {
-  bpm: 104, root: 62, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0, 5, 1, 4, 0],
+  track: 'court', bpm: 104, root: 62, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 3, 4, 0, 5, 1, 4, 0],
   bass: 'x...x...', arp: 'x.xxx.x.', hat: '....x...', lead: 0.16, insts: { bass: 'bass', arp: 'pluck', lead: 'flute', hat: 'wood' }, vol: 0.9,
 }
 

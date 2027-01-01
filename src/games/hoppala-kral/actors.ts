@@ -1,4 +1,4 @@
-import { face, type Game, type Mood, type Pt, type Sprite } from '../../kit'
+import { face, type EaseName, type Game, type Mood, type Pt, type Sprite } from '../../kit'
 import type { Carpet } from './carpet'
 import { armour, bowl, bowlStand, bowTie, fish, guardArm, guardBody, guardFace, harpFrame, moustache, nagmeArm, nagmeBody, nagmeHead, peacockBody, peacockFace, peacockTail, rifkiBody, rifkiFace, rifkiSeated, strings, sugar, teaGlass, tray, trayArm } from './cast-art'
 import { crown } from './king-art'
@@ -7,6 +7,7 @@ import { clamp, Gaze, Spring, steps } from './motion'
 import { P } from './palette'
 
 const GRAVITY = 1500
+const RAD = Math.PI / 180
 
 /** Somebody or something that stands on the carpet and is thrown up by every wave, 40% higher than the king. */
 export abstract class Actor {
@@ -119,7 +120,7 @@ export class Rifki extends Actor {
     for (const s of this.lumps) s.remove()
     // A tower that one can count, with the glass beside it.
     this.glass.x = n ? 15 : -12
-    this.lumps = Array.from({ length: n }, (_, i) => this.g.add(sugar(), { parent: this.tray, x: -20 + (i % 2) * 3, y: -14 - i * 17 }))
+    this.lumps = Array.from({ length: n }, (_, i) => this.g.add(sugar(), { parent: this.tray, x: -24 + (i % 2) * 4, y: -18 - i * 31, scale: 1.3 }))
   }
   /** One sugar lump goes *cup* into the tea. */
   async sweeten(): Promise<boolean> {
@@ -151,6 +152,8 @@ export class Rifki extends Actor {
   }
 }
 
+/** The guard's height up to the brim of his hat, and half his width. */
+const PLANK = { long: 196, half: 30 }
 /** Guard. A plank can hop, salute and fall over. */
 export class Guard extends Actor {
   private arm: Sprite
@@ -158,6 +161,8 @@ export class Guard extends Actor {
   private gaze: Gaze
   private mood: Mood = 'smile'
   private fallen = false
+  /** Degrees by which he has toppled over around his feet, to the right or (negative) to the left. He stays where he belongs, also while the view moves on, and waves still toss him. */
+  private plank = { lean: 0 }
   constructor(g: Game, carpet: Carpet, x: () => number, parent?: Sprite) {
     super(g, carpet, x, parent)
     this.box = { w: 50, h: 190 }
@@ -169,28 +174,46 @@ export class Guard extends Actor {
   }
   express(m: Mood): void { if (m !== this.mood) { this.mood = m; this.face.draw(guardFace(m)); this.gaze.find() } }
   protected onLaunch(): void { if (!this.fallen) this.express('wow') }
-  protected onLand(v: number): void { this.express('smile'); this.g.sfx('knock', { pitch: 0.9, vol: clamp(v / 700, 0.2, 0.7) }) }
-  protected live(dt: number, _now: number, look: Pt | null): void { this.eyes(this.gaze, look, dt, 125) }
-  /** Salutes so hard that he falls over, still straight. */
-  async salute(): Promise<void> {
+  protected onLand(v: number): void { if (!this.fallen) this.express('smile'); this.g.sfx('knock', { pitch: 0.9, vol: clamp(v / 700, 0.2, 0.7) }) }
+  protected live(dt: number, _now: number, look: Pt | null): void {
+    const { root, plank: { lean } } = this
+    // Once he lies down, half his width is between the carpet and his middle.
+    if (lean && !this.free) { root.y -= PLANK.half * root.scale * Math.sin(Math.abs(lean) * RAD); root.rot += lean }
+    this.eyes(this.gaze, look, dt, 125)
+  }
+  /** How far he can topple to the right: flat on the floor, or until he leans against a step. */
+  private get slant(): number {
+    const { carpet, root } = this, x = this.x(), under = carpet.rise(x), long = PLANK.long * root.scale, half = PLANK.half * root.scale
+    const free = (deg: number) => {
+      for (let s = half; s <= long; s += 4) if (carpet.rise(x + half * Math.cos(deg * RAD) + s * Math.sin(deg * RAD)) - under > s * Math.cos(deg * RAD) + 2) return false
+      return true
+    }
+    for (let deg = 86; deg > 30; deg--) if (free(deg)) return deg
+    return 30
+  }
+  /** Salutes so hard that he falls over, still straight. `way`: to the right or to the left. */
+  async salute(way: 1 | -1 = 1): Promise<void> {
     if (this.fallen || this.free) return
     this.fallen = true
-    const { g, root } = this
+    const { g, root } = this, turn = (deg: number, d: number, ease: EaseName = 'out') => g.tween(this.plank, { lean: way * deg }, { d, ease })
     this.express('happy')
-    await this.arm.to({ rot: -152 }, { d: 0.18, ease: 'back' })
-    g.sfx('click'); await g.wait(0.22)
-    this.free = true; this.express('wow')
-    await root.to({ rot: 12 }, { d: 0.3, ease: 'inOut' })
-    await root.to({ rot: 86, y: this.ground() - 24 }, { d: 0.34, ease: 'in' })
+    await this.arm.to({ rot: -152 }, { d: 0.16, ease: 'back' })
+    g.sfx('click'); await g.wait(0.14)
+    this.express('wow')
+    await turn(12, 0.22, 'inOut')
+    const flat = way > 0 ? this.slant : 86
+    await turn(flat, 0.3, 'in')
     g.sfx('thud', { pitch: 1.2 }); this.express('joy')
-    g.burst(root.x + 90, root.y + 10, { n: 8, shape: 'dot', colors: [P.ivory, P.stoneDark], power: 150, gravity: 300, size: 12, life: 0.5 })
-    await root.to({ rot: 79 }, { d: 0.1 }); await root.to({ rot: 86 }, { d: 0.12, ease: 'in' })
-    await g.wait(1)
+    const a = flat * RAD, tip = PLANK.long * root.scale * 0.75
+    g.burst(root.x + way * tip * Math.sin(a), root.y - tip * Math.cos(a) + 12, { n: 8, shape: 'dot', colors: [P.ivory, P.stoneDark], power: 150, gravity: 300, size: 12, life: 0.5 })
+    await turn(flat - 7, 0.1); await turn(flat, 0.12, 'in')
+    // Long enough for the view to leave him lying there.
+    await g.wait(1.5)
     void this.arm.to({ rot: 0 }, { d: 0.3 })
-    await root.to({ rot: 0, y: this.ground() }, { d: 0.45, ease: 'back' })
-    this.fallen = false; this.free = false; this.z = this.floor; this.vz = 0; this.express('smile')
+    await turn(0, 0.45, 'back')
+    this.fallen = false; this.express('smile')
   }
-  tap(): void { super.tap(); void this.arm.to({ rot: -152 }, { d: 0.14 }).then(() => this.arm.to({ rot: 0 }, { d: 0.3, delay: 0.4 })) }
+  tap(): void { super.tap(); if (!this.fallen) void this.arm.to({ rot: -152 }, { d: 0.14 }).then(() => this.arm.to({ rot: 0 }, { d: 0.3, delay: 0.4 })) }
 }
 
 /** Nağme Hanım plays on while she flies. */

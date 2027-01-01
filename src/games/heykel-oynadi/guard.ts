@@ -115,7 +115,7 @@ export class Guard {
     fig.setBack(false); fig.express('sleepy'); this.shine(null)
     this.hang(); void g.tween(fig, { head: 1.7, lean: 5 }, { d: 0.5 })
     const alive = this.scene
-    const snoring = () => { if (this.scene !== alive) return; g.sfx('horlama', { vol: 0.45 }); g.after(3.3, snoring) }
+    const snoring = () => { if (this.scene !== alive) return; g.sfx('horlama', { vol: 0.3 }); g.after(3.3, snoring) }
     g.after(0.8, snoring)
   }
   wake(): void {

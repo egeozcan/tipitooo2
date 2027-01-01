@@ -99,9 +99,9 @@ if (missing.length) {
 }
 
 // ------------------------------------------------------------------ pack
-const LINE = 0.107, SOUND = 0.1
+const LINE = 0.136, SOUND = 0.095, EAR = 0.77
 /** What the ear gets from a small loudspeaker: little below 300 Hz, a bit more above 1.5 kHz. A growling giant needs more level than a piping mouse. */
-function heard(x) {
+function heard(x, high = 1.6, rest = 1) {
   const y = new Float32Array(x.length), a = Math.exp(-2 * Math.PI * 300 / RATE), b = Math.exp(-2 * Math.PI * 1500 / RATE)
   let low = 0, low2 = 0, mid = 0
   for (let i = 0; i < x.length; i++) {
@@ -110,7 +110,7 @@ function heard(x) {
     low2 = h * (1 - a) + low2 * a
     const k = h - low2
     mid = k * (1 - b) + mid * b
-    y[i] = mid + (k - mid) * 1.6
+    y[i] = mid * rest + (k - mid) * high
   }
   return y
 }
@@ -124,13 +124,22 @@ function clip(j) {
   let a = level.findIndex(v => v > gate), b = level.findLastIndex(v => v > gate)
   if (a < 0) return null
   a = Math.max(0, a - 2) * win; b = Math.min(pcm.length, (b + 8) * win)
-  const cut = pcm.slice(a, b), ear = heard(cut), loud = []
-  for (let i = 0; i < ear.length; i += win) { let s = 0; for (let k = i; k < Math.min(ear.length, i + win); k++) s += ear[k] ** 2; loud.push(s / win) }
-  const most = Math.max(...loud), mean = list => Math.sqrt(list.reduce((s, v) => s + v, 0) / list.length)
-  const rms = mean(loud.filter(v => v > most * 0.0144)), flat = mean(level.filter(v => v > top * 0.12).map(v => v * v))
+  const cut = pcm.slice(a, b), line = j.kind === 'line', size = x => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length)
+  // Dark voices get some air, or their consonants drown.
+  const dark = line ? Math.min(1.3, Math.max(0, 0.8 - size(heard(cut)) / size(cut)) * 6) : 0
+  if (dark) { const air = heard(cut, 1, 0); for (let i = 0; i < cut.length; i++) cut[i] += air[i] * dark }
+  // Loudness of the parts where something is heard: once as measuring devices weigh it, once as a tablet gives it.
+  const loudness = x => {
+    const e = []
+    for (let i = 0; i < x.length; i += win) { let s = 0; for (let k = i; k < Math.min(x.length, i + win); k++) s += x[k] ** 2; e.push(s / win) }
+    const most = Math.max(...e), list = e.filter(v => v > most * 0.0144)
+    return Math.sqrt(list.reduce((s, v) => s + v, 0) / list.length)
+  }
+  const air = heard(cut, 1, 0), k = loudness(cut.map((v, i) => v + air[i] * 0.58)), ear = loudness(heard(cut)), flat = loudness(cut)
   let peak = 0; for (const v of cut) peak = Math.max(peak, Math.abs(v))
-  const line = j.kind === 'line', want = line ? (LINE / rms) ** 0.65 * (0.13 / flat) ** 0.35 : Math.min(SOUND / rms, 0.12 / flat * 1.3)
-  if (process.env.LEVELS) console.log('LEVEL', j.kind, (rms / flat).toFixed(3), (20 * Math.log10(want * flat / (line ? 0.13 : 0.12))).toFixed(1), j.text ?? j.prompt)
+  const limit = (v, a, b) => Math.min(b, Math.max(a, v))
+  const want = line ? (LINE / k) * limit((k / ear) * EAR, 0.84, 1.3) : limit(SOUND / ear, 0.06 / flat, 0.156 / flat)
+  if (process.env.LEVELS) console.log('LEVEL', j.kind, (ear / k).toFixed(3), (20 * Math.log10(want * flat / (line ? 0.13 : 0.12))).toFixed(1), j.text ?? j.prompt)
   const gain = Math.min(want, 0.95 / peak * (line ? 1.7 : 1.35)), fade = Math.round(RATE * 0.006)
   for (let i = 0; i < cut.length; i++) {
     const v = cut[i] * gain * Math.min(1, i / fade, (cut.length - 1 - i) / (fade * 4))

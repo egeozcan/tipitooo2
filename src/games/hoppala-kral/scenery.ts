@@ -113,22 +113,27 @@ function blocks(v: Rect, p: Places, list: readonly Riser[]): string {
 }
 
 export interface Decor { wall: Wall; sun: number; windows: { x: number; w: number; h: number; up: number }[]; pictures: { x: number; y: number; big?: number }[]; door?: boolean; /** Much wall above and much floor below. */ tall?: boolean }
+/** So far wall and cornice go on above the picture: a room with stairs sinks by their height while the view leaves it. */
+const ABOVE = 240
+let rooms = 0
 /** Everything of a room that never moves, as one picture, for the whole visible area. */
 export function roomArt(v: Rect, p: Places, plan: Plan, d: Decor): string {
   const back = p.line - BACK, list = risers(plan, p), high = list.length ? list[list.length - 1].to : 0, right = v.x + v.w
   const dado = (x0: number, x1: number, y: number) => x1 <= x0 ? '' : rect(x0, y - 92, x1 - x0, 92, d.wall.dado) + rect(x0, y - 98, x1 - x0, 9, P.ivory) + rect(x0, y - 14, x1 - x0, 14, P.ivory) +
     Array.from({ length: Math.max(0, Math.floor((x1 - x0) / 118)) }, (_, i) => `<rect x="${x0 + 14 + i * 118}" y="${y - 76}" width="90" height="50" rx="8" fill="none" stroke="${shade(d.wall.dado, 0.08)}" stroke-width="5"/>`).join('')
   const bounds = [v.x, ...list.map(r => r.x - 20), right]
-  return rect(v.x, v.y - 20, v.w, back - v.y + 40, d.wall.wall) + wallpaper(v, back, d.wall) +
+  // Nothing of it may stick out into the room before it, which stays in the picture for a moment.
+  const id = `hoppala-kral-room-${rooms++}`, left = v.x - 15, sky = v.y - ABOVE
+  return `<clipPath id="${id}">${rect(left, sky, v.w + 75, v.h + 2 * ABOVE + 600, '#000')}</clipPath><g clip-path="url(#${id})">` + rect(v.x, v.y - 20, v.w, back - v.y + 40, d.wall.wall) + wallpaper(v, back, d.wall) +
     bounds.slice(0, -1).map((x, i) => dado(x, bounds[i + 1], back - (i ? list[i - 1].to : 0))).join('') +
     d.windows.map(w => group(`translate(${w.x} ${back - w.up})`, windowArt(w.w, w.h, d.wall, d.sun))).join('') +
     (d.tall ? valance(v, v.y + 24, d.wall) : '') + d.pictures.map((q, i) => group(`translate(${q.x} ${q.y}) scale(${q.big ?? 1})`, line('M-16 -38L0 -62L16 -38', P.goldDark, 3) + ancestor(i + Math.round(d.sun * 3)))).join('') +
-    rect(v.x, v.y - 20, v.w, 42, P.ivory) + rect(v.x, v.y + 20, v.w, 6, P.gold) + flat(fluff([v.x, v.y + 28], [right, v.y + 28], Math.round(v.w / 26), 9), P.ivory) +
+    rect(v.x, sky, v.w, v.y + 22 - sky, P.ivory) + rect(v.x, v.y + 20, v.w, 6, P.gold) + flat(fluff([v.x, v.y + 28], [right, v.y + 28], Math.round(v.w / 26), 9), P.ivory) +
     floor(v, back) + flat(`M${v.x} ${back}H${right}V${back + 8}H${v.x}Z`, C.ink, 'opacity=".07"') + blocks(v, p, list) +
     (d.door === false ? '' : flat(`M${p.door.x - p.door.w * 0.5} ${back - high}H${p.door.x + p.door.w * 0.5}L${p.door.x + p.door.w * 0.36} ${back - high + 19}H${p.door.x - p.door.w * 0.7}Z`, '#FFF1C6') + group(`translate(${p.door.x} ${back - high})`, doorArt(p.door.w, p.door.h))) +
     (d.tall ? plinth(v, p.line + 176, d.wall) : '') +
     // The house is cut open like a doll's house: this is the wall between two rooms.
-    cut.rect(v.x - 15, v.y - 40, 26, v.h + 900, 0, P.ivory, { sh: 0 }) + rect(v.x + 6, v.y - 40, 6, v.h + 900, P.goldDark)
+    cut.rect(left, sky, 26, v.h + ABOVE + 860, 0, P.ivory, { sh: 0 }) + rect(v.x + 6, sky, 6, v.h + ABOVE + 860, P.goldDark) + '</g>'
 }
 
 /** A tall screen gets a row of bigger ancestors under the ceiling; `taken`: where something hangs. */

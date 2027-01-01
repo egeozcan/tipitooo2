@@ -86,7 +86,8 @@ export class Room implements Scene, Track {
     }
     this.rifki = new Rifki(g, w.carpet, () => this.w.p.door.x + this.dx, this.front)
     this.actors.push(this.rifki)
-    if (plan.crown) this.crown = g.add(looseCrown(), { parent: this.front })
+    // Until it boings off his head there is only the one that he wears.
+    if (plan.crown) { this.crown = g.add(looseCrown(), { parent: this.front }); this.crown.visible = false }
   }
 
   // ------------------------------------------------------------------ ground
@@ -154,6 +155,11 @@ export class Room implements Scene, Track {
       void this.w.g.tween(this.shining, { [t]: goal }, { d: 0.15 })
       if (t === 'crown' && goal) void this.crown?.pop(1.25)
     }
+  }
+  /** The guard topples to the side where everybody can see it: not behind the king in the door or behind somebody else. */
+  salute(): void {
+    const at = this.spots.find(s => s.actor === this.guard)?.gap ?? 1
+    void this.guard?.salute(at === 4 || this.spots.some(s => s.gap === at + 1) ? -1 : 1)
   }
   crownHop(): void { const k = this.crown; if (k?.visible) { void k.hop(70); void k.wobble(20); this.w.sound.boing() } }
 

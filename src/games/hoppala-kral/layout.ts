@@ -30,7 +30,7 @@ const landscape: Places = {
   feast: { x: [290, 460, 610, 760], up: [96, 62, 128, 36], dish: [300, 226, 236, 222], rifki: { x: 876, up: 96 }, crown: { x: 372, y: 168 } },
 }
 const tall: Places = {
-  king: 0.71, cast: 0.72, line: 800, end: 86, knot: { x: 79, y: 806 }, med: TALL, gap: gaps(TALL), door: { x: 645, w: 110, h: 212 }, zone: { x: 140, y: 560 },
+  king: 0.71, cast: 0.72, line: 800, end: 98, knot: { x: 92, y: 806 }, med: TALL, gap: gaps(TALL), door: { x: 645, w: 110, h: 212 }, zone: { x: 140, y: 560 },
   low: 215, high: 260, frame: 112, chandelier: { x: 505, y: 482 }, slim: 0.7, speed: 178, stairs: [450, 600],
   feast: { x: [205, 325, 435, 545], up: [110, 196, 118, 176], dish: [490, 340, 490, 340], rifki: { x: 622, up: 46 }, crown: { x: 205, y: 440 } },
 }

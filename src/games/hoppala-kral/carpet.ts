@@ -84,12 +84,13 @@ export class Carpet {
   private foldAt(x: number): number {
     const f = this.folds
     if (!f || f.h < 1) return 0
-    const k = places(this.g).slim, d = f.x - x
-    if (d < 0) return 0
-    if (f.n === 1) { const u = Math.abs(d - 24 * k) / (30 * k); return u < 1 ? f.h * Math.cos((u * Math.PI) / 2) : 0 }
-    // Two folds pile up to a crumpled ramp.
-    const u = clamp(1 - d / (112 * k), 0, 1)
-    return f.h * (f.rise * 0.9 / 60) * u ** 1.25 + Math.abs(Math.sin(u * 9.4)) * 11 * u
+    // The pile begins before the lowest edge; at a double step that comes earlier and leaves less room behind the king's medallion.
+    const { slim: k, stairs } = places(this.g), early = f.rise === 135, d = f.x - (early ? 18 * k : 0) - x
+    if (f.n === 1) { if (d < 0) return 0; const u = Math.abs(d - (early ? 19 : 24) * k) / ((early ? 25 : 30) * k); return u < 1 ? f.h * Math.cos((u * Math.PI) / 2) : 0 }
+    // Two folds pile up to a crumpled ramp. It leans onto the lower edges and ends just under the last one, at the stairs under the second.
+    const [over, top] = f.rise > 135 ? [(stairs[1] - stairs[0]) / 4, 86] : f.rise > 90 ? [46 * k, 121] : [2, 81]
+    const u = clamp((112 * k - d) / (112 * k + over), 0, 1)
+    return Math.max(0, top * u ** 1.25 + Math.abs(Math.sin(u * 9.4)) * 11 * u - this.rise(x)) * (f.h / 60)
   }
   /** Stage y of the middle of the carpet. */
   top(x: number): number { return places(this.g).line - this.rise(x) - this.lift(x) }
@@ -107,6 +108,18 @@ export class Carpet {
     return h
   }
   clear(): void { this.humps = []; this.held = 0 }
+  /** The view moves on by `by`: waves stay behind with their room. They sink at the wall where it ends, and where the carpet does. */
+  drift(by: number, wall: number): void {
+    const { end } = places(this.g)
+    for (const h of this.humps) {
+      // Somebody else moves this one.
+      if (!h.slow) continue
+      h.x -= by
+      if (h.x > wall || h.x < end) h.goal = 0
+    }
+  }
+  /** Waves that have left the picture on the right are gone. */
+  tidy(): void { const right = this.g.view.x + this.g.view.w; this.humps = this.humps.filter(h => !h.slow || h.x - this.halfWidth(h.h) < right) }
 
   private roll(dt: number): void {
     const { speed } = places(this.g), right = this.g.view.x + this.g.view.w
@@ -126,7 +139,7 @@ export class Carpet {
         }
       }
       this.stand(h)
-      if (h.x > right + 260) this.humps.splice(this.humps.indexOf(h), 1)
+      if (h.x > right + 260 || (!h.goal && h.h < 1)) this.humps.splice(this.humps.indexOf(h), 1)
     }
   }
 
@@ -171,7 +184,7 @@ export class Carpet {
     this.drawMedallions()
   }
   private drawMedallions(): void {
-    const list = this.medallions()
+    const list = this.medallions(), { end } = places(this.g)
     while (this.medals.children.length < list.length) {
       const m = el('g', {}, this.medals)
       el('ellipse', { rx: 34, ry: 19, fill: '#FFE9A0', opacity: 0 }, m)
@@ -183,6 +196,8 @@ export class Carpet {
     list.forEach(({ x, glow }, i) => {
       const m = this.medals.children[i], y = this.top(x), s = clamp((this.top(x + 8) - this.top(x - 8)) / 16, -2, 2)
       m.setAttribute('transform', `matrix(1 ${s.toFixed(3)} ${SKEW} 1 ${x.toFixed(1)} ${y.toFixed(1)})`)
+      // While the view moves they leave with the carpet, whose end stays where it is.
+      m.setAttribute('opacity', clamp((x - end - 12) / 24, 0, 1).toFixed(2))
       m.firstElementChild!.setAttribute('opacity', glow.toFixed(2))
     })
   }
