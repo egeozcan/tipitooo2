@@ -36,7 +36,7 @@ export interface SurfaceOpts {
   /** Called for every sampled point, also those between two frames. */
   move?: (p: Pt, prev: Pt) => void
   up?: (p: Pt, cancelled: boolean) => void
-  /** A finger that lands a few millimetres beside a touchable sprite goes to the sprite. Off by default, so that painting is never interrupted. */
+  /** A finger that lands a hair's breadth (12 px) beside a touchable sprite goes to the sprite. Off by default, so that painting is never interrupted. */
   yields?: boolean
 }
 export interface TraceOpts {
@@ -210,8 +210,8 @@ export class Input {
     return null
   }
   /** Small fingers land beside things: take the closest thing within a few millimetres. */
-  private nearest(e: PointerEvent): Reg | null {
-    let best: Reg | null = null, bestD = 26
+  private nearest(e: PointerEvent, reach: number): Reg | null {
+    let best: Reg | null = null, bestD = reach
     for (const r of this.regs.values()) {
       if (!this.usable(r) || r.sprite.el.closest('[pointer-events=none]')) continue
       const b = r.sprite.el.getBoundingClientRect()
@@ -241,7 +241,8 @@ export class Input {
     const surface = this.surfaces.find(s => s.ctl.enabled)
     const trace = this.traces.find(t => t.ctl.enabled && t.near(p))
     let r = this.hit(e)
-    if (!r && !trace && (!surface || surface.o.yields)) r = this.nearest(e)
+    // A surface that yields has something under the finger itself, so only a very near thing may take the touch.
+    if (!r && !trace && (!surface || surface.o.yields)) r = this.nearest(e, surface ? 12 : 26)
     if (r) {
       this.host.touched(p, true)
       if (r.drag?.ctl.enabled && !this.active) return this.startDrag(r, e, base)
@@ -276,10 +277,12 @@ export class Input {
   private startDrag(r: Reg, e: PointerEvent, base: Omit<Active, 'kind' | 'end'>): void {
     const s = r.sprite, { o, ctl } = r.drag!
     const local = this.local(s, e.clientX, e.clientY)
-    s.stop()
-    const from = ctl.home || { x: s.x, y: s.y }
+    // Caught again while it is still gliding back: it belongs where it was gliding to.
+    const rest = s.data.__scale ?? s.restScale, back: Pt | undefined = s.data.__back
+    s.seize()
+    const from = ctl.home || back || { x: s.x, y: s.y }
     const a: Active = {
-      ...base, kind: 'drag', reg: r, from, scale: s.data.__scale ?? s.scale,
+      ...base, kind: 'drag', reg: r, from, scale: rest,
       grab: { x: s.x - local.x, y: s.y - local.y },
       end: cancelled => {
         s.held = false
@@ -297,7 +300,8 @@ export class Input {
         if (ctl.home === false || s.removed || s.held) return
         const h = ctl.home || from
         if (dist(h, s) > 6 && !o.quiet) this.host.sfx('swish', { vol: 0.6 })
-        void s.to({ x: h.x, y: h.y }, { d: 0.35, ease: 'back' })
+        s.data.__back = h
+        void s.to({ x: h.x, y: h.y }, { d: 0.35, ease: 'back' }).then(() => { if (s.data.__back === h) delete s.data.__back })
       },
     }
     s.data.__scale = a.scale

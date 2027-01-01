@@ -33,6 +33,7 @@ export function staticCheck() {
   if (Object.keys(s).length > 10) bad.push('sounds.json: at most 10 recorded sounds')
   for (const [k, v] of Object.entries(s)) {
     if (!v.prompt || !(v.sec > 0 && v.sec <= 4)) bad.push(`sounds.json ${k}: needs an English "prompt" and "sec" up to 4`)
+    if (kitNames.includes(k)) bad.push(`sounds.json ${k}: the kit has a sound of that name, and this would silently replace it; choose another name`)
     if (!kitNames.includes(v.like)) bad.push(`sounds.json ${k}: "like" must be one of ${kitNames.join(' ')}`)
   }
   let tsc = ''

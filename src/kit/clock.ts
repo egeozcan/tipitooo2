@@ -134,6 +134,8 @@ export class Clock {
       if (!keys || !Object.keys(w.goal).length) this.finish(w)
     }
   }
+  /** Where a property is heading right now, if something is moving it. */
+  heading(target: object, key: string): number | undefined { return this.tweens.find(w => w.target === target && w.delay <= 0 && key in w.goal)?.goal[key] }
   isTweening = (target: object): boolean => this.tweens.some(w => w.target === target)
 
   /** Run once after `sec` seconds. Returns a cancel function. */

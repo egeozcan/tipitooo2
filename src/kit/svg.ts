@@ -132,6 +132,10 @@ export class Sprite {
   }
   /** Stop all movement where it is. */
   stop(): this { this.endLeap(); this.clock.stop(this); return this }
+  /** The kit's own: a finger takes over. Fading in or out goes on. */
+  seize(): void { this.endLeap(); this.clock.stop(this, ['x', 'y', 'rot', 'scale', 'sx', 'sy']) }
+  /** The kit's own: its size at rest, also while it is still growing. */
+  get restScale(): number { const to = this.clock.heading(this, 'scale'); return to && to > 0.05 ? to : this._sx }
   toFront(): this { this.el.parentNode?.appendChild(this.el); return this }
   toBack(): this { const p = this.el.parentNode; p?.insertBefore(this.el, p.firstChild); return this }
   /** Move into another parent. Local coordinates stay the same. */

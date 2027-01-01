@@ -93,7 +93,7 @@ All of these return `{ enabled, off() }`.
 - `g.hold(sprite, { onStart, onTick(dt, sec), onEnd(sec, cancelled) })`: press and hold. `onEnd` of a drag and `up` of a surface also say `cancelled`:
   true when the system took the touch away (palm, swipe, phone call) and the child did not let go.
 - `g.surface({ down(p), move(p, prev), up(p), yields })`: raw finger wherever no sprite takes the touch (painting, steering, scrubbing). Points between
-  frames are delivered too, so lines are smooth. A surface also takes near misses beside small sprites; with `yields: true` those go to the sprite.
+  frames are delivered too, so lines are smooth. A surface also takes near misses beside small sprites; with `yields: true` a touch within 12 pixels of one goes to the sprite.
 - `g.trace({ path | points, tolerance: 75, onProgress(t, p), onDone })`: follow a line. Draws nothing. Lifting keeps the progress. `trace.rest()` → points for `nextMove`.
 - `g.freeze()` / `g.thaw()`: ignore touches. Only for moments under 1.5 s. Never while someone is just talking.
 
