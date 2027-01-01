@@ -177,7 +177,7 @@ export async function playPuzzle(b: Beach, z: Puzzle, who: Diver, gag: Gag, firs
   g.musicLevel(1, 1.2)
   // One voice at a time, and nobody is cut off: first the diver (and Defne), then Amca, for whom it may get too late.
   let over = false
-  const diverSays = b.lollyOn(a).then(() => { if (who !== 'nine') b.brag(who); else if (b.once(L.nine.lolly)) b.once(L.defne.mine, { queue: true }) })
+  const diverSays = b.lollyOn(a).then(() => { if (who !== 'nine') b.brag(who); else if (b.once(L.nine.lolly)) b.once(L.defne.mine, { queue: true, still: () => phase !== 'done' }) })
   for (const f of b.folk) f.gaze()
   const early = g.load('dropSeen', false)
   const drop = b.hang()
@@ -205,7 +205,7 @@ export async function playPuzzle(b: Beach, z: Puzzle, who: Diver, gag: Gag, firs
   g.sfx('good')
   for (const x of [0.16, 0.84]) g.burst(g.view.x + g.view.w * x, g.view.y + g.view.h * 0.3, { n: 14, shape: ['star', 'paper'], power: 360 })
   let heard: Promise<unknown> = g.wait(0.9)
-  if (gag === 0) { heard = g.wait(0.25).then(() => Promise.race([g.say(L.amca.soup), g.wait(2.1)])); b.folk[0].mood('grumpy') } else if (gag === 1) b.folk.forEach(f => { if (f.who === 'hanim') { f.mood('wow'); f.fold(0) } else f.mood('joy') })
+  if (gag === 0) { heard = Promise.race([g.say(L.amca.soup, { queue: true, still: () => !over }), g.wait(2.4)]); b.folk[0].mood('grumpy') } else if (gag === 1) b.folk.forEach(f => { if (f.who === 'hanim') { f.mood('wow'); f.fold(0) } else f.mood('joy') })
   await heard
   over = true
   signal()

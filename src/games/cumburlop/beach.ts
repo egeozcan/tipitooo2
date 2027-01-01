@@ -121,7 +121,7 @@ export class Beach {
   get actors(): Actor[] { return [...DIVERS.map(w => this.divers[w]), ...this.folk.map(f => f.actor)] }
   touch(): void { this.touchedAt = this.g.clock.now; this.hurry?.(); this.onAnywhere?.() }
   /** Say something only the first time it is funny. */
-  once(line: string, o?: { queue?: boolean }): boolean {
+  once(line: string, o?: { queue?: boolean; still?: () => boolean }): boolean {
     if (this.heard.has(line)) return false
     this.heard.add(line); this.spoken = this.g.say(line, o)
     return true

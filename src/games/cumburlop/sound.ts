@@ -51,14 +51,14 @@ export class Sound {
   /** The splash says its own name: a thud, a gurgle, a fat pop. `big`: everybody at once. */
   cumburlop(big = false): void {
     const { g } = this, v = big ? 1 : 0.8
-    g.sfx('koca', { vol: 0.9 * v })
+    g.sfx('koca', { vol: 0.7 * v })
     g.tone({ from: 105, to: 38, dur: 0.34, vol: 0.35 }); g.noise({ type: 'lowpass', from: 420, to: 120, dur: 0.3, vol: 0.35 * v })
     for (let i = 0; i < 6; i++) g.tone({ from: 130 + (i % 3) * 60, to: 330 + (i % 2) * 120, dur: 0.07, vol: 0.2 * v, delay: 0.2 + i * 0.055 })
     g.noise({ from: 700, to: 2400, q: 0.7, dur: 0.7, vol: 0.28 * v, attack: 0.15, delay: 0.16 })
     g.tone({ from: 240, to: 860, dur: 0.12, vol: 0.34, delay: 0.62 }); g.noise({ type: 'lowpass', from: 900, dur: 0.07, vol: 0.2, delay: 0.62 })
   }
   /** Foooş! */
-  drench(): void { const { g } = this; g.sfx('fos'); g.noise({ type: 'lowpass', from: 3800, to: 500, dur: 0.85, vol: 0.35, attack: 0.02 }); g.noise({ from: 1600, to: 700, q: 0.6, dur: 0.5, vol: 0.22, delay: 0.05 }); g.tone({ from: 190, to: 60, dur: 0.25, vol: 0.3 }) }
+  drench(): void { const { g } = this; g.sfx('fos', { vol: 0.75 }); g.noise({ type: 'lowpass', from: 3800, to: 500, dur: 0.85, vol: 0.26, attack: 0.02 }); g.noise({ from: 1600, to: 700, q: 0.6, dur: 0.5, vol: 0.22, delay: 0.05 }); g.tone({ from: 190, to: 60, dur: 0.25, vol: 0.3 }) }
   /** Löp. */
   lop(): void { this.g.sfx('sapka'); this.g.tone({ from: 520, to: 210, dur: 0.1, vol: 0.28 }) }
   /** Çın: the lift is up. */
