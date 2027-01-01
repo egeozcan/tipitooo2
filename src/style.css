@@ -74,7 +74,7 @@ svg { display: block; overflow: visible; }
 .corner:where(:not(svg *)) { position: absolute; top: calc(env(safe-area-inset-top) + 8px); width: clamp(54px, 11vmin, 92px); aspect-ratio: 1; z-index: 3; transition: transform .15s; }
 .corner:active:where(:not(svg *)) { transform: scale(.88); }
 .corner.home:where(:not(svg *)) { left: calc(env(safe-area-inset-left) + 8px); background: var(--snow); border-radius: 34%; padding: 1.6vmin; box-shadow: 2px 5px 0 rgb(43 38 87 / .18); }
-.corner.helper:where(:not(svg *)) { right: calc(env(safe-area-inset-right) + 8px); }
+.corner.helper:where(:not(svg *)) { right: calc(env(safe-area-inset-right) + 8px); filter: drop-shadow(0 0 1.5px var(--snow)) drop-shadow(0 0 2px rgb(255 253 247 / .7)); }
 .tipi.talk .jaw { animation: jaw .22s ease-in-out infinite alternate; transform-origin: 22px -8px; }
 .tipi.joy:where(:not(svg *)) { animation: hop .6s ease-in-out 3; }
 @keyframes jaw { to { transform: rotate(13deg); } }

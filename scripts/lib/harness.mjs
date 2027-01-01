@@ -22,6 +22,15 @@ export const VIEWS = {
   desktop: { width: 1440, height: 860 },
 }
 let server, browser, url
+/** Games opened by this script. While there are any, all others get a stand-in tile, so that a neighbour who is being written can't break the app. */
+const wanted = new Set()
+const standIns = {
+  name: 'stand-ins', enforce: 'pre',
+  load(file) {
+    const id = /\/src\/games\/([^/]+)\/meta\.ts$/.exec(file)?.[1]
+    if (id && wanted.size && !wanted.has(id)) return `export default ${JSON.stringify({ id, title: id, say: id, skill: '', color: '#ccc', icon: '', sticker: '' })}`
+  },
+}
 async function boot() {
   if (server) return
   const { createServer } = await import('vite')
@@ -33,7 +42,8 @@ async function boot() {
     try { process.kill(+pid, 0) } catch (e) { if (e.code === 'ESRCH') rmSync(join(ROOT, f), { recursive: true, force: true }) }
   }
   server = await createServer({
-    root: ROOT, configFile: join(ROOT, 'vite.config.ts'), logLevel: 'error', cacheDir,
+    root: ROOT, configFile: join(ROOT, 'vite.config.ts'), logLevel: 'error', cacheDir, plugins: [standIns],
+    optimizeDeps: { noDiscovery: true, include: [] },
     server: { port: 20000 + (process.pid % 20000), strictPort: false, hmr: false, watch: null, host: '127.0.0.1' },
   })
   await server.listen()
@@ -49,6 +59,7 @@ export async function shutdown() {
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 export async function openMenu({ view = 'tablet', dev = true, touch = true, dpr = 1 } = {}) {
+  if (wanted.size) { wanted.clear(); server?.moduleGraph.invalidateAll() }
   await boot()
   const ctx = await browser.newContext({ viewport: VIEWS[view] ?? view, hasTouch: touch, deviceScaleFactor: dpr, locale: 'tr-TR' })
   const page = await ctx.newPage(), errors = []
@@ -59,6 +70,7 @@ export async function openMenu({ view = 'tablet', dev = true, touch = true, dpr 
 }
 
 export async function open(id, { view = 'tablet', seed = 1, clock = 'manual', speed = 1, touch = clock === 'real', dpr = 1 } = {}) {
+  if (!wanted.has(id)) { wanted.add(id); server?.moduleGraph.invalidateAll() }
   await boot()
   const ctx = await browser.newContext({ viewport: VIEWS[view] ?? view, hasTouch: true, deviceScaleFactor: dpr, locale: 'tr-TR' })
   const page = await ctx.newPage(), errors = []
