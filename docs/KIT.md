@@ -90,7 +90,7 @@ All of these return `{ enabled, off() }`.
   and the drag switches off unless `keep`. Anything else glides it home. `home`: where it returns to (default: where it was grabbed; update
   `ctl.home` in `onLayout`; `false` = it stays where dropped). `limit(p)` constrains the movement (rails, sliders: `limit: p => ({ x: p.x, y: 300 })`).
   A held sprite comes to the front of its siblings; `front: false` leaves the order alone. A touch without movement is a tap, not a drop.
-- `g.hold(sprite, { onStart, onTick(dt, sec), onEnd(sec, cancelled) })`: press and hold. `onEnd` of a drag and `up` of a surface also say `cancelled`:
+- `g.hold(sprite, { onStart, onTick(dt, sec), onEnd(sec, cancelled) })`: press and hold. `onEnd` and `onMiss` of a drag and `up` of a surface also say `cancelled`:
   true when the system took the touch away (palm, swipe, phone call) and the child did not let go.
 - `g.surface({ down(p), move(p, prev), up(p), yields })`: raw finger wherever no sprite takes the touch (painting, steering, scrubbing). Points between
   frames are delivered too, so lines are smooth. A surface also takes near misses beside small sprites; with `yields: true` a touch within 12 pixels of one goes to the sprite.

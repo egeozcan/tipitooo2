@@ -13,8 +13,8 @@ export interface DragOpts<T extends Target = Target> {
   onGrab?: (pt: Pt) => void
   /** `near` is the target it would drop on now. */
   onMove?: (pt: Pt, near: T | null) => void
-  /** Let go outside every target. */
-  onMiss?: () => void
+  /** Let go outside every target, or the touch was taken away there (`cancelled`, see onEnd): tidy up in both cases, but only a real release is a decision. */
+  onMiss?: (cancelled: boolean) => void
   /** Whenever the finger lets go, before onDrop / onMiss. `cancelled`: the system took the touch away (palm, swipe, call), the child did not let go. */
   onEnd?: (cancelled: boolean) => void
   /** Where it glides back to. Default: where it was grabbed. `false`: it stays where it is dropped. */
@@ -295,7 +295,7 @@ export class Input {
         if (!isTap) {
           const near = this.near(o, a.last, s)
           if (near && o.onDrop?.(near) === true) { if (!o.keep) ctl.enabled = false; return }
-          if (!near) o.onMiss?.()
+          if (!near) o.onMiss?.(cancelled)
         }
         if (ctl.home === false || s.removed || s.held) return
         const h = ctl.home || from
