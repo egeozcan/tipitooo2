@@ -11,7 +11,6 @@ const tail = cut.path('M64 176C62 206 40 216 -20 218V330H150C176 312 172 290 160
 const meta: GameMeta = {
   id: 'kaptan-tuvalette',
   title: 'Kaptan Tuvalette!',
-  say: 'Kaptan Tuvalette! Kâğıt yok mu, kâğıt?',
   skill: 'Yol bulma',
   color: P.sea,
   icon: bar(0, 0, 300, 300, 0, P.sea) + fill('M0 210Q38 190 75 210T150 210T225 210T300 210V300H0Z', '#24508A') + fill('M0 254Q38 236 75 254T150 254T225 254T300 254V300H0Z', '#2F629E') + dot(252, 52, 26, '#2A5796') +

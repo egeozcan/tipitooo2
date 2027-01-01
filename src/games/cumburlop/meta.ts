@@ -18,5 +18,5 @@ const icon = `<defs><clipPath id="cumburlop-tile"><rect width="300" height="300"
 
 const sticker = `<g transform="translate(100 144) scale(1.95)">${new Figure('nine').express('happy').lolly(true).portrait}</g>`
 
-const meta: GameMeta = { id: 'cumburlop', title: 'Cumburlop!', say: 'Cumburlop! Kim atlıyor, kim ıslanıyor?', skill: 'İlk kodlama: adımları sıralama ve plan yapma', color: P.coral, icon, sticker }
+const meta: GameMeta = { id: 'cumburlop', title: 'Cumburlop!', skill: 'İlk kodlama: adımları sıralama ve plan yapma', color: P.coral, icon, sticker }
 export default meta

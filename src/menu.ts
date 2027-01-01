@@ -9,7 +9,7 @@ import { hasLine } from './kit/audio'
 import { icons } from './icons'
 import { games } from './registry'
 import { SHARED } from './shared-lines'
-import { button, h, stickerSvg } from './shell'
+import { button, h, press, stickerSvg } from './shell'
 
 export interface MenuHost { play: (m: GameMeta, from: { x: number; y: number }) => void; book: () => void }
 
@@ -24,7 +24,7 @@ const DAY = [
 ]
 const say = (t: string) => speak(hasLine('shared', t) ? 'shared' : '', t, () => {})
 
-export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => void; focus: (id: string) => void } {
+export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => void; focus: (id: string | null) => void } {
   const el = h('main', 'menu')
   const world = h('div', 'world')
   const scenery = h('div', 'scenery')
@@ -32,8 +32,8 @@ export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => voi
   const letters = [...'Tipitooo'].map((c, i) => `<b style="--i:${i};--c:${[C.tomato, C.marigold, C.grass, C.ocean, C.rose, C.marigold, C.teal, C.tomato][i]}">${c}</b>`).join('')
   const host0 = button('host', `<svg viewBox="-125 -135 260 260" aria-hidden="true">${tipi('idle')}</svg>`, 'Tukan Tipi')
   head.append(h('h1', '', `<span aria-label="Tipitooo 2">${letters}<i>2</i></span>`), host0)
-  host0.addEventListener('click', () => {
-    unlock(); sfx('toot'); say(SHARED.hello)
+  press(host0, () => {
+    sfx('toot'); say(SHARED.hello)
     host0.innerHTML = `<svg viewBox="-125 -135 260 260" aria-hidden="true" class="hop">${tipi('joy')}</svg>`
     setTimeout(() => { host0.innerHTML = `<svg viewBox="-125 -135 260 260" aria-hidden="true">${tipi('idle')}</svg>` }, 1400)
   })
@@ -42,14 +42,16 @@ export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => voi
   const sound = button('tool sound', icons.sound, 'Ses')
   const book = button('tool book', icons.book, 'Çıkartma defteri')
   const dice = button('tool dice', icons.dice, 'Sürpriz oyun')
-  const gear = button('tool gear', icons.gear, 'Büyükler için: basılı tut')
+  const gear = button('tool gear', `${icons.gear}<span class="hint">Büyükler: basılı tutun</span>`, 'Büyükler için: basılı tutun')
   tools.append(dice, book, sound, gear)
   const syncSound = () => { sound.classList.toggle('muted', !settings.sound); sound.setAttribute('aria-pressed', String(settings.sound)) }
-  sound.addEventListener('click', () => { setSetting('sound', !settings.sound); unlock(); if (settings.sound) sfx('ding'); else hush() })
+  press(sound, () => { setSetting('sound', !settings.sound); if (settings.sound) sfx('ding'); else hush() })
   onSettings(syncSound); syncSound()
-  book.addEventListener('click', () => { unlock(); sfx('pop'); host.book() })
+  press(book, () => { sfx('pop'); host.book() })
   grownUps(gear, el, () => refresh())
 
+  let scrolledAt = -1e4
+  el.addEventListener('scroll', () => { scrolledAt = performance.now() }, { passive: true })
   const road = h('div', 'road')
   const tiles = games.map((m, i) => {
     const b = button('tile', `
@@ -58,16 +60,19 @@ export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => voi
     b.dataset.id = m.id
     b.style.setProperty('--tile', m.color)
     b.style.setProperty('--tilt', `${[-3, 2, -1.5, 3, -2.5, 1.5][i % 6]}deg`)
-    b.addEventListener('click', () => {
-      unlock()
+    press(b, () => {
       const r = b.querySelector('.card')!.getBoundingClientRect()
       host.play(m, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
-    })
+    }, () => performance.now() - scrolledAt > 120)
     b.addEventListener('pointerdown', () => sfx('tap'))
     return b
   })
-  dice.addEventListener('click', () => {
-    unlock()
+  // Whoever touches something else meanwhile has changed their mind.
+  let roll = 0
+  const settle = () => { clearTimeout(roll); for (const b of tiles) b.classList.remove('chosen') }
+  el.addEventListener('pointerdown', settle, true)
+  press(dice, () => {
+    settle()
     if (!games.length) return
     // Prefer something that has not been played yet.
     const fresh = games.filter(m => !stickers.has(m.id)), pool = fresh.length ? fresh : games
@@ -75,17 +80,19 @@ export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => voi
     sfx('drumroll', { vol: 0.7 })
     b.scrollIntoView({ behavior: 'smooth', block: 'center' })
     b.classList.add('chosen')
-    setTimeout(() => { b.classList.remove('chosen'); if (el.isConnected && !el.classList.contains('away')) b.click() }, 1100)
+    roll = window.setTimeout(() => { b.classList.remove('chosen'); if (el.isConnected && !el.classList.contains('away')) b.click() }, 1100)
   })
   world.append(scenery, road, head, ...tiles)
   el.append(world, tools)
 
   const layout = () => {
     const w = el.clientWidth || innerWidth
-    const cols = w < 560 ? 2 : w < 860 ? 3 : w < 1180 ? 4 : 5
+    // A phone on its side: small pictures in one row more, so that a whole row fits under the title.
+    const low = (el.clientHeight || innerHeight) < 500 && w > 560
+    const cols = low ? (w < 760 ? 4 : 5) : w < 560 ? 2 : w < 860 ? 3 : w < 1180 ? 4 : 5
     const gutter = Math.max(14, w * 0.03), inner = Math.min(w - gutter * 2, 1320), x0 = (w - inner) / 2
     const cw = inner / cols, tile = Math.min(230, cw * 0.82), rowH = tile * 1.42
-    const top = w < 560 ? 190 : Math.min(250, w * 0.24)
+    const top = low ? 92 : w < 560 ? 190 : Math.min(250, w * 0.24)
     const centers: [number, number][] = []
     tiles.forEach((b, i) => {
       const row = Math.floor(i / cols), k = i % cols, inRow = Math.min(cols, tiles.length - row * cols)
@@ -115,7 +122,12 @@ export function buildMenu(host: MenuHost): { el: HTMLElement; refresh: () => voi
   void loadPack('shared')
   return {
     el, refresh,
-    focus: id => { const b = tiles.find(b => b.dataset.id === id); b?.scrollIntoView({ block: 'center' }); b?.focus({ preventScroll: true }) },
+    /** Back in the menu, which has stayed where it was: the picture of the last game is in view (`null`: the sticker book). */
+    focus: id => {
+      const b = id === null ? book : tiles.find(b => b.dataset.id === id), r = b?.getBoundingClientRect()
+      if (id !== null && r && (r.top < 0 || r.bottom > innerHeight)) b!.scrollIntoView({ block: 'center' })
+      b?.focus({ preventScroll: true })
+    },
   }
 }
 
@@ -165,28 +177,38 @@ function grownUps(gear: HTMLButtonElement, host: HTMLElement, changed: () => voi
       return l
     }
     const close = button('tool close', icons.close, 'Kapat')
-    const clear = button('text', 'Çıkartmaları sil', 'Çıkartmaları sil')
+    const clear = button('text', 'Çıkartmaları ve kayıtları sil', 'Çıkartmaları ve kayıtları sil')
     let sure = false
     clear.addEventListener('click', () => {
       if (!sure) { sure = true; clear.textContent = 'Hepsi silinsin mi? Bir daha dokunun'; return }
-      store.set('stickers', {}); store.set('book', {}); sure = false; clear.textContent = 'Çıkartmalar silindi'; changed()
+      for (const k of ['stickers', 'book', 'game:', 'last']) store.wipe(k)
+      sure = false; clear.textContent = 'Hepsi silindi'; changed()
     })
     const switches = h('div', 'switches')
-    switches.append(row('sound', 'Ses'), row('music', 'Müzik'), row('voice', 'Konuşma'), row('captions', 'Konuşma yazısı'))
+    switches.append(row('sound', 'Ses'), row('music', 'Müzik'), row('voice', 'Konuşma'), row('captions', 'Altyazı'))
     box.append(close, h('h2', '', 'Büyükler için'),
       h('p', '', `Dört yaş ve üzeri çocuklar için ${games.length} küçük oyun. Okuma gerekmez, kimse kaybetmez; reklam, satın alma ve hesap yoktur. Çıkartmalar yalnızca bu cihazda saklanır.`),
       h('p', '', 'Çocuk duraksayınca bir el ne yapılacağını gösterir. Oyundayken köşedeki Tipi’ye dokunmak, söyleneni tekrarlatır.'),
       switches,
-      h('ul', 'skills', games.map(m => `<li><b>${m.title}</b> ${m.skill}</li>`).join('')), clear)
+      h('ul', 'skills', games.map(m => `<li><b>${m.title}</b> ${m.skill}</li>`).join('')), clear,
+      // Where the app is published as a claude.ai page, this becomes its share button. Anywhere else it is nothing.
+      h('div', 'share', '<claude-share></claude-share>'))
     p.append(box); host.append(p)
     const shut = () => { p.remove(); gear.focus() }
-    close.addEventListener('click', shut)
-    p.addEventListener('click', e => { if (e.target === p) shut() })
+    press(close, shut)
+    // Letting go of the gear is a click on what has just appeared under the finger: that one does not count.
+    let began = false
+    p.addEventListener('pointerdown', e => { began = e.target === p })
+    p.addEventListener('click', e => { if (began && e.target === p) shut() })
     p.addEventListener('keydown', e => { if (e.key === 'Escape') shut() })
     close.focus()
   }
   const down = () => { gear.classList.add('holding'); clearTimeout(timer); timer = window.setTimeout(open, 1300) }
   const up = () => { gear.classList.remove('holding'); clearTimeout(timer) }
+  // A short tap tells grown-ups what to do; children can't read it.
+  let hint = 0
+  const short = () => { gear.classList.add('tip'); clearTimeout(hint); hint = window.setTimeout(() => gear.classList.remove('tip'), 2200) }
+  gear.addEventListener('pointerup', () => { if (!host.querySelector('.panel')) short() })
   gear.addEventListener('pointerdown', down)
   for (const e of ['pointerup', 'pointerleave', 'pointercancel']) gear.addEventListener(e, up)
   gear.addEventListener('contextmenu', e => e.preventDefault())

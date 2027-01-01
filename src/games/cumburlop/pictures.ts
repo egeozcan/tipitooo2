@@ -98,7 +98,7 @@ export class Pictures {
   private make(pic: Pic, at: { hook?: number; cell?: number }, quiet = false): Picture {
     const sprite = this.g.add('', { parent: this.layer }), inner = el('g', {}, sprite.art)
     const p: Picture = { pic, sprite, hook: at.hook ?? null, cell: at.cell ?? -1, dx: 0, dy: 0, vx: 0, vy: 0, swing: 0, spin: 0, size: quiet ? 1 : 0.01, turn: 0, goal: 0, pose: 'pencil', gone: false, inner, ctl: [] }
-    sprite.setHit(62)
+    sprite.setHit(67)
     this.paint(p); this.all.add(p)
     if (!quiet) void this.g.tween(p, { size: 1 }, { d: 0.4, ease: 'back', delay: 0.06 * (at.cell ?? at.hook ?? 0) })
     const drag = this.g.drag(sprite, {

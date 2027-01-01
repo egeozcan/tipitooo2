@@ -9,7 +9,7 @@ import { games } from './registry'
 import { SHARED } from './shared-lines'
 import { stickerArt } from './shell'
 
-export const bookMeta: GameMeta = { id: 'defter', title: 'Çıkartma Defteri', say: 'Çıkartma defterin!', skill: '', color: C.grape, icon: '', sticker: '' }
+export const bookMeta: GameMeta = { id: 'defter', title: 'Çıkartma Defteri', skill: '', color: C.grape, icon: '', sticker: '' }
 
 /** The sticker book: a picture on which every sticker won so far can be moved around for ever. */
 export const book = defineGame(g => {

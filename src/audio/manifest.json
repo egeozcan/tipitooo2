@@ -1,6 +1,6 @@
 {
  "shared": {
-  "file": "shared.mp3?5975ffd3",
+  "file": "shared.mp3?7db1788b",
   "lines": {
    "Başardın!": [
     0.28,
@@ -42,97 +42,101 @@
     13.08,
     2.35
    ],
-   "Tipi-tuuu! Bir oyun seç, oynayalım!": [
+   "Tipi-tuuu! Yine başardın!": [
     15.71,
+    2.3
+   ],
+   "Tipi-tuuu! Bir oyun seç, oynayalım!": [
+    18.29,
     2.31
    ],
    "Çıkartmalarını istediğin yere yapıştır!": [
-    18.3,
+    20.88,
     2.49
    ],
    "Oyna, çıkartmaları topla!": [
-    21.07,
+    23.65,
     1.95
    ],
-   "Bacaklarım nerede? Gören var mı?": [
-    23.3,
-    2.15
+   "Bacaklarım Nerede?": [
+    25.88,
+    1.12
    ],
-   "Çek Perdeyi! İçeride neler oluyor neler!": [
-    25.73,
-    3.33
+   "Çek Perdeyi!": [
+    27.28,
+    0.95
    ],
-   "Cumburlop! Kim atlıyor, kim ıslanıyor?": [
-    29.34,
-    2.62
+   "Cumburlop!": [
+    28.51,
+    1.05
    ],
-   "Fokur Fokur! Bu çorbada bir iş var!": [
-    32.24,
-    2.85
+   "Fokur Fokur": [
+    29.84,
+    1.28
    ],
-   "Gülmekten Çatladık! Bakalım ilk kim gülecek?": [
-    35.37,
-    3.74
+   "Gülmekten Çatladık": [
+    31.4,
+    1.83
    ],
-   "Heykel Oynadı! Işık sönünce kim oynuyor?": [
-    39.39,
-    2.97
+   "Heykel Oynadı!": [
+    33.51,
+    1.13
    ],
-   "Hohla Çiz! Cam buğulandı, gel çizelim!": [
-    42.64,
-    3.29
+   "Hohla Çiz": [
+    34.92,
+    1.42
    ],
-   "Hoppala Kral! Kralı kahvaltıya uçur!": [
-    46.21,
-    3.24
+   "Hoppala Kral!": [
+    36.62,
+    1.48
    ],
-   "İki Burunlu Kamyon! Aynayı it bakalım!": [
-    49.73,
-    2.88
+   "İki Burunlu Kamyon": [
+    38.38,
+    1.58
    ],
-   "Kaçtı Dondurma! Sakın kaptırma!": [
-    52.89,
-    2.53
+   "Kaçtı Dondurma!": [
+    40.24,
+    1
    ],
-   "Kaptan Tuvalette! Kâğıt yok mu, kâğıt?": [
-    55.7,
-    2.8
+   "Kaptan Tuvalette!": [
+    41.52,
+    1.19
    ],
-   "Kay Biraz! Bana da yer var mı?": [
-    58.78,
-    2.28
+   "Kay Biraz!": [
+    42.99,
+    0.74
    ],
-   "Muz, buz, tuz! Harfi değiştir, pof!": [
-    61.34,
-    3.65
+   "Muz Buz Tuz": [
+    44.01,
+    1.94
    ],
-   "Patates Hamamı!": [
-    65.27,
-    1.21
+   "Patates Hamamı": [
+    46.23,
+    1.44
    ],
-   "Sakalda Ne Var? Tara da görelim!": [
-    66.76,
-    2.54
+   "Sakalda Ne Var?": [
+    47.95,
+    1.08
    ],
-   "Terlik Terlik Simit! Yola ne basalım?": [
-    69.58,
-    4.64
+   "Terlik Terlik Simit": [
+    49.31,
+    1.12
    ],
-   "Tık tık, kim o? Hadi, çal kapıyı!": [
-    74.5,
-    2.3
+   "Tık Tık, Kim O?": [
+    50.71,
+    1.49
    ],
-   "Yorgan Gitti! Hop diye çek bakalım!": [
-    77.08,
-    2.77
+   "Yorgan Gitti!": [
+    52.48,
+    1.19
    ],
-   "Yuvarlan Lokma, yuvarlan! Şapka nerene yapışacak?": [
-    80.13,
-    3.88
+   "Yuvarlan Lokma": [
+    53.95,
+    1.75
    ],
-   "Zıpla Pehlivan! En yükseğe kim uçacak?": [
-    84.29,
-    3.16
+   "Zıpla Pehlivan": [
+    55.98,
+    1.1
    ]
   },
   "sounds": {}

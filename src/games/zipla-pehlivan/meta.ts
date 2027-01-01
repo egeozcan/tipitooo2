@@ -18,7 +18,6 @@ function husmen(id: string, mood: Mood, hands: readonly [number, number, number,
 const meta: GameMeta = {
   id: 'zipla-pehlivan',
   title: 'Zıpla Pehlivan',
-  say: 'Zıpla Pehlivan! En yükseğe kim uçacak?',
   skill: 'Neden ve sonuç, önceden düşünme',
   color: SKIES[0],
   icon: `<rect width="300" height="300" fill="${SKIES[0]}"/><circle cx="150" cy="150" r="128" fill="#FFE0BC"/>` +

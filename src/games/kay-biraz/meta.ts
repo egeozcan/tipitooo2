@@ -7,7 +7,7 @@ const stripes = [0, 1, 2, 3, 4].map(i => `<rect x="${i * 72 - 14}" width="36" he
 const oneSeat = at(150, 0, 1, `<g transform="translate(-60 0)">${cushion({ P: 120, back: 236, seat: 104 })}</g>`)
 
 const meta: GameMeta = {
-  id: 'kay-biraz', title: 'Kay Biraz!', say: 'Kay Biraz! Bana da yer var mı?', skill: 'Ona kadar sayma', color: WALL,
+  id: 'kay-biraz', title: 'Kay Biraz!', skill: 'Ona kadar sayma', color: WALL,
   // Two relatives jammed onto one cushion, a third across their laps.
   icon: `<rect width="300" height="300" fill="${WALL}"/>${stripes}<rect y="262" width="300" height="38" fill="${darken('#C4513A', 0.05)}"/>` +
     at(0, 318, 1, oneSeat) + at(98, 336, 1.12, fixedArm(92, 176)) + at(204, 336, 1.12, pullArm(118, 176)) +

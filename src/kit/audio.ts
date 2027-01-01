@@ -7,6 +7,10 @@ interface Pack { file: string; lines: Record<string, [number, number]>; sounds: 
 const manifest = manifestJson as unknown as Record<string, Pack>
 /** Where each recorded loop begins and ends in its file, in seconds. */
 const tracks = tracksJson as unknown as Record<string, [number, number]>
+/** The `?` part changes with the content, so that no old copy of a file is played with new times. */
+const trackFile = (name: string) => `audio/music/${name}.mp3?${tracks[name].join('-')}`
+/** Every sound file of the app, for keeping them on the device. */
+export const soundFiles = (): string[] => [...Object.values(manifest).map(p => `audio/${p.file}`), ...Object.keys(tracks).map(trackFile)].map(f => import.meta.env.BASE_URL + f)
 const packs = new Map<string, Promise<AudioBuffer | null>>()
 const ready = new Map<string, AudioBuffer>()
 
@@ -53,6 +57,8 @@ function ensure(): AudioContext | null {
 }
 function applySettings(): void {
   if (!ctx) return
+  // A line that is just being spoken has already planned to raise the music again.
+  for (const b of [master, musicBus]) b.gain.cancelScheduledValues(ctx.currentTime)
   master.gain.setTargetAtTime(settings.sound ? 0.9 : 0, ctx.currentTime, 0.03)
   musicBus.gain.setTargetAtTime(settings.music ? 0.5 : 0, ctx.currentTime, 0.1)
 }
@@ -425,7 +431,7 @@ function loadLoop(name: string): Promise<AudioBuffer | null> {
   let job = loops.get(name)
   if (!job) {
     for (const old of [...loops.keys()].slice(0, -1)) loops.delete(old)
-    job = fetch(`${import.meta.env.BASE_URL}audio/music/${name}.mp3`)
+    job = fetch(`${import.meta.env.BASE_URL}${trackFile(name)}`)
       .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then(b => ctx!.decodeAudioData(b))
       .catch(() => { loops.delete(name); return null })

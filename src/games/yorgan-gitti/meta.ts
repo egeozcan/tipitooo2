@@ -22,5 +22,5 @@ const quiltedTrombone = put(96, 146, lumpArt('trombone', 'sleepy'), 1.75, -6) +
   [54, 104, 152].map(x => `<circle cx="${x}" cy="147" r="8" fill="none" stroke="${P.gold}" stroke-width="4"/><path d="M${x} 134v-1M${x} 161v1M${x - 13} 147h-1M${x + 13} 147h1" stroke="${P.gold}" stroke-width="4" stroke-linecap="round"/>`).join('')
 const sticker = put(15, 14, quiltedTrombone, 0.85)
 
-const meta: GameMeta = { id: 'yorgan-gitti', title: 'Yorgan Gitti!', say: 'Yorgan Gitti! Hop diye çek bakalım!', skill: 'Denge ve neden-sonuç', color: P.plum, icon, sticker }
+const meta: GameMeta = { id: 'yorgan-gitti', title: 'Yorgan Gitti!', skill: 'Denge ve neden-sonuç', color: P.plum, icon, sticker }
 export default meta

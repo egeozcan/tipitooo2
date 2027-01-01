@@ -17,7 +17,7 @@ const foam = [[-6, 300, 52], [52, 312, 50], [106, 318, 46], [160, 320, 44], [212
 const whoosh = [[34, 40, 74], [262, 24, 82], [16, 150, 40], [286, 146, 44]].map(([x, y, h]) => `<path d="M${x} ${y}v${h}" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".75"/>`).join('')
 
 const meta: GameMeta = {
-  id: ID, title: 'Patates Hamamı', say: 'Patates Hamamı!', skill: 'Ortak özelliği bulma, gruplama', color: P.marble3,
+  id: ID, title: 'Patates Hamamı', skill: 'Ortak özelliği bulma, gruplama', color: P.marble3,
   icon: `<rect width="300" height="300" fill="#8fd3bd"/><circle cx="150" cy="140" r="132" fill="#a9e0cd"/>${whoosh}${falling}` +
     foam.map(([x, y, r]) => dot(x, y, r, P.foam3)).join('') + foam.map(([x, y, r]) => dot(x - 3, y + 7, r, '#fff')).join('') + dot(58, 236, 9, '#fff') + dot(244, 228, 7, '#fff') + dot(262, 246, 5, '#fff'),
   sticker: `<g transform="translate(100 190) scale(1.02)">${stillPotato({ clip: `${ID}-sticker`, bearded: true, arms: 128, face: potatoFace('joy'), worn: hat(-115, -5) })}</g>`,

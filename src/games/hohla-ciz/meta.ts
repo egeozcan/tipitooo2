@@ -36,7 +36,7 @@ const sticker = `<g transform="translate(100 108)">${cut.circle(0, 0, 78, '#3DAA
 ]) + '</g>'
 
 const meta: GameMeta = {
-  id: 'hohla-ciz', title: 'Hohla Çiz', say: 'Hohla Çiz! Cam buğulandı, gel çizelim!',
+  id: 'hohla-ciz', title: 'Hohla Çiz',
   skill: 'Serbest çizim ve hayal gücü', color: P.fog, icon, sticker,
 }
 export default meta

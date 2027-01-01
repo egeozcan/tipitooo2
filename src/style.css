@@ -20,11 +20,11 @@ svg { display: block; overflow: visible; }
 .scenery:where(:not(svg *)), .road:where(:not(svg *)) { position: absolute; inset: 0; pointer-events: none; }
 .road path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .head:where(:not(svg *)) { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 8px); display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
-.head h1:where(:not(svg *)) { margin: 0; font-size: clamp(52px, 10.5vw, 118px); line-height: 1; font-weight: 700; letter-spacing: -.01em; padding-top: clamp(62px, 5vw, 64px); }
+.head h1:where(:not(svg *)) { margin: 0; font-size: clamp(min(52px, 13.2vw), 10.5vw, 118px); line-height: 1; font-weight: 700; letter-spacing: -.01em; padding-top: clamp(62px, 5vw, 64px); }
 .head h1 span:where(:not(svg *)) { display: inline-flex; align-items: baseline; }
 .head b:where(:not(svg *)) { color: var(--c); font-weight: 700; text-shadow: 0 .03em 0 var(--snow), 0 -.03em 0 var(--snow), .03em 0 0 var(--snow), -.03em 0 0 var(--snow), .025em .025em 0 var(--snow), -.025em .025em 0 var(--snow), .025em -.025em 0 var(--snow), -.025em -.025em 0 var(--snow), .02em .09em 0 rgb(43 38 87 / .2); transform: rotate(calc((var(--i) - 3.5) * 1.6deg)) translateY(calc((var(--i) - 3.5) * (var(--i) - 3.5) * .008em)); display: inline-block; }
 .head i:where(:not(svg *)) { font-style: normal; font-size: .5em; background: var(--ink); color: var(--snow); border-radius: 50%; width: 1.35em; height: 1.35em; display: inline-grid; place-items: center; margin-left: .22em; transform: rotate(10deg) translateY(-.5em); box-shadow: .04em .12em 0 rgb(43 38 87 / .2); }
-.host:where(:not(svg *)) { width: clamp(84px, 13vw, 150px); aspect-ratio: 1; pointer-events: auto; margin: 0 0 -6px 2vw; flex: none; }
+.host:where(:not(svg *)) { width: clamp(min(84px, 21vw), 13vw, 150px); aspect-ratio: 1; pointer-events: auto; margin: 0 0 -6px 2vw; flex: none; }
 .host .hop:where(:not(svg *)) { animation: hop .7s ease-in-out 2; }
 .tools:where(:not(svg *)) { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: calc(env(safe-area-inset-left) + 12px); right: calc(env(safe-area-inset-right) + 12px); display: flex; gap: 12px; pointer-events: none; z-index: 3; }
 .tool:where(:not(svg *)) { width: 60px; height: 60px; border-radius: 22px; background: var(--snow); padding: 10px; pointer-events: auto; box-shadow: 2px 5px 0 rgb(43 38 87 / .18); flex: none; transition: transform .15s; }
@@ -32,13 +32,15 @@ svg { display: block; overflow: visible; }
 .tool.sound:where(:not(svg *)) { margin-left: auto; }
 .tool.sound .off, .tool.sound.muted .on { display: none; }
 .tool.sound.muted .off { display: block; }
-.tool.gear:where(:not(svg *)) { width: 48px; height: 48px; border-radius: 18px; padding: 10px; align-self: center; opacity: .8; }
+.tool.gear:where(:not(svg *)) { width: 48px; height: 48px; border-radius: 18px; padding: 10px; align-self: center; opacity: .8; position: relative; }
 .tool.gear.holding:where(:not(svg *)) { opacity: 1; transform: scale(1.25) rotate(120deg); transition: transform 1.3s linear; }
+.tool .hint:where(:not(svg *)) { position: absolute; right: 0; top: calc(100% + 10px); white-space: nowrap; background: var(--ink); color: var(--snow); border-radius: 14px; padding: 8px 14px 10px; font-weight: 600; font-size: 16px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.tool.tip .hint { opacity: 1; }
 .tile:where(:not(svg *)) { position: absolute; touch-action: pan-y; }
 .tile .card:where(:not(svg *)) { display: block; aspect-ratio: 1; border-radius: 26%; overflow: hidden; background: var(--tile); border: clamp(5px, .7vw, 8px) solid var(--snow); box-shadow: 3px 9px 0 rgb(43 38 87 / .2); transform: rotate(var(--tilt)); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
 .tile .card svg:where(:not(svg *)) { overflow: hidden; width: 100%; height: 100%; }
 .tile:active .card:where(:not(svg *)) { transform: rotate(0) scale(.93); }
-.tile .name:where(:not(svg *)) { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -30%); white-space: nowrap; background: var(--snow); border-radius: 99px; padding: .16em .72em .22em; font-weight: 600; font-size: clamp(14px, 1.65vw, 20px); box-shadow: 1px 4px 0 rgb(43 38 87 / .16); max-width: 118%; }
+.tile .name:where(:not(svg *)) { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -30%); white-space: nowrap; background: var(--snow); border-radius: 99px; padding: .16em .72em .22em; font-weight: 600; font-size: clamp(14px, 1.65vw, 20px); box-shadow: 1px 4px 0 rgb(43 38 87 / .16); max-width: 118%; word-spacing: .1em; }
 .tile .badge:where(:not(svg *)) { position: absolute; right: -7%; top: -7%; width: 38%; transform: rotate(12deg); pointer-events: none; }
 .tile.chosen .card:where(:not(svg *)) { animation: hop .36s ease-in-out 3; }
 @media (hover: hover) { .tile:hover .card:where(:not(svg *)) { transform: rotate(0) scale(1.05); } }
@@ -48,7 +50,7 @@ svg { display: block; overflow: visible; }
 .sheet:where(:not(svg *)) { position: relative; background: var(--snow); border-radius: 28px; padding: 26px 26px 30px; max-width: 620px; width: 100%; max-height: 100%; overflow: auto; font-size: 17px; line-height: 1.45; }
 .sheet h2:where(:not(svg *)) { margin: 0 64px 8px 0; font-size: 30px; }
 .sheet p:where(:not(svg *)) { margin: 0 0 12px; }
-.sheet .close:where(:not(svg *)) { position: absolute; right: 16px; top: 16px; width: 52px; height: 52px; box-shadow: none; background: #ece9f6; }
+.sheet .close:where(:not(svg *)) { position: sticky; float: right; top: 0; margin: -10px -10px 0 12px; z-index: 1; width: 52px; height: 52px; box-shadow: none; background: #ece9f6; }
 .switches:where(:not(svg *)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 18px 0; }
 .switch:where(:not(svg *)) { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 19px; cursor: pointer; min-height: 44px; }
 .switch input:where(:not(svg *)) { position: absolute; opacity: 0; }
@@ -58,7 +60,15 @@ svg { display: block; overflow: visible; }
 .switch input:checked + span:where(:not(svg *))::after { transform: translateX(26px); }
 .skills:where(:not(svg *)) { list-style: none; margin: 0 0 18px; padding: 0; font-size: 16px; }
 .skills li:where(:not(svg *)) { padding: 7px 0; border-top: 2px solid #ece9f6; }
+.share:where(:not(svg *)) { display: inline-block; margin-left: 12px; vertical-align: middle; }
 .text:where(:not(svg *)) { background: #ece9f6; border-radius: 16px; padding: 12px 18px; font-weight: 600; min-height: 48px; }
+
+/* A phone on its side: the title shares one line with the buttons. */
+@media (max-height: 499px) and (min-width: 561px) {
+  .head:where(:not(svg *)) { top: calc(env(safe-area-inset-top) + 2px); }
+  .head h1:where(:not(svg *)) { font-size: min(54px, 8.4vw); padding-top: 14px; }
+  .host:where(:not(svg *)) { width: 74px; margin-left: 12px; }
+}
 
 /* ---------- a game ---------- */
 .room:where(:not(svg *)) { position: absolute; inset: 0; overflow: hidden; background: var(--tile); z-index: 2; }

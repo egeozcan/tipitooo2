@@ -8,7 +8,7 @@ const at = (x: number, y: number, scale: number, rot: number, art: string) => `<
 const plugged = (load: Load, a: number, scale: number) => at(Math.sin((a * Math.PI) / 180) * 74, Math.cos((a * Math.PI) / 180) * 74, scale, 180 - a, objectArt(load))
 
 const meta: GameMeta = {
-  id: 'terlik-terlik-simit', title: 'Terlik Terlik Simit', say: 'Terlik Terlik Simit! Yola ne basalım?', skill: 'Örüntü kurma', color: '#CFC8E0',
+  id: 'terlik-terlik-simit', title: 'Terlik Terlik Simit', skill: 'Örüntü kurma', color: '#CFC8E0',
   icon: `<rect width="300" height="300" fill="${P.sky}"/><rect y="222" width="300" height="78" fill="${P.wet}"/><rect y="222" width="300" height="8" fill="${P.shade}" opacity=".45"/>` +
     [[176, 286, 24], [30, 256, 18]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="6" fill="${P.sheen}"/>`).join('') +
     `<ellipse cx="130" cy="262" rx="140" ry="11" fill="${C.ink}" opacity=".18"/>` +

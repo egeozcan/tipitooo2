@@ -9,7 +9,7 @@ import { hatArt } from './zuhtu'
 const rays = Array.from({ length: 9 }, (_, i) => { const a = (i * 40 * Math.PI) / 180, b = a + 0.34, at = (w: number) => `${(160 + Math.cos(w) * 320).toFixed(0)} ${(150 + Math.sin(w) * 320).toFixed(0)}`; return `M160 150L${at(a)}L${at(b)}Z` }).join('')
 
 const meta: GameMeta = {
-  id: 'muz-buz-tuz', title: 'Muz Buz Tuz', say: 'Muz, buz, tuz! Harfi değiştir, pof!', skill: 'İlk harfler ve uyaklar', color: P.velvet,
+  id: 'muz-buz-tuz', title: 'Muz Buz Tuz', skill: 'İlk harfler ve uyaklar', color: P.velvet,
   // A gigantic banana in the magician's hat, and the letter that made it.
   icon: `<rect width="300" height="300" fill="${P.velvet}"/><path d="${rays}" fill="${P.sheen}" opacity=".5"/>` +
     cut.ellipse(170, 296, 150, 30, P.fold, { sh: 0 }) +

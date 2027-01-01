@@ -23,7 +23,7 @@ const strings = v => (typeof v === 'string' ? [v] : v && typeof v === 'object' ?
 const plan = {}
 {
   const { SHARED } = await import(join(ROOT, 'src/shared-lines.ts'))
-  const titles = ids.map(id => /\bsay:\s*(['"`])((?:\\.|(?!\1).)*)\1/.exec(readFileSync(join(gamesDir, id, 'meta.ts'), 'utf8'))?.[2].replace(/\\(.)/g, '$1')).filter(Boolean)
+  const titles = ids.map(id => /\btitle:\s*(['"`])((?:\\.|(?!\1).)*)\1/.exec(readFileSync(join(gamesDir, id, 'meta.ts'), 'utf8'))?.[2].replace(/\\(.)/g, '$1')).filter(Boolean)
   plan.shared = { lines: [...new Set([...strings(SHARED), ...titles])].map(text => ({ text, role: 'tipi', style: '' })), sounds: {} }
 }
 for (const id of ids) {

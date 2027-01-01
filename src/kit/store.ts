@@ -1,6 +1,9 @@
 /** localStorage that never throws. Everything lives under the `tipitooo:` prefix. */
 const P = 'tipitooo:'
 const memory = new Map<string, string>()
+/** Something else is stored than the caller can work with: damaged, or from another version. */
+const fits = (v: unknown, fallback: unknown): boolean =>
+  fallback == null || (typeof fallback === 'object' ? typeof v === 'object' && v !== null && Array.isArray(v) === Array.isArray(fallback) : v === null || typeof v === typeof fallback)
 
 export const store = {
   get<T>(key: string, fallback: T): T {
@@ -8,17 +11,18 @@ export const store = {
     try { raw = localStorage.getItem(P + key) } catch { /* storage blocked */ }
     raw ??= memory.get(P + key)
     if (raw == null) return fallback
-    try { return JSON.parse(raw) as T } catch { return fallback }
+    try { const v = JSON.parse(raw) as T; return fits(v, fallback) ? v : fallback } catch { return fallback }
   },
   set(key: string, value: unknown): void {
     const raw = JSON.stringify(value)
     memory.set(P + key, raw)
     try { localStorage.setItem(P + key, raw) } catch { /* storage blocked or full */ }
   },
-  clear(): void {
-    memory.clear()
+  /** Forget everything whose key starts like this. */
+  wipe(start: string): void {
+    for (const k of [...memory.keys()]) if (k.startsWith(P + start)) memory.delete(k)
     try {
-      for (const k of Object.keys(localStorage)) if (k.startsWith(P)) localStorage.removeItem(k)
+      for (const k of Object.keys(localStorage)) if (k.startsWith(P + start)) localStorage.removeItem(k)
     } catch { /* storage blocked */ }
   },
 }

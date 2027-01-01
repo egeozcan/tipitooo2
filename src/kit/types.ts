@@ -2,9 +2,8 @@
 export interface GameMeta {
   /** Folder name, kebab-case. */
   id: string
+  /** On the tile, and spoken when the tile is tapped. */
   title: string
-  /** What the voice says when the tile is tapped. Usually the title plus a tiny invitation. */
-  say: string
   /** For grown-ups, in Turkish: what the game practises. One short phrase. */
   skill: string
   /** Tile background colour (hex). */

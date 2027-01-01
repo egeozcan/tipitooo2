@@ -31,7 +31,6 @@ const sticker = `${cut.rect(10, 74, 128, 108, 22, NAVY.stripe, { sh: 5 })}<svg x
 const meta: GameMeta = {
   id: 'cek-perdeyi',
   title: 'Çek Perdeyi!',
-  say: 'Çek Perdeyi! İçeride neler oluyor neler!',
   skill: 'Renk karıştırma',
   color: '#141A45',
   icon,

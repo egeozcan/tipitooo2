@@ -37,5 +37,5 @@ const icon = `<rect width="300" height="300" fill="${P.magenta}"/><path d="M0 0H
 const sticker = `<g transform="translate(100 156) scale(1.06)">${p.cut('M-46 20H46L54 40H-54Z', P.plinth)}${p.cut('M-24 -2H24L30 22H-30Z', lighten(P.plinth, 0.25))}${p.cut('M-66 -14C-70 -42 -40 -54 0 -54C40 -54 70 -42 66 -14C50 6 -50 6 -66 -14Z', bebek.arm[0].c)}
   <g transform="translate(0 -30) rotate(-6) scale(.86)">${bebek.head(p)}${bebek.hat(p)}<g transform="translate(${bebek.face.x} ${bebek.face.y})">${face('cheeky', bebek.face.size, { cheeks: P.cheek })}</g><g transform="translate(0 ${bebek.mouth + 4}) scale(1.12)">${faceItemArt(p, 'moustache', 6)}</g></g></g>`
 
-const meta: GameMeta = { id: 'heykel-oynadi', title: 'Heykel Oynadı!', say: 'Heykel Oynadı! Işık sönünce kim oynuyor?', skill: 'Görsel hafıza ve dikkat', color: P.magenta, icon, sticker }
+const meta: GameMeta = { id: 'heykel-oynadi', title: 'Heykel Oynadı!', skill: 'Görsel hafıza ve dikkat', color: P.magenta, icon, sticker }
 export default meta

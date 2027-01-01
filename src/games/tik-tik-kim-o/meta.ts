@@ -19,5 +19,5 @@ const icon = bar(0, 0, 300, 300, 0, P.terracotta) + [[14, 34], [-30, 84], [18, 2
 const sticker = at(14, 14, cut.rect(10, 42, 180, 122, 22, C.tomato) + bar(22, 146, 156, 9, 4, darken(C.tomato, 0.2)) + bar(28, 80, 144, 66, 10, P.hole) +
   at(106, 110, slipper(P.cobalt), 'rotate(-13) scale(1.04)') + cut.rect(24, 48, 152, 38, 11, P.brass) + bar(38, 56, 124, 7, 4, lighten(P.brass, 0.5)) + bar(74, 72, 52, 6, 3, darken(P.brass, 0.25)), 'scale(.86)')
 
-const meta: GameMeta = { id: 'tik-tik-kim-o', title: 'Tık Tık, Kim O?', say: 'Tık tık, kim o? Hadi, çal kapıyı!', skill: 'Ritim', color: '#C8643C', icon, sticker }
+const meta: GameMeta = { id: 'tik-tik-kim-o', title: 'Tık Tık, Kim O?', skill: 'Ritim', color: '#C8643C', icon, sticker }
 export default meta

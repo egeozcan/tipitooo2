@@ -14,7 +14,7 @@ const swoop = `<path d="M22 118C44 50 96 22 158 28" stroke="${C.snow}" stroke-wi
 const cone = `<g transform="translate(212 90) rotate(38) scale(.92)">${coneArt(P.cherry, false)}</g>`
 
 const meta: GameMeta = {
-  id: 'kacti-dondurma', title: 'Kaçtı Dondurma!', say: 'Kaçtı Dondurma! Sakın kaptırma!', skill: 'Çizgi takibi ve yazıya hazırlık', color: P.lemon,
+  id: 'kacti-dondurma', title: 'Kaçtı Dondurma!', skill: 'Çizgi takibi ve yazıya hazırlık', color: P.lemon,
   icon: `<rect width="300" height="300" fill="${P.lemon}"/>${swoop}${face}${pinch}${cone}`,
   sticker: `<g transform="translate(100 122) scale(1.12)">${coneArt(P.cherry, false)}<g transform="translate(0 -88) scale(.62)">${moustache(5)}</g></g>`,
 }

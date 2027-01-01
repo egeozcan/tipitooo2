@@ -17,5 +17,5 @@ const icon = `<rect width="300" height="300" fill="${P.moss}"/><path d="M0 0H300
 // The baby: laughing, with its lid askew.
 const sticker = at(100, 184, 0.345, 0, potBack() + soupArt(SOUP.carrot) + potFront(1) + at(0, -106, 1, 0, potFace('joy', 3.3)) + potRim()) + at(121, 77, 0.318, 24, lidArt())
 
-const meta: GameMeta = { id: 'fokur-fokur', title: 'Fokur Fokur', say: 'Fokur Fokur! Bu çorbada bir iş var!', skill: 'Sıralama ve tarif uydurma', color: '#6B8E4E', icon, sticker }
+const meta: GameMeta = { id: 'fokur-fokur', title: 'Fokur Fokur', skill: 'Sıralama ve tarif uydurma', color: '#6B8E4E', icon, sticker }
 export default meta

@@ -23,7 +23,7 @@ const braid = at(...HEAD, at(suna.tailAt[0] + 4, suna.tailAt[1], 1, suna.tail))
 const head = at(...HEAD, suna.skull + suna.hat + at(suna.faceAt[0], suna.faceAt[1] + 2, 1, face('wow', 1.05, { gap: 19, look: [0.1, -1] })))
 
 const meta: GameMeta = {
-  id: 'bacaklarim-nerede', title: 'Bacaklarım Nerede?', say: 'Bacaklarım nerede? Gören var mı?', skill: 'Parçaları eşleştirme', color: P.sky,
+  id: 'bacaklarim-nerede', title: 'Bacaklarım Nerede?', skill: 'Parçaları eşleştirme', color: P.sky,
   // Suna fills her set and stares up at her own legs, which are cycling along without her.
   icon: `<rect width="300" height="300" fill="${P.walnut}"/>` + ln('M5 40V110M295 40V110M5 190V270M295 190V270', P.walnutLight, 4) +
     screen('icon-legs', 17, -30, 266, 142, 26, at(150, -40, 1, wheel(-84) + wheel(88) + ln('M-84 112L-30 22L70 34L6 104ZM88 112L74 0', NAVY, 13) +

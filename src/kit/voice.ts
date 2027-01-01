@@ -18,11 +18,17 @@ const ROLE: Record<VoiceName, [number, number]> = {
 }
 let turn = 0
 let stopNow: (() => void) | null = null
+/** The name of a game is being spoken. The first line of the game waits for it; of several, the newest. */
+let naming = false, next: { go: () => void; drop: () => void } | null = null
 
 /** How long a line roughly takes, in seconds. */
 export const seconds = (pack: string, text: string): number => lineSeconds(pack, text) ?? 0.5 + text.length * 0.068
 
 export function hush(): void {
+  naming = false; next?.drop(); next = null
+  cut()
+}
+function cut(): void {
   turn++
   stopNow?.(); stopNow = null
   try { synth?.cancel() } catch { /* some browsers throw when idle */ }
@@ -30,7 +36,8 @@ export function hush(): void {
 
 /** Speak one line, cutting off the one before. `done` is called once, when the line is over or was cut. */
 export function speak(pack: string, text: string, done: () => void, role: VoiceName = 'tipi'): void {
-  hush()
+  if (naming) { next?.drop(); next = { go: () => speak(pack, text, done, role), drop: done }; return }
+  cut()
   const mine = turn
   let finished = false
   const end = () => { if (!finished) { finished = true; clearTimeout(guard); done() } }
@@ -55,4 +62,14 @@ export function speak(pack: string, text: string, done: () => void, role: VoiceN
     stopNow = () => { h.stop(); end() }
     void h.ended.then(end)
   })
+}
+/** Speak the name of a game. Children who can't read know it by this, so nothing talks over it. */
+export function speakName(pack: string, text: string): void {
+  hush()
+  if (!settings.sound || !settings.voice) return
+  const over = () => { if (!naming) return; naming = false; const n = next; next = null; n?.go() }
+  speak(pack, text, over)
+  const mine = turn
+  naming = true
+  setTimeout(() => { if (mine === turn) over() }, 2600) // on a slow network the game does not wait for ever
 }

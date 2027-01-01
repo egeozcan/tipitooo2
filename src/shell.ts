@@ -24,6 +24,26 @@ export function button(cls: string, html: string, label: string): HTMLButtonElem
   b.setAttribute('aria-label', label)
   return b
 }
+let pressed = -1e4
+/**
+ * Calls `fn` when a button is pressed. Browsers make no `click` while another finger or a resting thumb is on the glass, nor
+ * after a finger that has slid a little, so this listens to the finger itself. `click` is for the keyboard.
+ * `ready` is asked when the finger comes down: a finger that only stops the scrolling menu chooses nothing.
+ */
+export function press(b: HTMLElement, fn: () => void, ready: () => boolean = () => true): void {
+  let id: number | null = null
+  const run = () => { unlock(); fn() }
+  b.addEventListener('pointerdown', e => { if (e.button === 0 && ready()) id = e.pointerId })
+  b.addEventListener('pointercancel', e => { if (e.pointerId === id) id = null })
+  b.addEventListener('pointerup', e => {
+    if (e.pointerId !== id) return
+    id = null
+    const r = b.getBoundingClientRect(), edge = 14
+    if (e.clientX < r.left - edge || e.clientX > r.right + edge || e.clientY < r.top - edge || e.clientY > r.bottom + edge) return
+    pressed = performance.now(); run()
+  })
+  b.addEventListener('click', e => { if (e.detail === 0 || performance.now() - pressed > 700) run() })
+}
 /** The round sticker with its white paper edge. */
 export const stickerSvg = (m: Pick<GameMeta, 'sticker' | 'color'>, cls = 'sticker'): string =>
   `<svg viewBox="0 0 200 200" class="${cls}" aria-hidden="true">${stickerArt(m)}</svg>`
@@ -46,7 +66,7 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
   box.append(stage, beads, caption, home, helper, finale)
   host.append(box)
 
-  let game: Game | null = null, session = 0, closed = false, pose: TipiPose = 'idle'
+  let game: Game | null = null, session = 0, closed = false, retried = false, pose: TipiPose = 'idle'
   const setPose = (p: TipiPose) => { if (p !== pose) { pose = p; helper.innerHTML = svgTipi(p) } }
   const showCaption = (t: string | null, who: VoiceName = 'tipi') => {
     const on = !!t && (settings.captions || !settings.voice || !settings.sound)
@@ -57,7 +77,6 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
     if (closed) return
     sfx('pop'); onHome()
   }
-  const press = (b: HTMLElement, fn: () => void) => b.addEventListener('click', () => { unlock(); fn() })
   press(home, leave)
   press(helper, () => { sfx('tap'); if (game && !game.finished) game.help() })
 
@@ -65,8 +84,8 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
     game?.dispose()
     finale.className = 'finale'; finale.replaceChildren()
     beads.replaceChildren(); showCaption(null); setPose('idle')
-    let earned = false
-    const earn = () => { if (!earned) { earned = true; stickers.award(meta.id) } }
+    let earned = false, isNew = false
+    const earn = () => { if (!earned) { earned = true; isNew = stickers.award(meta.id) } }
     const g: Game = (game = new Game(stage, {
       id: meta.id, sounds: soundsOf(meta.id), roles, round: session++,
       seed: params.has('seed') ? Number(params.get('seed')) + session - 1 : undefined,
@@ -78,7 +97,7 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
       onEarn: earn,
       onCaption: showCaption,
       onTipi: setPose,
-      onFinish: g => celebrate(g),
+      onFinish: g => celebrate(g, isNew),
     }))
     // Whoever could not keep up once gets coarser canvases from the next game on.
     if (store.get('slow', false)) g.paperShare = 0.6
@@ -90,16 +109,23 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
       exposeDev(g, params.get('clock') === 'manual')
     }
     if (params.get('clock') !== 'manual' || !DEV) g.clock.start()
-    const failed = (e: unknown) => { reportError(e); if (!closed && game === g && !DEV) onHome() }
+    const failed = (e: unknown) => {
+      reportError(e)
+      if (closed || game !== g || DEV) return
+      // What the game has saved may be damaged, or too old. Without it, it starts like the first time.
+      if (retried || g.clock.now > 5) return onHome()
+      retried = true; store.wipe(`game:${meta.id}:`); run()
+    }
     try { Promise.resolve(start(g)).catch(failed) } catch (e) { failed(e) }
   }
 
-  function celebrate(g: Game): void {
+  function celebrate(g: Game, early: boolean): void {
+    const first = early || !stickers.has(meta.id)
     g.earn()
     setPose('joy')
     g.sfx('yay'); g.confetti()
     g.after(0.7, () => {
-      void g.say(g.rnd.pick(SHARED.win))
+      void g.say(g.rnd.pick(first ? SHARED.win : SHARED.winAgain))
       const again = button('big again', icons.again, 'Bir daha oyna')
       const out = button('big out', icons.homeBig, 'Oyunlara dön')
       const st = h('div', 'prize', stickerSvg(meta))
