@@ -8,7 +8,8 @@ import type { Stand } from './stand'
 /** The sieve flies over and golden sugar rains on him. Once it has begun it follows him, whatever the child does next. */
 export async function pourGold(g: Game, guest: Guest, stand: Stand, act: Act): Promise<void> {
   const { k } = layoutOf(g), from = stand.toStage({ x: 0, y: -330 })
-  const above = () => { const c = guest.centre(); return { x: c.x, y: Math.max(60, c.y - 246 * k) } }
+  // If he is lifted into the stand meanwhile, his own numbers are those of the plate.
+  const above = () => { const up = stand.guests.includes(guest), c = up ? stand.toStage(guest.centre()) : guest.centre(); return { x: c.x, y: Math.max(60, c.y - 246 * (up ? stand.group.scale : k)) } }
   const sieve = g.add(stand.sieve.art.innerHTML, { layer: 'front', inert: true, x: from.x, y: from.y, scale: 0.55 })
   for (const f of stand.couple) f.mood('joy')
   guest.setFace('joy')

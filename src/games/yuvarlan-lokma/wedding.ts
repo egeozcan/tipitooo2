@@ -171,7 +171,7 @@ class Party {
       f.wear(part); g.sfx('sap', { pitch: 1.3 })
     }))
     await g.wait(0.15)
-    for (const f of stand.couple) await f.copy(part)
+    await Promise.all(stand.couple.map((f, i) => g.wait(i * 0.35).then(() => f.copy(part))))
     g.sfx('alkis'); g.burst(g.W / 2, stand.toStage({ x: 0, y: -250 }).y, { n: 24, shape: ['heart', 'star'], colors: ['#ff9fb9', P.gold2, '#fff'], power: 420, size: 20 })
     for (const s of stand.guests) if (s !== guest) s.flash('joy', 1.5)
     stand.spotlight(false)
@@ -218,10 +218,15 @@ class Party {
     const f = this.finger
     this.finger = null
     // A thumb that gives way to another finger has not tapped.
-    if (!f || cancelled || f.moved >= 14 || this.joke === 'on' || this.over) return
+    if (!f || cancelled || f.moved >= 14 || this.over) return
     const { stand, g } = this, hits = stand.guests.map((s, i) => { const c = stand.toStage(s.centre()); return { s, d: Math.hypot(c.x - f.start.x, c.y - f.start.y), depth: stand.seat(i).depth } })
       .filter(h => h.d < 125 * stand.group.scale).sort((a, b) => b.depth - a.depth)
-    if (hits[0]) { g.sfx('kikir', { pitch: 1 + g.rnd.next() * 0.3 }); void this.show(hits[0].s); return }
+    if (hits[0]) {
+      g.sfx('kikir', { pitch: 1 + g.rnd.next() * 0.3 })
+      // While the couple copy the fashion nobody steals their show, but everybody is ticklish.
+      if (this.joke === 'on') hits[0].s.flash('joy', 0.8); else void this.show(hits[0].s)
+      return
+    }
     const at = { x: (f.start.x - stand.group.x) / stand.group.scale, y: (f.start.y - stand.group.y) / stand.group.scale }
     if (Math.abs(at.x) < 150 && at.y > -420 && at.y < 30) { g.sfx('ding'); stand.clap(); return }
     g.burst(f.start.x, f.start.y, { n: 8, shape: 'dot', colors: this.golden ? [P.gold, P.gold2] : ['#fff', '#ffe9f1'], power: 220, gravity: 160, size: 14 })

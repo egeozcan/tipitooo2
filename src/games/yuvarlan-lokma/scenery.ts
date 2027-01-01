@@ -1,4 +1,4 @@
-import { cut, type Game } from '../../kit'
+import { cut, type Game, type Pt } from '../../kit'
 import { type Layout, layoutOf } from './layout'
 import { P } from './palette'
 
@@ -28,12 +28,27 @@ function nightWindow(l: Layout, cx: number, half: number, top: number): string {
     <g clip-path="url(#${clip})">${stars}${dot(cx, l.stand.y - 300 * l.stand.scale, 150 * l.stand.scale * 2, '#5a4fa6', 'opacity=".55"')}${dot(cx, l.stand.y - 300 * l.stand.scale, 122 * l.stand.scale * 2, '#ffe9b0')}${dot(cx - 62 * l.stand.scale * 2, l.stand.y - 350 * l.stand.scale, 17 * l.stand.scale * 2, '#f6d98e')}${dot(cx + 74 * l.stand.scale * 2, l.stand.y - 262 * l.stand.scale, 12 * l.stand.scale * 2, '#f6d98e')}${roofs}</g>
     ${line(`M${cx - half * 0.55} ${top + 26}V${y}M${cx + half * 0.55} ${top + 26}V${y}`, P.cream, 9, 'opacity=".9"')}`
 }
+/** Something that stands at x/y and hops when it is touched. */
+const stood = (x: number, y: number, art: string): string => `<g class="hop" data-at="${x} ${y}"><g transform="translate(${x} ${y})">${art}</g></g>`
+/** The jar, cake or pastry under the finger hops, each with its own note. False if there is none. */
+export function hopNear(g: Game, p: Pt): boolean {
+  let best: { el: SVGElement; d: number; i: number } | undefined
+  g.root.querySelectorAll<SVGElement>('.hop').forEach((el, i) => {
+    const [x, y] = el.dataset.at!.split(' ').map(Number), d = Math.hypot(p.x - x, p.y - y + 36)
+    if (d < 62 && d < (best?.d ?? Infinity)) best = { el, d, i }
+  })
+  if (!best) return false
+  const { el, i } = best, t = { v: 0 }
+  g.note('marimba', [60, 64, 67, 72, 69, 62, 76][i % 7], { vol: 0.7 }); g.sfx('boing', { pitch: 1.5, vol: 0.3 })
+  void g.tween(t, { v: 1 }, { d: 0.5, ease: 'linear', onUpdate: () => el.setAttribute('transform', `translate(0 ${(-Math.abs(Math.sin(t.v * 2 * Math.PI)) * (t.v < 0.5 ? 17 : 6)).toFixed(1)})`) }).then(() => el.removeAttribute('transform'))
+  return true
+}
 /** A glass jar, a layer cake or a bell jar: quiet company on the wall shelves, all in the colours of the wall. */
 function shelfThing(kind: number, x: number, y: number): string {
   const a = P.wall2, b = '#e79fac', c = '#fbdde0', s = { sh: 3 }
-  if (kind === 0) return `<g transform="translate(${x} ${y})">${cut.rect(-34, -84, 68, 84, 16, c, s)}${[[-16, -14], [6, -16], [20, -32], [-8, -36], [-20, -52], [10, -52]].map(([u, v], i) => dot(u, v, 11, i % 2 ? a : b)).join('')}${cut.rect(-38, -98, 76, 18, 8, b, s)}</g>`
-  if (kind === 1) return `<g transform="translate(${x} ${y})">${cut.rect(-8, -24, 16, 24, 4, b, s)}${cut.ellipse(0, -24, 56, 9, c, s)}${cut.rect(-42, -74, 84, 48, 10, a, s)}${rect(-42, -56, 84, 9, c)}<path d="M-42 -66Q-42 -76 -32 -76H32Q42 -76 42 -66V-60Q34 -48 26 -60Q18 -46 8 -60Q0 -48 -8 -60Q-18 -46 -26 -60Q-34 -48 -42 -60Z" fill="${c}"/>${dot(0, -84, 10, b)}</g>`
-  return `<g transform="translate(${x} ${y})">${cut.ellipse(0, -6, 54, 9, b, s)}<path d="M-42 -8V-46A42 42 0 0 1 42 -46V-8Z" fill="${c}" opacity=".85"/>${[-20, 18].map(u => cut.path(`M${u - 20} -10C${u - 24} -34 ${u + 24} -34 ${u + 20} -10Z`, a, s)).join('')}${cut.path('M-18 -28C-22 -52 22 -52 18 -28Z', b, s)}${dot(0, -92, 7, b)}</g>`
+  if (kind === 0) return stood(x, y, `${cut.rect(-34, -84, 68, 84, 16, c, s)}${[[-16, -14], [6, -16], [20, -32], [-8, -36], [-20, -52], [10, -52]].map(([u, v], i) => dot(u, v, 11, i % 2 ? a : b)).join('')}${cut.rect(-38, -98, 76, 18, 8, b, s)}`)
+  if (kind === 1) return stood(x, y, `${cut.rect(-8, -24, 16, 24, 4, b, s)}${cut.ellipse(0, -24, 56, 9, c, s)}${cut.rect(-42, -74, 84, 48, 10, a, s)}${rect(-42, -56, 84, 9, c)}<path d="M-42 -66Q-42 -76 -32 -76H32Q42 -76 42 -66V-60Q34 -48 26 -60Q18 -46 8 -60Q0 -48 -8 -60Q-18 -46 -26 -60Q-34 -48 -42 -60Z" fill="${c}"/>${dot(0, -84, 10, b)}`)
+  return stood(x, y, `${cut.ellipse(0, -6, 54, 9, b, s)}<path d="M-42 -8V-46A42 42 0 0 1 42 -46V-8Z" fill="${c}" opacity=".85"/>${[-20, 18].map(u => cut.path(`M${u - 20} -10C${u - 24} -34 ${u + 24} -34 ${u + 20} -10Z`, a, s)).join('')}${cut.path('M-18 -28C-22 -52 22 -52 18 -28Z', b, s)}${dot(0, -92, 7, b)}`)
 }
 const lamp = (x: number, y: number, len: number): string => `<g transform="translate(${x} ${y})">${line(`M0 -${len}V0`, P.wood, 5)}<path d="M-150 250L-46 22H46L150 250Z" fill="#fff4cf" opacity=".13"/>${cut.path('M-54 26C-54 -12 -28 -26 0 -26C28 -26 54 -12 54 26Z', P.cherry, { sh: 4 })}<path d="M-40 14C-38 -4 -24 -14 -8 -16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35"/>${dot(0, 28, 15, '#ffeaa8')}</g>`
 
@@ -54,7 +69,7 @@ export function shop(g: Game): string {
 }
 /** What lies in the display case under the counter: a macaron, a cupcake, a ring, a roll. Dimmed, because nobody can have it. */
 function treat(kind: number, x: number, y: number): string {
-  const a = '#e3ab98', b = '#f0cdb6', c = '#c98474', s = { sh: 3 }, at = (art: string) => `<g transform="translate(${x} ${y})">${art}</g>`
+  const a = '#e3ab98', b = '#f0cdb6', c = '#c98474', s = { sh: 3 }, at = (art: string) => stood(x, y, art)
   if (kind === 0) return at(cut.path('M-28 -26C-28 -46 28 -46 28 -26Z', a, s) + rect(-30, -26, 60, 10, b, 5) + cut.path('M-28 -16H28C28 2 -28 2 -28 -16Z', a, s))
   if (kind === 1) return at(cut.path('M-20 0L-27 -28H27L20 0Z', c, s) + line('M-10 -4L-13 -24M10 -4L13 -24M0 -4V-24', a, 4) + cut.path('M-31 -28C-36 -44 -18 -48 -14 -52C-10 -66 10 -66 14 -52C18 -48 36 -44 31 -28Z', b, s) + dot(0, -66, 8, P.cherry2, 'opacity=".8"'))
   if (kind === 2) return at(cut.circle(0, -28, 28, a, s) + dot(0, -28, 23, b) + dot(0, -28, 9, '#7d4c3f') + [[-14, -36], [4, -45], [15, -30], [8, -13], [-12, -17]].map(([u, v]) => dot(u, v, 3.4, c)).join(''))

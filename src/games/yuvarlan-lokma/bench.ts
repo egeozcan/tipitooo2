@@ -2,6 +2,7 @@ import { type Control, type Game, type Pt } from '../../kit'
 import { Counter } from './counter'
 import { Act, gagLine, perform } from './gags'
 import { pourGold } from './gold'
+import { hopNear } from './scenery'
 import { Guest } from './guest'
 import { Hints } from './hints'
 import { edges, type Layout, layoutOf } from './layout'
@@ -452,8 +453,13 @@ export class Bench {
     if (loose) return { kind: 'thing', start: p, thing: loose.t, moved: 0 }
     if (this.onStand(p)) { this.tapStand(); return { kind: 'other' } }
     if (alive && p.y > l.counter.back - 150 * k) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [this.trace(p)], grab: { x: 0, y: 0 }, onHim: false }
-    g.fx.ring(p.x, p.y, 46, '#fff', 0.35); g.sfx('toy', { pitch: 0.8 + g.rnd.next() * 0.5, vol: 0.5 })
+    this.touchScenery(p)
     return { kind: 'other' }
+  }
+  private touchScenery(p: Pt): void {
+    const { g } = this
+    g.fx.ring(p.x, p.y, 46, '#fff', 0.35)
+    if (!hopNear(g, p)) g.sfx('toy', { pitch: 0.8 + g.rnd.next() * 0.5, vol: 0.5 })
   }
   private onStand(p: Pt): boolean {
     const { group } = this.stand, x = (p.x - group.x) / group.scale, y = (p.y - group.y) / group.scale
@@ -479,8 +485,8 @@ export class Bench {
     t.moved += dist(p, prev)
     if (t.kind === 'guest') {
       const dx = p.x - t.start.x, dy = p.y - t.start.y
-      // Sideways he rolls, upwards he is lifted: what is left takes the glasses off.
-      if (t.lens && this.mode === 'rest' && Math.hypot(dx, dy) > 18 && (dy > Math.abs(dx) || (this.end ? dx : -dx) > Math.abs(dy))) {
+      // Sideways he rolls, upwards he is lifted: what is left takes the glasses off. If they are wanted elsewhere, so does upwards.
+      if (t.lens && this.mode === 'rest' && Math.hypot(dx, dy) > 18 && (dy > Math.abs(dx) || (t.lens.thing.wished && -dy > Math.abs(dx)) || (this.end ? dx : -dx) > Math.abs(dy))) {
         this.touch = { kind: 'tug', start: t.start, ...t.lens, onBody: true, free: true, moved: t.moved }
         return
       }
@@ -568,7 +574,7 @@ export class Bench {
     }
     if (t.kind === 'tug') { this.guest.settle(0.2); return this.showOff(t.thing) }
     if (this.mode === 'air') return this.letGo(p)
-    if (this.mode === 'rest') { if (t.lens) this.showOff(t.lens.thing); else if (t.onHim && !t.early) this.tapGuest(); return }
+    if (this.mode === 'rest') { if (t.lens) this.showOff(t.lens.thing); else if (t.onHim) { if (!t.early) this.tapGuest() } else this.touchScenery(p); return }
     if (this.mode !== 'held') return
     if (t.moved < 14) { this.mode = 'coast'; return }
     // He rolls on by himself to the end he was heading for.
