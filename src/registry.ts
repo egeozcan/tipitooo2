@@ -3,10 +3,19 @@ import type { GameStart } from './kit/game'
 import type { Cast, GameMeta, VoiceName } from './kit/types'
 
 /** Every folder in `src/games` with a `meta.ts` is in the menu. `order.json` only sets the sequence. */
-const metas = import.meta.glob<GameMeta>('./games/*/meta.ts', { eager: true, import: 'default' })
-const starts = import.meta.glob<GameStart>('./games/*/index.ts', { import: 'default' })
-const lines = import.meta.glob<{ L: unknown; CAST?: Cast }>('./games/*/lines.ts')
-const sounds = import.meta.glob<Record<string, { like?: string }>>('./games/*/sounds.json', { eager: true, import: 'default' })
+// Folders that start with `_` are examples for developers: reachable with `?dev`, never part of the built app.
+const metas = import.meta.env.DEV
+  ? import.meta.glob<GameMeta>('./games/*/meta.ts', { eager: true, import: 'default' })
+  : import.meta.glob<GameMeta>(['./games/*/meta.ts', '!./games/_*/*'], { eager: true, import: 'default' })
+const starts = import.meta.env.DEV
+  ? import.meta.glob<GameStart>('./games/*/index.ts', { import: 'default' })
+  : import.meta.glob<GameStart>(['./games/*/index.ts', '!./games/_*/*'], { import: 'default' })
+const lines = import.meta.env.DEV
+  ? import.meta.glob<{ L: unknown; CAST?: Cast }>('./games/*/lines.ts')
+  : import.meta.glob<{ L: unknown; CAST?: Cast }>(['./games/*/lines.ts', '!./games/_*/*'])
+const sounds = import.meta.env.DEV
+  ? import.meta.glob<Record<string, { like?: string }>>('./games/*/sounds.json', { eager: true, import: 'default' })
+  : import.meta.glob<Record<string, { like?: string }>>(['./games/*/sounds.json', '!./games/_*/*'], { eager: true, import: 'default' })
 
 const rank = (id: string) => { const i = (order as string[]).indexOf(id); return i < 0 ? 999 : i }
 const dev = new URLSearchParams(location.search).has('dev')
