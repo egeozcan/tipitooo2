@@ -36,7 +36,8 @@ export function staticCheck() {
     if (!kitNames.includes(v.like)) bad.push(`sounds.json ${k}: "like" must be one of ${kitNames.join(' ')}`)
   }
   let tsc = ''
-  try { execFileSync('npx', ['tsc', '--noEmit', '--pretty', 'false'], { cwd: ROOT, encoding: 'utf8' }) } catch (e) { tsc = e.stdout ?? '' }
+  const cache = join(ROOT, `node_modules/.cache/tsc-${id}.json`) // one per game, so that parallel checks don't share a file
+  try { execFileSync('npx', ['tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', cache, '--pretty', 'false'], { cwd: ROOT, encoding: 'utf8' }) } catch (e) { tsc = e.stdout ?? '' }
   const mine = tsc.split('\n').filter(l => l.startsWith(relative(ROOT, dir) + '/'))
   if (mine.length) bad.push('type errors:\n    ' + mine.slice(0, 15).join('\n    '))
 }
