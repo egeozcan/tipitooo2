@@ -49,6 +49,8 @@ export interface GameHost {
   round: number
 }
 
+const way = (m: Move): Thing[] => ('tap' in m ? [m.tap] : 'hold' in m ? [m.hold] : 'drag' in m ? [...m.drag] : [...m.path])
+
 /** Everything a game can use. One instance lives as long as one session of one game. */
 export class Game {
   readonly id: string
@@ -272,7 +274,6 @@ export class Game {
   }
   private where(t: Thing): Pt { return t instanceof Sprite ? t.center() : t }
   private sameMove(a: Move | null, b: Move): boolean {
-    const way = (m: Move): Thing[] => ('tap' in m ? [m.tap] : 'hold' in m ? [m.hold] : 'drag' in m ? [...m.drag] : [...m.path])
     if (!a || Object.keys(a).join() !== Object.keys(b).join()) return false
     const p = way(a), q = way(b)
     return p.length === q.length && p.every((t, i) => {
@@ -282,14 +283,20 @@ export class Game {
       return Math.hypot(s.x - e.x, s.y - e.y) < 40
     })
   }
+  /** The hand hangs below its fingertip. At the lower or right edge, where that would be off the screen, it reaches in from the side instead. */
+  private handTurn(m: Move): number {
+    const v = this.view, ps = way(m).map(t => this.where(t)), low = ps.some(p => p.y > v.y + v.h - 95), right = Math.max(...ps.map(p => p.x)) > v.x + v.w - (low ? 190 : 80)
+    return low ? (right ? 133 : -97) : right ? 36 : 0
+  }
   /** Demonstrate the current move with the ghost hand, now. A hand that still shows something else is replaced. */
   async showHint(): Promise<void> {
     const move = this.currentMove()
     if (!move || this.input.busy || (this.ghosting && this.sameMove(this.shown, move))) return
     const run = (this.ghosting = ++this.ghostRuns), h = this.ghost, alive = () => this.ghosting === run
     this.shown = move
+    const turn = this.handTurn(move), a = ((72 + turn) * Math.PI) / 180
     const show = async (p: Pt) => {
-      h.stop(); h.at(p.x + 30, p.y + 60); h.scale = 1.12
+      h.stop(); h.at(p.x + 67 * Math.cos(a), p.y + 67 * Math.sin(a)); h.rot = turn; h.scale = 1.12
       void h.to({ alpha: 0.95 }, { d: 0.25 })
       await h.to({ x: p.x, y: p.y }, { d: 0.45, ease: 'inOut' })
     }
