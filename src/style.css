@@ -87,6 +87,8 @@ svg { display: block; overflow: visible; }
 .caption.other:where(:not(svg *)) { background: #ffe9a8; border-radius: 22px; }
 .caption.show:where(:not(svg *)) { opacity: 1; transform: none; }
 @media (max-aspect-ratio: 1/1) { .beads:where(:not(svg *)) { top: calc(env(safe-area-inset-top) + 9px); } .caption:where(:not(svg *)) { top: calc(env(safe-area-inset-top) + 18px + 2.4vmin + 6px); } }
+/* A phone on its side: the bubble stays in its corner instead of reaching over the faces in the middle. */
+@media (min-aspect-ratio: 16/10) { .caption:where(:not(svg *)) { max-width: min(31vw, 380px); } }
 .finale:where(:not(svg *)) { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; gap: min(4vh, 30px); background: rgb(43 38 87 / .32); }
 .finale.show:where(:not(svg *)) { display: flex; animation: fade .3s; }
 .finale .prize:where(:not(svg *)) { width: min(46vh, 58vw, 340px); animation: prize .9s cubic-bezier(.3, 1.6, .5, 1) both; }

@@ -533,7 +533,7 @@ export class Feast implements Scene {
   }
   private boom(): void {
     const { g, w } = this, { p } = w
-    g.sfx('sangir'); g.sfx('thud', { pitch: 0.6 }); g.tone({ from: 110, to: 38, dur: 0.5, vol: 0.35 }); g.after(0.14, () => g.sfx('tangir', { pitch: 1.2, vol: 0.6 }))
+    g.sfx('sangir', { vol: 0.65 }); g.sfx('thud', { pitch: 0.6 }); g.tone({ from: 110, to: 38, dur: 0.5, vol: 0.35 }); g.after(0.14, () => g.sfx('tangir', { pitch: 1.2, vol: 0.6 }))
     for (const x of p.feast.x) g.burst(x, p.line, { n: 8, shape: 'dot', colors: [P.ivory, P.stoneLight, P.goldLight], power: 260, angle: -90, spread: 150, gravity: 420, size: 20, life: 0.8 })
     for (const s of this.plates) if (s.visible) g.burst(s.x, p.line - 10, { n: 7, shape: 'paper', colors: [P.fluff, '#DDE8EC'], power: 330, gravity: 900, size: 13, life: 0.8 })
     this.quake.y = 15; void g.tween(this.quake, { y: 0 }, { d: 0.55, ease: 'elastic', onUpdate: () => this.shift(this.dx) })
