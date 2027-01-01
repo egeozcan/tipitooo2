@@ -128,17 +128,27 @@ async function mash(view, seed) {
   summary(`after mashing (${view})`, r, t)
   await t.close()
 }
-/** Random play on anything that can be touched, for a random time; from wherever that leads, nextMove() must still find the way to the end. */
+/**
+ * Random play on anything that can be touched, for a random time; from wherever that leads, nextMove() must still find the way to the end.
+ * Every third seed also turns the screen in between, every fourth does it in the second session, where games behave differently.
+ */
 async function wild(view, seed) {
   const t = await open(id, { view, seed }), d = dice(seed * 7919 + 104729)
-  d(); d(); const until = 2 + d() * d() * 90
+  d(); d(); const span = 2 + d() * d() * 90, turns = seed % 3 === 1, again = seed % 4 === 0
+  if (again) {
+    const first = await play(t)
+    if (!first.finished) { summary(`first session before wild play (${view}, seed ${seed})`, first, t); return t.close() }
+    await t.advance(1500); await t.page.evaluate(() => document.querySelector('.big.again').click()); await t.advance(300)
+  }
   const things = () => t.page.evaluate(() => {
     const g = window.__tipi.g, out = []
     for (const r of g.input.regs.values()) if (!r.sprite.removed && (r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled)) { const c = r.sprite.center(); if (Number.isFinite(c.x + c.y)) out.push(c) }
     return out
   })
-  let s = await t.state()
+  let s = await t.state(), shape = view
+  const until = s.now + span
   while (s && !s.finished && s.now < until) {
+    if (turns && d() < 0.06) { shape = shape === view ? (view === 'tablet' ? 'tablet-portrait' : 'phone') : view; await t.page.setViewportSize(VIEWS[shape]); await t.page.waitForTimeout(60); if (d() < 0.5) await t.advance(150); s = await t.state() }
     const all = await things(), any = () => (all.length && d() < 0.75 ? all[Math.floor(d() * all.length)] : { x: 20 + d() * (s.W - 40), y: 135 + d() * (s.H - 160) }), k = d()
     if (k < 0.4) { const p = any(); await t.tap(p.x, p.y, { pace: 40 }) }
     else if (k < 0.85) await t.drag([any(), any()], { pace: 16, cancel: d() < 0.08 })
@@ -147,7 +157,7 @@ async function wild(view, seed) {
     s = await t.state()
   }
   const r = await play(t, { maxSec: 1200 })
-  summary(`wild play for ${until.toFixed(0)} s (${view}, seed ${seed})`, r, t)
+  summary(`wild play for ${span.toFixed(0)} s${turns ? ', turning the screen' : ''}${again ? ', second session' : ''} (${view}, seed ${seed})`, r, t)
   await t.close()
 }
 /** Turns the screen again and again while playing. */

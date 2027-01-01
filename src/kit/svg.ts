@@ -102,6 +102,7 @@ export class Sprite {
   set alpha(v) { this._a = v; this.el.setAttribute('opacity', String(Math.max(0, Math.min(1, +v.toFixed(3))))) }
   get visible() { return this.el.style.display !== 'none' }
   set visible(v) { this.el.style.display = v ? '' : 'none' }
+  get touchable(): boolean { return this.el.getAttribute('pointer-events') !== 'none' }
   /** false = touches pass through. */
   set touchable(v: boolean) { v ? this.el.removeAttribute('pointer-events') : this.el.setAttribute('pointer-events', 'none') }
 
