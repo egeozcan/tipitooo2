@@ -63,9 +63,9 @@ export const gullArt = (): string => {
 
 /** A little waisted tea glass on its saucer, standing on y = 0, about 62 high. */
 export const teaGlass = (): string =>
-  `<ellipse cx="0" cy="-3" rx="23" ry="6" fill="${K.red}"/><ellipse cx="0" cy="-5" rx="17" ry="3.500" fill="#fff"/><g class="tea"><circle class="shine" cx="0" cy="-32" r="34" fill="${K.bulb}" opacity="0"/>` +
+  `<ellipse cx="0" cy="-3" rx="23" ry="6" fill="${K.red}"/><ellipse cx="0" cy="-5" rx="17" ry="3.500" fill="#fff"/><path d="M-17 -61C-14 -42 -9 -36 -10 -28C-16 -18 -14 -6 -8 -5H8C14 -6 16 -18 10 -28C9 -36 14 -42 17 -61Z" fill="#fff" opacity=".5"/><g class="tea"><circle class="shine" cx="0" cy="-32" r="34" fill="${K.bulb}" opacity="0"/>` +
   `<path class="fill" d="M-14 -50C-12 -38 -9 -34 -10 -27C-15 -18 -13 -8 -8 -7H8C13 -8 15 -18 10 -27C9 -34 12 -38 14 -50Z" fill="${K.teaPale}"/></g>` +
-  `<path d="M-17 -61C-14 -42 -9 -36 -10 -28C-16 -18 -14 -6 -8 -5H8C14 -6 16 -18 10 -28C9 -36 14 -42 17 -61Z" fill="#fff" opacity=".38"/><path d="M-17 -61H17" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M-9 -52C-8 -42 -5 -36 -6 -28" stroke="#fff" stroke-width="3.500" fill="none" stroke-linecap="round" opacity=".9"/>`
+  `<path d="M-17 -61H17" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/><path d="M-9 -52C-8 -42 -5 -36 -6 -28" stroke="#fff" stroke-width="3.500" fill="none" stroke-linecap="round" opacity=".9"/>`
 /** A big lump of sugar, centred. */
 export const sugarArt = (s = 13): string =>
   cut.rect(-s, -s, s * 2, s * 2, s * 0.35, '#FFFFFF', { sh: 3 }) + `<path d="M${s * 0.35} ${-s}H${s * 0.65}Q${s} ${-s} ${s} ${-s * 0.65}V${s * 0.65}Q${s} ${s} ${s * 0.65} ${s}H${s * 0.35}Z" fill="#D9E4F2"/><path d="M${-s * 0.55} ${-s * 0.5}h${s * 0.5}" stroke="#E9EFF8" stroke-width="3" stroke-linecap="round"/>`

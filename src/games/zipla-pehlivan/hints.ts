@@ -68,6 +68,8 @@ export class Helper {
   move(): Move | null { const drag = this.path(); return drag && { drag } }
   /** Where to take smooth dough for this wish: half-way between him and whoever sits before him, so that it gets to him first. */
   private spot(goal: Goal): number {
+    // The very first sugar: from the far end, so that the same hill rocks the two giants to sleep.
+    if (this.show.lullaby && goal.wish === 'tray' && goal.done === 0 && !this.show.wheel.lumps.some(l => l.shape)) return this.show.dir * FIRST_DEG
     const { show } = this, { row } = show, at = (r: Rider) => show.forward(show.seatAngle(r.seat, goal.wants)), seat = at(goal.rider), before = row[row.indexOf(goal.rider) - 1]
     return show.dir * (before ? (at(before) + seat) / 2 : Math.max(FIRST_DEG, seat > -20 ? seat - 40 : seat - 20))
   }

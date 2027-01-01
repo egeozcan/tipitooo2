@@ -2,6 +2,7 @@ import { setMarkup } from '../../kit'
 import { L } from './lines'
 import type { Bell, Goal, Gull, Tray } from './goals'
 import { KNOCK } from './layout'
+import { K } from './palette'
 import { bellArt } from './props'
 import type { Rider } from './rider'
 import type { Shape } from './shapes'
@@ -166,12 +167,16 @@ export async function sail(show: Show, r: Rider, sec: number, height: number): P
   p.umbrella(0)
 }
 function steal(show: Show, r: Rider, bell: Bell): void {
-  bell.take(); setHat(r, true)
+  setHat(r, true, bell.lit); bell.take()
   show.g.sfx('bell', { pitch: 0.6 }); show.g.sfx('snap')
   show.mess()
 }
 /** The stolen bell sits on his head like a cap. */
-function setHat(r: Rider, on: boolean): void { setMarkup(r.puppet.hat, on ? `<g transform="translate(4 ${r.who === 'minik' ? -64 : -66}) rotate(9 0 60) scale(${r.who === 'minik' ? 0.82 : 0.98})">${bellArt()}</g>` : '') }
+function setHat(r: Rider, on: boolean, lit = false): void {
+  setMarkup(r.puppet.hat, on ? `<g transform="translate(4 ${r.who === 'minik' ? -64 : -66}) rotate(9 0 60) scale(${r.who === 'minik' ? 0.82 : 0.98})">${bellArt()}</g>` : '')
+  // It has rung already, and it goes on glowing while he wears it.
+  if (lit) r.puppet.hat.querySelector('.glass')?.setAttribute('fill', K.bulb)
+}
 
 /** Minik carries the tray: hills are good for it, everything higher ends in everybody's mouth. */
 async function trayRide(show: Show, r: Rider, tray: Tray, shape: Shape): Promise<void> {

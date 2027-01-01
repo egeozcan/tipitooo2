@@ -79,8 +79,8 @@ async function oneUmbrella(show: Show): Promise<void> {
   husmen.take('hangOn', 'wide', 0.01); dursun.take('hangOn', 'sorry', 0.01)
   g.sfx('pop', { pitch: 1.8 })
   show.talk.say(L.minik.umbrella, 3)
-  // Small in the distance, so that the whole chain fits on the screen. Each hangs from the feet of the one above.
-  const k = 0.43, rim = (mid.home.y - g.view.y) / show.l.size, foot = (p: Wrestler) => 18 + p.b.legs * 1.3, grip = (p: Wrestler) => 22 + p.b.headR - p.b.headY
+  // Small in the distance, so that the whole chain fits between the lifted bucket and the speech bubble. Each hangs from the feet of the one above.
+  const rim = (mid.home.y - g.view.y) / show.l.size, k = Math.max(0.43, Math.min(0.65, (rim - 310) / 830)), foot = (p: Wrestler) => 18 + p.b.legs * 1.3, grip = (p: Wrestler) => 22 + p.b.headR - p.b.headY
   const up = { h: foot(husmen) + grip(dursun), m: foot(husmen) + grip(dursun) + foot(minik) + grip(husmen) }, t = { n: 0 }
   for (const p of [minik, husmen, dursun]) { p.size = k; p.legs = 1 }
   const chain = (n: number) => {

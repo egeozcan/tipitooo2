@@ -45,6 +45,8 @@ export class Show {
   steady = 0
   /** Round 3 of the first visit: whoever is rocked stays asleep. */
   lullaby = false
+  /** Who cleared his throat at the last handshake. */
+  ahem: Who | null = null
   /** Bells gone, tea spilled, lollies licked in this round. */
   messes = 0
   /** What somebody has ridden on last. */

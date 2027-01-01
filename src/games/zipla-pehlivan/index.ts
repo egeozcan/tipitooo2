@@ -16,7 +16,7 @@ export default defineGame(async g => {
     if (i) show.sky(i * (4 / total))
     await playRound(show, round, { index: i, last: i === rounds.length - 1, twist: visit >= 5 && i === 2 && clean === 2, fresh })
     // Şaziye only cracks once the payoff has landed, and everybody turns to see it.
-    fresh = show.smooth()
+    fresh = show.smooth(0.6)
     if (visit && !show.messes) { show.watch(() => show.saziye.sprite, 1.6); void show.saziye.crack(++clean) }
   }
   await fresh

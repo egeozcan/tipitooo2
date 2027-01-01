@@ -4,7 +4,7 @@ import { darken, mix } from '../../kit'
 export const K = {
   red: '#E23B3B', cream: '#FFF4E0', dough: '#F6DDB0', crust: '#C98A4B', bulb: '#FFD45C', umbrella: '#FF6FB1', trousers: '#3B3340',
   green: '#2F8F6B', blue: '#3A6FB5', mustard: '#E0A030',
-  wood: '#B9753F', brass: '#E9B23C', gull: '#FFFDF7', tea: '#C4501F', teaPale: '#E7A868',
+  wood: '#B9753F', brass: '#E9B23C', gull: '#FFFDF7', tea: '#DB4318', teaPale: '#C47A3A',
 } as const
 
 /** Colours of the evening: one step per round, the last one is the night of the open play. */

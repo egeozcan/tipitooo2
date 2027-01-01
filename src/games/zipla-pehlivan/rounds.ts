@@ -93,7 +93,8 @@ export async function playRound(show: Show, round: Round, { index, last, twist, 
   // The lump that lit the last bulb goes on to everybody behind it, unless that would spoil somebody's wish when all is done.
   const soon = g.clock.now + 0.5, at = (l: Lump) => show.forward(show.wheel.angle(l))
   const spoils = (l: Lump, s: Shape) => show.riders.some(r => harms(show.goalOf(r), s) && !l.served.has(r.seat) && show.forward(show.seatAngle(r.seat, s)) > at(l))
-  await Promise.race([g.until(() => !lump?.shape || at(lump) > show.end(lump.shape) + 2 || (g.clock.now > soon && spoils(lump, lump.shape))), g.wait(2.2)])
+  const more = !!lump?.shape && show.riders.some(r => !lump.served.has(r.seat) && show.forward(show.seatAngle(r.seat, lump.shape!)) > at(lump))
+  await Promise.race([g.until(() => !lump?.shape || at(lump) > show.end(lump.shape) + 2 || (g.clock.now > soon && spoils(lump, lump.shape))), g.wait(more ? 2.2 : 1.1)])
   show.live = false
   show.sink()
   await payoff(show, goal, first)
@@ -113,7 +114,7 @@ async function seatAll(show: Show, round: Round, index: number, husmenOnly: bool
     const s = round.seats[i]!, have = show.rider(s.who), r = have ?? (index ? enter(show, s.who, i) : show.addRider(s.who, i))
     if (have) void hopTo(show, have, i)
     // In the first visit nobody knows yet who lives below the tray.
-    if (show.visit === 0 && s.wish === 'tray') { r.depth = r.puppet.at.y = r.puppet.b.top + 6; r.puppet.unrolled.n = 0.04 }
+    if (show.visit === 0 && s.wish === 'tray') { r.depth = r.puppet.at.y = r.puppet.b.top - 8; r.puppet.unrolled.n = 0.04 }
   }
   for (const r of show.riders) r.asleep = false
   if (old.length) await g.wait(0.35)
@@ -127,7 +128,8 @@ async function reveal(show: Show, r: Rider, tray: Tray): Promise<void> {
   const { g } = show, p = r.puppet, out = [0, 48, 80, p.b.top][tray.done] ?? 0, t = { n: r.depth }
   await g.wait(0.15)
   if (tray.done === 2) { void g.tween(p.unrolled, { n: 1 }, { d: 0.9, ease: 'elastic', delay: 0.15 }); g.sfx('boing', { pitch: 1.3 }); g.sfx('zip') }
-  else if (tray.done === 3) { g.sfx('slideUp', { pitch: 0.8 }); p.unrolled.n = 1 }
+  // The joke belongs to the moment he pops up.
+  else if (tray.done === 3) { g.sfx('slideUp', { pitch: 0.8 }); p.unrolled.n = 1; void g.say(L.minik.reveal) }
   else g.sfx('creak', { pitch: 1.5 })
   await g.tween(t, { n: p.b.top - out }, { d: 0.35, ease: 'back', onUpdate: () => { r.depth = p.at.y = t.n } })
   if (tray.done === 3) { r.depth = p.at.y = 0; r.kick(-300) } else for (let i = 0; i < 2; i++) { g.sfx('tap', { pitch: 1.6, vol: 0.4 }); await g.wait(0.22) }
@@ -213,7 +215,10 @@ async function handshake(show: Show): Promise<void> {
   const { g } = show
   await g.until(() => show.riders.every(r => !r.airborne && !r.busy))
   const row = [...show.riders].sort((a, b) => a.seat - b.seat)
-  const cheer = g.cheer(L[(show.rider('husmen') ?? row[0]).who].ahem)
+  // Whoever rang the last bell clears his throat, but never the same one twice running.
+  const rang = show.lastLit?.goal.rider, others = row.filter(r => r.who !== show.ahem), { who } = others.find(r => r === rang) ?? others[0] ?? row[0]
+  show.ahem = who
+  const cheer = g.cheer(L[who].ahem)
   row.forEach((r, i) => {
     r.busy = true
     const left = row[i - 1], right = row[i + 1]
@@ -223,7 +228,7 @@ async function handshake(show: Show): Promise<void> {
   g.sfx('kikir')
   for (const r of row) { r.puppet.take('cover', 'grin', 0.15); r.puppet.shiver = 0.5 }
   await cheer
-  await g.wait(0.5)
+  await g.wait(0.25)
   for (const r of row) { r.puppet.shiver = 0; r.busy = false; r.puppet.take('rest') }
 }
 
@@ -264,7 +269,8 @@ async function teaTime(show: Show, tray: Tray, first: boolean): Promise<void> {
   // The sleepers jump awake and hide their thumbs.
   for (const x of wake) { x.asleep = false; x.busy = true; x.kick(420); x.puppet.take('cover', 'wide', 0.08); void x.unit.squash(-0.12) }
   show.watch(() => r.head, 1.6)
-  await g.cheer(first ? L.minik.reveal : undefined)
-  await g.wait(0.35)
+  if (first) await Promise.race([g.until(() => !g.isTalking), g.wait(1.2)])
+  await g.cheer()
+  await g.wait(0.15)
   for (const x of [r, ...wake]) { x.busy = false; x.puppet.take('rest') }
 }
