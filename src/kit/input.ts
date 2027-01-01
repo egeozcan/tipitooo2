@@ -308,17 +308,26 @@ export class Input {
         o.onEnd?.(cancelled)
         // A mere touch is a tap, never a drop.
         const isTap = a.moved < STILL
-        if (isTap && !cancelled && r.tap?.ctl.enabled) this.fire(r)
         if (!isTap) {
           const near = this.near(o, a.last, s)
           if (near && o.onDrop?.(near) === true) { if (!o.keep) ctl.enabled = false; return }
           if (!near) o.onMiss?.(cancelled)
         }
-        if (ctl.home === false || s.removed || s.held) return
-        const h = ctl.home || from
-        if (dist(h, s) > 6 && !o.quiet) this.host.sfx('swish', { vol: 0.6 })
-        s.data.__back = h
-        void s.to({ x: h.x, y: h.y }, { d: 0.35, ease: 'back' }).then(() => { if (s.data.__back === h) delete s.data.__back })
+        const goHome = (but?: Pt): Pt | undefined => {
+          if (ctl.home === false || s.removed || s.held) return
+          const h = ctl.home || from
+          if (but && dist(h, but) < 1) return
+          if (dist(h, s) > 6 && !o.quiet) this.host.sfx('swish', { vol: 0.6 })
+          s.data.__back = h
+          void s.to({ x: h.x, y: h.y }, { d: 0.35, ease: 'back' }).then(() => { if (s.data.__back === h) delete s.data.__back })
+          return { x: h.x, y: h.y }
+        }
+        const home = goHome()
+        // After the glide has begun: whatever movement the tap starts must win. Unless the tap gives it another home.
+        if (!isTap || cancelled || !r.tap?.ctl.enabled) return
+        this.fire(r)
+        if (!home) return
+        if (ctl.home === false) { for (const k of ['x', 'y'] as const) if (this.host.clock.heading(s, k) === home[k]) this.host.clock.stop(s, [k]) } else goHome(home)
       },
     }
     s.data.__scale = a.scale

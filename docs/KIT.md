@@ -99,6 +99,8 @@ All of these return `{ enabled, off() }`.
 - `g.trace({ path | points, tolerance: 75, onProgress(t, p), onDone })`: follow a line. Draws nothing. Lifting keeps the progress. `trace.rest()` → points for `nextMove`.
 - `g.freeze()` / `g.thaw()`: ignore touches. Only for moments under 1.5 s. Never while someone is just talking.
 
+- Tap and drag on one sprite work together. After a mere tap it glides back to its home, and a movement (`to`, `leap`) that your tap handler starts wins over that glide.
+
 Kit behaviour you get for free: only one finger acts at a time, a resting palm gives way, near misses (a few mm) go to the closest touchable thing,
 every other touch draws a small ring and a soft tick, held things drop safely when the screen turns or the window loses focus.
 One finger plays at a time, and it is the one that moves first: a thumb or palm that merely lies there gives way at once (its `up` comes with `cancelled`).
