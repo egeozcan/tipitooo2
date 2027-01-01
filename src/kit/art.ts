@@ -103,6 +103,7 @@ export const shadow = (rx: number, ry = rx * 0.22, y = 0): string => `<ellipse c
 export const heartArt = (r = 40, fill: string = C.rose): string => cut.path(heart(r), fill)
 export const starArt = (r = 40, fill: string = C.marigold): string => cut.path(star(r), fill)
 
-/** The ghost hand that shows what to do. Its fingertip is at 0,0. */
+const PALM = 'M2 14C2 -2 26 -2 26 14L26 62C32 54 48 56 49 66C55 60 68 63 69 73C76 69 86 73 86 83L86 112C86 140 70 156 44 156C20 156 8 146 -2 126L-20 92C-26 78 -10 70 -2 82L2 88Z'
+/** The ghost hand that shows what to do. Its fingertip is at 0,0. The thin dark rim keeps it visible on snow and foam. */
 export const hand = (): string =>
-  `<g transform="rotate(-18) translate(-14 -6)">${cut.path('M2 14C2 -2 26 -2 26 14L26 62C32 54 48 56 49 66C55 60 68 63 69 73C76 69 86 73 86 83L86 112C86 140 70 156 44 156C20 156 8 146 -2 126L-20 92C-26 78 -10 70 -2 82L2 88Z', C.snow, { sh: 8 })}<path d="M8 14C8 6 20 6 20 14V22H8Z" fill="#ffd9d2"/></g>`
+  `<g transform="rotate(-18) translate(-14 -6)"><path d="${PALM}" fill="none" stroke="${C.ink}" stroke-width="7" stroke-linejoin="round" opacity=".38"/>${cut.path(PALM, C.snow, { sh: 8 })}<path d="M8 14C8 6 20 6 20 14V22H8Z" fill="#ffd9d2"/></g>`
