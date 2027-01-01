@@ -74,13 +74,19 @@ export async function shareOut(w: World): Promise<void> {
       if (!waiting.delete(p)) return
       g.sfx('lop', { pitch: p.look.pitch }); g.after(0.12, () => g.sfx('yalama', { vol: 0.6, pitch: p.look.pitch }))
       const fly = g.add(coneArt(cone.flavour, false), { x: from.x, y: from.y, inert: true }), to = p.mouthAt
-      void fly.to({ x: to.x + 40, y: to.y + 50, scale: 0.66 }, { d: 0.14 }).then(() => { fly.remove(); p.take(coneArt(served, false)); p.face.set({ nose: 'creamy' }); p.hop(34); g.burst(to.x, to.y, { n: 6, shape: 'heart', power: 240, size: 16 }) })
+      void fly.to({ x: to.x + 40, y: to.y + 50, scale: 0.66 }, { d: Math.min(0.34, Math.max(0.14, dist(from, to) / 1900)) }).then(() => { fly.remove(); p.take(coneArt(served, false)); p.face.set({ nose: 'creamy' }); p.hop(34); g.burst(to.x, to.y, { n: 6, shape: 'heart', power: 240, size: 16 }) })
       const served = cone.flavour
       if (waiting.size) void cone.fresh(cone.pos)
       else { steer.live = false; steer.release(); cone.hide(); g.after(0.5, resolve) }
     }
     w.round = {
       hungry: () => [],
+      // An open mouth is an invitation: whoever taps it instead of bringing the cone means the same.
+      tapped: p => {
+        if (!waiting.has(p) || !cone.visible) return false
+        if (g.clock.now >= springing) { springing = g.clock.now + 0.07; serve(p, { ...cone.pos }) }
+        return true
+      },
       drawn: q => {
         for (const p of waiting) if (dist(q, faceAt(p)) < SERVE_R * 0.86 || dist({ x: q.x, y: q.y - 60 }, p.headAt) < SERVE_R * 0.86) {
           if (g.clock.now < springing) return
@@ -93,7 +99,7 @@ export async function shareOut(w: World): Promise<void> {
         const left = [...waiting].sort((a, b) => a.x - b.x), way = cone.pos.x > w.g.W / 2 ? left.reverse() : left
         return way.length ? { path: [{ ...cone.pos }, ...way.map(faceAt)] } : null
       },
-      layout: () => { if (!steer.held && cone.visible) cone.jump(w.s.start5); people.forEach((p, i) => { const at = w.s.queue[ORDER[i]]; p.at(at.x, at.y, p.scale) }) },
+      layout: () => { if (!steer.held && cone.visible) cone.jump(w.s.start5); places(w) },
     }
     void w.freshCone(w.s.start5)
     void talk.task(L.tipi.share)
@@ -111,11 +117,12 @@ export async function shareOut(w: World): Promise<void> {
 }
 /** `World.people` holds the queue back row first. */
 const ORDER = [0, 2, 4, 1, 3, 5] as const
+const places = (w: World) => w.people.forEach((p, i) => { const at = w.s.queue[ORDER[i]]; p.at(at.x, at.y, p.scale) })
 
 /** All lick in time to the last phrase. */
 export async function lastLick(w: World): Promise<void> {
   const { g, people, baby, kamil, noises, talk } = w
-  w.round = {}
+  w.round = { layout: () => places(w) }
   kamil.strike({ turn: { x: 0.5, y: -0.2 }, tilt: 5 }, { eyes: 'happy', mouth: 'grin' })
   talk.line(L.kamil.end); kamil.droop(-0.3); kamil.hop(22)
   for (const [i, n] of [...TUNE[5], LAST_NOTE].entries()) {

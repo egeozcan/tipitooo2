@@ -15,7 +15,7 @@ import { Steer, type SteerHooks } from './steer'
 import { Talk } from './talk'
 
 /** What the current round makes of the finger. Anything left out does nothing. */
-export type Round = Partial<SteerHooks> & { hap?: (p: Person) => void; eaten?: (p: Person) => void; hungry?: () => readonly Person[]; move?: () => Move | null; layout?: () => void }
+export type Round = Partial<SteerHooks> & { hap?: (p: Person) => void; eaten?: (p: Person) => void; hungry?: () => readonly Person[]; move?: () => Move | null; layout?: () => void; /** A tap on somebody; true if it meant something here. */ tapped?: (p: Person) => boolean }
 
 /** The ice-cream cart: everything that stays on stage from the first ribbon to the last lick. */
 export class World {
@@ -130,6 +130,7 @@ export class World {
     // In the last round the pram stands in front of everybody.
     if (this.bigPram && this.baby.covers(p)) return bump()
     const person = [...this.people, this.kamil].find(x => x.covers(p))
+    if (person && this.round.tapped?.(person)) return
     if (person) {
       if (loud) { g.sfx('tap', { pitch: 0.7 }); noises.honk(person.look.pitch) }
       if (person === this.kamil) person.wag()

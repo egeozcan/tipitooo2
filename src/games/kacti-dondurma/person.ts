@@ -67,6 +67,8 @@ export class Person {
   private hopY = { v: 0 }
   private spinning = { t: 0 }
   private walking = 0
+  /** Where the walk leads; off the screen for whoever leaves. */
+  private goal = 0
   private s = { slide: new Spring(70, 14), lean: new Spring(80, 13), up: new Spring(260, 20), hx: new Spring(210, 19), hy: new Spring(210, 19), tilt: new Spring(170, 15), tx: new Spring(240, 22), ty: new Spring(240, 22), hatY: new Spring(260, 13), hatR: new Spring(220, 11), mx: new Spring(190, 18), my: new Spring(190, 18) }
   private arms: Arm[]
   private bodyG: SVGGElement; private headG: SVGGElement; private handsG: SVGGElement; private hatG: Element; private hatBackG: SVGGElement
@@ -437,7 +439,8 @@ export class Person {
   // ------------------------------------------------------------------ coming and going
 
   at(x: number, y: number, scale: number): void {
-    if (this.walking && Math.abs(this.x - x) > 1) { this.y = y; this.scale = scale; return }
+    // Somebody on the way in now walks to the new place; whoever is leaving goes on leaving.
+    if (this.walking && Math.abs(this.x - x) > 1) { this.y = y; this.scale = scale; if (this.goal > 0) this.goal = x; return }
     if (dist(this, { x, y }) > 40) for (const v of [...this.arms.flatMap(a => [a.x, a.y]), this.s.mx, this.s.my]) v.jump(0)
     this.x = x; this.y = y; this.scale = scale
     this.step(0)
@@ -445,9 +448,10 @@ export class Person {
   /** Walks to `x` with a bouncing step. */
   async walk(x: number, d: number): Promise<void> {
     const steps = Math.max(2, Math.round(d / 0.2)), from = { t: 0 }, mine = ++this.walking, x0 = this.x
+    this.goal = x
     await this.g.tween(from, { t: 1 }, { d, ease: 'inOut', onUpdate: () => {
       if (mine !== this.walking) return
-      this.x = lerp(x0, x, from.t); this.hopY.v = -Math.abs(Math.sin(from.t * steps * Math.PI)) * 15 * this.scale
+      this.x = lerp(x0, this.goal, from.t); this.hopY.v = -Math.abs(Math.sin(from.t * steps * Math.PI)) * 15 * this.scale
     } })
     if (mine === this.walking) { this.walking = 0; this.hopY.v = 0 }
   }
@@ -468,6 +472,7 @@ export class Person {
     setMarkup(this.propG, art)
     this.begin({ right: () => ({ x: this.mouthAt.x + 62 * this.scale, y: this.mouthAt.y + 46 * this.scale }), grip: 1, turn: { x: 0.5, y: 0.2 }, look: () => this.handAt(1), slide: 0, lean: 0 })
     this.face.set({ eyes: 'happy', mouth: 'grin' })
+    this.step(0) // what the hand holds has no place of its own yet
   }
 
   /** Puts another hat on this head (and its veil behind it). */
