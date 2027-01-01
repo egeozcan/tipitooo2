@@ -92,8 +92,12 @@ export class FreeStage implements Mode {
     const smug = mem.knowsBrow, victims = [w.guest, w.pile].filter(a => !!a), on = smug && victims.length ? g.rnd.pick(victims) : w.zuhtu
     if (smug) this.aim = w.zuhtu
     g.sfx('islik'); w.shadowOn(on, 1)
+    // One after the other they see it coming.
+    const all = [w.zuhtu, w.guest, w.pile, w.side].filter(a => !!a)
+    all.forEach((a, i) => g.after(i * 0.07, () => a.lookUp(on.place.x)))
     await g.wait(0.6)
     await w.brow.fall(on, w.l)
+    for (const a of all) a.lookUp(null)
     mem.count(); g.earn(); this.keep()
     for (const a of [w.zuhtu, w.guest, w.pile, w.side]) if (a && a !== on) a.setMood('wow')
     await g.wait(0.3)

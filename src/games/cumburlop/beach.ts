@@ -316,12 +316,14 @@ export class Beach {
     after?.()
     await g.wait(0.3)
   }
-  /** A finished diver leaves over the edge and down the hatch. */
+  /** A finished diver leaves over the edge and down the hatch, unless it is this one's turn again before that. */
   async leave(a: Actor): Promise<void> {
+    const visit = a.entrances
     a.in(this.world.topSlot); a.act('cheer', 0.15)
     await a.go(() => ({ x: TOWER, y: this.world.waterY - 10 + STANDING, s: 1 }), { d: 0.5, arc: 130 })
+    if (a.entrances !== visit) return
     a.in(this.world.liftSlot); await a.go(() => ({ x: TOWER, y: this.world.waterY + 90, s: 1 }), { d: 0.2 })
-    a.show(false)
+    if (a.entrances === visit) a.show(false)
   }
   setScene(scene: Scene, d?: number): void { this.world.setScene(scene, d) }
   /** New paper unrolls, one sheet after the other. */

@@ -21,7 +21,7 @@ export async function playRound(h: Garage): Promise<void> {
   h.fresh(p.start, p.start.k, load)
   views.forEach((v, i) => g.after(i * 0.3, () => void v.enter()))
   void rig.arrive(0.5)
-  if (p.sheet) mirror.cover(true)
+  if (p.sheet) mirror.cover(rig.veiled = true)
   await g.wait(0.55)
   rig.glass(!p.sheet)
   void g.instruct(p.sheet ? SAY.tipi.sheet : views.length > 1 ? SAY.tipi.many : views[0].line)
@@ -75,7 +75,8 @@ export async function playRound(h: Garage): Promise<void> {
 /** Gülbahar steps in and takes the troubles away, with one hand. */
 async function lift(h: Garage, bad: TroubleView[]): Promise<void> {
   const { g, usta, rig, L } = h
-  void g.say(SAY.gulbahar.done)
+  // Whoever has just been woken by his own horn may finish his sentence.
+  void Promise.race([g.until(() => !g.isTalking), g.wait(1)]).then(() => g.say(SAY.gulbahar.done))
   await usta.go(Math.min(g.W - 60, rig.foldX + rig.k * LEN * L.S + 84), L.usta.y + 10, 0.4)
   usta.pose({ arm: 'lift', look: [0, -1] })
   await Promise.all(bad.map(async (v, i) => {
@@ -103,12 +104,12 @@ async function succeed(h: Garage, real: Real, { door, cats, nap, gap }: Views): 
     void real.root.to({ rot: 0 }, { d: 0.5, ease: 'elastic' })
   } else { real.face({ mood: 'joy' }); real.honk() }
   if (gap) {
-    const directed = nap ? null : Promise.race([g.say(SAY.gulbahar.reverse), g.wait(1.65)])
+    const directed = nap ? null : Promise.race([g.say(SAY.gulbahar.reverse), g.wait(2.05)])
     void usta.home(0.5)
     if (cats) await cats.board(real, 1.15)
     await gap.park(real, directed)
     void g.cheer(line)
-    await g.wait(nap ? 0.3 : 0.65)
+    await g.wait(nap ? 0.3 : 0.5)
     void h.goOut(real, 0.7).then(() => { off(); void h.away(real) })
     await g.wait(0.4)
   } else {

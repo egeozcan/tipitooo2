@@ -17,6 +17,11 @@ export const HEAD_TILT = 25
 const DEG = Math.PI / 180
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+/** Distance from `q` to the line between `u` and `v`. */
+export function toLine(q: Pt, u: Pt, v: Pt): number {
+  const dx = v.x - u.x, dy = v.y - u.y, t = clamp(((q.x - u.x) * dx + (q.y - u.y) * dy) / (dx * dx + dy * dy || 1), 0, 1)
+  return Math.hypot(q.x - u.x - dx * t, q.y - u.y - dy * t)
+}
 
 /** Hand and elbow for any place on the way from hip (0) over straight out (1) to up (2). Both lie on circles, so the arm never kinks. */
 export function armAt(t: number): { hand: Pt; elbow: Pt } {

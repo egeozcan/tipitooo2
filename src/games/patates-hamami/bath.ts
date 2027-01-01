@@ -35,6 +35,10 @@ export interface Rules {
 }
 
 interface RopeSpec { rule: RopeKind; hook: number }
+/** A finger this far from where it landed on a potato wants to carry him off. */
+const TUG = 30
+/** What somebody says whom no rope can move. He must not claim to wear nothing with a flower on his head. */
+export const lonelyLine = (p: Potato): string => (p.wears.length ? L.patates.forgot : L.patates.andMe)
 const call = (r: RopeKind): string => (r.kind === 'pair' ? L.tellak.both : L.tellak[r.kind === 'not' ? 'without' : 'with'][r.a])
 
 /** The whole bathhouse: actors, ropes, spares, and the one machine that lets a gang fall. */
@@ -56,21 +60,24 @@ export class Bath {
   touchedAt = 0
   /** Every touch, for the hints. */
   onTouch: () => void = () => {}
+  /** Somebody tried to carry a potato to the water, for the n-th time since the last pull or gift. */
+  onTug: (n: number) => void = () => {}
+  private tugs = 0
   private queue: Rope | null = null
-  private cancelledAt = -1
   private leaf: Sprite
   private controls: Control[] = []
   private saidAt = new Map<string, number>()
+  /** When somebody last made small talk. */
+  private chatAt = -99
 
   constructor(readonly g: Game) {
     this.scene = new Scene(g); this.hall = new Hall(g); this.machine = new Machine(g, this.scene)
     this.tellak = new Tellak(g, this.scene, this.machine, this.hall)
     this.potatoes = Array.from({ length: KINDS }, (_, i) => new Potato(g, this.scene, this.machine, this.hall, i))
-    this.golden = new Rope(g, this.scene, 'everybody', 3, this.ropeCalls, this.cancelled)
+    this.golden = new Rope(g, this.scene, 'everybody', 3, this.ropeCalls)
     this.curtains = [0, 1, 2].map(i => new Curtain(g, this.scene, i))
     this.exit = g.add('', { parent: this.scene.on.wall, hitRect: [-62, -84, 124, 158] })
     this.leaf = g.add(doorLeaf(), { parent: this.exit, x: -50 })
-    this.watchCancel()
     this.wire()
     g.onLayout(() => {
       const l = layoutOf(g)
@@ -78,13 +85,6 @@ export class Bath {
       for (const p of this.potatoes) p.place()
     })
   }
-  /** The kit does not tell a cancelled touch from a lifted finger, but a cancelled one must not count as a pull or a gift. */
-  private watchCancel(): void {
-    const { g } = this, root = g.root
-    const note = () => { if (g.disposed) root.removeEventListener('pointercancel', note, true); else this.cancelledAt = g.clock.now }
-    root.addEventListener('pointercancel', note, true)
-  }
-  private cancelled = (): boolean => this.cancelledAt === this.g.clock.now
 
   // ------------------------------------------------------------------ who is where
 
@@ -101,9 +101,18 @@ export class Bath {
   remark(line: string, rest = 9): boolean {
     const { g } = this, last = this.saidAt.get(line) ?? -99
     if (g.isTalking || g.clock.now - last < rest) return false
-    this.saidAt.set(line, g.clock.now)
+    this.saidAt.set(line, this.chatAt = g.clock.now)
     void g.say(line)
     return true
+  }
+  /** The answer to what the child is just doing: cuts off small talk, but lets Tipi and Tellak finish. Not again within `rest` seconds. */
+  private answer(line: string, rest: number): void {
+    const { g } = this, { now } = g.clock
+    if (now - (this.saidAt.get(line) ?? -99) < rest) return
+    const queue = g.isTalking && now - this.chatAt > 3
+    this.saidAt.set(line, now)
+    if (!queue) this.chatAt = now
+    void g.say(line, { queue })
   }
 
   // ------------------------------------------------------------------ touch
@@ -121,29 +130,62 @@ export class Bath {
   }
   private wirePotato(p: Potato): DragControl {
     const { g } = this, s = p.sprite
-    let from: Pt = { x: 0, y: 0 }, told = false
+    const home = (): Pt => ({ x: layoutOf(g).doors[p.door], y: layoutOf(g).plank + 3 })
+    /** `deaf`: this touch was for something else (a spare, a swimmer). `touches` counts them, for what is said a moment later. */
+    let start: Pt = { x: 0, y: 0 }, tugging = false, deaf = false, touches = 0
     return g.drag(s, {
       lift: 1.05, quiet: true, front: false, home: false,
-      limit: to => (p.state === 'up' ? { x: from.x + Math.max(-25, Math.min(25, (to.x - from.x) * 0.4)), y: from.y + Math.max(-14, Math.min(4, (to.y - from.y) * 0.15)) } : { x: s.x, y: s.y }),
-      onGrab: () => {
-        this.touch(); told = false
+      // He never leaves his trapdoor; he only stretches after the finger.
+      limit: () => (p.state === 'up' ? home() : { x: s.x, y: s.y }),
+      onGrab: pt => {
+        this.touch(); start = pt; tugging = false; deaf = true
+        const my = ++touches
         if (p.state === 'pool') return p.duck()
         if (p.state !== 'up') return
-        from = { x: layoutOf(g).doors[p.door], y: layoutOf(g).plank + 3 }
         const spare = this.spares.find(x => x.hovering)
         if (spare) { if (p.wears.includes(spare.wear)) { g.sfx('hmm'); void s.shake(9) } else void spare.give(p); return }
+        deaf = false
         this.tickle(p)
+        // A finger that goes on to drag him gets a better answer than this.
+        g.after(0.2, () => { if (my === touches && !tugging && p.state === 'up') this.chat(p) })
       },
-      onMove: () => { if (p.state === 'up' && !told && Math.abs(s.x - from.x) > 12) { told = true; this.remark(L.patates.theRope, 6) } },
-      onEnd: () => { if (p.state === 'up') void s.to({ x: from.x, y: from.y, scale: 1 }, { d: 0.5, ease: 'elastic' }); else void s.to({ scale: 1 }, { d: 0.15 }) },
+      onMove: pt => {
+        const dx = pt.x - start.x, dy = pt.y - start.y
+        if (deaf || p.state !== 'up' || (!tugging && Math.hypot(dx, dy) < TUG)) return
+        if (!tugging) { tugging = true; this.notMe(p) }
+        p.stretch(dx, dy)
+      },
+      onEnd: cancelled => {
+        if (p.state !== 'up') return void s.to({ scale: 1 }, { d: 0.15 })
+        void s.to({ ...home(), scale: 1 }, { d: 0.5, ease: 'elastic' })
+        if (!tugging) return
+        this.pointOut(p)
+        if (!cancelled) this.onTug(++this.tugs)
+      },
+    })
+  }
+  /** Somebody tries to drag him into the water. */
+  private notMe(p: Potato): void {
+    this.g.sfx('boing', { pitch: 0.8, vol: 0.6 })
+    this.answer(this.ropesOf(p).length ? L.patates.theRope : lonelyLine(p), 2.5)
+  }
+  /** Let go again: he shakes his head and points at the rope that would do it, and his ropes swing. Who has no rope looks for something to wear. */
+  private pointOut(p: Potato): void {
+    const { g } = this, list = this.ropesOf(p).sort((a, b) => Math.abs(a.x - p.sprite.x) - Math.abs(b.x - p.sprite.x))
+    p.refuse(list.length ? { x: list[0].x, y: layoutOf(g).medal } : null)
+    g.after(0.8, () => {
+      if (p.state !== 'up' || this.running) return
+      list.forEach((r, i) => { if (!r.gone) { r.swing(r.x < p.sprite.x ? -2.2 : 2.2); g.sfx('ding', { pitch: 1 + r.hook * 0.12 }); if (!i) g.fx.ring(r.x, layoutOf(g).medal, 96, P.gold, 0.6) } })
+      if (!list.length) for (const s of this.spares) void s.sprite.hop(18, 0.35)
     })
   }
   /** Touched: he laughs, and shows which ropes he listens to. */
   private tickle(p: Potato): void {
     this.g.sfx('kikir', { pitch: 1.15 - p.kind * 0.05 })
-    if (p.muddy) { p.scratch(1.2); this.remark(L.patates.itchy) } else { p.giggle(); if (this.rules.limit > 1) this.remark(L.patates.clean) }
+    if (p.muddy) p.scratch(1.2); else p.giggle()
     this.showRopes(p)
   }
+  private chat(p: Potato): void { if (p.muddy) this.remark(L.patates.itchy); else if (this.rules.limit > 1) this.remark(L.patates.clean) }
   showRopes(p: Potato): void {
     const list = this.ropesOf(p)
     for (const r of list) this.machine.toRope(p.door, r.x, () => { r.swing(this.g.rnd.pick([-1, 1])); this.g.sfx('ding', { pitch: 1 + r.hook * 0.12, vol: 0.5 }) })
@@ -163,7 +205,7 @@ export class Bath {
   enable(on: boolean): void {
     for (const c of this.controls) c.enabled = on
     for (const r of this.ropes) r.drag.enabled = on
-    for (const s of this.spares) s.drag.enabled = on
+    for (const s of this.spares) s.enable(on)
   }
 
   // ------------------------------------------------------------------ ropes
@@ -186,7 +228,7 @@ export class Bath {
       if (!this.running && this.queue !== r) for (const p of this.standing) p.glow(null)
       this.g.after(0.9, () => { if (!this.ropes.some(x => x.pressed)) for (const p of this.standing) p.glance(null) })
     },
-    fire: (r: Rope) => this.pull(r),
+    fire: (r: Rope) => { this.tugs = 0; this.pull(r) },
   }
   /** Sparks run to everybody who belongs to the rope; what they wear lights up. */
   showGang(r: Rope): void {
@@ -251,6 +293,10 @@ export class Bath {
     }
     await Promise.all(down)
   }
+  /** Whoever swims or hangs on his cord hops back onto his trapdoor: the golden rope is for everybody, and nobody is left out. */
+  async muster(): Promise<void> {
+    await Promise.all(this.crew.filter(p => p.state !== 'up').map(p => p.hopUp(p.door * 0.03)))
+  }
   /** Trapdoor open, potato down. */
   async letGo(p: Potato, delay: number): Promise<void> {
     if (delay) await this.g.wait(delay)
@@ -279,7 +325,7 @@ export class Bath {
   }
   private hang(list: RopeSpec[]): void {
     this.clearQueue()
-    this.ropes = list.map(({ rule, hook }) => new Rope(this.g, this.scene, rule, hook, this.ropeCalls, this.cancelled))
+    this.ropes = list.map(({ rule, hook }) => new Rope(this.g, this.scene, rule, hook, this.ropeCalls))
   }
   setSpares(pics: Wear[]): void {
     const { g } = this
@@ -289,8 +335,8 @@ export class Bath {
         standing: () => (this.live ? this.standing : []),
         offer: (x, on) => { this.touch(); if (on) this.cancelHover(x); for (const p of this.crew) p.begging = on && p.state === 'up' && !p.wears.includes(x.wear) },
         tap: x => this.rules.spareTapped(x),
-        given: (p, what, off) => { this.regild(); this.rules.given?.(p, what); if (off.length) g.sfx('pop', { pitch: 0.8 }) },
-      }, this.cancelled)
+        given: (p, what, off) => { this.tugs = 0; this.regild(); this.rules.given?.(p, what); if (off.length) g.sfx('pop', { pitch: 0.8 }) },
+      })
       this.spares.push(s)
       this.curtains[niche].open()
       void s.appear(0.2 + niche * 0.12)

@@ -66,12 +66,13 @@ export class Memory {
     const wish = rnd.pick(WISHES), { ending } = spell(wish)
     const first = wishRound(wish, ending, realLetters(ending), { dots: true, open: wish === 'ay' ? 'T' : undefined })
     const riddle = d.easy >= 2, marks = riddle && d.solved >= 8 && d.sure ? 2 : 1, out = [first], guests = rnd.shuffle([...new Set(Object.values(WISHERS))].filter(w => w !== first.who))
-    let pool = allActs(riddle, marks).filter(a => !d.acts.includes(name(a)) && a.star !== wish)
+    // Nothing comes twice in one evening, not even with its parts swapped. Yesterday's acts and the wish only come back if nothing else is left.
+    let pool = allActs(riddle, marks)
     for (let i = 0; i < 2; i++) {
-      const a = rnd.pick(pool), need = [a.star, ...a.helpers].map(t => spell(t).ending), rest = (['UZ', 'AL', 'İL', 'AY'] as const).filter(e => !need.includes(e))
+      const fresh = pool.filter(a => !d.acts.includes(name(a)) && ![a.star, ...a.helpers].includes(wish)), a = rnd.pick(fresh.length ? fresh : pool), need = [a.star, ...a.helpers].map(t => spell(t).ending), rest = (['UZ', 'AL', 'İL', 'AY'] as const).filter(e => !need.includes(e))
       const endings = rnd.shuffle(riddle && marks === 1 ? [...need, rnd.pick(rest)] : need)
       out.push({ who: guests[i], act: { ...a, endings, riddle }, letters: allLetters })
-      pool = pool.filter(b => b.star !== a.star && b.helpers.every(h => !a.helpers.includes(h)))
+      pool = pool.filter(b => [b.star, ...b.helpers].every(t => t !== a.star && !a.helpers.includes(t)))
       d.acts.unshift(name(a))
     }
     d.acts.length = Math.min(10, d.acts.length)

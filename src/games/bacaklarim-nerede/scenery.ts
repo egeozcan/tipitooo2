@@ -1,6 +1,6 @@
 import { C, cut, darken, type Game, lighten, mix } from '../../kit'
 import { benchY, BENCH_FRONT } from './layout'
-import { ID, P, url } from './palette'
+import { ID, P, url, W } from './palette'
 
 const rect = (x: number, y: number, w: number, h: number, c: string, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`
 const ln = (d: string, c: string, w: number) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -48,5 +48,6 @@ export function bench(g: Game, clutter: boolean): string {
 /** In portrait the sets stand on a shelf above his head. */
 export const ledge = (g: Game): string => (g.portrait ? plank(-700, 780, 2400, 26, P.shelf) + rect(-700, 806, 2400, 12, C.ink).replace('/>', ' opacity=".18"/>') : '')
 
-/** A cart for whoever is new: a plank on two wheels, top edge at 0. */
-export const trolley = (): string => cut.rect(-118, 0, 236, 16, 8, '#A9764A', { sh: 4 }) + [-74, 74].map(x => `<g class="wheel" data-x="${x}"><circle r="17" fill="${C.ink}"/><circle r="10" fill="#8D8893"/><path d="M-10 0H10M0 -10V10" stroke="${C.ink}" stroke-width="3"/></g>`).join('')
+/** A cart for whoever is new, `n` sets wide: a plank on wheels, top edge at 0 and `CART` high. */
+export const CART = 39
+export const trolley = (n = 1): string => cut.rect(-n * W / 2 - 14, 0, n * W + 28, 16, 8, '#A9764A', { sh: 4 }) + [-1, 1].map(s => s * (n * W / 2 - 30)).map(x => `<g class="wheel" data-x="${x}"><circle r="17" fill="${C.ink}"/><circle r="10" fill="#8D8893"/><path d="M-10 0H10M0 -10V10" stroke="${C.ink}" stroke-width="3"/></g>`).join('')

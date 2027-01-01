@@ -36,15 +36,18 @@ function teapot(mood: Mood): string {
     put(1, -37, face(mood, 0.78))
 }
 /** Turned handle, sticking out to the right of (0, 0). */
-const handle = cut.rect(-4, -6, 12, 12, 3, darken(DOUGH, 0.4), { sh: 0 }) + cut.path('M6 -6C12 -13 20 -8 25 -7C31 -14 42 -9 42 0C42 9 31 14 25 7C20 8 12 13 6 6Z', RED, { sh: 3 }) + shine('M13 -5Q20 -4 24 -3', 3)
+const handle = cut.rect(-4, -5, 10, 10, 2, darken(DOUGH, 0.42), { sh: 0 }) + cut.path('M4 -9C9 -11 11 -6 14 -6C18 -12 30 -10 30 0C30 10 18 12 14 6C11 6 9 11 4 9Z', RED, { sh: 3 }) + shine('M18 -5Q21 -7 24 -4', 3)
+/** Flour that has settled on it, and a little of it still in the air. */
+const flour = (list: readonly (readonly [number, number, number])[]) => list.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 0.55).toFixed(1)}" fill="#fff" opacity=".85"/>`).join('')
 function rollingPin(mood: Mood): string {
   const foot = (x: number) => cut.path(`M${x - 10} 0Q${x - 10} -12 ${x} -12Q${x + 10} -12 ${x + 10} 0Z`, darken(RED, 0.2), { sh: 0 })
-  return foot(-16) + foot(18) + put(-30, -40, handle, '-1 1', 13, 'class="arm-1"') + put(30, -40, handle, 1, -13, 'class="arm1"') +
-    cut.path('M-28 -66H28Q37 -66 37 -38Q37 -8 28 -8H-28Q-37 -8 -37 -38Q-37 -66 -28 -66Z', DOUGH, { sh: 5 }) +
-    `<path d="M-36 -26H36Q35 -8 28 -8H-28Q-35 -8 -36 -26Z" fill="${darken(DOUGH, 0.15)}"/><path d="M8 -61H25M-31 -16H-16M14 -14H28" stroke="${darken(DOUGH, 0.26)}" stroke-width="3" stroke-linecap="round"/>` +
-    `<ellipse cx="-33" cy="-37" rx="4" ry="23" fill="${lighten(DOUGH, 0.35)}"/>` +
-    `<path d="M-24 -66C-18 -74 -10 -70 -8 -72C-2 -80 10 -78 12 -70C20 -74 26 -70 26 -66C20 -56 14 -62 6 -58C0 -54 -6 -62 -12 -59C-18 -57 -22 -60 -24 -66Z" fill="#fff"/>` +
-    '<circle cx="-30" cy="-80" r="3" fill="#fff"/><circle cx="24" cy="-84" r="2.500" fill="#fff"/>' + put(1, -36, face(mood, 0.85))
+  // Long and low like a real one, with the grain of the wood running along it.
+  return foot(-20) + foot(22) + put(0, -33, put(-46, 0, handle, '-1 1') + put(46, 0, handle) +
+    cut.path('M-38 -23Q0 -25 38 -23Q48 -22 48 0Q48 22 38 23Q0 25 -38 23Q-48 22 -48 0Q-48 -22 -38 -23Z', DOUGH, { sh: 5 }) +
+    `<path d="M-47 8Q0 14 47 8Q46 22 38 23Q0 25 -38 23Q-46 22 -47 8Z" fill="${darken(DOUGH, 0.15)}"/><path d="M-34 -18Q-10 -20 6 -19" stroke="${lighten(DOUGH, 0.4)}" stroke-width="5" stroke-linecap="round" fill="none"/>` +
+    `<path d="M-42 -6H-29M-44 2H-34M31 -10H43M35 -2H44M-16 19H8M20 18H32" stroke="${darken(DOUGH, 0.26)}" stroke-width="2.500" stroke-linecap="round"/>` +
+    flour([[22, -20, 7], [34, -17, 5], [12, -22, 4], [-40, -14, 4], [40, 9, 4], [-30, 15, 5], [-18, 20, 3]]) + put(0, 0, face(mood, 0.8)), 0.94, -7) +
+    '<circle cx="26" cy="-70" r="3.500" fill="#fff" opacity=".85"/><circle cx="40" cy="-64" r="2.500" fill="#fff" opacity=".85"/><circle cx="14" cy="-66" r="2.500" fill="#fff" opacity=".85"/>'
 }
 /** Nimet Hanım or Hikmet Bey from the chest up; the head's centre is at (0, -52). */
 export function customer(who: 'nimet' | 'hikmet', mood: Mood, look?: [number, number]): string {
@@ -96,8 +99,9 @@ export function peekArt(id: LumpId, mood: Mood = 'wow'): string {
       `<ellipse cx="62" rx="11" ry="31" fill="${BELL}"/><ellipse cx="64" rx="7" ry="23" fill="${THROAT}"/>` + put(30, -11, eyes(mood, 0.78, 14))
     case 'teapot': return cut.path('M-30 -27C20 -34 40 -20 42 0C40 18 20 27 -30 25Z', RED, { sh: 4 }) + cut.path('M30 12C56 14 52 -14 70 -22L80 -12C70 -6 72 24 38 25Z', RED, { sh: 3 }) + `<path d="M67 -24L82 -10" stroke="${darken(RED, 0.3)}" stroke-width="7" stroke-linecap="round"/>` +
       '<circle cx="-2" cy="-18" r="4" fill="#fff"/><circle cx="6" cy="17" r="4.500" fill="#fff"/>' + put(17, 1, face(mood, 0.62, { gap: 17 }))
-    case 'pin': return put(42, 0, handle, 1.1, -12, 'class="arm1"') +
-      cut.path('M-30 -27H24Q40 -27 40 -12V12Q40 27 24 27H-30Z', DOUGH, { sh: 4 }) + `<path d="M-30 12H40Q40 27 24 27H-30Z" fill="${darken(DOUGH, 0.16)}"/><path d="M-10 -27C2 -40 30 -36 36 -24C28 -14 22 -22 12 -19C4 -16 -4 -18 -10 -27Z" fill="#fff"/>` + put(15, 3, face(mood, 0.62, { gap: 16 }))
+    case 'pin': return put(43, 0, handle, 1.25) +
+      cut.path('M-30 -24Q10 -26 34 -24Q45 -23 45 0Q45 23 34 24Q10 26 -30 24Z', DOUGH, { sh: 4 }) + `<path d="M-30 9Q10 14 44 8Q43 23 34 24Q10 26 -30 24Z" fill="${darken(DOUGH, 0.16)}"/><path d="M-24 -7H-10M-26 2H-12M30 -14H40" stroke="${darken(DOUGH, 0.26)}" stroke-width="2.500" stroke-linecap="round"/>` +
+      flour([[-4, -20, 7], [10, -22, 4], [37, 11, 4], [-8, 17, 5]]) + put(15, 1, face(mood, 0.62, { gap: 16 }))
     case 'couple': return put(-30, 0, customer('hikmet', mood), 1, 90)
     case 'duck': return cut.circle(26, 2, 29, DUCK, { sh: 4 }) + put(25, 1, showerCap, 0.86, 8) + put(31, 5, eyes(mood, 0.7, 17)) + put(35, 14, beak(true), 0.8)
     case 'cheese': return cut.path('M-30 -26H20C40 -26 48 -14 48 0C48 14 40 26 20 26H-30Z', WHEEL, { sh: 4 }) + `<path d="M-30 -26H20C30 -26 38 -23 42 -17C34 -11 4 -9 -30 -12Z" fill="${CURD}"/>` +

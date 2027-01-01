@@ -9,6 +9,7 @@ export class Speech {
   /** The task that has not been heard to the end. */
   private owed: string | null = null
   private next: { text: string; until: number; still?: () => boolean } | null = null
+  private last = { text: '', at: -99 }
   /** What Tipi repeats. */
   task = ''
   constructor(private g: Game) { g.tick((_dt, now) => this.flush(now)) }
@@ -32,6 +33,8 @@ export class Speech {
   repeat(): void { if (this.task) this.speak(this.task, true) }
   forget(): void { this.owed = null; this.next = null }
   get quiet(): boolean { return !this.g.isTalking && !this.current && !this.next && !this.owed }
+  /** Just heard to its end: no need to say it again. */
+  fresh(text: string): boolean { return this.last.text === text && this.g.clock.now - this.last.at < 5 }
   /** For lines that the kit speaks by itself. */
   async cheer(text?: string): Promise<void> { this.owed = this.next = null; this.current = null; await this.g.cheer(text) }
 
@@ -39,7 +42,7 @@ export class Speech {
     const mine = (this.current = { text, task })
     void this.g.say(text).then(() => {
       if (this.current !== mine) return
-      this.current = null
+      this.current = null; this.last = { text, at: this.g.clock.now }
       if (this.owed === text) this.owed = null
     })
   }

@@ -58,8 +58,10 @@ export class Mattress {
     this.vSag += 6
     this.g.sfx('boing', { pitch: 0.8 })
     this.g.tone({ wave: 'triangle', from: 247, to: 240, dur: 0.8, vol: 0.2, vib: [9, 0.03] })
-    if (this.pin === 'shut') { void this.needle.wobble(26); this.jingle() }
+    if (this.pin === 'shut') this.rattle()
   }
+  /** The pin or its loose corner was brushed in passing. */
+  rattle(): void { if (this.pin === 'open') this.flutter(); else { void this.needle.wobble(26); this.jingle() } }
   jingle(): void { [0, 0.09, 0.2, 0.27].forEach((d, i) => this.g.note('bell', [93, 98, 91, 96][i], { vol: 0.13, delay: d, dur: 0.35 })) }
 
   /** The frill flops down and the pin swings into view, twice, then hangs still. */
@@ -92,7 +94,7 @@ export class Mattress {
   /** The loose corner, tapped. */
   flutter(): void { this.vFlap += 7; this.g.sfx('rustle'); this.g.sfx('swish', { vol: 0.5 }) }
   /** Where the hand takes hold of the loose corner. */
-  get corner(): Pt { const l = this.lay(); return { x: l.pinZone.x - 10, y: l.pinZone.y } }
+  get corner(): Pt { const l = this.lay(); return { x: l.pinZone.x - 10, y: l.pinZone.y + 8 } }
 
   /** Out from under everything, never to be seen again. */
   shoot(dir: number): void {

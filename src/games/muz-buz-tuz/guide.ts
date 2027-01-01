@@ -37,15 +37,20 @@ export class Guide {
   private counted = false
   private key = ''
   private nextTurn = 0
+  /** How often the hand has shown this step, and how many steps ago the line that goes with it was said. */
+  private hands = 0
+  private mute = 9
   constructor(private w: World) {
     const { g } = w
     g.hintAfter = Infinity
     g.tick(dt => this.tick(dt))
-    g.onHelp(() => { this.stronger(); return true })
+    // Tipi was tapped. In the middle of a show the hand has nothing to point at: it comes later by itself.
+    g.onHelp(() => { if (this.level < 2 && !this.led?.move()) w.say.repeat(); else this.stronger(); return true })
     w.helped = () => this.finish()
   }
-  lead(led: Led | null): void { this.led = led; this.reset(); this.turns = 0; this.spent = 0; this.counted = false }
-  private reset(): void { this.level = 0; this.since = 0; this.others = 0; this.nextTurn = 0 }
+  /** A new task: whatever quiet there was belongs to the old one. */
+  lead(led: Led | null): void { this.led = led; this.reset(); this.turns = 0; this.spent = 0; this.counted = false; this.w.quiet = 0 }
+  private reset(): void { this.level = 0; this.since = 0; this.others = 0; this.nextTurn = 0; this.hands = 0 }
   /** A word has come up. `wanted`: it was a step in the right direction. */
   word(wanted: boolean): void { this.since = 0; if (wanted) this.reset(); else this.others++ }
 
@@ -54,7 +59,7 @@ export class Guide {
     if (!led || !goal) { this.key = ''; return }
     this.spent += dt
     const key = goal.do + (goal.do === 'letter' ? goal.word : '')
-    if (key !== this.key) { this.key = key; this.level = Math.min(this.level, 1); this.nextTurn = 0 }
+    if (key !== this.key) { this.key = key; this.level = this.hands = 0; this.nextTurn = 0; this.mute = 9 }
     // Whoever taps everything at once never has a quiet moment: his next touch does it.
     if (this.others >= 6 && !led.loose && this.level < 3) { this.level = 3; if (goal.do === 'letter') w.machine.lean(spell(goal.word).letter!) }
     if (w.isBusy || w.g.input.busy) return
@@ -62,14 +67,16 @@ export class Guide {
     const first = led.after?.() ?? 6
     if (this.level < 1 && w.quiet > first) { this.hand(); return }
     if (led.loose) { if (w.quiet > first + 8) { w.quiet = 0; this.level = 0 } return }
+    // The very first move of the evening is shown early, and once more.
+    if (first < 3 && this.level === 1 && this.hands === 1 && w.quiet > first + 5) { this.hand(); return }
     if (this.level < 2 && (w.quiet > 12 || this.since > (this.late ? 9 : 20) || this.others >= (this.late ? 1 : 2))) { this.stronger(); return }
     if (this.level >= 2) { this.nextTurn -= dt; if (this.nextTurn <= 0) this.turn(goal) }
   }
   private hand(): void {
-    this.level = Math.max(1, this.level)
-    const line = this.led?.line()
-    if (line && this.w.say.quiet) this.w.say.now(line)
-    void this.w.g.showHint()
+    const { w } = this, line = this.led?.line()
+    this.level = Math.max(1, this.level); this.hands++
+    if (line && w.say.quiet) { if (!w.say.fresh(line)) w.say.now(line); this.mute = 0 }
+    void w.g.showHint()
   }
   /** Tipi was tapped, or the hand was not enough. */
   private stronger(): void {
@@ -86,7 +93,7 @@ export class Guide {
     this.nextTurn = 6
     this.turns++
     if (this.turns > (this.late ? 0 : 2)) this.level = 3
-    if (goal.do === 'ending') { void machine.endingSprite.pop(1.1); void g.showHint(); if (w.say.quiet) w.say.soon(led!.line() ?? '', 1); return }
+    if (goal.do === 'ending') { void machine.endingSprite.pop(1.1); void g.showHint(); if (++this.mute > 2 && w.say.quiet) { this.mute = 0; w.say.soon(led!.line() ?? '', 1) } return }
     if (!this.counted) { this.counted = true; led!.turned?.() }
     if (goal.do === 'empty') {
       const s = machine.gapSprite

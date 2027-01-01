@@ -60,8 +60,6 @@ export class Garland {
     }
     this.playing = false
   }
-  /** Each doll in the middle of its place on the string. */
-  get middle(): { x: number; y: number } { return { x: this.g.W / 2, y: this.g.pos(260, 380) } }
 
   tick(dt: number, now: number): void {
     if (!this.root.visible) return

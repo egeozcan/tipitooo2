@@ -129,11 +129,11 @@ function riza(k: (c: string) => string, f: (name: string, flat: string) => strin
 function naciye(k: (c: string) => string, f: (name: string, flat: string) => string): Person {
   const skin = k(SKIN.naciye), check = f('check', TOMATO), plum = k('#7E3F74'), apron = k('#FFF6DF'), wood = k('#C98A4B'), hair = k('#3B2430')
   const clog = `<g>${ln('M0 -26V-6', skin, 22)}${cut.path('M-24 4Q-24 -8 -10 -8H14Q36 -8 38 6V12H-24Z', wood, { sh: 0 })}${p('M-24 10H38V13H30V20H16V13H-6V20H-20V13H-24Z', k('#8F5A2C'))}${p('M-14 -8Q4 -24 22 -8L26 2H-16Z', k('#F6C445'))}</g>`
-  const apronD = 'M-34 -28Q0 -20 34 -28Q46 20 48 66Q36 78 24 68Q12 80 0 70Q-12 80 -24 68Q-36 78 -48 66Q-46 20 -34 -28Z'
+  const apronD = 'M-34 -28Q0 -20 34 -28Q46 20 48 66Q36 78 24 68Q12 80 0 70Q-12 80 -24 68Q-36 78 -48 66Q-46 20 -34 -28Z', pocket = cut.rect(-19, 24, 38, 28, 9, check, { sh: 0 })
   return {
     tail: '', tailAt: [0, 0], tailOn: 'body',
-    torso: p('M-27 -88Q0 -98 27 -88Q52 -80 53 -36V4H-53V-36Q-52 -80 -27 -88Z', plum) + p('M-20 -91Q0 -66 20 -91Q0 -98 -20 -91Z', skin) +
-      ln('M-24 -28L-26 -86M24 -28L26 -86', apron, 9) + p('M-26 -64Q0 -58 26 -64L34 -26H-34Z', apron) + cut.path(apronD, apron, { sh: 0 }) + ln('M-46 -8Q0 8 46 -8', k('#F2A93B'), 8),
+    torso: p('M-27 -88Q0 -98 27 -88Q52 -80 53 -36V-6Q53 4 43 4H-43Q-53 4 -53 -6V-36Q-52 -80 -27 -88Z', plum) + p('M-20 -91Q0 -66 20 -91Q0 -98 -20 -91Z', skin) +
+      ln('M-24 -28L-26 -86M24 -28L26 -86', apron, 9) + p('M-26 -64Q0 -58 26 -64L34 -26H-34Z', apron) + cut.path(apronD, apron, { sh: 0 }) + pocket + ln('M-50 -9Q0 9 50 -9', k('#F2A93B'), 8),
     skull: p('M-50 10C-58 -30 -34 -52 0 -52C34 -52 58 -30 50 10Q52 34 38 38Q0 20 -38 38Q-52 34 -50 10Z', hair) + cut.circle(0, 0, 47, skin, { sh: 4 }) +
       p('M-44 -4Q-30 -34 2 -30Q-10 -14 -26 -14Q-36 -12 -44 -4ZM44 -4Q34 -32 -2 -30Q12 -14 28 -14Q38 -12 44 -4Z', hair) + dot(-46, 24, 5, k('#F6C445')) + dot(46, 24, 5, k('#F6C445')),
     // Her odd detail: the rolling pin lives in the knot of her bandana.
@@ -145,8 +145,8 @@ function naciye(k: (c: string) => string, f: (name: string, flat: string) => str
     prop: PAN(k),
     front: '',
     legs: `<g data-j="footL"><g transform="scale(-1 1)">${clog}</g></g><g data-j="footR">${clog}</g>` +
-      `<g data-j="hips">${cut.path('M-53 -60H53Q58 -10 66 40Q78 110 58 160Q36 172 18 160Q12 130 0 96Q-12 130 -18 160Q-36 172 -58 160Q-78 110 -66 40Q-58 -10 -53 -60Z', check, { sh: 5 })}${ln('M-56 160Q-38 170 -20 160M56 160Q38 170 20 160', k('#C73A28'), 9)}` +
-      `${ln('M0 96Q-3 78 0 66', k('#C73A28'), 4)}${cut.path(apronD, apron, { sh: 4 })}${cut.rect(-19, 24, 38, 28, 9, check, { sh: 0 })}</g>`,
+      `<g data-j="hips">${cut.path('M-36 -16H36Q53 -16 56 0Q60 18 66 40Q78 110 58 160Q36 172 18 160Q12 130 0 96Q-12 130 -18 160Q-36 172 -58 160Q-78 110 -66 40Q-60 18 -56 0Q-53 -16 -36 -16Z', check, { sh: 5 })}${ln('M-56 160Q-38 170 -20 160M56 160Q38 170 20 160', k('#C73A28'), 9)}` +
+      `${ln('M0 96Q-3 78 0 66', k('#C73A28'), 4)}<g data-j="apron">${cut.path(apronD, apron, { sh: 4 })}${pocket}</g></g>`,
   }
 }
 /** The pan sits in her hand at 0,0; the gözleme in it is `.dough`, so that it can be thrown. */

@@ -4,6 +4,7 @@ import type { Guide } from './guide'
 import { drawingInWindow, passerAt, strapAt, ustaInWindow, wallWindow } from './layout'
 import { L } from './lines'
 import { KINDS, Passer } from './passers'
+import { H } from './palette'
 import type { Who } from './people'
 import { Drawing, outcome, possible, same, towards, type Plan } from './plans'
 import type { Memory } from './memory'
@@ -29,7 +30,9 @@ export class ShopWindow {
   private throws = 0
   private swaps = 0
   private hinted = false
+  /** Seconds that everybody has been whole for, counted once the old lady has looked in. */
   private wholeFor = 0
+  private begun = false
   private drawing: Drawing | null = null
   private lastPlan: Plan | null = null
   private awningS!: Sprite; private shutterS!: Sprite; private duskS!: Sprite; private chainS!: Sprite; private strapS: Sprite | null = null
@@ -52,6 +55,8 @@ export class ShopWindow {
     wall.moveTo(() => wallWindow(g))
     cast.forEach((w, c) => { wall.add(w, 'body', c, 0); wall.add(w, 'legs', c, 1) })
     usta.moveTo(() => ustaInWindow(g))
+    // Beside the sets he has the sill in front of him, above them the lid of the upper one.
+    usta.table = () => { const p = wallWindow(g); return g.portrait ? p.y - p.s * H : sill(g) }
     g.onLayout(() => { const p = ustaInWindow(g); usta.standBehind((sill(g) - p.y) / p.s) })
     this.shutterS = g.add('', { layer: 'front', inert: true })
     this.chainS = g.add('', { layer: 'front', inert: true, alpha: 0 })
@@ -62,7 +67,7 @@ export class ShopWindow {
 
   /** Resolves when the shutter is down. */
   async open(): Promise<void> {
-    const { g, wall, talk, guide } = this.s
+    const { g, wall, usta, talk, guide } = this.s
     wall.hooks = {
       grabbed: () => guide.touched(),
       dropped: r => { if (r === 'swap') this.swaps++ },
@@ -71,11 +76,11 @@ export class ShopWindow {
     }
     wall.pieces.forEach(p => { if (p.who === 'naciye' && p.part === 'body') void g.tween(p, { pan: 1 }, { d: 0.5 }) })
     this.passers.forEach((p, i) => void g.wait(i * 0.22).then(() => p.walk(0, 1.1)).then(() => { if (p.is('walk')) p.do('stand') }))
-    void talk.now(L.topuzlu.bored)
+    // Nuri Usta may still be praising the cheese. Then she lets him finish, and his pat waits for her.
+    const begin = () => { if (this.closed || this.begun) return; this.begun = true; this.wholeFor = 1; if (!this.swaps && !this.throws && !this.flying) void talk.now(L.topuzlu.bored) }
+    if (usta.eating) void g.until(() => !g.isTalking).then(begin); else begin()
     guide.set({ kind: 'scene', next: () => this.next(), help: () => this.help(), idle: { after: 5, fn: () => { if (this.swaps || this.hinted) return; this.hinted = true; void g.say(L.tipi.mix); guide.demo(this.swapMove()) } } })
     g.tick(dt => this.frame(dt))
-    // The first pat shows the joke; a child who was quicker needs no showing.
-    g.after(1, () => { if (!this.swaps && !this.throws) void this.pat() })
     g.after(OPEN, () => this.wantStrap())
     await new Promise<void>(r => { this.done = r })
   }
@@ -93,7 +98,8 @@ export class ShopWindow {
     })
     band.play(voices)
     const whole = [0, 1, 2].every(c => wall.matches(c)) && wall.calm && !this.flying
-    this.wholeFor = whole ? this.wholeFor + dt : 0
+    this.wholeFor = !whole ? 0 : this.begun ? this.wholeFor + dt : this.wholeFor
+    // The first pat comes after one second and shows the joke; a child who was quicker needs no showing.
     if (this.wholeFor > 2) { this.wholeFor = 0; void this.pat() }
   }
   /** Somebody sees a new picture: boredom under a whole person, else a scratch of the head, and off they go. */
@@ -131,7 +137,7 @@ export class ShopWindow {
   private touched(p: Piece): boolean {
     this.s.guide.touched()
     if (p.who !== 'naciye' || p.part !== 'body') return false
-    if (this.flying || this.closed || this.s.wall.locked) return false
+    if (this.flying || this.closed || this.s.wall.locked || !this.s.wall.calm) return false
     void this.throw(p)
     return true
   }

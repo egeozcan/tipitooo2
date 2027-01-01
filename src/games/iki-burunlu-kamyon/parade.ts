@@ -37,13 +37,18 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
   const scene = g.add('', { inert: true })
   const list = rung.slice(-6), dancers: Real[] = [], box = g.add(''), busy = new Set<Real>()
   const size = (d: Double) => Math.min(286 / sizeOf(d).w, 150 / sizeOf(d).h, 0.6)
-  const gul = g.add(usta({ look: [0.6, -0.6] }), { inert: true }).idle('breathe', 0.5, 4.5)
+  const gul = g.add(usta({ look: [0.6, -0.6] }), { hitRect: [-100, -310, 200, 322] }).idle('breathe', 0.5, 4.5)
   const drummers = g.add(drumCart(true) + put(-88, 12, cat(1, 'glad'), { s: 0.62 }), { hit: 90 })
   const gong = g.add(bell(), { hit: 64 })
   const pull = g.add(handle(), { hitRect: [-65, -58, 130, 112] })
-  curtain.toFront(); pull.toFront()
+  pull.visible = false
+  curtain.toFront()
   const spot = (i: number) => layout(g).parade[i]
-  let drumming = 0
+  // Ends the parade. Made before anything can be touched, so that no pull is ever lost.
+  let drumming = 0, closing = false, close: () => void = () => {}
+  const closed = new Promise<void>(r => { close = r })
+  /** The handle hangs there, ready to be pulled. */
+  let hung = false
   const place = () => {
     scene.draw(square(g) + lights(g))
     dancers.forEach((r, i) => { const p = spot(i); r.root.stop().at(p.x, p.y + 62); r.root.scale = size(r.d); r.root.rot = 0 })
@@ -52,11 +57,12 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
     drummers.at(...g.pos<[number, number]>([470, 628], [350, 868])); drummers.scale = g.pos(1.18, 1.35)
     const b = layout(g).bell
     gong.at(b.x, b.y); gong.scale = b.s
+    if (closing) return
     pull.stop().at(layout(g).handle.x, layout(g).handle.y)
     if (!pull.held) { v0.down = 0; hang() }
   }
 
-  let fav = list[list.length - 1], crowned: Real | null = null, taps = 0, closing = false, closed: () => void = () => {}
+  let fav = list[list.length - 1], crowned: Real | null = null, taps = 0
   const crown = (r: Real) => {
     if (crowned !== r) { crowned?.adorn(false); r.adorn(); crowned = r; fav = r.d }
   }
@@ -73,6 +79,9 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
   }
   g.tap(gong, () => { g.sfx('can'); void gong.squash(0.2); g.fx.ring(gong.x, gong.y, 110, C.lemon); void all() })
   g.tap(drummers, () => { void drummers.squash(0.2); g.note('darbuka', 90, { vol: 0.9 }); g.note('tom', 41, { vol: 0.9 }); g.sfx('miyav', { pitch: 1.3, vol: 0.5 }) })
+  // Gülbahar looks at whoever touches her, slowly, and raises one eyebrow.
+  let away: (() => void) | null = null
+  g.tap(gul, () => { away?.(); gul.draw(usta({ look: [0, 0.3], brow: true })); void gul.squash(-0.05); g.sfx('tap', { pitch: 0.5 }); away = g.after(1.8, () => gul.draw(usta({ look: [0.6, -0.6] }))) })
 
   // The only way out: a red handle that has to be pulled, and pulled far.
   let from = 0
@@ -84,13 +93,23 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
       v0.down = dy / (g.view.y + g.view.h + 40 - 84); hang()
       return { x: layout(g).handle.x, y }
     },
-    onEnd: () => {
+    onEnd: cancelled => {
       const dy = pull.y - from
       pull.stop()
-      if (dy >= PULL) { closing = true; ctl.enabled = false; closed(); return }
+      if (dy >= PULL && !cancelled) { closing = true; ctl.enabled = false; close(); return }
       if (dy > 4) g.sfx('kepenk', { vol: 0.6 })
       void pull.to({ y: from }, { d: 0.5, ease: 'bounce', onUpdate: () => { if (closing) return; v0.down = (pull.y - from) / (g.view.y + g.view.h + 40 - 84); hang() } })
     } })
+  ctl.enabled = false
+  /** It drops out of the shutter only once there is something to be seen: nobody shuts the shop on an empty square. */
+  const letDown = async () => {
+    const { x, y } = layout(g).handle
+    pull.visible = true; pull.at(x, y - 120)
+    g.sfx('kepenk', { pitch: 1.3, vol: 0.5 })
+    await pull.to({ y }, { d: 0.55, ease: 'bounce' })
+    pull.toFront()
+    hung = ctl.enabled = true
+  }
 
   const offPlace = g.onLayout(place)
   g.music('parade')
@@ -100,17 +119,19 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
   const beat = g.every(0.577, () => { drumming++; void drummers.squash(drumming % 2 ? 0.07 : 0.12); g.note('darbuka', drumming % 4 === 3 ? 130 : 90, { vol: 0.35, music: true }) })
 
   // One every 0.6 s, the back row first, towards us.
+  let here = 0
   void (async () => {
     for (const [i, d] of list.entries()) {
       if (closing) return
       const p = spot(i), r = new Real(g, d, { x: g.W / 2 + (p.x - g.W / 2) * 0.35, y: g.pos(238, 274), scale: size(d) * 0.16, parent: box })
       dancers.push(r); busy.add(r)
-      r.root.setHit([-Math.max(r.w, 62 / size(d)), -TALL + 10, 2 * Math.max(r.w, 62 / size(d)), TALL + 10])
+      const wide = Math.max(r.w, 62 / size(d)), tall = Math.max(TALL + 10, 120 / size(d))
+      r.root.setHit([-wide, 20 - tall, 2 * wide, tall])
       const ctl = g.tap(r.root, () => tapped(r))
       ctl.enabled = false
       horn(g, d.id, 2, { dur: 0.16, vol: 0.14 })
       r.edgeOn()
-      void r.crab({ x: p.x, y: p.y + 62, scale: size(d) }, { sec: 0.8 }).then(() => { busy.delete(r); if (!r.gone) { ctl.enabled = true; r.edgeOn(false); void r.root.to({ x: spot(i).x, y: spot(i).y + 62 }, { d: 0.15 }); r.root.idle(i % 2 ? 'bob' : 'sway', i % 2 ? 1.1 : 0.9, 1.154) } })
+      void r.crab({ x: p.x, y: p.y + 62, scale: size(d) }, { sec: 0.8 }).then(() => { busy.delete(r); if (++here === Math.min(3, list.length)) void letDown(); if (!r.gone) { ctl.enabled = true; r.edgeOn(false); void r.root.to({ x: spot(i).x, y: spot(i).y + 62 }, { d: 0.15 }); r.root.idle(i % 2 ? 'bob' : 'sway', i % 2 ? 1.1 : 0.9, 1.154) } })
       await g.wait(0.6)
     }
   })()
@@ -118,16 +139,16 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
   const untried = () => dancers.find((r, i) => !busy.has(r) && r !== crowned && i >= taps % Math.max(1, dancers.length)) ?? dancers.find(r => !busy.has(r))
   g.nextMove(() => {
     if (closing) return null
-    if (taps >= 3) { const h = layout(g).handle; return { drag: [pull as Sprite, { x: h.x, y: h.y + 260 }] } }
+    if (taps >= 3 && hung) { const h = layout(g).handle; return { drag: [pull as Sprite, { x: h.x, y: h.y + 260 }] } }
     const r = untried(); if (!r) return null
     const c = r.root; return { tap: { x: c.x, y: c.y - 50 } }
   })
   g.hintAfter = 6.5
-  g.onHelp(() => { void g.instruct(taps >= 3 ? SAY.tipi.shutter : SAY.tipi.parade); void g.showHint(); return true })
+  g.onHelp(() => { void g.instruct(taps >= 3 && hung ? SAY.tipi.shutter : SAY.tipi.parade); void g.showHint(); return true })
   let told = false
-  const tell = g.every(0.5, () => { if (taps >= 3 && !told && !g.isTalking) { told = true; void g.instruct(SAY.tipi.shutter) } })
+  const tell = g.every(0.5, () => { if (taps >= 3 && hung && !told && !g.isTalking) { told = true; void g.instruct(SAY.tipi.shutter) } })
 
-  await new Promise<void>(r => { closed = r })
+  await closed
   tell(); beat()
   g.sfx('kepenk')
   void pull.to({ y: g.view.y + g.view.h + 160 }, { d: 0.5, ease: 'in' })

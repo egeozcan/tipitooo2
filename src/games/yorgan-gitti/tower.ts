@@ -54,6 +54,8 @@ export class Tower {
   held: { floor: Floor; pull: number } | null = null
   /** Set by whoever slides her directly. */
   herPull = 0
+  /** On which side a single head looks out. */
+  sideOf: (f: Floor) => -1 | 1 = f => f.side
   /** Switches the lumps' shoving off, e.g. in the finale. */
   still = false
   /** Called when a falling group hits the rest: how many layers, how far they fell. */
@@ -86,15 +88,16 @@ export class Tower {
     })
     const quilt = g.add(quiltArt(l.quiltW, l.quiltH, pattern), { parent: row })
     const f: Floor = { pattern, lump, side, peek, jolted, row, quilt, heads, eyes: g.add(EYES, { parent: row }), body: new Body(), grow: 1, show: 0 }
+    this.turn(f)
     this.dress(f)
     return f
   }
+  /** Those two always look out at both ends. */
+  private turn(f: Floor): void { if (f.lump !== 'couple') f.heads[0].data.side = this.sideOf(f) }
   /** Redraw what sticks out of a quilt. */
   dress(f: Floor, peek = f.peek): void {
     f.peek = peek
     f.eyes.visible = peek === 'blink'
-    // Whoever wants the door looks for it where Pamuk isn't in the way.
-    if (f.lump !== 'couple') f.heads[0].data.side = peek === 'stray' && this.lay().portrait ? -1 : f.side
     for (const h of f.heads) {
       const s: number = h.data.side
       h.visible = peek !== 'blink'
@@ -141,6 +144,14 @@ export class Tower {
       const q = this.local(f.body, p), out = f.peek !== 'blink' && f.heads.some(h => h.data.side === Math.sign(q.x)) ? 86 : 30
       return Math.abs(q.x) <= l.quiltW / 2 + out && q.y <= 4 && q.y >= -f.body.at.h
     }) ?? null
+  }
+  /** Whose head is drawn under a point, and where its middle is. */
+  headAt(p: Pt): { floor: Floor; at: Pt } | null {
+    for (const f of this.floors) if (f.peek !== 'blink') for (const h of f.heads) {
+      const b = f.body.at, q = this.local(f.body, p), x = h.data.side * (this.lay().quiltW / 2 + 28), y = -b.h * 0.52
+      if (((q.x - x) / 48) ** 2 + ((q.y - y) / 40) ** 2 < 1) return { floor: f, at: { x: p.x - (q.x - x), y: p.y - (q.y - y) } }
+    }
+    return null
   }
   onHer(p: Pt): boolean {
     const q = this.local(this.herBody, p), s = this.lay().her
@@ -265,7 +276,7 @@ export class Tower {
   /** New art after a turn of the screen. */
   relayout(): void {
     const l = this.lay()
-    for (const f of this.floors) f.quilt.draw(quiltArt(l.quiltW, l.quiltH, f.pattern))
+    for (const f of this.floors) { f.quilt.draw(quiltArt(l.quiltW, l.quiltH, f.pattern)); this.turn(f) }
   }
 }
 

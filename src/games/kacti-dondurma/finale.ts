@@ -50,11 +50,15 @@ export async function babyWins(w: World, trick: Trick | null): Promise<void> {
   noises.ting(LAST_NOTE, 0.6); g.note('bell', 'C4', { dur: 2, vol: 0.5 }); g.sfx('lop')
   g.burst(m.x, m.y, { n: 16, shape: ['heart', 'drop'], colors: [cone.flavour, '#FF8FB1', '#FFFDF7'], power: 400, size: 20 })
   void baby.eat()
-  for (const p of people) void p.snapAir({ keepRed: true, sound: () => noises.honk(p.look.pitch) })
+  // Six mouths snap at air and six noses go düt, one after the other from the pram outwards. This is what the whole session was for: let it be seen.
+  const near = [...people].sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))
+  near.forEach((p, i) => g.after(i * 0.06, () => void p.snapAir({ keepRed: true, hold: 2, sound: () => noises.honk(p.look.pitch) })))
   kamil.wag(); kamil.chase()
-  await g.wait(0.2)
+  w.meanwhile = () => ({ tap: baby.headAt })
+  await g.wait(0.25)
   talk.line(L.gelin.baby)
-  await g.wait(0.1)
+  await g.wait(1)
+  w.meanwhile = null
 }
 
 /** Now everybody gets one: a single sweep can serve all six. */

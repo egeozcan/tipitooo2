@@ -10,7 +10,7 @@ export interface Bending {
   onGrab?: (st: Statue, part: Part) => void
   /** A limb that holds was pulled. */
   onHeld?: (st: Statue, part: Part) => void
-  /** Taps lead home, and a limb let go in the middle rolls there. */
+  /** Taps lead home, and a wrong limb let go in the middle rolls there. */
   helps?: (st: Statue, part: Part) => boolean
 }
 const DUST = ['#FFFDF7', '#E3E8EE', '#C9D3DC']
@@ -95,7 +95,8 @@ export function gripLimb(h: Hall, st: Statue, part: Part, p: Pt, on: Bending): G
       if (tap) n = h.tapped(part, st) ? st.nextNotch(part, !!on.helps?.(st, part)) : start
       else {
         n = part === 'leg' ? footNotchFrom(start, goal) : notchFrom(start, goal.x)
-        if (n === 1 && on.helps?.(st, part)) n = st.home.pose[part]
+        // A limb that stood right stays where the child puts it: only gold goes back.
+        if (n === 1 && start !== st.home.pose[part] && on.helps?.(st, part)) n = st.home.pose[part]
       }
       setLimb(h, st, part, n)
       fig.express('smile')

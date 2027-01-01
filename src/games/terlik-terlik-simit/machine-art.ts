@@ -54,9 +54,12 @@ const chimney = () => `<g transform="translate(78 -128) rotate(10)">${cut.path('
   cut.path('M-20 -62H20C28 -44 26 -24 14 -20H-14C-26 -24 -28 -44 -20 -62Z', C.teal, { sh: 4 }) + `<path d="M-16 -54C-20 -44 -19 -34 -14 -28" fill="none" stroke="${lighten(C.teal, 0.45)}" stroke-width="5" stroke-linecap="round"/>` +
   `<g class="lid">${cut.path('M-19 -62C-16 -74 16 -74 19 -62Z', darken(C.teal, 0.14), { sh: 2 })}<circle cy="-74" r="5" fill="${C.marigold}"/></g></g></g>`
 
-/** The arm that holds the hub, and the hub itself. */
+/**
+ * The arm that holds the hub, and the hub itself. It comes down from the mudguard at 45 degrees: there neither two nor
+ * three holes ever come to rest, and an empty hole is what the child has to see.
+ */
 export const yokeArt = (): string =>
-  cut.stroke(`M${-DRUM_R - 20} 0H0`, P.vis, 22, { sh: 5 }) + `<path d="M${-DRUM_R - 14} -5H-30" stroke="${P.visLight}" stroke-width="5" stroke-linecap="round"/>` +
+  cut.stroke('M-95 -95L0 0', P.vis, 20, { sh: 5 }) + `<path d="M-80 -87L-26 -33" stroke="${P.visLight}" stroke-width="5" stroke-linecap="round"/>` + bolt(-95, -95, 6) +
   cut.circle(0, 0, 27, P.vis, { sh: 4 }) + `<circle r="17" fill="${P.visShade}"/>` + [0, 1, 2, 3, 4].map(i => { const a = (i / 5) * Math.PI * 2 - Math.PI / 2; return bolt(+(Math.cos(a) * 17).toFixed(1), +(Math.sin(a) * 17).toFixed(1), 4) }).join('')
 
 /** Dudu Hanım's brake lever. It stands at 0,0 and comes off in the finale. */

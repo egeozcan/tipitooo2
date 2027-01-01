@@ -22,6 +22,8 @@ export class Round implements Scene {
   private stopped = -1
   private braking = false
   private wrongHere = false
+  /** The empty hole has to be asked for aloud at the next stop. */
+  private askAloud = true
   private finished: () => void = () => {}
   private smoothed = false
 
@@ -102,11 +104,13 @@ export class Round implements Scene {
     const first = this.stopped === -1 && this.tries === 1 && !this.braking
     this.braking = true
     // Stopping is part of this drum and never counts. Only an object that the child has put in here and that is wrong does.
-    if (this.wrongHere) { this.tries++; this.wrongHere = false }
+    if (this.wrongHere) { this.tries++; this.wrongHere = false; this.askAloud = true }
     else if (this.stopped === cell && !roller.slots[slot]) g.miss()
     this.stopped = cell
     if (roller.slots[slot]) w.sendHome(slot)
-    void g.instruct(first ? L.tipi.swap : L.tipi.empty)
+    // Once said, the squeaking brake and the glowing hole ask for themselves until something goes wrong.
+    if (first) void g.instruct(L.tipi.swap)
+    else { void g.instruct(L.tipi.empty, { silent: !this.askAloud }); this.askAloud = false }
     w.glow.show(slot, roller.origin + cell, 2.2)
     void this.rescue()
   }
@@ -161,15 +165,17 @@ export class Round implements Scene {
   }
   /** The paint swells in front of the odd print: gluk? And back it goes. */
   private async gulp(cell: number, before: Kind | null, show: Show): Promise<void> {
-    const { g, street } = this.w, q = geo(g), p = street.middle(cell)
-    const c = PAINT[before ?? 'terlik'], drop = g.add(`<path d="M-34 4C-38 -26 -14 -36 4 -34C30 -32 40 -12 35 8C30 30 -28 32 -34 4Z" fill="${c}"/><ellipse cx="-10" cy="-16" rx="11" ry="6" fill="#fff" opacity=".6" transform="rotate(-24 -10 -16)"/>`, { layer: 'back', x: p.x - q.cell * 0.55, y: q.mid, scale: 0.1, inert: true })
+    const { g, street } = this.w, at = { x: -0.55, size: 0.1 } // in cells from the middle of its own, wherever that is on the stage
+    const c = PAINT[before ?? 'terlik'], drop = g.add(`<path d="M-34 4C-38 -26 -14 -36 4 -34C30 -32 40 -12 35 8C30 30 -28 32 -34 4Z" fill="${c}"/><ellipse cx="-10" cy="-16" rx="11" ry="6" fill="#fff" opacity=".6" transform="rotate(-24 -10 -16)"/>`, { layer: 'back', inert: true })
+    const stay = () => { const q = geo(g), p = street.middle(cell); drop.at(p.x + at.x * q.cell, p.y); drop.scale = at.size * q.print }, off = g.tick(stay)
+    stay()
     g.tone({ from: 170, to: 520, dur: 0.3, vol: 0.24, vib: [9, 0.08] })
-    void drop.to({ x: p.x, scale: 1.15 * q.print }, { d: 0.32, ease: 'back' })
+    void g.tween(at, { x: 0, size: 1.15 }, { d: 0.32, ease: 'back' })
     await show.wait(0.36)
     void drop.squash(0.35); g.sfx('bubble', { pitch: 0.7 })
     await show.wait(0.24)
     g.sfx('slideDown', { pitch: 1.3, vol: 0.7 })
-    void drop.to({ x: p.x - q.cell, scale: 0 }, { d: 0.16, ease: 'in' }).then(() => drop.remove())
+    void g.tween(at, { x: -1, size: 0 }, { d: 0.16, ease: 'in' }).then(() => { off(); drop.remove() })
     await show.wait(0.1)
   }
   /** The empty slot is the question. */

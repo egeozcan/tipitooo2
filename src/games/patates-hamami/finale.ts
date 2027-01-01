@@ -8,6 +8,7 @@ import type { Potato } from './potato'
 import { foamBand, puffArt } from './props-art'
 import { nineEight, SLEEPY } from './sound'
 import type { Tellak } from './tellak'
+import type { Wear } from './wear'
 
 export type PoseName = 'pyramid' | 'fan' | 'feet' | 'star'
 export const POSES: readonly PoseName[] = ['pyramid', 'fan', 'feet']
@@ -50,7 +51,9 @@ export class Finale {
     bath.live = false; bath.clearQueue(); bath.cancelHover(); bath.enable(false)
     this.hints.follow({ best: () => this.best(), show: () => {} }, 5)
     bath.say(L.tellak.everybody); golden.swing(2); bath.hall.ting()
+    await bath.muster()
     await bath.plunge(bath.gang(golden), golden)
+    // All are under by now.
     for (const p of bath.crew) { p.take(); p.sprite.visible = false }
     const surface = g.surface({ down: p => this.touch(p), move: p => this.wipe(p) })
     if (o.first) await this.silence()
@@ -177,8 +180,13 @@ export class Finale {
       if (near.filter(f => f.gone).length >= near.length * SHARE) this.free(a)
     }
   }
-  /** Whether a puff would still hide part of somebody who is out. Tellak is a head taller, leaves not counted. */
-  private covers(f: Puff, a: Actor): boolean { const h = this.heart(a), dy = f.y - h.y; return Math.abs(f.x - h.x) < 125 && dy < 150 && dy > (a === this.bath.tellak ? -275 : -150) }
+  /** How high above his heart a puff can still hide something of somebody: what he wears on his head is how the child knows him. Tellak's leaves do not count. */
+  private reach(a: Actor): number {
+    const { tellak } = this.bath, on = (w: Wear) => (a === tellak ? tellak.copy === w : (a as Potato).wears.includes(w))
+    return (a === tellak ? 275 : on('flower') ? 225 : 200) + (on('hat') ? (a === tellak ? 45 : 80) : 0)
+  }
+  /** Whether a puff would still hide part of somebody who is out. */
+  private covers(f: Puff, a: Actor): boolean { const h = this.heart(a), dy = f.y - h.y; return Math.abs(f.x - h.x) < 125 && dy < 150 && dy > -this.reach(a) }
   private free(a: Actor): void {
     if (!this.hidden.delete(a)) return
     const { g, bath } = this, h = this.heart(a), spot = this.row(a), n = this.cast.length - this.hidden.size

@@ -33,10 +33,9 @@ export default defineGame(async g => {
   const clean: boolean[] = []
   for (const [i, wish] of visit.wishes.entries()) {
     g.progress(i, TOTAL)
-    clean.push(await wishRound(shop, wish, { opening: i === 0 && visit.first, first: visit.first }))
+    clean.push(await wishRound(shop, wish, { opening: i === 0 && visit.first, first: visit.first, last: i === visit.wishes.length - 1 }))
   }
   g.progress(3, TOTAL)
-  await g.wait(0.7)
   await ringing(shop, visit.phone ?? visit.items.find(p => !nest.find(p.id)) ?? { x: 0, y: 255 })
   g.progress(4, TOTAL)
   await chase(shop, visit.fast)

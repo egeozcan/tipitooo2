@@ -31,6 +31,8 @@ export class Hints {
     g.nextMove(() => (this.asking ? { tap: this.face(this.asking) } : this.guide.best()))
     g.onHelp(() => { this.idle = 0; this.guide.show?.() })
     bath.onTouch = () => { this.idle = 0; this.next = 6.5; this.fidgeted = false }
+    // Once may be a try; whoever drags potatoes a second time has not seen what the ropes are for.
+    bath.onTug = n => { if (n >= 2) this.tried(true) }
     g.tick(dt => this.tick(dt))
   }
   /** A new situation: `first` seconds until the hand comes. */

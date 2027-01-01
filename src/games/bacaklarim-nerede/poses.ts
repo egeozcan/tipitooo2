@@ -65,6 +65,9 @@ export function ownBody(w: Who, b: number): Body {
   return body({ x: hipsAt(b), r: -2.5 * s, hr: 5 * s, lx: -50, ly: -18, rx: 14, ry: -42 - 4 * abs(s), prop: -4 * s })
 }
 
+/** With the pan held up Naciye pushes her hip out to the other side, so that it fits beside her head. Hips and body always go together. */
+export const panHip = (b: number): number => -13 + 0.3 * hipsAt(b)
+
 /** What somebody's legs do to a stranger on top of them. The body rides on the root of those legs. */
 export function caughtBody(w: Who, legs: Who, b: number): { root: Root; body: Body } {
   const s = sin(PI * b), under = ownRoot(legs, b)

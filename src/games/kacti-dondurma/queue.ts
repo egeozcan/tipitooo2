@@ -6,7 +6,7 @@ import { clamp, dist, Track } from './paths'
 import type { Person } from './person'
 import { Ribbon } from './ribbon'
 import { TUNE } from './sound'
-import { findTrick, type Trick } from './trick'
+import { findTrick, type Area, type Trick } from './trick'
 import type { World } from './world'
 
 /** From left to right; every other one stands in the back row. */
@@ -46,10 +46,11 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
     // On top of everybody at first, so that it can be seen whole; then it hangs behind their heads.
     g.after(1.9, () => { if (shown === r) { r.moveTo(w.sky) } })
   }
-  const judge = () => {
-    const t = findTrick(trail)
+  const judge = (done = true) => {
+    const t = findTrick(trail, done)
     if (!t || (best && t.turn < best.turn)) return
     const first = !best
+    if (t.grown) t.pts = into({ x0: 70, x1: g.W - 70, top: w.s.area.top - 50, bottom: w.s.area.bottom }, t.pts)
     best = t; trail = trail.slice(-20)
     g.save('tricks', [t.pts.map(p => ({ x: Math.round(p.x), y: Math.round(p.y) })), ...older].slice(0, 3))
     g.sfx('magic', { vol: 0.8 })
@@ -72,7 +73,7 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
     if (Math.abs(turned) < Math.PI * 2) return
     turned -= Math.sign(turned) * Math.PI * 2
     circles = [...circles.filter(t => now - t < 3), now]
-    if (circles.length >= 2 && now - hatsAt > 5) { circles = []; hatsAt = now; mixHats() }
+    if (circles.length >= 2 && now - hatsAt > 5) { circles = []; hatsAt = now; judge(); mixHats() }
   }
   const mixHats = () => {
     const everybody = [...crew, kamil], from = g.rnd.int(1, everybody.length - 1)
@@ -88,7 +89,7 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
     busyUntil = g.clock.now + 0.4
     const note = TUNE[5][tune++ % TUNE[5].length]
     noises.ting(note, 0.5); g.note('marimba', note, { vol: 0.4 })
-    judge()
+    judge(false)
     if (!(await p.miss({ grab: () => noises.aaa(p.look.pitch), honk: () => { noises.honk(p.look.pitch); if (other(p)) p.face.set({ nose: 'red' }) }, other: other(p) }))) return
     await g.wait(0.22)
     if (!over) p.chase()
@@ -143,7 +144,7 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
       move: () => (over ? null : w.standOut && (steer.touches - touchesBefore + Math.floor(steer.idle / 10)) % 2 ? { path: [{ ...cone.pos }, ...w.s.sneak, { x: w.s.stand.x, y: w.s.stand.y - 12 }] } : swirl()),
       layout: () => {
         crew.forEach((p, i) => p.at(w.s.queue[i].x, w.s.queue[i].y, SCALE.queue))
-        if (shown && best) { best = { ...best, pts: into(w, best.pts) }; shown.remove(); lay(best) }
+        if (shown && best) { best = { ...best, pts: into(w.s.area, best.pts) }; shown.remove(); lay(best) }
         if (!over && !steer.held && cone.visible) cone.jump(w.s.start5)
       },
     }
@@ -154,9 +155,9 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
   steer.live = false
   return best
 }
-/** After the screen has turned: the same trick, moved (never squeezed) into the new path area. */
-function into(w: World, pts: readonly Pt[]): Pt[] {
-  const { area } = w.s, xs = pts.map(p => p.x), ys = pts.map(p => p.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
+/** The same trick, moved (never squeezed) into an area: after the screen has turned, or when it has grown beyond the edge. */
+function into(area: Area, pts: readonly Pt[]): Pt[] {
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2
   const hw = (Math.max(...xs) - Math.min(...xs)) / 2, hh = (Math.max(...ys) - Math.min(...ys)) / 2, k = Math.min(1, (area.x1 - area.x0) / 2 / hw, (area.bottom - area.top) / 2 / hh)
   const nx = clamp(cx, area.x0 + hw * k, area.x1 - hw * k), ny = clamp(cy, area.top + hh * k, area.bottom - hh * k)
   return pts.map(p => ({ x: nx + (p.x - cx) * k, y: ny + (p.y - cy) * k }))

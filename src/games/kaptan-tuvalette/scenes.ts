@@ -42,6 +42,7 @@ const chainArt = (): string =>
 /** The chain drops down in front of the window. Pulled: whoosh, out strides the captain, and he keeps still for a photo. */
 export async function flush(w: World, a: Arrival): Promise<void> {
   const { g, ship, captain, waiter } = w, { costume } = a
+  ship.beg(false)
   ship.setShadow({ costume, left: a.left, prints: a.prints, prop: a.prop })
   const chain = g.add(chainArt(), { parent: ship.layer.top })
   const hang = (): void => { chain.at(ship.l.window.x + ship.l.window.w / 2 + 6, ship.l.window.y + 66 - LONG) }
@@ -70,7 +71,7 @@ export async function flush(w: World, a: Arrival): Promise<void> {
 
   // Out he comes, much too tall for that door.
   captain.dress({ costume, left: a.left, prints: a.prints, prop: a.prop })
-  captain.mood('happy'); captain.rest(0); captain.root.visible = true
+  captain.mood('happy'); captain.rest(0); captain.root.visible = true; ship.captainIn(false)
   captain.stand(w.doorstep)
   const size = ship.l.size
   captain.root.scale = size * 0.55; void captain.root.to({ scale: size }, { d: 0.42, ease: 'back' })
@@ -106,7 +107,7 @@ async function takePhoto(w: World, costume: Costume): Promise<void> {
   const c = ship.stage({ x: f.x + f.w / 2, y: f.y + f.h / 2 }); g.burst(c.x, c.y, { n: 9, shape: 'star', colors: ['#FFC629', '#fff'], power: 260, size: 18, life: 0.6 })
   if (isNew && shown.length === 4) w.ringDue = true
   // The one thing nobody would guess: there is somebody in every frame.
-  if (mem.sessions === 1 && !w.toldFour) { w.toldFour = true; w.say.soon(L.tipi.four, 5) }
+  if (mem.sessions === 1 && !w.toldFour && shown.length < 4) { w.toldFour = true; w.say.soon(L.tipi.four, 5) }
 }
 
 const glassArea = (w: World) => (): Rect => {
@@ -172,7 +173,7 @@ async function runBack(w: World): Promise<void> {
   void hat.to({ rot: -50, scale: k * 0.4 }, { d: 0.2, ease: 'in' })
   await hat.to({ x: d.x, y: d.y - 60 }, { d: 0.2, ease: 'in' })
   hat.alpha = 0; hat.scale = 1
-  ship.slam(); ship.beg(true)
+  ship.slam(); ship.captainIn(true); ship.beg(true)
   ship.steady(false); g.music(TIPSY)
 }
 
@@ -186,14 +187,15 @@ export async function teaForAll(w: World, feast: Deal): Promise<void> {
   void ship.zoom('ship', 0.45)
   const from = { x: waiter.glass.x, y: waiter.glass.y }
   const small = ROOMS.slice(1).map((r, i) => {
-    const s = g.add(oval(0, 17, 18, 4, '#B9C4CF') + print('cay', 32), { parent: ship.layer.top, ...from, inert: true }), p = ship.l.at[r], who = ship.cabins[r].person
+    const s = g.add(oval(0, 17, 18, 4, '#B9C4CF') + print('cay', 32), { parent: ship.layer.top, ...from, inert: true }), p = ship.l.at[r], { person, front } = ship.cabins[r]
     g.after(0.1 + i * 0.05, () => g.sfx('swish', { pitch: 1 + i * 0.1, vol: 0.4 }))
     void s.to({ rot: 360 }, { d: 0.5, delay: 0.1 + i * 0.05 })
-    void s.leap(who.root.x + 26, p.y - 4, { d: 0.5 + i * 0.05, height: 90 }).then(() => s.to({ rot: 420 }, { d: 0.12 }))
+    // Whoever is in an occupied cabin gets it at the porthole.
+    void s.leap(front ? p.x : person.root.x + 26, front ? p.y + 20 : p.y - 4, { d: 0.5 + i * 0.05, height: 90 }).then(() => s.to({ rot: 420 }, { d: 0.12 }))
     return s
   })
   await drink(w)
-  ROOMS.slice(1).forEach((r, i) => g.after(i * 0.06, () => { g.sfx('luk', { pitch: 0.8 + i * 0.12, vol: 0.7 }); void ship.cabins[r].person.root.hop(9, 0.2) }))
+  ROOMS.slice(1).forEach((r, i) => g.after(i * 0.06, () => { g.sfx('luk', { pitch: 0.8 + i * 0.12, vol: 0.7 }); void ship.cabins[r].person.root.hop(9, 0.2); ship.peep(r, true) }))
   await g.wait(0.3)
   small.forEach(s => void s.to({ alpha: 0, y: s.y + 30 }, { d: 0.2 }).then(() => s.remove()))
   // One second of dreadful silence.

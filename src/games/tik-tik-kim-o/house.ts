@@ -26,6 +26,10 @@ const HALF = 0.5
 const STUCK = 40
 /** So long the kit's ghost hand waits, in seconds, where it may come at all. */
 const GHOST = 6.5
+/** A finger that has not moved for so long, in seconds, is only holding the tablet. */
+const RESTING = 3
+/** A thumb at rest still trembles so far, in units. */
+const TREMBLE = 14
 
 /**
  * The whole crooked building, and the things that belong to no storey: the ball on the rail, the knocking
@@ -51,6 +55,8 @@ export class House {
   private handRun = 0
   /** The hand is showing how to push, from its arrival to the end of its stroke. */
   private showing = false
+  /** Where and when a finger has last done something. */
+  private stirred = { x: 0, y: 0, at: 0 }
 
   constructor(private g: Game, private tilt: number) {
     this.world = g.add('')
@@ -65,8 +71,22 @@ export class House {
       this.handler?.poke()
     })
     this.ballDrag = this.makeBall()
+    g.tick(() => this.letGo())
     g.onLayout(() => this.layout())
   }
+
+  // ------------------------------------------------------------------ hands at play, and hands that only hold the tablet
+
+  /** Every finger that has `landed` and every movement of it goes through here. */
+  stir({ x, y }: Pt, landed = false): void {
+    const s = this.stirred
+    if (landed || Math.hypot(x - s.x, y - s.y) > TREMBLE) this.stirred = { x, y, at: this.g.clock.now }
+  }
+  private get resting(): boolean { return this.g.input.busy && this.g.clock.now - this.stirred.at > RESTING }
+  /** A finger is doing something: whoever waits for the child goes on waiting. */
+  get busy(): boolean { return this.g.input.busy && !this.resting }
+  /** A thumb on the edge of the tablet counts as lifted, or no hint would ever come. Only the ball stays in the hand that holds it. */
+  private letGo(): void { if (this.resting && !this.ball.held) this.g.input.release() }
 
   // ------------------------------------------------------------------ geometry
 
@@ -150,8 +170,9 @@ export class House {
         this.push = Math.min(most, Math.max(0, ((p.x - low.x) * dx + (p.y - low.y) * dy) / len ** 2))
         return { x: low.x + dx * this.push, y: low.y + dy * this.push }
       },
-      onGrab: () => { this.push = 0; this.handler?.touch(); g.sfx('grab', { pitch: 0.8 }); roll = g.steady({ wave: 'triangle', pitch: 130, vol: 0.05 }) },
-      onMove: () => {
+      onGrab: p => { this.push = 0; this.stir(p, true); this.handler?.touch(); g.sfx('grab', { pitch: 0.8 }); roll = g.steady({ wave: 'triangle', pitch: 130, vol: 0.05 }) },
+      onMove: p => {
+        this.stir(p)
         roll?.set({ pitch: 130 + this.push * 240 })
         // A finger that only taps lets the hand go on showing how; one that pushes knows already.
         if (this.showing && this.push > 0.04) this.hideHand()

@@ -1,4 +1,4 @@
-import type { DragControl, Game, Pt, Sprite } from '../../kit'
+import type { Control, DragControl, Game, Pt, Sprite } from '../../kit'
 import { layoutOf } from './layout'
 import { WORN } from './potato-art'
 import type { Potato } from './potato'
@@ -17,6 +17,10 @@ export interface SpareCalls {
   /** He is wearing it now; `off` is what he had to let go for it. */
   given: (p: Potato, w: Wear, off: Wear[]) => void
 }
+/** A finger that stayed this close to where it landed has only tapped, however much it trembled. */
+const WOBBLE = 60
+/** Nobody is offered a spare that has not really left its niche: the first potato stands close by. */
+const AWAY = 90
 type Goal = { x: number; y: number; r: number; who: Potato | null }
 
 /** One accessory in its marble niche. It never runs out. */
@@ -28,36 +32,50 @@ export class Spare {
   hovering = false
   private near: Potato | null = null
   private pull = { t: 0 }; private grab: Pt = { x: 0, y: 0 }
+  private tapped: Control
+  /** The finger: where it landed, how far it has been from there, and whether it is out of the niche now. */
+  private from: Pt = { x: 0, y: 0 }; private far = 0; private out = false
 
-  constructor(private g: Game, private scene: Scene, private hall: Hall, private tellak: Tellak, readonly wear: Wear, readonly niche: number, private limit: () => number, private calls: SpareCalls, cancelled: () => boolean) {
+  constructor(private g: Game, private scene: Scene, private hall: Hall, private tellak: Tellak, readonly wear: Wear, readonly niche: number, private limit: () => number, private calls: SpareCalls) {
     this.sprite = g.add(wearSpare(wear), { parent: scene.on.props, hitRect: [-60, -60, 120, 120], scale: 0 }).idle('breathe', 1.4, 2.8)
+    const tap = () => { if (!this.flying) calls.tap(this) }
+    /** The touch was taken away: that is no gift. */
+    let lost = false
     this.drag = g.drag<Goal>(this.sprite, {
       keep: true, home: false, lift: 1.12, quiet: true,
       onGrab: pt => {
         this.grab = { x: this.sprite.x - pt.x, y: this.sprite.y - pt.y }
+        this.from = pt; this.far = 0; this.out = lost = false
         this.pull.t = 0; void g.tween(this.pull, { t: 1 }, { d: 0.14 })
         void this.sprite.squash(0.2); g.sfx('grab', { pitch: 1 + niche * 0.1 })
         this.sprite.rot = 0
         calls.offer(this, true)
       },
       // It settles on the fingertip, a little higher, so that "nearest" means the same to the eye and to the finger.
-      limit: p => ({ x: p.x - this.grab.x * this.pull.t, y: p.y - (this.grab.y + 26) * this.pull.t }),
-      targets: () => [...calls.standing().map(who => ({ x: who.sprite.x, y: who.sprite.y - 66, r: 140, who })), ...(tellak.seated ? [{ x: tellak.sprite.x, y: tellak.sprite.y - 80, r: 84, who: null }] : [])],
+      limit: p => {
+        const x = p.x - this.grab.x, y = p.y - this.grab.y, gone = Math.hypot(x - this.from.x, y - this.from.y)
+        this.far = Math.max(this.far, gone); this.out = gone > WOBBLE && Math.hypot(x - this.home.x, y - this.home.y) > AWAY
+        return { x: p.x - this.grab.x * this.pull.t, y: p.y - (this.grab.y + 26) * this.pull.t }
+      },
+      targets: () => !this.out ? [] : [...calls.standing().map(who => ({ x: who.sprite.x, y: who.sprite.y - 66, r: 140, who })), ...(tellak.seated ? [{ x: tellak.sprite.x, y: tellak.sprite.y - 80, r: 84, who: null }] : [])],
       onMove: (_, goal) => this.aim(goal && goal.who && !goal.who.wears.includes(wear) ? goal.who : null),
       onDrop: goal => {
         const who = goal.who
-        if (cancelled()) return false
+        if (lost) return false
         if (!who) { void this.handBack(); return true }
         if (who.wears.includes(wear)) { void who.sprite.shake(8); return false }
         void this.give(who)
         return true
       },
-      onEnd: () => { this.aim(null); calls.offer(this, false); g.after(0, () => { if (!this.flying) this.back() }) },
+      // The kit takes a trembling tap for a drag that missed.
+      onMiss: cancelled => { if (!cancelled && this.far < WOBBLE) tap() },
+      onEnd: cancelled => { lost = cancelled; this.aim(null); calls.offer(this, false); g.after(0, () => { if (!this.flying) this.back() }) },
     })
-    g.tap(this.sprite, () => { if (!this.flying) calls.tap(this) })
+    this.tapped = g.tap(this.sprite, tap)
     g.onLayout(() => { if (!this.sprite.held && !this.flying) { this.sprite.stop(); this.sprite.at(this.home.x, this.home.y - (this.hovering ? 34 : 0)) } })
   }
   get home(): Pt { const n = layoutOf(this.g).niches[this.niche]; return { x: n.x, y: n.y + 8 } }
+  enable(on: boolean): void { this.drag.enabled = this.tapped.enabled = on }
   private aim(who: Potato | null): void {
     if (who === this.near) return
     this.near?.chosen(false); this.near = who

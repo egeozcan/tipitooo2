@@ -23,6 +23,11 @@ export class Usta {
   private side = -1
   private steam = 0
   private act = 0
+  /** Stage height of what he stands behind: the bench, the window sill, the top of a set. His hands slap it, and go down behind it. */
+  table: () => number = () => 1e4
+  private covered = false
+  /** Busy with a gözleme in his hand. */
+  eating = false
 
   constructor(private g: Game, private band: Band, spot: () => UstaSpot) {
     this.spot = spot
@@ -32,7 +37,7 @@ export class Usta {
     this.head = g.add(headBack() + '<g class="eyes-here"></g>', { parent: this.s })
     this.front = g.add(headFront(), { parent: this.head })
     this.hat = g.add('', { parent: this.head, inert: true })
-    this.arm = g.add(`<path class="sleeve-shade" fill="none" stroke="${C.ink}" stroke-width="34" stroke-linecap="round" opacity=".14"/><path class="sleeve" fill="none" stroke="#B9A27C" stroke-width="34" stroke-linecap="round"/><g class="hand">${handArt()}</g><g class="held"></g>`, { layer: 'front', inert: true, alpha: 0 })
+    this.arm = g.add(`<svg class="cover" x="-600" y="-900" width="1200" height="1900"><g transform="translate(600 900)"><path class="sleeve-shade" fill="none" stroke="${C.ink}" stroke-width="34" stroke-linecap="round" opacity=".14"/><path class="sleeve" fill="none" stroke="#B9A27C" stroke-width="34" stroke-linecap="round"/><g class="hand">${handArt()}</g><g class="held"></g></g></svg>`, { layer: 'front', inert: true, alpha: 0 })
     this.setMood('flat')
     g.onLayout(() => { this.s.stop(); this.arm.stop(); this.place() })
     g.tap(this.s, () => void this.slap())
@@ -47,9 +52,11 @@ export class Usta {
   }
   /** What he stands behind hides him from `bottom` on, in his own units. */
   standBehind(bottom: number): void { this.trunk.draw(torso(bottom)); this.s.setHit([-84, -70, 168, Math.min(260, bottom + 70)]) }
-  /** Hands down, head bare, eyes ahead: for a change of scenery. */
-  clear(): void { this.act++; this.takeOff(); this.hold(''); this.setMood('flat'); this.lookAt(0, 0, 0.01); this.g.clock.stop(this.hand); this.hand.on = 0; this.drawArm() }
+  /** Hands down, head bare, eyes ahead: for a change of scenery. Only a bite is finished in peace. */
+  clear(): void { this.takeOff(); if (this.eating) return; this.act++; this.hold(''); this.setMood('flat'); this.lookAt(0, 0, 0.01); this.g.clock.stop(this.hand); this.hand.on = 0; this.drawArm() }
   private local(p: Pt): Pt { return { x: (p.x - this.s.x) / this.s.scale, y: (p.y - this.s.y) / this.s.scale } }
+  /** The edge of the table, in his own units. */
+  private get edge(): number { return (this.table() - this.s.y) / this.s.scale }
   /** Where a gözleme meets his head. */
   get crown(): Pt { return { x: this.s.x, y: this.s.y - 40 * this.s.scale } }
 
@@ -66,8 +73,9 @@ export class Usta {
 
   // --- hand ---
   private drawArm(): void {
-    const h = this.hand, sx = this.side * 58, sy = 108, a = this.arm
+    const h = this.hand, { edge } = this, sx = this.side * 58, sy = Math.min(108, edge - 22), a = this.arm
     a.alpha = h.on
+    a.$('.cover')!.setAttribute('height', String(900 + (this.covered ? Math.min(1000, edge) : 1000)))
     const mx = (sx + h.x) / 2 + this.side * 26, my = (sy + h.y) / 2 + 34, d = `M${sx} ${sy}Q${mx.toFixed(1)} ${my.toFixed(1)} ${h.x.toFixed(1)} ${h.y.toFixed(1)}`
     a.$('.sleeve')!.setAttribute('d', d)
     a.$('.sleeve-shade')!.setAttribute('d', d); a.$('.sleeve-shade')!.setAttribute('transform', 'translate(3 7)')
@@ -78,13 +86,17 @@ export class Usta {
   private reach(x: number, y: number, rot: number, d: number, e: 'in' | 'out' | 'inOut' | 'back' = 'out'): Promise<void> {
     return this.g.tween(this.hand, { x, y, rot, on: 1 }, { d, ease: e, onUpdate: () => this.drawArm() })
   }
+  private get low(): number { return Math.min(190, this.edge + 36) }
+  /** Hands down, out of sight. */
   private rest(d = 0.22): Promise<void> {
-    return this.g.tween(this.hand, { x: this.side * 70, y: 190, rot: 0, on: 0 }, { d, ease: 'in', onUpdate: () => this.drawArm() })
+    this.covered = true
+    return this.g.tween(this.hand, { x: this.side * 70, y: this.low, rot: 0, on: 0 }, { d, ease: 'in', onUpdate: () => this.drawArm() })
   }
   private begin(side: number): number {
     const run = ++this.act
-    if (this.hand.on < 0.05) Object.assign(this.hand, { x: side * 70, y: 190, rot: 0, on: 0 })
+    if (this.hand.on < 0.05) Object.assign(this.hand, { x: side * 70, y: this.low, rot: 0, on: 0 })
     this.side = side
+    this.covered = true
     this.hold('')
     return run
   }
@@ -96,6 +108,7 @@ export class Usta {
     this.lookAt(Math.sign(q.x) * 0.9, 0, 0.12)
     await this.reach(q.x * 0.55, q.y - 120, 24, 0.17)
     await g.wait(0.06)
+    this.covered = false
     await this.reach(q.x, q.y, -14, 0.08, 'in')
     this.band.gum(1)
     hit()
@@ -106,22 +119,25 @@ export class Usta {
     void this.rest(0.3)
     this.lookAt(0, 0, 0.4)
   }
-  /** Touched: he slaps the bench and studies his hand. */
+  /** Touched: he slaps what is in front of him and studies his hand. */
   async slap(): Promise<void> {
-    const run = this.begin(-1), { g } = this
+    const run = this.begin(-1), { g } = this, y = Math.min(200, this.edge) - 11
     this.band.note('naciye', 0.2)
     this.lookAt(-0.7, 0.8, 0.1)
-    await this.reach(-66, 96, 30, 0.1)
+    await this.reach(-66, y - 76, 30, 0.1)
     if (run !== this.act) return
-    await this.reach(-74, 172, -12, 0.07, 'in')
+    this.covered = false
+    await this.reach(-74, y, -12, 0.07, 'in')
     this.band.gum(0.8)
     void this.head.squash(0.05); void this.hat.hop(16, 0.3)
-    const p = { x: this.s.x - 74 * this.s.scale, y: this.s.y + 178 * this.s.scale }
+    const p = { x: this.s.x - 74 * this.s.scale, y: this.s.y + (y + 6) * this.s.scale }
     g.burst(p.x, p.y, { n: 7, shape: 'dot', colors: ['#D8C2A4', '#BFA58A'], power: 170, gravity: -20, life: 0.6, size: 14 })
     if (run !== this.act) return
     await g.wait(0.14); if (run !== this.act) return
     this.lookAt(-0.8, 0.5, 0.2)
-    await this.reach(-50, 84, 172, 0.3, 'back'); if (run !== this.act) return
+    // Up to his eyes; where there is little room, beside his cheek.
+    const up = Math.min(84, y - 34)
+    await this.reach(-50 - (84 - up) * 0.7, up, 172, 0.3, 'back'); if (run !== this.act) return
     await g.wait(0.75); if (run !== this.act) return
     void this.rest()
     this.lookAt(0, 0, 0.3)
@@ -174,7 +190,8 @@ export class Usta {
   /** A gözleme in his hand: he looks, bites, and smiles at last. `from`: where the hand finds it. */
   async bite(from: 'head' | 'bench', smile: () => void): Promise<void> {
     const { g } = this, run = this.begin(-1)
-    if (from === 'head') { await this.reach(-40, -34, 160, 0.2); this.takeOff() } else await this.reach(-78, 150, 170, 0.16)
+    this.eating = true
+    if (from === 'head') { await this.reach(-40, -34, 160, 0.2); this.takeOff() } else await this.reach(-78, Math.min(170, this.edge - 20), 170, 0.16)
     this.hold(slice()); g.sfx('swish')
     await this.reach(-52, 78, 180, 0.22, 'back')
     this.lookAt(-0.8, 0.9, 0.2)
@@ -189,6 +206,7 @@ export class Usta {
     void this.head.pop(1.06)
     smile()
     await g.wait(1.7)
+    this.eating = false
     this.setMood('flat'); this.lookAt(0, 0, 0.1)
     if (run === this.act) { this.hold(''); void this.rest() }
   }

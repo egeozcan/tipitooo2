@@ -1,6 +1,6 @@
 import { C, Sprite, type Pt } from '../../kit'
 import { BEAT } from './beat'
-import { bubbleArt, busArt, plainQuilt, puffArt } from './dreamart'
+import { BUS, bubbleArt, busArt, plainQuilt, puffArt } from './dreamart'
 import { L } from './lines'
 import { lumpArt, LUMPS, type LumpId } from './lumps'
 import { moveOf, sing } from './moves'
@@ -14,7 +14,7 @@ import { LANDS } from './travel'
 export const LONGEST = 4
 const H = 26
 /** Shoves are shown at this share of their size, tilts three times as large. */
-const MOVES = 0.8, TILTS = 3
+const MOVES = { x: 0.95, y: 0.8 }, TILTS = 3
 /** How long the tower has to lie still before the dream answers, and how much longer strays wait. */
 const ANSWER = 2.6, STRAYS = BEAT * 4
 
@@ -28,6 +28,8 @@ export class Dream {
   private seen = new Set<LumpId>()
   /** Dreams solved in this session. */
   solved = 0
+  /** Seconds since every quilt of this dream has had its turn; 0 until then. */
+  shown = 0
   /** Between a dream that came true and the next one. */
   waking = true
   private bubble: Sprite
@@ -40,7 +42,6 @@ export class Dream {
   private faces: Sprite[] = []
   private her!: Sprite
   private bus!: Sprite
-  private dashes!: Sprite
   private clock = 0
   private turn = -1
   /** The tower the last answer was about; it is not answered twice. */
@@ -54,6 +55,8 @@ export class Dream {
     const { g } = p
     this.bubble = g.add('', { alpha: 0 })
     this.puffs = [17, 10].map(r => g.add(puffArt(r), { scale: 0 }))
+    // It hangs on the wall, behind everybody's heads.
+    for (const s of [...this.puffs, this.bubble]) s.toBack()
     this.sky = g.add('', { parent: this.bubble })
     this.ride = g.add('', { parent: this.bubble })
     g.onLayout(() => this.relayout())
@@ -69,7 +72,7 @@ export class Dream {
     if (!this.wanted.length) this.wanted = rest.slice(0, n)
     else if (this.wanted.length < n) this.wanted.splice(g.rnd.int(0, this.wanted.length), 0, rest[0])
     else this.wanted[g.rnd.int(0, n - 1)] = rest[0]
-    this.seen.clear(); this.answered = ''; this.clean = true
+    this.seen.clear(); this.answered = ''; this.clean = true; this.shown = 0
     // Nobody has tried anything yet, so nobody asks for the door either.
     this.strayed = this.present
     this.waking = false
@@ -90,13 +93,14 @@ export class Dream {
     this.paint()
   }
   private paint(): void {
-    const { g } = this.p, b = this.p.lay.bubble, id = 'yorgan-gitti-dream'
-    for (const s of [...this.quilts, ...this.faces, this.her, this.bus, this.dashes]) s?.remove()
-    this.sky.draw(bubbleArt(b.w, b.h))
+    const { g } = this.p, b = this.p.lay.bubble
+    for (const s of [...this.quilts, ...this.faces, this.her, this.bus]) s?.remove()
     const inside = this.ride.art
-    this.ride.y = b.h / 2 - (this.p.lay.portrait ? 26 : 22)
-    this.ride.scale = this.p.lay.portrait ? 0.9 : Math.min(1, 1.22 - this.wanted.length * 0.1)
-    this.dashes = g.add(`<clipPath id="${id}"><rect x="${-b.w * 0.44}" y="-20" width="${b.w * 0.88}" height="40"/></clipPath><g clip-path="url(#${id})"><path d="M${-b.w} 4H${b.w}" stroke="#A9C6D8" stroke-width="12"/><path class="dash" d="M${-b.w - 30} 4H${b.w + 30}" stroke="#fff" stroke-width="3" stroke-dasharray="14 16"/></g>`, { parent: inside })
+    // As large as the cloud allows; a high hop may look out over its edge. In a tall cloud the road lies higher.
+    const tall = BUS + this.wanted.length * H + 46, free = b.h - 36, k = Math.min(free / tall, (b.w - 12) / 126)
+    this.ride.scale = k
+    this.ride.y = b.h / 2 - 20 - (free - tall * k) * 0.35
+    this.sky.draw(bubbleArt(b.w, b.h, this.ride.y, 'yorgan-gitti-dream'))
     this.bus = g.add(busArt(), { parent: inside })
     this.quilts = this.wanted.map(() => g.add(plainQuilt(), { parent: inside }))
     this.her = g.add(put(0, 0, sleeper(), 0.27), { parent: inside })
@@ -107,6 +111,7 @@ export class Dream {
     if (!this.here) return
     const { p } = this, n = this.wanted.length, len = 4 / this.pace
     this.clock += dt / BEAT
+    if (this.shown || this.clock >= n * len) this.shown += dt
     // One bar of nothing but driving after everybody has had a turn.
     const cycle = n * len + 2
     if (this.clock >= cycle) this.clock -= cycle
@@ -114,13 +119,13 @@ export class Dream {
     if (now !== this.turn) { this.turn = now; if (now >= 0 && now < n && !p.g.isTalking && !p.tower.held) sing(p.g, this.wanted[now], { vol: 0.16 }) }
     const m = now >= 0 && now < n ? moveOf(this.wanted[now], t) : { x: 0, y: 0, r: 0 }
     const jog = Math.abs(Math.sin(p.g.clock.now * 7)) * 1.6
-    let y = -34 - jog
+    let y = -BUS - jog
     this.bus.y = -jog * 0.5
     for (const w of this.bus.art.querySelectorAll('.wheel')) w.setAttribute('transform', `rotate(${(p.g.clock.now * 300) % 360})`)
-    this.dashes.$('.dash')?.setAttribute('stroke-dashoffset', String((p.g.clock.now * 60) % 30))
+    this.sky.$('.dash')?.setAttribute('stroke-dashoffset', String((p.g.clock.now * 60) % 30))
     const place = (s: Sprite, above: boolean, up: number) => {
-      const r = above ? (m.r * TILTS * Math.PI) / 180 : 0, lift = above ? m.y * MOVES : 0
-      s.at((above ? m.x * MOVES : 0) + Math.sin(r) * up, y - lift); s.rot = above ? m.r * TILTS : 0
+      const r = above ? (m.r * TILTS * Math.PI) / 180 : 0, lift = above ? m.y * MOVES.y : 0
+      s.at((above ? m.x * MOVES.x : 0) + Math.sin(r) * up, y - lift); s.rot = above ? m.r * TILTS : 0
     }
     let pivot = y
     this.quilts.forEach((q, i) => {
@@ -135,11 +140,15 @@ export class Dream {
     this.drift()
     this.look()
   }
-  /** The puffs rise from her head towards the cloud. */
+  /** The puffs rise from her head towards the cloud, and never from behind a quilt. */
   private drift(): void {
     const { x, y } = this.p.tower.herBody.at, b = this.p.lay.bubble, side = x > this.bubble.x ? 1 : -1
     const from = { x: this.bubble.x + side * b.w * 0.42, y: this.bubble.y + b.h * 0.3 }, dx = x - 130 * this.p.lay.her - from.x, dy = y - 90 - from.y, d = Math.max(1, Math.hypot(dx, dy))
-    this.puffs.forEach((s, i) => s.at(from.x + (dx / d) * (34 + i * 34), from.y + (dy / d) * (34 + i * 34) + Math.sin(this.p.g.clock.now * 2 + i) * 3))
+    const l = this.p.lay, edge = l.cx - side * (l.quiltW / 2 + 22)
+    this.puffs.forEach((s, i) => {
+      const px = from.x + (dx / d) * (34 + i * 34), py = from.y + (dy / d) * (34 + i * 34)
+      s.at(py < y - 20 ? px : side < 0 ? Math.max(px, edge) : Math.min(px, edge), py + Math.sin(this.p.g.clock.now * 2 + i) * 3)
+    })
   }
 
   // ------------------------------------------------------------------ answers

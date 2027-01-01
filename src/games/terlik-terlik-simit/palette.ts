@@ -10,4 +10,5 @@ export const P = {
   kerb: '#EFE3D3', kerbSeam: '#DECDB8', wood: '#D69A5C', woodDark: '#B67B42', woodDeep: '#96622F',
   skin: '#F6C9A4', skinShade: '#E9AF86', navy: '#2F3C78', navyDark: '#232C5C', sash: '#7B4FB0',
   cream: '#FBEFD9', creamShade: '#EBD7B7', velvet: '#B3315C', ribbon: '#E8375A',
+  rope: '#C48A48', ropeDark: '#6E4122',
 } as const

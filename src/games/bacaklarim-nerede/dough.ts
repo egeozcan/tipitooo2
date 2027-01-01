@@ -22,19 +22,20 @@ const beret = `${cut.path('M-62 -2C-84 -8 -88 -34 -58 -46C-30 -60 34 -62 56 -40C
   `${ln('M-50 -34Q-24 -46 6 -46', LIGHT, 6)}${spots([[-34, -24, 7], [2, -30, 6], [34, -26, 7], [-58, -22, 4], [14, -40, 4]])}${ln('M-2 -54Q-2 -64 6 -66', P.doughEdge, 7)}${ln('M-60 -3Q0 -14 48 -1', P.doughSpot, 5)}`
 /** On edge, whirling: `.whirl` holds the spots that run around. */
 const whirl = `<g>${cut.ellipse(0, 0, 58, 17, P.doughEdge, { sh: 5 })}<ellipse cy="-4" rx="55" ry="14" fill="${P.dough}"/><g class="whirl">${ln('M-40 -4Q-28 -13 -8 -14M40 -4Q28 5 8 6', LIGHT, 5)}${ln('M-22 -4Q-14 -9 0 -9M22 -4Q14 1 0 1', P.doughSpot, 4)}</g></g>`
-const scarf = `${cut.path('M-52 -14Q0 10 52 -14Q64 4 52 20Q0 42 -52 20Q-64 4 -52 -14Z', P.doughEdge, { sh: 5 })}${p('M-50 -8Q0 14 50 -8Q57 2 50 11Q0 32 -50 11Q-57 2 -50 -8Z', P.dough)}` +
-  `${cut.path('M20 12Q40 8 48 12L58 84Q42 94 26 86Z', P.doughEdge, { sh: 5 })}${p('M26 18Q38 15 43 18L51 78Q42 84 32 79Z', P.dough)}${ln('M30 88V97M41 90V100M52 87V96', P.doughEdge, 5)}${ln('M-38 0Q-16 9 4 10', LIGHT, 5)}${spots([[-28, 12, 5], [6, 20, 6], [38, 34, 5], [42, 60, 6], [28, 4, 4]])}`
+/** `tail`: how much of the loose end hangs down. */
+const scarf = (tail = 1) => `${cut.path('M-52 -14Q0 10 52 -14Q64 4 52 20Q0 42 -52 20Q-64 4 -52 -14Z', P.doughEdge, { sh: 5 })}${p('M-50 -8Q0 14 50 -8Q57 2 50 11Q0 32 -50 11Q-57 2 -50 -8Z', P.dough)}` +
+  `<g transform="translate(0 ${12 - 12 * tail}) scale(1 ${tail})">${cut.path('M20 12Q40 8 48 12L58 84Q42 94 26 86Z', P.doughEdge, { sh: 5 })}${p('M26 18Q38 15 43 18L51 78Q42 84 32 79Z', P.dough)}${ln('M30 88V97M41 90V100M52 87V96', P.doughEdge, 5)}${spots(tail < 1 ? [] : [[38, 34, 5], [42, 60, 6]])}</g>${ln('M-38 0Q-16 9 4 10', LIGHT, 5)}${spots([[-28, 12, 5], [6, 20, 6], [28, 4, 4]])}`
 const chimney = `${cut.path('M-24 0L-20 -70H20L24 0Q0 9 -24 0Z', P.doughEdge, { sh: 5 })}${p('M-16 -2L-13 -66H8L12 1Q0 5 -16 -2Z', P.dough)}<ellipse cy="-70" rx="24" ry="9" fill="${P.doughEdge}"/><ellipse cy="-71" rx="18" ry="6" fill="#8A4F1C"/>` +
   `${ln('M-9 -58V-24', LIGHT, 5)}${spots([[4, -48, 5], [-4, -14, 6], [10, -24, 4]], 1)}${ln('M22 -60Q30 -30 26 -4', P.doughSpot, 4)}`
 const tache = `${cut.path('M0 -4C-14 -22 -40 -20 -50 -4C-58 8 -72 6 -76 -6C-82 18 -58 30 -38 24C-20 20 -8 12 0 6C8 12 20 20 38 24C58 30 82 18 76 -6C72 6 58 8 50 -4C40 -20 14 -22 0 -4Z', P.doughEdge, { sh: 5 })}` +
   `${p('M0 0C-14 -14 -36 -14 -46 -1C-50 8 -60 14 -70 10C-64 20 -52 22 -38 18C-22 14 -8 8 0 1C8 8 22 14 38 18C52 22 64 20 70 10C60 14 50 8 46 -1C36 -14 14 -14 0 0Z', P.dough)}${spots([[-30, 3, 5], [28, 4, 6], [52, 10, 4], [-52, 11, 4]])}`
 
-/** On Nuri Usta's head, whose middle is at 0,0. */
-export const worn = (s: Shape): string => ({
+/** On Nuri Usta's head, whose middle is at 0,0. `tail` shortens a scarf where there is little room. */
+export const worn = (s: Shape, tail = 1): string => ({
   flat: `<g transform="translate(0 46)">${disc(37)}</g>`,
   beret: `<g transform="translate(-4 -34) rotate(-6)">${beret}</g>`,
   spin: `<g transform="translate(37 -91) rotate(-7) scale(.9)">${whirl}</g>`,
-  scarf: `<g transform="translate(0 62)">${scarf}</g>`,
+  scarf: `<g transform="translate(0 62)">${scarf(tail)}</g>`,
   chimney: `<g transform="translate(-6 -48) rotate(-5)">${chimney}</g>`,
   tache: `<g transform="translate(0 52) scale(.92)">${tache}</g>`,
 }[s])
@@ -47,7 +48,7 @@ export const flying = (s: Shape | 'raw'): string => ({
   flat: `<g transform="scale(1 .62)">${disc(42)}</g>`,
   beret: `<g transform="scale(.72) translate(4 30)">${beret}</g>`,
   spin: `<g transform="scale(.8)">${whirl}${ln('M-74 -10Q-84 4 -70 14M74 -10Q84 4 70 14', C.snow, 5)}</g>`,
-  scarf: `<g transform="scale(.62) translate(-6 -30)">${scarf}</g>`,
+  scarf: `<g transform="scale(.62) translate(-6 -30)">${scarf()}</g>`,
   chimney: `<g transform="rotate(62) scale(.66) translate(0 34)">${chimney}</g>`,
   tache: `<g transform="scale(.6)">${tache}</g>`,
 }[s])

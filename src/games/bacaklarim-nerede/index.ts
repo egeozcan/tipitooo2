@@ -3,12 +3,12 @@ import { Band } from './band'
 import { moreSets, shopFront } from './cards'
 import { folded, shapeOf } from './dough'
 import { Guide } from './guide'
-import { benchY, choiceAt, drawingAt, ustaAt, wallAway, wallFor } from './layout'
+import { BENCH_FRONT, benchY, choiceAt, drawingAt, ustaAt, wallAway, wallFor } from './layout'
 import { L } from './lines'
 import { Memory } from './memory'
 import type { Who } from './people'
 import { Drawing, outcome, possible, same, type Plan } from './plans'
-import { sceneryDefs, shop, bench, ledge, trolley } from './scenery'
+import { bench, CART, ledge, sceneryDefs, shop, trolley } from './scenery'
 import { screenDefs } from './screens'
 import { ShopWindow } from './shopwindow'
 import { streetDefs } from './street'
@@ -16,7 +16,7 @@ import { Talk } from './talk'
 import { toss } from './toss'
 import { Usta } from './usta'
 import { Wall, type Place } from './wall'
-import { P } from './palette'
+import { H, P } from './palette'
 
 export default defineGame(async (g: Game) => {
   g.defs(screenDefs() + sceneryDefs() + streetDefs())
@@ -34,6 +34,7 @@ export default defineGame(async (g: Game) => {
   g.onLayout(furnish)
   const wall = new Wall(g, band), talk = new Talk(g)
   usta.watch = () => wall.inHand
+  usta.table = () => g.pos(benchY(g), BENCH_FRONT)
   /** Set while everybody is whole and Naciye may be touched. */
   let ready: (() => void) | null = null
   const guide = new Guide(g, wall, () => !!ready)
@@ -62,28 +63,30 @@ export default defineGame(async (g: Game) => {
   const solved = () => new Promise<void>(res => { const off = g.tick(() => { if (wall.allWhole && wall.calm) { off(); res() } }) })
 
   /** Newcomers roll in from the left on a cart, while the wall makes room. */
-  async function rollIn(who: Who, n: number, bw = false): Promise<void> {
+  async function rollIn(people: readonly Who[], n: number, bw = false): Promise<void> {
     sets = n
     furnish()
     wall.moveTo(() => wallFor(g, n), 0.6)
     usta.moveTo(() => ustaAt(g, sets), 0.6)
-    cart.draw(trolley()); cart.alpha = 1
+    cart.draw(trolley(people.length)); cart.at(-2000, 0)
     g.sfx('creak', { pitch: 1.2 })
+    // It rolls on the bench from the start, also while the wall itself is still on its way down.
+    const size = () => wall.root.scale * 0.95, top = () => benchY(g) - CART * size()
     const follow = g.tick(() => {
-      const p = wall.find(who)
-      if (!p || p.s.sprite.removed) return
-      const q = wall.toStage({ x: p.s.sprite.x, y: 240 })
-      cart.at(q.x, q.y - 2); cart.scale = wall.root.scale * 0.95
-      cart.art.querySelectorAll<SVGElement>('.wheel').forEach(w => w.setAttribute('transform', `translate(${w.dataset.x} 22) rotate(${(q.x * 3).toFixed(0)})`))
+      const riders = people.map(who => wall.find(who)!.s.sprite), { x } = wall.toStage({ x: (riders[0].x + riders[riders.length - 1].x) / 2, y: 0 })
+      cart.at(x, top()); cart.scale = size(); cart.alpha = 1
+      cart.art.querySelectorAll<SVGElement>('.wheel').forEach(w => w.setAttribute('transform', `translate(${w.dataset.x} 22) rotate(${(x * 3).toFixed(0)})`))
     })
-    await wall.enter(who, bw)
+    await wall.enter(people, bw, () => (top() - wall.root.y) / wall.root.scale - H)
     follow()
-    void cart.to({ alpha: 0, y: cart.y + 26 }, { d: 0.2 })
+    void cart.to({ alpha: 0, y: cart.y + CART * size() }, { d: 0.16, ease: 'in' })
   }
   /** Pat! And everything is wrong again: resolves when all have landed. */
   const strike = (places: Place[], bw = false) => new Promise<void>(res => {
     const n = wall.cols
-    void usta.pat(g.portrait ? { x: 604, y: benchY(g) - 26 } : wall.toStage({ x: n * 104 - 6, y: 60 }), () => { wall.jolt(); void wall.muddle(places, bw).then(res) })
+    // Nobody takes hold of a set that is about to come apart.
+    wall.lock('strike', true)
+    void usta.pat(g.portrait ? { x: 604, y: benchY(g) - 26 } : wall.toStage({ x: n * 104 - 6, y: 60 }), () => { wall.jolt(); void wall.muddle(places, bw).then(() => { wall.lock('strike', false); res() }) })
   })
   /** Legs stand above the wrong body: turning a column over, as in round 1, only makes a new muddle. */
   const crossed = (a: Who, b: Who): Place[] => [
@@ -158,7 +161,7 @@ export default defineGame(async (g: Game) => {
     await g.wait(0.55)
     wall.show(wall.find(opener)!)
     if (opener === 'riza') for (let i = 0; i < 3; i++) g.after(i * 0.28, () => { const q = wall.point(wall.find('riza')!, 53, -110); g.fx.ring(q.x, q.y - i * 14, 40 + i * 8, '#FFFDF7', 0.8); g.sfx('cuf', { pitch: 1 + i * 0.12 }) })
-    await rollIn('naciye', 2)
+    await rollIn(['naciye'], 2)
     void talk.now(L.usta.proud)
     wall.lock('show', false)
   } else {
@@ -178,10 +181,9 @@ export default defineGame(async (g: Game) => {
 
   // ------------------------------------------------------------------ round 3, from visit 3 on in black and white
   if (old) {
-    const p = wall.find(opener)!
-    await wall.leave(p, 0.4)
-    await rollIn('ece', 3); await rollIn('can', 3)
-  } else await rollIn(skater, 3)
+    void wall.leave(wall.find(opener)!)
+    await rollIn(['can', 'ece'], 3)
+  } else await rollIn([skater], 3)
   const three: Who[] = old ? ['naciye', 'ece', 'can'] : skater === 'can' ? ['naciye', opener, 'can'] : g.rnd.shuffle(['naciye', opener, skater])
   wall.lock('toss', false)
   await strike(ring(three), old)
@@ -205,7 +207,7 @@ export default defineGame(async (g: Game) => {
     g.onLayout(() => { if (plate.removed) return; const p = ustaAt(g, 4); plate.at(p.x - 74 * p.s, g.pos(646, 978)); plate.scale = p.s * 0.85 })
     void usta.pocket().then(() => { plate.draw(folded()); void plate.pop() })
     unpin()
-    await rollIn(old ? opener : other, 4)
+    await rollIn([old ? opener : other], 4)
     wall.lock('toss', false)
     await strike(ring(g.rnd.shuffle(['naciye', opener, 'ece', 'can'])), old)
     if (planned || (memory.plans && memory.landed > 0)) { propose(); void talk.now(L.naciye.plan) }
@@ -215,7 +217,8 @@ export default defineGame(async (g: Game) => {
       g.after(0.35, () => { plate.remove(); void usta.bite('bench', () => talk.now(L.usta.cheese)) })
     })
     beat()
-    await g.wait(2.85)
+    // He has had his bite. Chewing and smiling go on in the shop window, where the child can already play.
+    await g.wait(1.8)
   }
 
   // ------------------------------------------------------------------ the shop window

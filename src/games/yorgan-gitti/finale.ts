@@ -26,6 +26,9 @@ export async function finale(p: Play, dir: number, tune: readonly LumpId[], onFl
   const line = [...tune].reverse(), order = [...line, ...LUMPS.filter(x => !line.includes(x))]
   p.hint = () => null
   p.onHer = () => {}
+  p.close()
+  // There is no mattress left that Tipi could ask for.
+  void p.g.instruct('', { silent: true })
   await crash(p, dir, onFloor)
 
   const row = new Row(p, order)
@@ -40,19 +43,18 @@ export async function finale(p: Play, dir: number, tune: readonly LumpId[], onFl
 /** Whoosh goes the mattress; for a moment nothing happens. Then the quilts shoot out, and she comes down. */
 async function crash(p: Play, dir: number, onFloor: () => void): Promise<void> {
   const { g, tower } = p, left = tower.floors.length
+  const down = new Promise<void>(done => { tower.onLand = (_n, _fall, y) => { if (!tower.floors.length) { p.puff(9, 700, y); done() } } })
   p.bed.shoot(dir)
   g.sfx('whoosh'); g.noise({ from: 1200, to: 5200, dur: 0.3, vol: 0.3, q: 1 })
   p.beat.hush()
   tower.still = true
   tower.toss(left ? 24 : 190, left ? 0.5 + left * 0.12 : 0.42)
   if (left) await g.wait(0.4)
-  for (let i = 0; i < left; i++) {
+  for (let i = 0; tower.floors.length; i++) {
     p.launch(tower.floors[0], i % 2 ? -1 : 1, true)
     await g.wait(0.12)
   }
-  await new Promise<void>(done => {
-    tower.onLand = (_n, _fall, y) => { p.puff(9, 700, y); done() }
-  })
+  await down
   tower.onLand = () => {}
   tower.her.hush()
   p.storkLeaves()
@@ -103,6 +105,8 @@ class Row {
       await l.sprite.leap(q.x, q.y, { d: 0.42, height: 110 })
       g.sfx('tap', { pitch: 0.7 + i * 0.1 })
       l.sprite.data.lined = true
+      // The screen may have been turned while they were in the air.
+      this.stand(l)
     }))
   }
   /** Eight beats on the spot: everybody plays a solo in tower order, and all together at the end. */
@@ -207,7 +211,7 @@ async function sitDown(p: Play, row: Row, seat: Lump): Promise<void> {
   p.pamuk.look('joy')
   snoreOn(p, row, seat, teddy)
   await g.wait(1.9)
-  p.speech.say(RANK.tipi, L.tipi.again, { force: true })
+  p.speech.task(L.tipi.again)
   const heard = new Set(g.load<LumpId[]>('snores', [])), before = heard.size
   heard.add(seat.id)
   g.save('snores', [...heard])
@@ -235,7 +239,7 @@ function snoreOn(p: Play, row: Row, seat: Lump, teddy: Lump): void {
     const puff = live * Math.max(0, Math.sin((Math.min(2, t) / 2) * Math.PI)), hug = Math.min(1, since * 3)
     seat.sprite.at(s.cx, y); seat.sprite.rot = 0
     seat.sprite.sx = s.size * 1.75 * (1 + puff * 0.08); seat.sprite.sy = s.size * 0.42 * (1 + puff * 0.4)
-    lady.at(s.cx + m.x * live, y - 26 - puff * 14 - m.y * live * 0.8); lady.rot = m.r * live * 1.5
+    lady.at(s.cx + m.x * live, y - 26 - puff * 14 - m.y * live * 0.8); lady.rot = m.r * live * 1.5; lady.scale = s.big
     lady.$('.snore')?.setAttribute('transform', `translate(0 20) scale(${(0.7 + puff * 0.7).toFixed(3)}) translate(0 -20)`)
     lady.$('.belly')?.setAttribute('transform', `scale(1 ${(1 + puff * 0.05).toFixed(3)})`)
     // The teddy hops into her lap and rides up and down with her.

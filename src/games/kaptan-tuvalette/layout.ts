@@ -9,7 +9,7 @@ export interface Lay {
   /** The roof deck, on which the loo, the wheelhouse and the captain stand. */
   deck: number
   loo: Rect; door: Rect; window: Rect; wheelhouse: Rect; funnel: Rect
-  /** Four frames, side by side. */
+  /** Four frames, side by side. In landscape on a phone the progress beads reach down to y = 46. */
   frame: { x: number; y: number; w: number; h: number; step: number }
   /** Middle of the pipe, from B3's outer wall to the loo. */
   pipe: readonly Pt[]
@@ -20,8 +20,6 @@ export interface Lay {
   pivot: Pt
   /** Camera for the close-up: ship point (x, y) appears at (x·s + dx, y·s + dy). */
   close: { s: number; dx: number; dy: number }
-  /** The same for the step back when the whole ship wears a wig. */
-  far: { s: number; dx: number; dy: number }
   /** Where the captain stands for his show, and how big he is then in ship units (1 = 250 high). */
   stand: Pt; size: number
 }
@@ -34,10 +32,10 @@ const LANDSCAPE: Lay = {
   at: { A1: { x: 192, y: 305 }, A2: { x: 484, y: 305 }, A3: { x: 776, y: 305 }, B1: { x: 192, y: 515 }, B2: { x: 484, y: 515 }, B3: { x: 776, y: 515 } },
   deck: 198,
   loo: { x: 156, y: 20, w: 222, h: 175 }, door: { x: 157, y: 56, w: 70, h: 140 }, window: { x: 268, y: 42, w: 104, h: 122 },
-  wheelhouse: { x: 396, y: 25, w: 260, h: 172 }, frame: { x: 403, y: 34, w: 58, h: 116, step: 63 }, funnel: { x: 690, y: 35, w: 116, h: 162 },
+  wheelhouse: { x: 396, y: 25, w: 260, h: 172 }, frame: { x: 403, y: 52, w: 58, h: 98, step: 63 }, funnel: { x: 690, y: 35, w: 116, h: 162 },
   pipe: [{ x: 919, y: 545 }, { x: 955, y: 545 }, { x: 955, y: 176 }, { x: 378, y: 176 }],
   hull: { x: 36, y: 196, w: 896, h: 436 }, sea: 632, pivot: { x: 484, y: 600 },
-  close: { s: 2, dx: -312, dy: 195 }, far: { s: 0.78, dx: 110, dy: 139 }, stand: { x: 330, y: 199 }, size: 0.5,
+  close: { s: 2, dx: -312, dy: 195 }, stand: { x: 330, y: 199 }, size: 0.5,
 }
 const PORTRAIT: Lay = {
   portrait: true,
@@ -48,7 +46,7 @@ const PORTRAIT: Lay = {
   wheelhouse: { x: 350, y: 75, w: 180, h: 178 }, frame: { x: 354, y: 84, w: 41, h: 120, step: 43.4 }, funnel: { x: 535, y: 130, w: 110, h: 124 },
   pipe: [{ x: 632, y: 850 }, { x: 662, y: 850 }, { x: 662, y: 232 }, { x: 342, y: 232 }],
   hull: { x: 14, y: 253, w: 630, h: 682 }, sea: 934, pivot: { x: 329, y: 900 },
-  close: { s: 1.7, dx: -221, dy: 416 }, far: { s: 0.84, dx: 58, dy: 149 }, stand: { x: 288, y: 256 }, size: 0.588,
+  close: { s: 1.7, dx: -221, dy: 416 }, stand: { x: 288, y: 256 }, size: 0.588,
 }
 export const layout = (portrait: boolean): Lay => (portrait ? PORTRAIT : LANDSCAPE)
 

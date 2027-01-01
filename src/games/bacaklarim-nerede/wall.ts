@@ -2,7 +2,7 @@ import { C, ease, type DragControl, type Game, type Mood, type Pt, type Sprite }
 import type { Band } from './band'
 import { H, W } from './palette'
 import type { Part, Who } from './people'
-import { caughtBody, duckingBody, heldBody, mixPose, ownBody, ownLegs, ownRoot, tapRoot, trick, wavingBody, type Body } from './poses'
+import { caughtBody, duckingBody, heldBody, mixPose, ownBody, ownLegs, ownRoot, panHip, tapRoot, trick, wavingBody, type Body } from './poses'
 import { beatOf, FIT, Screen } from './screens'
 
 /** One thing that can be dragged: half a person, or a whole one that fills a column. */
@@ -13,8 +13,12 @@ export interface Piece {
   col: number
   /** 0 above, 1 below. A whole person starts at 0. */
   row: number
-  /** In flight or about to join: hands off. */
+  /** In flight: hands off. */
   busy: boolean
+  /** Stands with its other half and is about to lock onto it: hands off until that has happened. */
+  joining: boolean
+  /** Counts the flights, so that only the last one lands. */
+  flight: number
   held: boolean
   ctl: DragControl
   /** How far the body gives in to what is below or above it, 0…1. */
@@ -102,7 +106,7 @@ export class Wall {
   }
   /** Middle of the set in the child's hand, on the stage. */
   get inHand(): Pt | null { const p = this.pieces.find(q => q.held); return p ? this.toStage(p.s.sprite) : null }
-  get calm(): boolean { return this.pieces.every(p => !p.busy && !p.held) }
+  get calm(): boolean { return this.pieces.every(p => !p.busy && !p.joining && !p.held) }
 
   // ------------------------------------------------------------------ pieces
 
@@ -112,11 +116,11 @@ export class Wall {
     for (const p of this.pieces) this.arm(p)
   }
   get locked(): boolean { return this.lockedFor.size > 0 }
-  private arm(p: Piece): void { p.ctl.enabled = !this.locked && !p.busy }
+  private arm(p: Piece): void { p.ctl.enabled = !this.locked && !p.busy && !p.joining }
 
   add(who: Who, part: Piece['part'], col: number, row: number, bw = this.bw, crossbar = false): Piece {
     const s = new Screen(this.g, this.root, [{ who, part }], bw, crossbar)
-    const p: Piece = { who, part, s, col, row, busy: false, held: false, ctl: null!, act: 0, joy: 0, cross: 0, trick: 1, pan: 0 }
+    const p: Piece = { who, part, s, col, row, busy: false, joining: false, flight: 0, held: false, ctl: null!, act: 0, joy: 0, cross: 0, trick: 1, pan: 0 }
     const q = this.home(p)
     s.sprite.at(q.x, q.y)
     s.raise(row === 0, true)
@@ -179,9 +183,11 @@ export class Wall {
   // ------------------------------------------------------------------ dropping
 
   private drop(p: Piece, q: Piece | null): boolean {
+    // Taken apart in the child's hand: there is nothing left to put anywhere.
+    if (!this.pieces.includes(p)) return false
     // Turning the tablet lets go of everything: the set goes home instead of landing on what was below it.
     const turned = Math.abs(this.g.root.clientWidth / this.g.view.w - this.g.root.clientHeight / this.g.view.h) > 0.01
-    if (!q || q.busy || turned || this.locked) { this.release(p); return false }
+    if (!q || q.busy || q.joining || turned || this.locked) { this.release(p); return false }
     if (!this.free && p.part !== 'whole' && q.part === 'whole') {
       q.cross = 1.1
       void q.s.sprite.shake(20)
@@ -195,7 +201,7 @@ export class Wall {
   }
   /** Set down where it was: home, pat!, and both halves of the person hop on the same note. */
   private release(p: Piece): void {
-    if (p.busy) return
+    if (p.busy || !this.pieces.includes(p)) return
     this.band.pat()
     p.s.fizz(0.16)
     if (this.hooks.touched?.(p)) return
@@ -247,11 +253,13 @@ export class Wall {
 
   /** To its place: the set from the hand lands at once, the others hop over. */
   private async fly(p: Piece, fromHand: boolean, height = 90): Promise<void> {
-    const s = p.s.sprite, to = this.home(p)
+    const s = p.s.sprite, to = this.home(p), flight = ++p.flight
     p.busy = true; p.ctl.home = to; this.arm(p)
     if (p.row !== 0) p.s.raise(false)
     if (fromHand) { await s.to(to, { d: 0.14 }); void s.squash(0.14) }
     else { s.toFront(); await s.leap(to.x, to.y, { d: 0.42, height }) }
+    // Sent somewhere else before it came down.
+    if (flight !== p.flight) return
     this.band.gum(fromHand ? 1 : 0.5)
     p.s.fizz(0.35)
     p.s.raise(p.row === 0)
@@ -264,15 +272,19 @@ export class Wall {
     if (p.part !== 'whole') joins.sort(a => (a === p.col ? -1 : 1))
     joins.forEach((col, i) => {
       const pair = [this.at(col, 0)!, this.at(col, 1)!], wait = moved.some(r => r !== p && r.col === col) ? 0.46 : 0.17
-      for (const r of pair) { r.busy = true; this.arm(r) }
-      g.after(wait + i * 0.5, () => this.join(pair, col, i === joins.length - 1))
+      for (const r of pair) { r.joining = true; this.arm(r) }
+      g.after(wait + i * 0.5, () => this.join(pair, i === joins.length - 1))
     })
     if (!joins.length && !whole) { this.wrongAt = g.clock.now; g.after(0.46, () => this.perform(p.col)) }
     return joins.length > 0
   }
   /** Çat! The bar between the halves melts, and in black and white the colour comes. */
-  private join(pair: Piece[], col: number, last: boolean): void {
-    const { g } = this, { who } = pair[0], faded = pair[0].s.bw
+  private join(pair: Piece[], last: boolean): void {
+    const { g } = this, [{ who, col, s: { bw: faded } }, legs] = pair
+    if (pair.some(r => r.busy)) { g.after(0.05, () => this.join(pair, last)); return }
+    for (const r of pair) { r.joining = false; this.arm(r) }
+    // Nobody can part them while they wait. Should it ever happen all the same, they simply stay two halves.
+    if (legs.col !== col || !this.matches(col) || !pair.every(r => this.pieces.includes(r))) return
     for (const r of pair) {
       if (!faded) { this.remove(r); continue }
       r.ctl.off(); r.s.sprite.touchable = false
@@ -321,23 +333,36 @@ export class Wall {
     this.turnT = 0; this.announced = null
     this.lock('muddle', false)
   }
-  /** Somebody new rolls in from the left; everybody else makes room. */
-  async enter(who: Who, bw = false, d = 0.75): Promise<Piece> {
-    this.cols++
-    for (const q of this.pieces) { q.col++; const h = this.home(q); q.ctl.home = h; void q.s.sprite.to(h, { d: d * 0.7, ease: 'inOut' }) }
-    const p = this.add(who, 'whole', 0, 0, bw), to = this.home(p), s = p.s.sprite
-    s.at((this.g.view.x - this.root.x) / this.root.scale - W, to.y)
-    p.busy = true; this.arm(p)
-    await s.to(to, { d, ease: 'out' })
-    void s.wobble(3)
-    p.busy = false; this.arm(p)
-    return p
+  /** New people roll in from the left, side by side on one cart; everybody else makes room. `ride` is where the cart holds them meanwhile. */
+  async enter(people: readonly Who[], bw: boolean, ride: () => number, d = 0.7): Promise<void> {
+    const n = people.length, { g, root } = this
+    this.cols += n
+    for (const q of this.pieces) if (q.col >= 0) { q.col += n; const h = this.home(q); q.ctl.home = h; void q.s.sprite.to(h, { d: d * 0.7, ease: 'inOut' }) }
+    const edge = (g.view.x - root.x) / root.scale
+    const riders = people.map((who, col) => {
+      const p = this.add(who, 'whole', col, 0, bw), s = p.s.sprite
+      s.at(edge - W * (n - col), ride())
+      p.busy = true; this.arm(p)
+      return p
+    })
+    const off = g.tick(() => { for (const p of riders) p.s.sprite.y = ride() })
+    await Promise.all(riders.map(p => p.s.sprite.to({ x: this.home(p).x }, { d, ease: n > 1 ? 'inOut' : 'out' })))
+    off()
+    // Off the cart: thump!
+    await Promise.all(riders.map(p => p.s.sprite.to({ y: this.home(p).y }, { d: 0.11, ease: 'in' })))
+    this.band.gum(0.6)
+    for (const p of riders) { void p.s.sprite.squash(0.07); p.busy = false; this.arm(p) }
   }
+  /** Up and away in one jump, over the heads of whoever comes next. */
   async leave(p: Piece, d = 0.5): Promise<void> {
+    const { g, root } = this, from = p.col
     p.busy = true; this.arm(p)
+    // No longer part of any column.
+    p.col = -1
     this.cols--
-    for (const q of this.pieces) if (q !== p) { if (q.col > p.col) q.col--; const h = this.home(q); q.ctl.home = h; void q.s.sprite.to(h, { d, ease: 'inOut' }) }
-    await p.s.sprite.to({ x: (this.g.view.x - this.root.x) / this.root.scale - W * 1.5 }, { d, ease: 'in' })
+    for (const q of this.pieces) if (q.col >= 0) { if (q.col > from) q.col--; const h = this.home(q); q.ctl.home = h; void q.s.sprite.to(h, { d, ease: 'inOut' }) }
+    p.s.sprite.toFront(); p.joy = d
+    await p.s.sprite.to({ y: (g.view.y - root.y) / root.scale - H * 1.2 }, { d, ease: 'inBack' })
     this.remove(p)
   }
   /** Every set jumps when the wall is hit. */
@@ -394,8 +419,9 @@ export class Wall {
       if (own) mood = 'happy'
     }
     if (p.pan > 0) {
-      const flip = Math.max(0, Math.sin(Math.PI * b)) ** 2
-      body = mixPose(body, { ...body, x: -12, r: -2, hr: -6, rx: 27, ry: -99 - 5 * flip, prop: -7 * flip }, p.pan)
+      const flip = Math.max(0, Math.sin(Math.PI * b)) ** 2, x = panHip(b)
+      legs = mixPose(legs, { ...legs, hip: x }, p.pan)
+      body = mixPose(body, { ...body, x, r: -2, hr: -6, rx: 27, ry: -99 - 5 * flip, prop: -7 * flip }, p.pan)
       rig.dough(p.pan * flip)
     }
     if (p.joy > 0) mood = 'joy'

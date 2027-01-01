@@ -10,7 +10,8 @@ export interface Plan { shape: Shape; touches: number }
 
 /** What would happen if Naciye threw now. She throws to the right along her own row. */
 export function outcome(wall: Wall): Plan {
-  const n = wall.find('naciye', 'body')!, last = wall.at(wall.cols - 1, n.row)!
+  const n = wall.find('naciye', 'body'), last = n && wall.at(wall.cols - 1, n.row)
+  if (!last) return { shape: 'flat', touches: 1 }
   return { shape: shapeOf(last.who, last.part), touches: wall.cols - n.col }
 }
 export const same = (a: Plan, b: Plan, path: boolean): boolean => a.shape === b.shape && (!path || a.touches === b.touches)
@@ -63,17 +64,19 @@ export class Drawing {
     // The dotted path bumps once for every set on the way.
     let way = ''
     if (this.path) {
-      const w = 26, x0 = -(touches * w) / 2
+      const w = 24, x0 = -(touches * w) / 2
       for (let i = 0; i < touches; i++) for (let k = 0; k <= 4; k++) { const t = k / 5; way += `<circle cx="${(x0 + (i + t) * w).toFixed(1)}" cy="${(56 - Math.sin(Math.PI * t) * 15).toFixed(1)}" r="3" fill="${P.doughSpot}"/>` }
       way = `<path d="M-54 36H54" stroke="#E4D3B4" stroke-width="3" stroke-linecap="round"/>${way}<g transform="translate(${x0 + touches * w} 55)">${crumb(8)}</g>`
     }
-    const size = this.path ? 0.6 : 0.7, k = shape === 'chimney' || shape === 'scarf' ? size * 0.88 : size
-    const y = (this.path ? -18 : 0) + { flat: 0, beret: 12, spin: 18, scarf: -13, chimney: 18, tache: -2 }[shape]
+    // With a path below there is less room: everything stays above its line, a scarf with a shorter end.
+    const [k, y] = (this.path ? { flat: [0.6, -18], beret: [0.55, -5], spin: [0.52, -5], scarf: [0.54, -27], chimney: [0.5, -1], tache: [0.6, -20] }
+      : { flat: [0.7, 0], beret: [0.7, 12], spin: [0.7, 18], scarf: [0.62, -13], chimney: [0.62, 18], tache: [0.7, -2] })[shape]
     this.s.draw(
       cut.rect(-62, -70, 124, 140, 5, photo ? C.snow : '#FFF3D6', { sh: 6 }) +
       (photo ? `<rect x="-54" y="-62" width="108" height="${this.path ? 92 : 124}" fill="${P.sky}"/>` : '<path d="M-52 -58H40M-52 60H30" stroke="#F0DFBC" stroke-width="3" stroke-linecap="round"/>') +
-      `<g transform="translate(0 ${y}) scale(${k})">${portrait(shape, photo ? undefined : pencil)}</g>${way}` +
-      `<g transform="translate(0 -68) rotate(3)"><rect x="-22" y="-9" width="44" height="18" fill="${C.marigold}" opacity=".85"/></g>`)
+      `<g transform="translate(0 ${y}) scale(${k})">${portrait(shape, photo ? undefined : pencil, this.path ? 0.42 : 1)}</g>${way}` +
+      // Taped at the corner, clear of whatever he wears.
+      `<g transform="translate(-50 -60) rotate(-44)"><rect x="-22" y="-9" width="44" height="18" fill="${C.marigold}" opacity=".85"/></g>`)
   }
   flutter(): void { this.g.sfx('rustle'); void this.s.wobble(14); void this.s.pop(1.12) }
   /** Şak! */

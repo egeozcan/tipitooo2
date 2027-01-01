@@ -130,7 +130,7 @@ export class Landing implements Floor {
     this.rail = layer()
     this.door = new Door(g, { kind, color, iris: irisOf(color), who, wall: this.paper.wall, under, over })
     const padLayer = layer(false), plates = layer(false)
-    this.pad = knockPad(g, padLayer, { knock: p => this.knock(p), rub: p => this.door.look(house.local(p)) })
+    this.pad = knockPad(g, padLayer, { knock: p => this.knock(p), rub: p => this.door.look(house.local(p)), stir: (p, landed) => house.stir(p, landed) })
     const played = () => this.played()
     this.bell = new Bell(g, walls, plates, () => { played(); this.complain() })
     this.basket = new Basket(g, things, plates, played)
@@ -139,7 +139,7 @@ export class Landing implements Floor {
     if (round === 0 && memory.secret) this.gold = new BumpRow(g, this.door.swing, { color: P.gold, width: 370 })
     this.showSecret()
     this.offTick = g.tick(dt => this.tick(dt))
-    const surface = g.surface({ down: p => this.touchWall(p) })
+    const surface = g.surface({ down: p => { house.stir(p, true); this.touchWall(p) }, move: p => house.stir(p) })
     this.offSurface = surface.off
     surface.enabled = false
     this.wake = () => { surface.enabled = true; this.pad.enable(); this.bell.enable(); this.hatch?.enable() }
@@ -281,7 +281,7 @@ export class Landing implements Floor {
     else if (this.mode === 'copy' && this.popped) {
       if (this.popped > this.gaps.length) { if (now - last >= QUIET) void this.settle() }
       else if (now > Math.max(last, this.due) + 2.5) void this.fail()
-    } else if (this.mode !== 'theirs' && this.mode !== 'dance' && !this.g.input.busy) { this.idle += dt; this.remind() }
+    } else if (this.mode !== 'theirs' && this.mode !== 'dance' && !this.house.busy) { this.idle += dt; this.remind() }
   }
   /** The child does nothing: at first a hint, then Tipi, and in the end it happens by itself. */
   private remind(): void {
@@ -537,13 +537,9 @@ export class Landing implements Floor {
     g.music(null)
     this.knocks = []; this.barTaps = 0; this.danceTaps = 0
     const guy = (this.guy ??= new Neighbour(g, visit.who, this.front))
-    guy.at.visible = false
     this.placeGuy()
     g.sfx('kapi'); void door.swingTo(1, 0.3)
     if (first) void g.say(L[visit.who].hello, { queue: talking })
-    await g.wait(AJAR)
-    if (!live()) return
-    guy.at.visible = true
     await this.enter(guy, first)
     if (!live()) return
 
@@ -575,9 +571,11 @@ export class Landing implements Floor {
     this.knocks = []; this.idle = 0; this.hints = 0
     door.row.clear(); this.showSecret(); door.turn('child')
     g.music(HUM)
-    if (this.dances === 3 && !this.memory.said.has('ball')) {
+    // Whoever knocks on and on never waits long enough for a hint: after every few dances the hand shows the way up.
+    if (this.dances % 3 === 0) {
+      const news = !this.memory.said.has('ball')
       this.memory.said.add('ball')
-      g.after(0.5, () => { if (this.mode === 'listen' && !this.left) { void house.showPush(); if (!this.knocks.length) void g.instruct(L.tipi.ball) } })
+      g.after(0.5, () => { if (this.mode === 'listen' && !this.left) { void house.showPush(); if (news && !this.knocks.length) void g.instruct(L.tipi.ball) } })
     }
   }
   private drumBeat(): void {
@@ -603,8 +601,19 @@ export class Landing implements Floor {
     guy.rest(); guy.mood(first ? 'joy' : g.rnd.pick(['happy', 'joy', 'cheeky'] as const))
     body.stop().at(0, 0); body.rot = 0; body.scale = 1
     const land = (jump: number) => { g.sfx(guy.who === 'kamil' ? 'havlu' : 'thud', { vol: 0.55 }); guy.squash(0.16); guy.jump(jump); void this.mat.hop(16, 0.3) }
-    if (guy.who === 'orhan') { await this.unfold(guy, first); this.unfolding = null; return }
-    const how = ENTRANCES[first ? 0 : 1 + ((this.dances - 2) % (ENTRANCES.length - 1))]
+    const how = guy.who === 'orhan' ? 'unfold' : ENTRANCES[first ? 0 : 1 + ((this.dances - 2) % (ENTRANCES.length - 1))], outside = how === 'unfold' || how === 'burst'
+    // Most entrances begin inside the doorway: the closed door and the frame hide what has not arrived yet.
+    if (!outside) guy.at.moveTo(this.inside)
+    if (how === 'below') body.y = h
+    if (how === 'side') { body.x = plan.door.w * 0.75; body.rot = 78 }
+    if (how === 'flip') { body.y = -h; body.rot = 180 }
+    if (how === 'spin') body.scale = 0.4
+    // Whoever begins in front of it may not be seen before there is a gap to come out of.
+    guy.at.visible = !outside
+    await g.wait(AJAR)
+    if (this.left) return
+    guy.at.visible = true
+    if (how === 'unfold') { await this.unfold(guy, first); this.unfolding = null; return }
     if (how === 'burst') {
       body.scale = 0.35; body.y = -40
       const c = this.house.stage({ x: plan.door.x + plan.door.w / 2, y: plan.door.y + plan.door.h / 2 })
@@ -614,14 +623,12 @@ export class Landing implements Floor {
       land(30)
       return
     }
-    // The other entrances begin inside the doorway, where the frame hides what has not arrived yet.
-    guy.at.moveTo(this.inside)
-    if (how === 'below') { body.y = h; g.sfx('slideUp', { vol: 0.7 }); await body.to({ y: 0 }, { d: 0.42, ease: 'back' }) }
-    if (how === 'side') { body.x = plan.door.w * 0.75; body.rot = 78; g.sfx('swish'); await body.to({ x: 0, rot: 0 }, { d: 0.42, ease: 'back' }) }
-    if (how === 'flip') { body.y = -h; body.rot = 180; g.sfx('slideDown', { vol: 0.7 }); void body.to({ rot: 360 }, { d: 0.46 }); await body.to({ y: 0 }, { d: 0.46, ease: 'bounce' }); body.rot = 0 }
+    if (how === 'below') { g.sfx('slideUp', { vol: 0.7 }); await body.to({ y: 0 }, { d: 0.42, ease: 'back' }) }
+    if (how === 'side') { g.sfx('swish'); await body.to({ x: 0, rot: 0 }, { d: 0.42, ease: 'back' }) }
+    if (how === 'flip') { g.sfx('slideDown', { vol: 0.7 }); void body.to({ rot: 360 }, { d: 0.46 }); await body.to({ y: 0 }, { d: 0.46, ease: 'bounce' }); body.rot = 0 }
     if (how === 'spin') {
       const t = { a: 0 }
-      body.scale = 0.4; g.sfx('whoosh')
+      g.sfx('whoosh')
       await g.tween(t, { a: 1 }, { d: 0.55, onUpdate: () => { const s = 0.4 + 0.6 * t.a; body.sy = s; body.sx = s * Math.cos(t.a * Math.PI * 4) } })
       body.scale = 1
     }

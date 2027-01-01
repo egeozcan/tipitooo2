@@ -21,6 +21,8 @@ export interface Act {
   /** Said once somebody pinches a nose. */
   after: string
 }
+/** A cone that was eaten off the tip of a nose comes back this far before it, so that it does not hide the creamy face. */
+const STEP_BACK = 150
 /** How far a body may lean after the cone without getting into the ribbon's way. */
 const ROOM: Record<Stroke | 'arch' | 'own', number> = { under: 90, nose: 12, over: 34, round: 8, zigzag: 30, arch: 40, own: 22 }
 
@@ -92,13 +94,12 @@ export async function playAct(w: World, a: Act, o: ActOptions): Promise<void> {
     const { s } = w, pair = w.people.length === 2
     w.people.forEach((p, i) => { const at = pair ? s.couple[i] : s.single; p.at(at.x, at.y, pair ? SCALE.couple : SCALE.single); p.room = ROOM[ways[Math.min(i, ways.length - 1)]] * (pair ? 0.6 : 1) })
   }
-  const lay = (part: number, flipped: Iterable<number> = []) => {
+  const lay = (flipped: Iterable<number> = []) => {
     const track = buildTrack(w, a)
     for (const i of flipped) track.flip(i)
     ribbon?.remove()
     ribbon = new Ribbon(g, w.sheets.ribbon, track, { own, notes: a.notes })
-    ribbon.skip(track.length * part)
-    w.lay(ribbon, part)
+    w.lay(ribbon)
     mouths.tips = track.tips.map(i => ({ s: track.cum[i], who: nearestTo(w.people, track.pts[i]), near: false, rest: 0 }))
   }
   const start = () => ribbon.track.at(steer.progress)
@@ -108,13 +109,14 @@ export async function playAct(w: World, a: Act, o: ActOptions): Promise<void> {
       layout: () => {
         place()
         if (finished) { ribbon.remove(); if (cone.visible) cone.jump(parked(w)); return }
-        const { flipped, length } = ribbon.track
-        lay(steer.progress / length, flipped); void steer.open(0.01)
+        lay(ribbon.track.flipped); void steer.open(0.01)
         cone.jump(start())
       },
       move: () => (finished ? null : ahead(w)),
       eaten: async () => {
         eaten++
+        const nose = mouths.tips.find(t => steer.progress > t.s - STEP_BACK && steer.progress < t.s + 60)
+        if (nose) steer.back(nose.s - STEP_BACK)
         await g.wait(0.6); if (finished) return
         await w.freshCone(start())
         if (eaten % 2) return
@@ -123,7 +125,7 @@ export async function playAct(w: World, a: Act, o: ActOptions): Promise<void> {
         if (!steer.held && !finished) void w.demo(pts, clamp((ribbon.track.length - steer.progress) / 560, 1, 2.6), () => w.people.forEach(p => void p.snapAir({ sound: () => w.noises.honk(p.look.pitch) })))
       },
     }
-    place(); lay(0)
+    place(); lay()
     void begin()
   })
   async function begin(): Promise<void> {
@@ -185,7 +187,7 @@ export function programme(w: World, visit: number, tricks: readonly Pt[][]): (Ac
   const [first, second] = [TUNE[0].slice(0, 4), TUNE[0].slice(4)]
   const opening = [tricks[0] && visit > 1 ? own(tricks[0], first) : single('under', first), tricks[1] && visit > 2 ? own(tricks[1], second) : single('nose', second)]
   const couple = (way: Act['way'], i: 0 | 1): Act => ({
-    cast: pair, way, notes: TUNE[1 + i], task: way === 'arch' ? L.tipi.arch : L.tipi.pair,
+    cast: pair, way, notes: TUNE[1 + i], task: way === 'arch' ? L.tipi.arch : way[0] === way[1] ? L.tipi.over : L.tipi.pair,
     after: Array.isArray(way) && way.includes('round') && !(i && dizzyBefore) ? L.gelin.dizzy : i ? L.kamil.both : L.damat.miss,
   })
   let dizzyBefore = false

@@ -30,6 +30,9 @@ export class Actor {
   private mood: Mood | null = null
   private pose: Pose = 'idle'
   private forced: Mood | null = null
+  /** Looking up: -1, 0 or 1 for something above to the left, straight above, above to the right. */
+  private gaze: number | null = null
+  private tilt = { rot: 0 }
   private shown = ''
   /** Small noises of the tricks. Off for a pile that only stands in the background. */
   loud = true
@@ -74,12 +77,22 @@ export class Actor {
   setPose(pose: Pose): void { this.pose = pose; this.look() }
   /** A mood that outranks the one of the tricks: surprise, or the fury under the eyebrow. */
   setMood(m: Mood | null): void { this.forced = m; this.look() }
+  /** Everybody looks up at something above `x` and leans back a little. Null: that's over. */
+  lookUp(x: number | null): void {
+    const dx = x == null ? 0 : x - this.floor.x
+    this.gaze = x == null ? null : Math.abs(dx) < 40 ? 0 : Math.sign(dx)
+    void this.g.tween(this.tilt, { rot: -6 * (this.gaze ?? 0) }, { d: 0.22, ease: 'back' })
+    this.look()
+  }
   private look(): void {
     this.mood = this.forced ?? moodOf(this.joins)
-    const key = `${this.mood}|${this.pose}`
+    const key = `${this.mood}|${this.pose}|${this.gaze}`
     if (key === this.shown) return
     this.shown = key
     this.skin.draw(this.body.draw(this.mood, this.pose))
+    if (this.gaze == null) return
+    // Only the pupils move; whoever has white eyeballs keeps them where they are.
+    for (const c of this.skin.el.querySelectorAll('.eyes circle')) for (const [k, d] of [['cx', this.gaze * 4], ['cy', -8]] as const) c.setAttribute(k, String(Number(c.getAttribute(k)) + d))
   }
 
   // ------------------------------------------------------------------ tricks
@@ -136,7 +149,7 @@ export class Actor {
   clear(d = 0.15): void { for (const id of this.joins) this.leave(id, d) }
 
   private tick(dt: number): void {
-    const worn = { x: 0, y: 0, rot: 0, sx: 1, sy: 1 }
+    const worn = { x: 0, y: 0, rot: this.tilt.rot, sx: 1, sy: 1 }
     const add = (r: Required<Shift>) => { worn.x += r.x; worn.y += r.y; worn.rot += r.rot; worn.sx *= r.sx; worn.sy *= r.sy }
     if (this.solo) { const m = JOINS[this.solo.id].motion((this.solo.t += dt)); add(soft(m.own, this.solo.amp)); add(soft(m.rider, this.solo.amp)) }
     for (const p of this.parts) {

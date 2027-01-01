@@ -18,6 +18,9 @@ export class Actor {
   up = 0
   /** Turning round the long axis, for somebody who spins: 1 = facing us, -1 = the back. */
   whirl = 1
+  private thin = '1.000'
+  /** Goes up with every entrance, so that somebody on the way out notices being called back. */
+  entrances = 0
   private spot: Spot
   private way: { from: Spot; t: number; arc: number; ease: (t: number) => number } | null = null
 
@@ -27,7 +30,7 @@ export class Actor {
     this.sprite.art.appendChild(this.fig.el)
     this.spot = spot
   }
-  show(on: boolean): this { this.sprite.visible = on; return this }
+  show(on: boolean): this { if (on) this.entrances++; this.sprite.visible = on; return this }
   /** Be there at once. */
   put(spot: Spot): void { this.way = null; this.spot = spot; this.place() }
   /** Go there; resolves on arrival or when another way begins. */
@@ -46,8 +49,10 @@ export class Actor {
   get at(): { x: number; y: number; s: number } { return this.now() }
   private place(): void {
     const p = this.now(), s = this.sprite
-    s.at(p.x, p.y - this.up); s.rot = this.turn + this.tilt
-    s.sx = p.s * (Math.abs(this.whirl) < 0.08 ? 0.08 : this.whirl); s.sy = p.s
+    s.at(p.x, p.y - this.up); s.rot = this.turn + this.tilt; s.scale = p.s
+    // Only the figure gets thin while it spins, not the area that can be touched.
+    const k = (Math.abs(this.whirl) < 0.08 ? 0.08 : this.whirl).toFixed(3)
+    if (k !== this.thin) { this.thin = k; this.fig.el.setAttribute('transform', `scale(${k} 1)`) }
   }
   tick(): void { if (this.sprite.visible) this.place() }
 

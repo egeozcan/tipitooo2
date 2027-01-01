@@ -294,7 +294,7 @@ export class Person {
   // ------------------------------------------------------------------ scenes
 
   /** Snaps at air and gets its own nose: düt! */
-  async snapAir(o: { keepRed?: boolean; sound: () => void }): Promise<void> {
+  async snapAir(o: { keepRed?: boolean; /** How long the nose stays pinched. */ hold?: number; sound: () => void }): Promise<void> {
     const { g, face } = this, side = this.freeSide(), alive = this.begin({ grip: 1 })
     face.set({ mouth: 'snap', eyes: 'shut' })
     this.squash.v = -0.08; void g.tween(this.squash, { v: 0 }, { d: 0.4, ease: 'elastic' })
@@ -303,7 +303,7 @@ export class Person {
     face.set({ eyes: 'wide', mouth: 'pinched' })
     await g.wait(0.16); if (!alive()) return
     o.sound(); this.honk(); face.set({ nose: 'red' })
-    await g.wait(0.6); if (!alive()) return
+    await g.wait(o.hold ?? 0.6); if (!alive()) return
     if (!o.keepRed) face.set({ nose: 'pale' })
     this.chase()
   }

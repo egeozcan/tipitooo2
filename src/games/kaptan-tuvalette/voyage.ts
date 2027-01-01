@@ -55,6 +55,7 @@ export class Voyage implements Hands {
   unbroken = true
 
   constructor(private w: World) {
+    w.trail.aside = r => this.aside(r)
     w.g.tick(dt => { this.pose(); this.wait(dt) })
   }
 
@@ -68,7 +69,8 @@ export class Voyage implements Hands {
     this.still = 0; this.patience = 8; this.touches = 0; this.changes = 0
     w.trail.clear(); w.greeted = false
     if (!deal.feast) ship.setDeal(deal)
-    ship.urgent = false; ship.beg(true)
+    // The arm is not called here: it comes out again once the captain is back behind his shut door.
+    ship.urgent = false
     roll.lend(null); roll.jumpTo(deal.size); roll.body.moveTo(ship.layer.play); roll.body.visible = true; roll.body.scale = 1; roll.body.rot = 0
     this.finger = null; this.early = null; this.lean.x = this.lean.y = this.rock.v = 0
     this.showCostume(false)
@@ -91,7 +93,9 @@ export class Voyage implements Hands {
 
   // ---------------------------------------------------------------- where the roll is
 
-  private rest(r: RoomId): Pt { const { ship, roll } = this.w; return { x: ship.l.at[r].x, y: floorOf(ship.l, r) - roll.r } }
+  private rest(r: RoomId): Pt { const { ship, roll } = this.w; return { x: ship.l.at[r].x + this.aside(r), y: floorOf(ship.l, r) - roll.r } }
+  /** At the feast it stops in front of the toilet door, so that whoever bursts out of it has the other half of the room. */
+  private aside(r: RoomId): number { return !this.deal?.feast || r === 'A1' ? 0 : r === 'B3' ? 28 : 38 }
   private pose(): void {
     if (this.state === 'away') return
     const { roll } = this.w, m = this.motion, p = m ? m.place(m.t) : this.rest(this.at)
@@ -159,8 +163,11 @@ export class Voyage implements Hands {
     if (exit) { this.go(exit); return }
     switch (thing.kind) {
       case 'room': ship.perform(thing.room); break
-      case 'loo': ship.pointAt(roll.body); ship.shakeLoo(5); say.answer(L.kaptan.loo); break
-      case 'wheelhouse': ship.hopFrames(() => true); g.sfx('toy'); say.answer(L.tipi.four); break
+      case 'loo':
+        // He has had his at the feast: thumb up once more, and a sigh of relief.
+        if (this.served.has('loo')) { ship.thumbUp(0); ship.shakeLoo(12); g.sfx('oh'); g.sfx('pop'); break }
+        ship.pointAt(roll.body); ship.shakeLoo(5); say.answer(L.kaptan.loo); break
+      case 'wheelhouse': ship.hopFrames(() => true); g.sfx('toy'); if (this.w.shown.length < 4) say.answer(L.tipi.four); break
       case 'funnel': void ship.funnel.squash(0.14); g.sfx('bosduduk', { pitch: 0.7 }); break
       case 'sea': g.sfx('splash', { vol: 0.5 }); g.burst(p.x, p.y, { n: 9, shape: 'drop', colors: ['#fff', '#8FC4E6'], power: 300, angle: -90, spread: 70, size: 18 }); break
       case 'sky': g.burst(p.x, p.y, { n: 5, shape: 'paper', colors: ['#fff'], power: 160, gravity: 90, size: 14 })
@@ -229,6 +236,8 @@ export class Voyage implements Hands {
     let last = 0, hops = 0
     return t => {
       const a = this.rest(from), b = to === 'deck' ? { x: ship.l.door.x + ship.l.door.w / 2, y: ship.l.deck - roll.r + 4 } : this.rest(to)
+      // Up and down it goes through the middle, where ladder and hatch are.
+      const via = (out: number, back: number) => { const c = ship.l.at[from].x; return t < out ? a.x + (c - a.x) * (t / out) : t > back ? c + (b.x - c) * ((t - back) / (1 - back)) : c }
       if (dir === 'left' || dir === 'right') {
         const k = glide(t), x = a.x + (b.x - a.x) * k
         roll.spin((k - last) * (b.x - a.x)); last = k
@@ -238,13 +247,13 @@ export class Voyage implements Hands {
         const n = Math.min(2, Math.floor(t * 3)), f = t * 3 - n, rise = (n + Math.min(1, f * 1.35)) / 3
         if (n > hops || (t > 0 && !hops)) { hops = n || 0.5; g.sfx('pop', { pitch: 0.8 + n * 0.22, vol: 0.7 }); void roll.body.squash(-0.2) }
         roll.spin((t - last) * 190 * (n % 2 ? -1 : 1)); last = t
-        return { x: a.x + (b.x - a.x) * t + Math.sin(t * Math.PI * 3) * 9, y: a.y + (b.y - a.y) * rise - Math.sin(Math.min(1, f) * Math.PI) * 16 }
+        return { x: via(0.3, 0.7) + Math.sin(t * Math.PI * 3) * 9, y: a.y + (b.y - a.y) * rise - Math.sin(Math.min(1, f) * Math.PI) * 16 }
       }
       // Down: a little jump first, then a free fall with one bounce.
       roll.spin((t - last) * 150); last = t
       const k = t < 0.16 ? 0 : Math.min(1, ((t - 0.16) / 0.52) ** 2), up = t < 0.16 ? Math.sin((t / 0.16) * Math.PI) * 14 : t > 0.68 ? Math.sin(((t - 0.68) / 0.32) * Math.PI) * 20 : 0
       if (t > 0.68 && !hops) { hops = 1; g.sfx('drop', { pitch: 0.9 }); void roll.body.squash(0.26) }
-      return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k - up }
+      return { x: via(0.16, 0.66), y: a.y + (b.y - a.y) * k - up }
     }
   }
   private enter(room: RoomId, winding: boolean): void {
@@ -252,6 +261,8 @@ export class Voyage implements Hands {
     if (winding) { if (this.route.length - 1 <= this.deal.size) trail.pop(); this.route.pop() } else this.route.push(room)
     this.undrape()
     this.changes++
+    // In a new room help comes as soon as in the first one.
+    this.patience = 8
     ship.perform(room)
     void roll.body.squash(0.2)
     this.rock.v = 1; void g.tween(this.rock, { v: 0 }, { d: 0.9, ease: 'elastic' })
@@ -335,6 +346,7 @@ export class Voyage implements Hands {
       const p = { x: c.x + a.x * reach() * k, y: c.y + a.y * reach() * k - (t > 0.78 ? Math.sin(((t - 0.78) / 0.22) * Math.PI) * 8 : 0) }
       arm.at(p.x + a.x * roll.r * 0.86, p.y + a.y * roll.r * 0.86 + (t > 0.78 ? Math.sin((t - 0.78) * 40) * 5 : 0))
       if (t > 0.86) arm.at(arm.x + a.x * (t - 0.86) * 1500, arm.y + a.y * (t - 0.86) * 1500)
+      ship.tuck(arm, cabin, dir)
       return p
     }, false, () => { arm.remove(); if (n < 2) this.showCostume(false); this.settle() })
     this.motion!.after = t => {
@@ -371,7 +383,8 @@ export class Voyage implements Hands {
       this.run(0.34, t => { const c = this.rest('B3'), k = t * t; return { x: c.x + (l.pipe[0].x - 30 - c.x) * k, y: c.y + (l.pipe[0].y - c.y) * k } }, false, () => {
         roll.body.visible = false; roll.body.scale = 1
         g.sfx('fos', { pitch: 1.5, vol: 0.7 }); g.sfx('slideUp', { pitch: 0.9 })
-        void ship.gulp(0.86).then(() => { g.sfx('pop', { pitch: 0.6 }); ship.shakeLoo(16); this.handOver() })
+        // There it is, out of the wall: the arm is gone from the door at once.
+        void ship.gulp(0.86).then(() => { g.sfx('pop', { pitch: 0.6 }); g.sfx('swish', { vol: 0.6 }); ship.shakeLoo(16); ship.beg(false); return g.wait(0.2) }).then(() => this.handOver())
       })
       this.motion!.after = t => { roll.body.sx = 1 + t * 0.5; roll.body.sy = 1 - t * 0.55 }
       return
@@ -402,7 +415,7 @@ export class Voyage implements Hands {
     this.deal = { ...this.deal, pipe: false, looShut: true }
     this.run(0.7, () => ({ x: ship.l.at.A1.x, y: ship.l.deck - 60 }), false, () => {
       ship.changeDeal(this.deal)
-      this.route.push('A1')
+      this.route.push('A1'); this.patience = 8
       roll.body.moveTo(ship.layer.play); roll.body.visible = true; roll.body.scale = 1
       g.sfx('slideDown', { pitch: 1.4, vol: 0.6 })
       this.run(0.42, t => { const c = this.rest('A1'); return { x: c.x, y: c.y - (1 - t * t) * (ship.l.room.h - roll.r * 1.6) } }, false, () => { g.sfx('drop'); void roll.body.squash(0.3); this.settle() })
@@ -419,7 +432,9 @@ export class Voyage implements Hands {
     const h = 30 + 30 * ++this.streak, up = this.streak - 1
     g.sfx('fos', { pitch: 1 + up * 0.06 })
     if (place === 'loo') {
-      ship.setShadow({ costume: 'wig', left: 1 + this.streak, prints: [], prop: null }); ship.springShadow(); ship.shakeLoo(14); ship.thumbUp()
+      ship.setShadow({ costume: 'wig', left: 1 + this.streak, prints: [], prop: null }); ship.springShadow(); ship.shakeLoo(14)
+      // If he was the last one he comes out himself in a moment.
+      if (this.served.size < ROOMS.length) ship.thumbUp()
       g.after(0.25, () => sing(g, 'cay', { up: 12 }))
       return
     }

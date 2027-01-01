@@ -45,9 +45,14 @@ export class Baby {
     this.dummyG.setAttribute('transform', `translate(${(face.turn.x * 12 + plug.x).toFixed(1)} ${(y + 34 + face.turn.y * 9 + plug.y).toFixed(1)}) rotate(${(tilt + plug.r).toFixed(1)}) scale(${(1 + suck * 0.02).toFixed(3)})`)
     this.dummyG.setAttribute('opacity', plug.a.toFixed(2))
   }
-  /** The dummy is nudged and squeaks; she giggles. */
+  /** The dummy is nudged and squeaks; she giggles. Once it is gone she only has her ice cream to giggle about. */
   bump(): void {
     const { g, plug, bob, face } = this
+    if (!this.sucking) {
+      g.sfx('kikirti')
+      bob.tilt = this.g.rnd.pick([-14, 14]); void g.tween(bob, { tilt: 0 }, { d: 0.8, ease: 'elastic' })
+      return
+    }
     g.sfx('ciyk'); g.after(0.18, () => g.sfx('kikirti'))
     plug.r = 34; plug.y = -8
     void g.tween(plug, { r: 0, y: 0 }, { d: 0.7, ease: 'elastic' })

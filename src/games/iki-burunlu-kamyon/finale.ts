@@ -17,6 +17,7 @@ export async function finale(g: Game, kept: Double): Promise<void> {
   const size = () => g.pos(1.72, 2.1), her = () => ({ x: g.W * 0.35, y: g.pos(670, 890) }), START = 0.75, MEET = 0.5
   const root = g.add('', { inert: true }), band = g.add(''), pole = g.add('', { inert: true }), handle = g.add(grip(), { hitRect: [-64, -58, 128, 116] })
   let m = START, ready = false, done = false, meet: () => void = () => {}
+  const met = new Promise<void>(r => { meet = r })
   const draw = (look: UstaLook = {}) => root.draw(`<clipPath id="${ID}-glass"><rect class="glass" y="-420" height="470"/></clipPath><g id="${ID}-her"><g transform="scale(-1 1)">${usta(look)}</g></g>
     <g clip-path="url(#${ID}-glass)"><rect class="glass" y="-420" height="470" fill="#C9F0FF" opacity=".55"/><use class="twin" href="#${ID}-her"/><path class="shine" d="M0 -430L60 -430L-60 60L-120 60ZM84 -430L104 -430L-16 60L-36 60Z" fill="#fff" opacity=".28"/></g>`)
   const follow = () => {
@@ -58,7 +59,7 @@ export async function finale(g: Game, kept: Double): Promise<void> {
   g.onHelp(() => { void g.instruct(SAY.tipi.push); void g.showHint(); return true })
   void g.instruct(SAY.tipi.push, { silent: true })
   void g.say(SAY.gulbahar.howMany)
-  await new Promise<void>(r => { meet = r })
+  await met
   for (const x of [a, b, c, d]) x.off()
 
   // ÇANG, POF! There are two of them now. Nobody says a word.

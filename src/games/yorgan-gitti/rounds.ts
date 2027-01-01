@@ -45,7 +45,8 @@ export async function remembered(p: Play, tower: readonly LumpId[], total: numbe
   p.seatStork()
   g.progress(0, total)
   g.hintAfter = 5
-  g.after(0.8, () => p.speech.task(L.tipi.remember))
+  // Tapped again, Tipi says what there is to do.
+  g.after(0.8, () => { p.speech.task(L.tipi.pull, { silent: true }); p.speech.say(RANK.tipi, L.tipi.remember, { force: true }) })
   p.onWhip = f => { if (f.lump === 'couple') p.speech.say(RANK.tipi, L.tipi.peace); else if (g.rnd.chance(0.3)) g.after(0.75, () => p.speech.say(RANK.lump, L.yassi.relief, { every: 14 })) }
   await emptied(p)
   p.storkLeaves()
@@ -113,6 +114,7 @@ async function slurp(p: Play): Promise<void> {
 /** Pamuk ploughs into the shelf, and everything shoots back under her: lumps bottom first. */
 async function refill(p: Play, list: readonly LumpId[]): Promise<void> {
   const { g, pamuk, shelf, tower } = p, s = p.lay.shelf
+  p.stuffing()
   const to = g.pos({ x: s.x + s.cols * s.cw + 62, y: pamuk.body.y + 4 }, { x: 470, y: pamuk.body.y + 10 })
   await pamuk.stumble(to, 0.75)
   g.sfx('thud'); g.sfx('knock', { pitch: 0.8 }); g.sfx('crunch', { vol: 0.6 })
@@ -133,6 +135,7 @@ async function refill(p: Play, list: readonly LumpId[]): Promise<void> {
     g.burst(under().x + (i % 2 ? 210 : -210), under().y, { n: 5, colors: ['#FFF9EE'], shape: 'dot', power: 220, size: 18, life: 0.6 })
     if (tower.floors.length === 6) throughTheCeiling(p)
   }))
+  p.stuffed()
   pamuk.load(parcels.slice(list.length).map(x => { x.sprite.remove(); return x.pattern }))
   void pamuk.back()
 }

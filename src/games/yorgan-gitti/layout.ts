@@ -1,3 +1,5 @@
+import type { Rect } from '../../kit'
+
 /** Where everything stands, in stage units. `floor` is where the wall meets the floor. */
 export interface Layout {
   portrait: boolean
@@ -15,7 +17,7 @@ export interface Layout {
 }
 const LANDSCAPE: Layout = {
   portrait: false, ceiling: 58, floor: 600, cx: 500, quiltW: 460, quiltH: 110, lean: 150, glide: 45,
-  bed: { left: 250, right: 790, top: 640, bottom: 692 }, pin: { x: 794, y: 594 }, pinZone: { x: 798, y: 640, r: 57 },
+  bed: { left: 250, right: 790, top: 640, bottom: 692 }, pin: { x: 794, y: 594 }, pinZone: { x: 798, y: 658, r: 57 },
   her: 1, pamuk: { x: 912, y: 690, s: 1 }, shelf: { x: 10, y: 346, cols: 2, rows: 3, cw: 115, ch: 115 }, bubble: { x: 16, y: 136, w: 226, h: 186 },
 }
 const PORTRAIT: Layout = {
@@ -23,7 +25,9 @@ const PORTRAIT: Layout = {
   bed: { left: 100, right: 530, top: 770, bottom: 836 }, pin: { x: 522, y: 728 }, pinZone: { x: 520, y: 788, r: 57 },
   her: 0.92, pamuk: { x: 628, y: 846, s: 0.94 }, shelf: { x: 20, y: 880, cols: 6, rows: 1, cw: 110, ch: 112 }, bubble: { x: 556, y: 156, w: 138, h: 250 },
 }
-export const layoutFor = (portrait: boolean): Layout => (portrait ? PORTRAIT : LANDSCAPE)
+/** A phone lying down has room beside the home button: there the dream is a third larger. */
+const WIDE: Layout = { ...LANDSCAPE, bubble: { x: -64, y: 76, w: 306, h: 248 } }
+export const layoutFor = (portrait: boolean, view: Rect): Layout => (portrait ? PORTRAIT : view.x < -205 ? WIDE : LANDSCAPE)
 
 /** Bottom centre of place `i` on the shelf. */
 export function place(l: Layout, i: number): { x: number; y: number } {

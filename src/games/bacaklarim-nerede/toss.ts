@@ -3,7 +3,7 @@ import type { Band } from './band'
 import { flying, plastered, shapeOf, type Shape } from './dough'
 import { H, P, W } from './palette'
 import type { Who } from './people'
-import { mixPose, ownBody, ownLegs, ownRoot, trick, type Body } from './poses'
+import { mixPose, ownBody, ownLegs, ownRoot, panHip, trick, type Body } from './poses'
 import { beatOf, FIT, Screen, type Cell } from './screens'
 import type { Usta } from './usta'
 import type { Wall } from './wall'
@@ -17,8 +17,8 @@ class Wide {
   readonly s: Screen
   readonly at: Sprite
   private acts: { t: number }[]
-  /** Naciye's throwing arm. */
-  readonly arm = { rx: 27, ry: -99, prop: 0, r: -2 }
+  /** Naciye's throwing arm. `hip`: how far she still pushes her hip out for the pan. */
+  readonly arm = { rx: 27, ry: -99, prop: 0, r: -2, hip: 1 }
   private stop: () => void
   constructor(private g: Game, wall: Wall, cells: Cell[], y: number, private thrower: number) {
     this.s = new Screen(g, wall.root, cells)
@@ -35,10 +35,14 @@ class Wide {
     const b = beatOf(this.g.clock.now)
     this.s.cells.forEach((c, i) => {
       const rig = this.s.rigs[i], t = this.acts[i].t, k = Math.sin(Math.PI * t), a = trick(c.who, t)
-      let root = ownRoot(c.who, b), body = ownBody(c.who, b)
+      let root = ownRoot(c.who, b), body = ownBody(c.who, b), legs = ownLegs(c.who, b)
       if (t < 1) { root = { x: root.x + a.root.x, y: root.y + a.root.y * 0.6, r: root.r * (1 - k) + a.root.r * 0.6, px: a.root.px, sx: a.root.sx }; body = mixPose(body, { ...body, ...a.body } as Body, k) }
-      if (i === this.thrower) { const { arm } = this; body = { ...body, x: -12, r: arm.r, hr: -4, rx: arm.rx, ry: arm.ry, prop: arm.prop } }
-      rig.root(root); rig.body(body); rig.legs(ownLegs(c.who, b)); rig.mood(t < 1 ? 'joy' : 'happy', [0, i === this.thrower ? 0 : -0.6])
+      if (i === this.thrower) {
+        const { arm } = this, x = body.x + (panHip(b) - body.x) * arm.hip
+        legs = { ...legs, hip: x }
+        body = { ...body, x, r: arm.r, hr: -4, rx: arm.rx, ry: arm.ry, prop: arm.prop }
+      }
+      rig.root(root); rig.body(body); rig.legs(legs); rig.mood(t < 1 ? 'joy' : 'happy', [0, i === this.thrower ? 0 : -0.6])
     })
     this.s.frame(dt)
   }
@@ -58,7 +62,9 @@ export interface TossOpts {
 /** Naciye throws. Everybody to her right gets it for a moment, and every touch reshapes it. */
 export async function toss(g: Game, wall: Wall, usta: Usta, band: Band, o: TossOpts): Promise<Shape> {
   const row = o.row ?? 0, whole = o.row == null
-  const people = Array.from({ length: wall.cols }, (_, c) => wall.at(c, row)!), from = people.findIndex(p => p.who === 'naciye' && p.part !== 'legs')
+  const people = Array.from({ length: wall.cols }, (_, c) => wall.at(c, row)!), from = people.findIndex(p => p?.who === 'naciye' && p.part !== 'legs')
+  // Without her, or with a gap in the row, there is nothing to throw; the story goes on all the same.
+  if (from < 0 || people.some(p => !p)) { o.landed?.('flat'); return 'flat' }
   const y0 = whole ? 0 : wall.slot(0, row).y, cells = people.map(p => ({ who: p.who, part: p.part }))
   const wide = new Wide(g, wall, cells, y0, from)
   for (const p of people) p.s.sprite.visible = false
@@ -80,7 +86,7 @@ export async function toss(g: Game, wall: Wall, usta: Usta, band: Band, o: TossO
   await g.wait(0.11)
   thrower.dough(null)
   g.sfx('whoosh', { pitch: 1.2 }); band.note('naciye')
-  g.after(0.35, () => void g.tween(arm, { rx: 14, ry: -44, prop: 0, r: 0 }, { d: 0.3 }))
+  g.after(0.35, () => void g.tween(arm, { rx: 14, ry: -44, prop: 0, r: 0, hip: 0 }, { d: 0.3 }))
 
   const px = (i: number, fx: number) => wide.x(i) + fx * FIT, py = (i: number, fy: number) => row0(cells[i].part) + fy * FIT
   const dough = g.add(flying('raw'), { parent: wide.s.inside, x: px(from, 66), y: py(from, -140), inert: true })
@@ -115,7 +121,7 @@ export async function toss(g: Game, wall: Wall, usta: Usta, band: Band, o: TossO
     void usta.blink(2)
     await g.wait(0.3)
     g.sfx('cam')
-    await dough.to({ y: 330, rot: 52 }, { d: 0.95, ease: 'in' })
+    await dough.to({ y: 330, rot: 52 }, { d: 0.7, ease: 'in' })
   } else {
     // Out over the right-hand frame, into the real world.
     const q = wall.toStage({ x: dough.x, y: y0 + dough.y }), out = g.add(flying(shape), { layer: 'front', x: q.x, y: q.y, scale: wall.root.scale, inert: true })

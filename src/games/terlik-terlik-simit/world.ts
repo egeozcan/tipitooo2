@@ -24,8 +24,8 @@ export interface Scene extends Partial<RollerEvents> {
   unplugged?(slot: number): void
   /** Somebody wants to fill the hop. */
   domeTouched?(): void
-  /** Show where the next move is; the ghost hand does the rest. */
-  point?(): void
+  /** Show where the next move is; the ghost hand does the rest. `waiting`: nobody asked, it has only been quiet for long. */
+  point?(waiting: boolean): void
   /** Still nothing: do a little of it for the child. */
   nudge?(): void
   /** A finger beside everything that can be touched, and a print that was touched. */
@@ -75,7 +75,7 @@ export class World {
     g.tick(dt => {
       this.roller.drive(dt); this.street.show(); this.roller.draw(dt)
       this.barrier.update(); this.sluice.update(); this.dudu.update(); this.glow.update(dt)
-      this.rope?.update()
+      this.rope?.update(dt)
       for (const c of this.cats) c.update()
       this.cats = this.cats.filter(c => !c.art.removed)
       this.band.listen(this.roller.rolling, dt)
@@ -94,7 +94,7 @@ export class World {
     if (this.still < this.patience) return
     this.still = -1.5
     if (++this.asked % 2 === 0 && this.scene.nudge) { this.scene.nudge(); return }
-    this.scene.point?.()
+    this.scene.point?.(true)
     void this.g.showHint()
   }
 
@@ -123,7 +123,7 @@ export class World {
     g.tap(this.barrier.root, () => { this.touch(); this.barrier.boing() })
     this.street.onNeighbour = () => this.touch()
     g.surface({ down: p => this.ground(p) })
-    g.onHelp(() => { this.still = 0; this.asked++; this.scene.point?.(); return false })
+    g.onHelp(() => { this.still = 0; this.asked++; this.scene.point?.(false); return false })
   }
   /** PAT! */
   private impact(cell: number, load: Load | null): void {

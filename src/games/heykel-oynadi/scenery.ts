@@ -32,9 +32,10 @@ export function hall(g: Game): string {
 
 /** The guard's booth. He sleeps standing up, so his pillow hangs on the wall. */
 export const booth = (): string => {
-  const stripe = (i: number) => `M${-88 + i * 22} -262h22v262h-22Z`
-  return cut.rect(-94, -266, 188, 268, 8, C.snow, { sh: 7 }) + [0, 2, 6].map(i => `<path d="${stripe(i)}" fill="${P.red}"/>`).join('') +
-    `<path d="M-66 0V-196C-66 -236 -40 -252 0 -252C40 -252 66 -236 66 -196V0Z" fill="#33466A"/><path d="M-66 0V-196C-66 -236 -40 -252 0 -252C-26 -244 -44 -226 -44 -190V0Z" fill="#28375A"/>` +
+  // Red curtains, tied up high: below them the posts stay white, because the guard's legs stand in front of one.
+  const curtain = (x: number) => `<path d="M${x - 12} -262h24v118q-12 14 -24 0Z" fill="${P.red}"/><path d="M${x - 13} -158h26" stroke="${P.gold}" stroke-width="7" stroke-linecap="round"/>`
+  return cut.rect(-94, -266, 188, 268, 8, C.snow, { sh: 7 }) +
+    `<path d="M-66 0V-196C-66 -236 -40 -252 0 -252C40 -252 66 -236 66 -196V0Z" fill="#33466A"/><path d="M-66 0V-196C-66 -236 -40 -252 0 -252C-26 -244 -44 -226 -44 -190V0Z" fill="#28375A"/>` + curtain(-80) + curtain(80) +
     `<g transform="translate(33 -206) rotate(14)"><path d="M2 -40V-62" stroke="${P.gold}" stroke-width="4"/>${cut.path('M-26 -38Q2 -28 30 -38Q22 0 30 40Q2 30 -26 40Q-18 0 -26 -38Z', C.snow, { sh: 4 })}<path d="M-13 -31Q-7 0 -13 33M2 -31V32M17 -31Q11 0 17 33" stroke="#8FB4DC" stroke-width="5" fill="none" stroke-linecap="round"/></g>` +
     cut.path('M-102 -256C-80 -284 -34 -292 0 -322C34 -292 80 -284 102 -256Q56 -246 0 -246Q-56 -246 -102 -256Z', P.red, { sh: 5 }) + `<path d="M0 -322C34 -292 80 -284 102 -256Q70 -249 36 -247C38 -272 22 -300 0 -322Z" fill="${darken(P.red, 0.16)}"/>` + cut.circle(0, -326, 10, P.gold, { sh: 3 })
 }
@@ -59,6 +60,13 @@ export const plinthArt = (light: Light): string => {
   const p = new Paint(light), c = P.plinth
   return p.cut('M-104 18H104L112 80H-112Z', c) + p.flat('M58 18H104L112 80H64Z', darken(c, 0.1)) + p.cut('M-120 66H120V84H-120Z', darken(c, 0.12)) + p.cut('M-116 -4Q-120 -4 -120 2V14Q-120 20 -114 20H114Q120 20 120 14V2Q120 -4 116 -4Z', lighten(c, 0.24)) +
     (light === 'dark' ? '' : p.cut('M-40 32H40V56H-40Z', '#D9B56A') + p.line('M-28 40H28M-28 48H12', darken('#D9B56A', 0.3), 3.5))
+}
+
+/** Marble shelf with a scrolled bracket, for statues high up on the wall. Same top as the plinth. */
+export const shelfArt = (light: Light): string => {
+  const p = new Paint(light), c = P.plinth
+  return p.cut('M-92 16H92C90 52 52 54 36 96C26 122 -26 122 -36 96C-52 54 -90 52 -92 16Z', c) + p.flat('M52 16H92C90 52 52 54 36 96C30 112 10 116 0 116C24 96 50 50 52 16Z', darken(c, 0.1)) + p.line('M-64 34C-56 56 -34 62 -22 90M0 34V92', lighten(c, 0.3), 6) +
+    p.cut('M-116 -4Q-120 -4 -120 2V14Q-120 20 -114 20H114Q120 20 120 14V2Q120 -4 116 -4Z', lighten(c, 0.24))
 }
 
 /** Twisted cord that comes from the ceiling, 0,0 is the middle of the tassel. */

@@ -33,7 +33,8 @@ export class Shelf {
   async fly(id: LumpId, from: Pt, dir: number, o: { delay?: number } = {}): Promise<void> {
     const { g } = this, l = this.get(id), s = l.sprite, to = this.spot(id), way = { t: 0 }
     l.where = 'flying'; l.known = true
-    l.flat = Math.max(0.6, l.flat - 0.1)
+    // The rolling pin is low as it is.
+    l.flat = Math.max(id === 'pin' ? 0.8 : 0.6, l.flat - 0.1)
     this.look(l, 'wow')
     s.stop(); s.visible = true; s.toFront()
     s.at(from.x, from.y + 30); s.rot = 0; s.sx = 1.25; s.sy = 0.35

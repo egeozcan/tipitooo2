@@ -2,7 +2,7 @@ import { C, type Game, type Pt, type Rect, type Sprite } from '../../kit'
 import { beggingArm, longArm, thumbArm } from './actor'
 import { photo, shadowArt, type Outfit } from './captain'
 import { COSTUMES, linkKey, LINKS, ROOMS, type Costume, type Deal, type Place, type RoomId } from './deck'
-import { dirOf, exitSpot, FLOOR, floorOf, inside, layout, PIPE_W, roomRect, type Dir, type Lay } from './layout'
+import { ARROW, dirOf, exitSpot, FLOOR, floorOf, inside, layout, PIPE_W, roomRect, type Dir, type Lay } from './layout'
 import { at, bar, line, P } from './palette'
 import { turban, wig } from './paper'
 import { noiseOf, person, type Person } from './people'
@@ -17,6 +17,8 @@ type Thing = { kind: 'room'; room: RoomId } | { kind: 'loo' | 'wheelhouse' | 'fu
 const wayKey = (from: RoomId, to: Place): string => (to === 'loo' ? (from === 'A1' ? 'ladder' : 'pipe') : linkKey(from, to))
 /** The loo door is never quite shut while an arm hangs out of it. */
 const AJAR = 0.93, HEEL = -1.5, LIGHTHOUSE = 9
+/** How far the sea goes on outside of the picture, so that it still fills it when the camera steps back. */
+const SEA = 340
 
 /**
  * The ferry and the sea around it. It only shows things; what may happen is decided elsewhere.
@@ -50,6 +52,8 @@ export class Ship {
   private photos: readonly Costume[] = []
   private rings = 0
   private shot: 'ship' | 'deck' | 'far' = 'ship'
+  /** What has to fit into the picture above the roof deck when the camera steps back. */
+  private tall: () => number = () => 0
   private readonly heel = { v: HEEL }
   /** Circling helplessly, or finally sailing straight on. */
   circling = true
@@ -82,9 +86,11 @@ export class Ship {
     this.guide.root.visible = false
     const roof = (art = '') => g.add(art, { parent: this.layer.roof })
     this.loo = { art: roof(), glass: roof(), shadow: roof(), arm: roof(beggingArm(P.coat, P.pale, 16, true)), leaf: roof(), spring: g.add('', { parent: this.layer.top, inert: true, scale: 0 }) }
+    this.loo.leaf.sx = AJAR
     this.wheel = { art: roof(), frames: COSTUMES.map(() => roof()) }
     this.funnel = roof()
     this.pipes = { art: g.add('', { parent: this.layer.pipe }), bulge: g.add('', { parent: this.layer.pipe, scale: 0 }) }
+    g.defs('<clipPath id="kaptan-tuvalette-pane"><circle r="50"/></clipPath>')
     g.background(() => skyArt(g, layout(g.portrait)))
     g.onLayout(() => this.place())
     g.tick((dt, now) => this.live(dt, now))
@@ -101,13 +107,13 @@ export class Ship {
     this.loo.art.draw(looArt(l))
     this.loo.glass.draw(pane(l.window.w, l.window.h)).at(l.window.x, l.window.y)
     this.loo.shadow.at(l.window.x, l.window.y)
-    this.loo.leaf.draw(toiletDoor(l.door.w, l.door.h - 4)).at(l.door.x, l.door.y + l.door.h - 4).sx = AJAR
+    this.loo.leaf.draw(toiletDoor(l.door.w, l.door.h - 4)).at(l.door.x, l.door.y + l.door.h - 4)
     this.loo.arm.at(l.door.x + l.door.w * AJAR + 2, l.door.y + 84)
     this.wheel.art.draw(wheelhouseArt(l))
     this.funnel.draw(funnelArt(l.funnel.w, l.funnel.h, this.rings)).at(l.funnel.x + l.funnel.w / 2, l.funnel.y + l.funnel.h)
     this.funnel.setHit([-l.funnel.w / 2 - 8, -l.funnel.h - 12, l.funnel.w + 16, l.funnel.h + 24])
-    const wide = v.w + 700
-    this.sea.deep.draw(deepSea(wide, l.sea + 74)).at(v.x - 200, 0)
+    const wide = v.w + 900
+    this.sea.deep.draw(deepSea(wide, l.sea + 74)).at(v.x - SEA, 0)
     this.sea.back.draw(seaBand(wide, l.sea, 8, 150, 400, '#24508A', '#4F7FB4'))
     this.sea.front.draw(seaBand(wide, l.sea + 34, 10, 190, 70, P.sea, '#3A5F96'))
     this.sea.deep.toFront()
@@ -116,12 +122,15 @@ export class Ship {
     this.onPlace.forEach(fn => fn())
   }
   private aim(d: number): Promise<void> {
-    const { close: c, far } = this.l, k = this.shot === 'deck' ? c : this.shot === 'far' ? far : { s: 1, dx: 0, dy: 0 }
+    const { close: c, deck, sea } = this.l, s = Math.min(1, (sea - 14) / (sea - deck + this.tall()))
+    const k = this.shot === 'deck' ? c : this.shot === 'far' ? { s, dx: (this.g.W / 2) * (1 - s), dy: sea * (1 - s) } : { s: 1, dx: 0, dy: 0 }
     if (!d) { this.cam.at(k.dx, k.dy); this.cam.scale = k.s; return Promise.resolve() }
     return this.cam.to({ x: k.dx, y: k.dy, scale: k.s }, { d, ease: 'inOut' })
   }
-  /** Look at the whole ship, go close to the roof deck, or step back to make room above it. */
-  zoom(to: 'ship' | 'deck' | 'far', d = 0.5): Promise<void> { this.shot = to; return this.aim(d) }
+  /** Look at the whole ship, or go close to the roof deck. */
+  zoom(to: 'ship' | 'deck', d = 0.5): Promise<void> { this.shot = to; return this.aim(d) }
+  /** Step back just far enough for something `tall` (ship units, asked anew for every layout) on the roof deck. */
+  stepBack(tall: () => number, d = 0.5): Promise<void> { this.tall = tall; this.shot = 'far'; return this.aim(d) }
   /** Stage units → ship units, and back. */
   local(p: Pt): Pt {
     const { cam, hull, l: { pivot: o } } = this, a = (-hull.rot * Math.PI) / 180, x = (p.x - cam.x) / cam.scale - hull.x, y = (p.y - cam.y) / cam.scale - hull.y
@@ -163,7 +172,10 @@ export class Ship {
       const c = this.cabins[r], p = l.at[r], fl = floorOf(l, r), narrow = this.shelf(r)
       c.person.root.at(this.seat(r), fl - 3)
       c.furniture.at(p.x + narrow, fl - 2).visible = !deal?.feast || r === 'A1'
+      // Whoever lives there is at the porthole now: the room beside the front is empty.
       const taken = deal?.occupied === r
+      if (taken) c.person.root.visible = c.furniture.visible = false
+      else if (c.front) c.person.root.visible = true
       if (taken && !c.front) {
         c.front = g.add('', { parent: this.layer.fronts })
         c.peeper = g.add('', { parent: this.layer.fronts, inert: true })
@@ -213,9 +225,12 @@ export class Ship {
       s.open = true
       void s.arm.to({ scale: 0 }, { d: 0.12 }).then(() => { s.arm.visible = false })
       void s.leaf.to({ sx: 0.2 }, { d: 0.14 })
-      const x = this.seat(r), y = floorOf(this.l, r) - 3
-      c.person.root.at(s.root.x, y); c.person.root.visible = true
-      void c.person.root.leap(x, y, { d: 0.36, height: 46 })
+      const { root } = c.person, x = this.seat(r), y = floorOf(this.l, r) - 3
+      root.at(s.root.x, y); root.visible = true
+      // Right over the roll: for this moment nobody else matters.
+      root.moveTo(this.layer.play)
+      void root.leap(x, y, { d: 0.42, height: 84 })
+      this.g.after(0.7, () => root.moveTo(this.layer.people))
     }
     c.person.mood('joy')
     this.wear(r, h)
@@ -241,15 +256,17 @@ export class Ship {
   /** The resident of an occupied cabin looks out of the porthole. */
   peep(r: RoomId, up: boolean): void {
     const { peeper, person: p } = this.cabins[r]
-    peeper?.draw(`<svg x="-50" y="-50" width="100" height="100" viewBox="-50 -50 100 100"><path d="M-50 0A50 50 0 0 1 50 0A50 50 0 0 1 -50 0Z" fill="${P.glow}"/>` +
-      `<g transform="translate(0 ${up ? 8 : 46})"><circle r="38" fill="${p.skin}"/><path d="M-39 -8Q-36 -44 0 -44Q36 -44 39 -8Q18 -26 0 -24Q-18 -26 -39 -8Z" fill="${p.sleeve}"/>` +
-      (up ? `<g fill="${C.ink}"><circle cx="-14" cy="-3" r="6"/><circle cx="14" cy="-3" r="6"/></g><ellipse cx="0" cy="17" rx="7" ry="8" fill="#8c2f45"/>` : `<g fill="${C.ink}"><circle cx="-14" cy="-8" r="5"/><circle cx="14" cy="-8" r="5"/></g>`) +
-      `</g><path d="M-30 -34L-6 -48M-40 -18L6 -46" stroke="#fff" stroke-width="5" opacity=".6"/></svg>`)
+    peeper?.draw(`<g clip-path="url(#kaptan-tuvalette-pane)"><circle r="50" fill="${P.glow}"/>${at(0, up ? 8 : 43, p.peek(up ? 'wow' : 'smile'))}<path d="M-30 -34L-6 -48M-40 -18L6 -46" stroke="#fff" stroke-width="5" opacity=".6"/></g>`)
     if (up) void peeper?.pop(1.12)
   }
   arm(r: RoomId, d: Dir, parent: Sprite): Sprite {
     const p = this.cabins[r].person
     return this.g.add(longArm(p.sleeve, p.skin), { parent, inert: true, rot: { right: 0, down: 90, left: 180, up: -90 }[d] })
+  }
+  /** The sleeve of such an arm ends inside its cabin `r`, however far the arm is drawn back. */
+  tuck(arm: Sprite, r: RoomId, d: Dir): void {
+    const { l } = this, a = ARROW[d], c = l.at[r], room = (a.x ? (c.x - arm.x) * a.x + l.room.w / 2 : (c.y - arm.y) * a.y + l.room.h / 2) - 40
+    arm.art.querySelectorAll('.sleeve').forEach(s => s.setAttribute('width', Math.max(0, Math.min(160, room - 16)).toFixed(1)))
   }
   wiggle(from: RoomId, to: readonly Place[]): void { for (const t of to) { const w = this.ways.get(wayKey(from, t)); void (dirOf(this.l, from, t) === 'up' || dirOf(this.l, from, t) === 'down' ? w?.shake(9) : w?.wobble(6)); void w?.pop(1.1) } }
   rattle(from: RoomId, to: Place): void { void this.ways.get(wayKey(from, to))?.shake(8) }
@@ -275,6 +292,8 @@ export class Ship {
     void this.door(0, 0.1).then(() => { this.g.sfx('thud'); this.g.noise({ type: 'lowpass', from: 420, dur: 0.16, vol: 0.3 }); this.shakeLoo(12) })
   }
   shakeLoo(by: number): void { for (const s of [this.loo.art, this.loo.leaf, this.loo.glass, this.loo.shadow]) void s.shake(by) }
+  /** Without the captain there is no shadow in the window, nor over the roof. */
+  captainIn(on: boolean): void { this.loo.shadow.visible = this.loo.spring.visible = on }
   /** The arm out of the loo door. */
   beg(on: boolean): void {
     if (on) { this.loo.arm.draw(beggingArm(P.coat, P.pale, 16, true)); this.pointing = 0 }
@@ -287,11 +306,11 @@ export class Ship {
     void a.to({ rot: Math.max(-20, Math.min(100, rot)) }, { d: 0.18, ease: 'back' })
   }
   /** All is well in there. */
-  thumbUp(): void {
-    const a = this.loo.arm
+  thumbUp(delay = 0.3): void {
+    const a = this.loo.arm.stop()
     a.draw(thumbArm()); a.rot = 0; a.scale = 0
     this.pointing = this.g.clock.now + 1e6
-    void a.to({ scale: 1.25 }, { d: 0.35, ease: 'back', delay: 0.3 })
+    void a.to({ scale: 1.25 }, { d: 0.35, ease: 'back', delay })
   }
 
   setFrames(photos: readonly Costume[]): void { this.photos = [...photos]; this.showFrames() }
@@ -351,7 +370,7 @@ export class Ship {
     const { l, sea, g: { view: v } } = this
     this.hull.rot = this.heel.v + Math.sin(now * 1.5) * 0.45
     this.sailed += dt * (this.circling ? 1 : 2.2)
-    sea.back.x = v.x - 200 - ((this.sailed * 26) % 150); sea.front.x = v.x - 200 - ((this.sailed * 44) % 190); sea.deep.x = v.x - 200 - ((now * 9) % 180)
+    sea.back.x = v.x - SEA - ((this.sailed * 26) % 150); sea.front.x = v.x - SEA - ((this.sailed * 44) % 190); sea.deep.x = v.x - SEA - ((now * 9) % 180)
     this.passBy(dt, now)
     if (now > this.pointing) {
       const busy = this.urgent || Math.sin(now * 1.9) > -0.35

@@ -1,3 +1,4 @@
+import type { Game } from '../../kit'
 import type { Garage } from './garage'
 import { L as SAY } from './lines'
 import { midDoor } from './layout'
@@ -5,6 +6,8 @@ import { rustemPushing } from './people'
 import type { Real } from './real'
 
 type Alive = () => boolean
+/** Says a line and gives it the time it takes, but never waits longer than `max` seconds for it. */
+const spoken = (g: Game, line: string, max = 2.2): Promise<void> => Promise.race([g.say(line), g.wait(max)])
 /** A spin round the yard without any customer. Resolves when it is nearly out of the door; the rest happens by itself. */
 export async function testDrive(h: Garage, real: Real, alive: Alive): Promise<void> {
   const n = real.drivers.length
@@ -16,22 +19,30 @@ export async function testDrive(h: Garage, real: Real, alive: Alive): Promise<vo
 async function twoDrivers(h: Garage, real: Real, alive: Alive): Promise<boolean> {
   const { g } = h, words = h.talks < 2, first = h.talks === 0, root = real.root, x = root.x
   h.talks++
+  h.whole = first
   if (first) {
     // The twin stops copying: a wink, and that was the last thing they did in step.
-    void g.say(SAY.rustem.twin)
+    const line = spoken(g, SAY.rustem.twin)
     real.face([{ mood: 'wow', look: [1, 0] }, { mood: 'cheeky' }])
     void real.drivers[1].s.hop(18, 0.3)
-    await g.wait(1); if (!alive()) return false
+    await g.wait(0.85); if (!alive()) return false
+    real.face([{ mood: 'joy', look: [1, 0] }, { mood: 'joy', look: [-1, 0] }])
+    void real.drivers[0].s.hop(18, 0.3)
+    await line; if (!alive()) return false
   } else real.face([{ mood: 'happy' }, { mood: 'cheeky' }])
-  const d = words ? 0.62 : 0.35
   for (const side of [0, 1]) {
-    if (words) void g.say(side ? SAY.rustem.thatWay : SAY.rustem.thisWay)
-    g.note('brass', side ? 57 : 53, { dur: words ? 0.2 : 0.3, vol: 0.28 })
-    void real.drivers[side].s.squash(-0.2)
+    const dir = side ? 1 : -1, line = words ? spoken(g, side ? SAY.rustem.thatWay : SAY.rustem.thisWay, 1.6) : g.wait(0.35)
+    const tug = (far: number) => {
+      g.note('brass', side ? 57 : 53, { dur: words ? 0.2 : 0.3, vol: 0.28 })
+      void real.drivers[side].s.squash(-0.2)
+      void root.to({ rot: dir * (3 + far * 0.11), x: x + dir * far }, { d: 0.26, ease: 'back' })
+    }
     real.face(side ? [{ mood: 'grumpy', look: [1, 0] }, { mood: 'joy' }] : [{ mood: 'joy' }, { mood: 'grumpy', look: [-1, 0] }])
     h.usta.look(side ? 'front' : 'left')
-    void root.to({ rot: side ? 5 : -5, x: x + (side ? 18 : -18) }, { d: 0.26, ease: 'back' })
-    await g.wait(d); if (!alive()) return false
+    tug(18)
+    // A shout takes as long as it takes: time enough to pull a second time, harder.
+    if (words) { await g.wait(0.5); if (!alive()) return false; tug(32) }
+    await line; if (!alive()) return false
   }
   void root.to({ rot: 0, x }, { d: 0.16 })
   real.face({ mood: 'joy' }); real.honk({ dur: 0.35 })

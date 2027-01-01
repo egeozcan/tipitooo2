@@ -49,8 +49,8 @@ export class Bubble {
   private paint(): void {
     const o = this.order
     if (!o) return
-    const { l } = this, all = wantedOf(o), w = all.length > 1 ? l.bubble.wide : l.bubble.w, h = l.bubble.h + (all.length > 1 ? 14 : 0), clip = 'muz-buz-tuz-bubble', d = shape(w, h)
-    const tail = l.portrait ? cut.circle(18, h * 0.5 + 12, 11, SHEET, { sh: 3 }) + cut.circle(24, h * 0.5 + 34, 7, SHEET, { sh: 3 }) : cut.circle(w * 0.34, h * 0.5 + 8, 11, SHEET, { sh: 3 }) + cut.circle(w * 0.34 + 20, h * 0.5 + 28, 7, SHEET, { sh: 3 })
+    const { l } = this, all = wantedOf(o), w = all.length > 1 ? l.bubble.wide : l.bubble.w, h = l.bubble.h * (all.length > 1 ? 1.1 : 1), clip = 'muz-buz-tuz-bubble', d = shape(w, h)
+    const tail = l.bubble.tail.map((p, i) => cut.circle(p.x - l.bubble.x, p.y - l.bubble.y, i ? 7 : 10, SHEET, { sh: 3 })).join('')
     const part = w / all.length, gold = all.map((t, i) => (o.got.includes(t) ? `<rect x="${-w / 2 + part * i}" y="${-h / 2 - 4}" width="${part + 0.5}" height="${h + 8}" fill="${P.goldLight}"/>` : '')).join('')
     const ticks = all.length > 1 ? all.map((t, i) => { const x = -w / 2 + part * (i + 0.5); return o.got.includes(t) ? dot(x, h * 0.4, 9, C.grass) + line(`M${x - 4} ${h * 0.4}l3 4l6 -8`, SHEET, 3.5) : dot(x, h * 0.4, 7, mix(SHEET, P.velvet, 0.25)) }).join('') : ''
     const inside = this.dots ? [-34, 0, 34].map(x => dot(x, 4, 11, P.velvet)).join('') : pileArt({ star: o.star, joins: o.helpers }, w * 0.8, h * (all.length > 1 ? 0.8 : 0.84), { marks: o.riddle && !this.told })

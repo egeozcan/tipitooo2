@@ -2,12 +2,18 @@ import type { Pt, Sprite } from '../../kit'
 import { Figure, type Snapshot } from './figure'
 import type { Hall } from './hall'
 import type { FaceItem, Item } from './items'
-import { ITEM_MIDDLE } from './items'
+import { ITEM_HALF, ITEM_MIDDLE } from './items'
 import { places, type Places, type Spot } from './layout'
-import { capsule, FEET, PARTS, type Notch, type Part, type Pose } from './rig'
-import { plinthArt } from './scenery'
+import { capsule, FEET, PARTS, toLine, type Notch, type Part, type Pose } from './rig'
+import type { Light } from './palette'
+import { plinthArt, shelfArt } from './scenery'
 import type { Who } from './cast'
 
+/** Distance in stage units from a point to a thing with its middle at `at`; long things are long for a finger too. */
+export function alongItem(p: Pt, at: Pt, id: Item, rot: number, scale: number): number {
+  const a = (rot * Math.PI) / 180, l = (ITEM_HALF[id] ?? 0) * scale, x = Math.sin(a) * l, y = -Math.cos(a) * l
+  return toLine(p, { x: at.x - x, y: at.y - y }, { x: at.x + x, y: at.y + y })
+}
 /** A figure on its plinth. `notch` is the truth, the figure's joints follow it. */
 export class Statue {
   readonly root: Sprite
@@ -23,6 +29,7 @@ export class Statue {
   lit = false
   /** Horizontal distance from its place while it glides. */
   shift = 0
+  private base = { light: 'day' as Light, high: false }
   private marks: Sprite
   private steps: Record<Part, 1 | -1> = { armL: 1, armR: 1, leg: 1, head: 1 }
 
@@ -39,7 +46,7 @@ export class Statue {
     h.adopt(this.fig)
   }
   get spot(): Spot { return this.where(places(this.h.g)) }
-  place(): void { const s = this.spot; this.root.stop(); this.root.scale = s.s; this.root.at(s.x + this.shift, s.y) }
+  place(): void { const s = this.spot; this.root.stop(); this.root.scale = s.s; this.root.at(s.x + this.shift, s.y); this.drawBase() }
   /** Jump over to where it belongs now. */
   hopOver(d = 0.42): void { const s = this.spot; void this.root.to({ x: s.x, y: s.y, scale: s.s }, { d, ease: 'inOut' }); void this.body.hop(130, d) }
 
@@ -51,11 +58,12 @@ export class Statue {
     const q = this.local(p), j = this.fig.joint(part), side = part === 'armL' || part === 'leg' ? -1 : 1
     return { x: (q.x - j.x) * side, y: q.y - j.y }
   }
-  /** Distance in stage units from a point to the outer half of a limb. */
+  /** Distance in stage units from a point to the outer half of a limb. The inner half with its ball joint counts only for a finger right on it: the belly is not a leg. */
   reach(part: Part, p: Pt): number {
-    const [a, b, c] = this.fig.bones(part), [u, v] = part === 'head' ? [a, c] : [b, c], q = this.local(p)
-    const dx = v.x - u.x, dy = v.y - u.y, t = Math.max(0, Math.min(1, ((q.x - u.x) * dx + (q.y - u.y) * dy) / (dx * dx + dy * dy || 1)))
-    return Math.hypot(q.x - u.x - dx * t, q.y - u.y - dy * t) * this.root.scale
+    const [a, b, c] = this.fig.bones(part), q = this.local(p), k = this.root.scale
+    if (part === 'head') return toLine(q, a, c) * k
+    const outer = toLine(q, b, c) * k, inner = toLine(q, a, b)
+    return inner < 26 ? Math.min(outer, inner * k + 24) : outer
   }
   /** Middle of the outer half: a good place for a finger. */
   handle(part: Part): Pt {
@@ -77,6 +85,8 @@ export class Statue {
     const h = this.fig.grip(), a = (h.rot * Math.PI) / 180
     return this.stage({ x: h.x - Math.sin(a) * ITEM_MIDDLE, y: h.y + Math.cos(a) * ITEM_MIDDLE })
   }
+  /** Distance in stage units from a point to the thing in its hand. */
+  toItem(p: Pt): number { const { item } = this.fig; return item ? alongItem(p, this.thing('item'), item, this.fig.grip().rot, this.root.scale) : Infinity }
   get middle(): Pt { return this.stage({ x: 0, y: -240 }) }
   /** A place beside it, now left, now right: where a dancer can be lured to. */
   beside(beat: number): Pt { return this.stage({ x: Math.floor(beat / 2) % 2 ? 200 : -200, y: -60 }) }
@@ -95,6 +105,13 @@ export class Statue {
     return (n + this.steps[part]) as Notch
   }
 
+  /** A plinth stands on the floor; whoever is too high up on the wall for that gets a shelf. */
+  drawBase(light = this.base.light): void {
+    const s = this.spot, high = s.y + 84 * s.s < places(this.h.g).floor
+    if (light === this.base.light && high === this.base.high) return
+    this.base = { light, high }
+    this.plinth.draw(high ? shelfArt(light) : plinthArt(light))
+  }
   /** Nobody sees dust in the dark. */
   hideMarks(on: boolean): void { this.marks.visible = !on }
   /** Dusty outlines where limbs used to be. */

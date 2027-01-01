@@ -1,4 +1,4 @@
-import { type Game, type Move, type Pt, type Sprite } from '../../kit'
+import { C, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { Ceiling } from './ceiling'
 import { testDrive } from './drives'
 import { Sleeper } from './hill'
@@ -63,10 +63,12 @@ export class Garage {
   private bellAgain = false
   private want: ((w: Wish) => void) | null = null
   private cut: (() => void) | null = null
+  /** The first "Bu yana! O yana! Yan yan!" of a visit is played to its end: nothing cuts it short. */
+  whole = false
   /** The mirror has been pushed since this vehicle came in. */
   private pushed = false
-  /** Just arrived and not tried yet: the next hint points at it. */
-  private news = { crank: false, tyres: false }
+  /** Just arrived and not tried yet: this many more hints point at it. */
+  private news = { crank: 0, tyres: 0 }
   /** Bells rung during this visit, and since the last customer left. */
   bells = 0
   sinceCustomer = 0
@@ -85,9 +87,14 @@ export class Garage {
   /** Cart and customer take turns in the hints. */
   private cartTurn = true
   private idle = 0
-  /** Hints in a row that nobody answered: the pauses between them grow. */
+  /** Hands in a row that nobody followed: the pauses between them grow. */
   private unheeded = 0
+  /** Hints since this try began. */
   private hints = 0
+  /** In the free garage the hand points at the toy and at the visitors by turns: from one hint to the next, and never any other time. */
+  private swapped = false
+  /** What the last hint of the free garage was about. */
+  private hinted: 'crank' | 'tyres' | 'turn' | null = null
   private told = { bell: -9, noses: false, bottoms: false }
   private served0: number
 
@@ -104,7 +111,7 @@ export class Garage {
     this.drum = new Sleeper(g, 'drum', this.yard, () => this.wish('drum'), () => this.touched())
     this.shutters = g.add(''); this.shutters.el.setAttribute('clip-path', `url(#${ID}-door)`)
     this.hang = new Hang(this)
-    this.usta = new Usta(g, () => { this.touched(); this.usta.look(this.puzzle ? 'up' : 'bell'); g.sfx('tap', { pitch: 0.5 }) })
+    this.usta = new Usta(g, () => this.askUsta())
     this.floor = g.add('', { inert: true })
     for (const [art, x, y, rattle] of [[toolbox, 205, 1105, 'can'], [cone, 500, 1120, 'boing']] as const) {
       const s = g.add(art, { hitRect: [-90, -76, 180, 146] })
@@ -117,6 +124,7 @@ export class Garage {
     this.rig = new Rig(g)
     this.ceiling = new Ceiling(g, this.rig)
     this.mirror = new Mirror(g)
+    this.mirror.crank.el.before(this.rig.front.el)
     this.tyres = g.add(tyres(), { hitRect: [-60, -64, 120, 128] })
     this.tyres.visible = false
     this.bell = g.add(bell(), { hit: 64 })
@@ -159,12 +167,14 @@ export class Garage {
     if (fav) rig.show(fav, fav.k, fav.load)
     else rig.show({ id: 'lorry', end: 'nose' }, 0.9, g.rnd.pick(LOAD_NAMES))
     this.follow()
+    // A favourite that has wheels on top as well comes with the mirror that gave it those.
+    if (fav?.sky) { this.ceiling.on = true; void this.ceiling.down() }
     void g.instruct(fav ? SAY.tipi.favourite : SAY.tipi.push)
     if (fav) { void g.instruct(SAY.tipi.push, { silent: true }); g.after(0.25, () => rig.thump()) }
     if (saved.rings >= 2) g.after(1.2, () => void this.nextCustomer())
     g.after(1, () => { if (!this.pushed && this.phase === 'free' && !g.input.busy) void g.showHint() })
     for (;;) {
-      this.phase = 'free'; this.idle = 0
+      this.phase = 'free'; this.idle = 0; this.swapped = false; this.hinted = null
       const w = await this.next()
       if (w === 'drum') break
       if (w === 'customer') { await playRound(this); this.sinceCustomer = 0; this.cartTurn = !this.cartTurn; this.newcomers() } else await this.tryOut()
@@ -173,7 +183,7 @@ export class Garage {
   }
   /** Clears the floor for the parade. */
   close(): void {
-    for (const s of [...this.extras, this.yard, this.shutters, this.hang.s, this.usta.s, this.floor, this.band, this.stand, this.rig.root, this.tyres, this.bell, this.customer.s, this.drum.s]) s.remove()
+    for (const s of [...this.extras, this.yard, this.shutters, this.hang.s, this.usta.s, this.floor, this.band, this.stand, this.rig.root, this.rig.front, this.tyres, this.bell, this.customer.s, this.drum.s]) s.remove()
     this.mirror.remove(); this.ceiling.remove()
     this.evening.remove(); this.walls.remove()
   }
@@ -189,7 +199,7 @@ export class Garage {
   /** A bell with no customer: a test drive, and straight back to the toy. */
   private async tryOut(): Promise<void> {
     const real = await this.ring()
-    this.sinceCustomer++
+    this.sinceCustomer++; this.whole = false
     this.phase = 'drive'
     let on = true
     await Promise.race([testDrive(this, real, () => on), new Promise<void>(r => { this.cut = r })])
@@ -213,7 +223,7 @@ export class Garage {
     const real = new Real(g, d, { x, y: L.gy, scale: L.S, parent: this.stand })
     this.reals.push(real)
     rig.visible = false
-    void mirror.fly(); void this.ceiling.up(); mirror.cover(false)
+    void mirror.fly(); void this.ceiling.up(); mirror.cover(rig.veiled = false)
     g.sfx('pop', { pitch: 0.5 }); g.sfx('magic', { vol: 0.7 })
     g.fx.ring(x, L.gy - 110 * L.S, 240 * L.S, '#fffdf7', 0.5)
     g.burst(x, L.gy - 130 * L.S, { n: 26, shape: ['star', 'paper'], power: 560 })
@@ -239,7 +249,7 @@ export class Garage {
   private newcomers(): void {
     const { g, saved } = this
     if (!this.mirror.hasCrank) {
-      void this.mirror.dropCrank().then(() => { g.sfx('can', { pitch: 1.5, vol: 0.7 }); void this.mirror.crank.pop(1.3); this.news.crank = true; void g.instruct(SAY.tipi.crank) })
+      void this.mirror.dropCrank().then(() => { g.sfx('can', { pitch: 1.5, vol: 0.7 }); void this.mirror.crank.pop(1.3); this.news.crank = 2; void g.instruct(SAY.tipi.crank) })
       return
     }
     if (this.bells >= 6 && !this.drum.here) { void this.drum.come().then(() => { if (this.phase === 'free') void g.instruct(SAY.tipi.drum) }); if (this.customer.here) return }
@@ -260,7 +270,7 @@ export class Garage {
     const L = this.L
     tyres.at(L.tyres.x - 260, L.tyres.y); tyres.rot = -300
     void tyres.to({ rot: 0 }, { d: 0.6 })
-    void tyres.leap(L.tyres.x, L.tyres.y, { d: 0.6, height: 130 }).then(() => { this.news.tyres = true; g.sfx('boing'); void g.instruct(SAY.tipi.tyres) })
+    void tyres.leap(L.tyres.x, L.tyres.y, { d: 0.6, height: 130 }).then(() => { this.news.tyres = 2; g.sfx('boing'); void g.instruct(SAY.tipi.tyres) })
   }
 
   // ------------------------------------------------------------ touch
@@ -269,7 +279,7 @@ export class Garage {
   touched(): void { this.idle = this.unheeded = 0 }
   follow(nudge = 0): void { this.mirror.place(this.rig.foldX, nudge); this.ceiling.place() }
   /** The push that is going on. A bell rung meanwhile with another finger ends it. */
-  private slide = { on: false, k0: 0, moved: false, stop: false }
+  private slide = { on: false, /** A push may still cut the test drive short. */ cuts: false, k0: 0, moved: false, stop: false }
   private controls(band: Sprite): void {
     const { g, mirror } = this
     const slide = this.slide
@@ -277,17 +287,19 @@ export class Garage {
     const begin = () => {
       this.touched()
       slide.moved = slide.stop = false
-      if (this.phase === 'drive' && this.cut) { this.cut(); this.cut = null; slide.on = true } else slide.on = this.canPlay
+      slide.cuts = this.phase === 'drive' && !this.whole; slide.on = this.canPlay
       slide.k0 = this.rig.k
-      if (slide.on) { this.customer.sleep(); this.drum.sleep() }
       return slide.on
     }
     const moveBy = (dx: number) => {
+      const L = this.L, unit = LEN * L.S
+      // A push, not a poke, calls the vehicle back from its drive, and goes on from where the mirror comes down.
+      if (slide.cuts && this.phase === 'drive' && this.cut && Math.abs(dx) >= 18) { this.cut(); this.cut = null; slide.cuts = false; slide.on = true; slide.k0 = this.rig.k - dx / unit }
       if (!slide.on) return
       this.touched()
-      const L = this.L, unit = LEN * L.S, raw = slide.k0 + dx / unit, k = Math.min(KMAX, Math.max(KMIN, raw)), before = this.rig.k
+      const raw = slide.k0 + dx / unit, k = Math.min(KMAX, Math.max(KMIN, raw)), before = this.rig.k
       if (!slide.moved && Math.abs(dx) < 5) return
-      if (!slide.moved) { slide.moved = this.pushed = true; whistle = g.steady({ wave: 'triangle', pitch: 330, vol: 0.001 }) }
+      if (!slide.moved) { this.nodOff(); slide.moved = this.pushed = true; whistle = g.steady({ wave: 'triangle', pitch: 330, vol: 0.001 }) }
       this.rig.setK(k)
       const over = (raw - k) * unit
       if (over && !slide.stop) { slide.stop = true; g.note('bass', 45, { vol: 0.5 }); g.sfx('knock', { pitch: 0.7, vol: 0.6 }) } else if (!over) slide.stop = false
@@ -316,7 +328,7 @@ export class Garage {
       onEnd: () => { mirror.grip.scale = 1; end() } })
     g.tap(mirror.grip, () => { if (this.canPlay && !slide.moved) void this.roll() })
     g.drag(band, { home: false, lift: 1, keep: true, quiet: true, front: false,
-      onGrab: p => { const was = this.phase; if (begin() && was !== 'drive') this.poke(p); else if (!slide.on) g.sfx('tap', { pitch: 0.6 }) },
+      onGrab: p => { begin(); this.poke(p) },
       limit: p => { moveBy(p.x); return { x: 0, y: 0 } }, onEnd: end })
 
     g.tap(mirror.crank, () => this.crankIt())
@@ -326,15 +338,28 @@ export class Garage {
   /** Tapping the grip rolls the mirror a little way towards the middle. */
   private async roll(): Promise<void> {
     const mid = foldX(this.L, 0.62), dir = Math.sign(mid - this.mirror.x) || -1, from = this.rig.k, to = from + (dir * 40) / (LEN * this.L.S), o = { k: from }
-    this.pushed = true
+    this.pushed = true; this.nodOff()
     this.g.sfx('squeak', { pitch: 0.6, vol: 0.4 })
     await this.g.tween(o, { k: to }, { d: 0.35, ease: 'inOut', onUpdate: () => { if (this.canPlay && !this.g.input.busy) { this.rig.setK(o.k); this.follow() } } })
     this.onChange?.()
     if (!this.saved.rings) this.tellBell()
   }
+  /** Whoever was woken outside goes back to sleep: the mirror moves again. */
+  private nodOff(): void { this.customer.sleep(); this.drum.sleep() }
+  /** A finger on the broad band across the picture: whatever stands there answers, in the order in which it can be seen, and the bare floor with a ring. */
   private poke(p: Pt): void {
-    const part = this.rig.partAt(p)
-    if (part) this.rig.poke(part)
+    const { g, rig, mirror, usta: { s: her } } = this
+    if (mirror.covered && p.x > mirror.x && p.y < this.L.gy + 10) { void mirror.sheet.squash(0.05); void mirror.sheet.wobble(1.5); g.sfx('rustle', { pitch: 0.7 }); return }
+    const part = rig.stands ? rig.partAt(p) : null
+    if (part) return rig.poke(part)
+    this.reals = this.reals.filter(r => !r.gone)
+    if (this.reals.some(r => r.touch(p))) return
+    if (Math.abs(p.x - her.x) < 64 * her.sy && p.y < her.y + 8 && p.y > her.y - 300 * her.sy) return this.askUsta()
+    g.fx.ring(p.x, p.y, 46, C.snow, 0.35); g.sfx('toy', { pitch: 0.8 + g.rnd.float(0, 0.5), vol: 0.5 })
+  }
+  private askUsta(): void {
+    this.touched()
+    this.usta.look(this.puzzle ? 'up' : 'bell'); void this.usta.s.squash(-0.03); this.g.sfx('tap', { pitch: 0.5 })
   }
   private tellBell(): void {
     void this.bell.hop(26)
@@ -347,7 +372,7 @@ export class Garage {
     this.touched()
     void mirror.crank.squash(0.16); g.sfx('zip', { pitch: 0.8 })
     if (this.deaf || !this.canPlay) return
-    this.news.crank = false
+    this.news.crank = 0
     mirror.crank.rot = 0
     void mirror.crank.to({ rot: 720 }, { d: 0.6 }).then(() => { mirror.crank.rot = 0 })
     g.noise({ from: 500, to: 2600, dur: 0.42, vol: 0.16, q: 3 })
@@ -362,7 +387,7 @@ export class Garage {
     this.touched()
     void this.tyres.squash(0.22); g.sfx('boing')
     if (this.deaf || !this.canPlay) return
-    this.news.tyres = false
+    this.news.tyres = 0
     const list = VEHICLES.filter(v => this.saved.vehicles.includes(v) || v === rig.half.id), id = list[(list.indexOf(rig.half.id) + 1) % list.length]
     void this.turnOver(rig.swap(id, g.rnd.pick(LOAD_NAMES)))
   }
@@ -409,13 +434,15 @@ export class Garage {
   /** In the free garage the suggestions alternate between the toy and whoever dozes outside. */
   private suggest(): Move | null {
     const { mirror, customer, drum } = this
+    // The drum cart ends the free play: it is only pointed out once the first three troubles have been met.
+    const partyTime = this.saved.level > 3 || this.saved.served >= 3
+    // Somebody is awake and waits for the second tap. Until it counts there is nothing to do: a push of the mirror would only send them back to sleep.
+    if (customer.waiting || drum.waiting && (partyTime || !customer.here || !drum.ready)) { const s = customer.waiting ? customer : drum; return s.ready ? { tap: s.s } : null }
     if (this.news.crank) return { tap: mirror.crank }
     if (this.news.tyres) return { tap: this.tyres }
-    const visitors = (this.sinceCustomer >= 1) !== (this.hints % 2 === 1)
+    const visitors = (this.sinceCustomer >= 1) !== this.swapped
     if (visitors) {
-      // The drum cart ends the free play: it is only pointed out once the first three troubles have been met.
-      const cart = drum.ready && (this.saved.level > 3 || this.saved.served >= 3) && (this.cartTurn || !customer.here)
-      if (cart) return { tap: drum.s }
+      if (drum.ready && partyTime && (this.cartTurn || !customer.here)) return { tap: drum.s }
       if (customer.ready) return { tap: customer.s }
       if (drum.ready && !customer.here) return { tap: drum.s }
     }
@@ -427,29 +454,34 @@ export class Garage {
     if (!this.canPlay || this.deaf || this.g.input.frozen) return null
     return this.phase === 'round' && this.puzzle ? this.step(this.puzzle) : this.suggest()
   }
-  /** Shows the hand and says what it is doing. */
-  private help(): void {
-    const m = this.move()
-    if (!m) return
-    if (this.phase === 'round' && !this.misses && this.hints < 2) {
+  /** Shows the hand and says what it is doing. In a fresh round it only points at the trouble first: once while everything is new, later twice. True if there was a hand. */
+  private help(): boolean {
+    if (!this.move()) return false
+    if (this.phase === 'round' && !this.misses && this.hints < (this.saved.level <= 3 ? 1 : 2)) {
       const line = this.nudge?.()
       this.hints++
       if (line) void this.g.instruct(line)
-      return
+      return false
     }
-    const t = 'tap' in m ? m.tap : null
-    const line = t === this.bell ? SAY.tipi.bell : t === this.mirror.crank ? SAY.tipi.crank : t === this.tyres ? SAY.tipi.tyres : t === this.customer.s ? SAY.tipi.customer : t === this.drum.s ? SAY.tipi.drum : null
+    const { customer, drum, news } = this
+    // The last hint stands until now, so that the hand and the next move are always the same thing.
+    if (this.phase === 'free') { if (this.hinted === 'turn') this.swapped = !this.swapped; else if (this.hinted) news[this.hinted] = Math.max(0, news[this.hinted] - 1) }
+    const m = this.move()!, t = 'tap' in m ? m.tap : null, awake = t === customer.s ? customer.waiting : t === drum.s && drum.waiting
+    const line = t === this.bell ? SAY.tipi.bell : t === this.mirror.crank ? SAY.tipi.crank : t === this.tyres ? SAY.tipi.tyres : t === customer.s ? (awake ? SAY.tipi.again : SAY.tipi.customer) : t === drum.s ? SAY.tipi.drum : null
+    if (awake) (t === drum.s ? drum : customer).call()
+    this.hinted = awake ? null : t === this.mirror.crank && news.crank ? 'crank' : t === this.tyres && news.tyres ? 'tyres' : 'turn'
     void this.g.showHint()
     void this.g.instruct(line ?? (this.phase === 'round' ? this.nudge?.() : null) ?? SAY.tipi.push)
     this.hints++
+    return true
   }
   /** The wait for a hint: long while a fresh puzzle deserves a thought, short once the hand leads the way. */
   private watch(dt: number): void {
     if (this.phase === 'over') return
     if (!this.move() || this.g.input.busy) { this.idle = 0; return }
     this.idle += dt
-    const led = this.phase === 'round' && this.misses >= 2
-    if (this.idle > (led ? (this.ledOnce ? 2.2 : 0.5) : this.phase === 'round' ? 8 : 6.5)) { this.idle = -3 * Math.min(4, ++this.unheeded); this.ledOnce = true; this.help() }
+    const led = this.phase === 'round' && this.misses >= 2, waiting = this.phase === 'free' && (this.customer.waiting || this.drum.waiting)
+    if (this.idle > (led ? (this.ledOnce ? 2.2 : 0.5) : this.phase === 'round' ? 8 : waiting ? 3 : 6.5)) { this.ledOnce = true; this.idle = this.help() ? -3 * Math.min(4, ++this.unheeded) : 0 }
   }
   private ledOnce = false
   /** A new vehicle stands at the mirror. */

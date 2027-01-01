@@ -14,8 +14,8 @@ interface House { box: Sprite; who: Sprite; tap: Control }
 const mod = (a: number, n: number) => ((a % n) + n) % n
 /** Houses stand further away: while six cells pass, one house does. */
 const CELLS_PER_HOUSE = 6
-/** How far left of its post a lamp's arm and the chalk beside it reach. */
-const LAMP_REACH = 360
+/** How far left and right of its post a lamp's arm and the chalk beside it reach. */
+const LAMP_REACH = 410, LAMP_RIGHT = 170
 
 /**
  * The street: a long row of cells of which only the visible ones exist as pictures. `scroll` is the cell at the left
@@ -27,6 +27,7 @@ export class Street {
   private columns = new Map<number, Column>()
   private houses = new Map<number, House>()
   private lamps = new Map<number, Sprite>()
+  private tongues = new Set<Sprite>()
   private drawn = NaN
   private layers: Record<'houses' | 'slabs' | 'stream' | 'marks' | 'lamps', Sprite>
   /** Called when a neighbour is tapped. */
@@ -89,7 +90,8 @@ export class Street {
     const before = this.at(i - 1).mark, q = geo(this.g)
     if (!before || before === 'hop') return
     const s = this.g.add(`<path d="M0 -17C${q.cell * 0.5} -25 ${q.cell} -12 ${q.cell} 0C${q.cell} 12 ${q.cell * 0.5} 25 0 17Z" fill="${PAINT[before]}"/>`, { parent: this.layers.stream, x: this.x(i - 0.5), y: q.mid, sx: 0.1, sy: q.print })
-    void s.to({ sx: 1 }, { d: 0.13, ease: 'linear' }).then(() => s.to({ sy: 0 }, { d: 0.25 })).then(() => s.remove())
+    this.tongues.add(s)
+    void s.to({ sx: 1 }, { d: 0.13, ease: 'linear' }).then(() => s.to({ sy: 0 }, { d: 0.25 })).then(() => { s.remove(); this.tongues.delete(s) })
   }
   /** Touched: the print jumps and makes itself heard. */
   sing(i: number): void {
@@ -126,6 +128,7 @@ export class Street {
     for (const c of this.columns.values()) { c.slab.remove(); c.mark.remove() }
     for (const h of this.houses.values()) { h.tap.off(); h.box.remove() }
     for (const l of this.lamps.values()) l.remove()
+    for (const s of this.tongues) s.remove()
     this.columns.clear(); this.houses.clear(); this.lamps.clear(); this.drawn = NaN
   }
   /** Create what has come into view, drop what has left it, put everything in its place. Called on every frame. */
@@ -142,7 +145,7 @@ export class Street {
     for (const [k, h] of this.houses) h.box.x = hx(k)
 
     const lampOf = (x: number) => (x - q.lamp) / (q.cell * SPAN / 2) + this.scroll / (SPAN / 2)
-    sync(this.lamps, Math.ceil(lampOf(v.x - 20)), Math.floor(lampOf(v.x + v.w + LAMP_REACH)), k => this.lamp(k), s => s.remove())
+    sync(this.lamps, Math.ceil(lampOf(v.x - LAMP_RIGHT)), Math.floor(lampOf(v.x + v.w + LAMP_REACH)), k => this.lamp(k), s => s.remove())
     for (const [k, s] of this.lamps) s.x = q.lamp + (k * (SPAN / 2) - this.scroll) * q.cell
   }
   /**
@@ -152,7 +155,7 @@ export class Street {
   private lamp(k: number): Sprite {
     const { g } = this, q = geo(g), y = q.top - 8, s = g.add(lampArt(y - q.rope.from, q.lamp - q.rope.x), { parent: this.layers.lamps, y, inert: true })
     const low = g.view.y + g.view.h, tall = low - q.tray.y > 190, top = tall ? q.tray.y + 82 : q.front
-    if (tall || k < -2) g.add(chalkArt(mod(k, 2) === 0), { parent: s, x: -q.cell * 3, y: (top + low) / 2 - y })
+    if (tall || k < -2) g.add(chalkArt(mod(k, 2) === 0), { parent: s, x: q.chalk, y: (top + low) / 2 - y })
     return s
   }
   private column(i: number): Column {

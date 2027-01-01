@@ -4,7 +4,7 @@ import { missing, wantedOf, type Order } from './bubble'
 import type { Goal, Guide } from './guide'
 import { L } from './lines'
 import type { Memory, RoundPlan } from './memory'
-import { isLump, spell, type Lump, type Thing, type Wish, type Word } from './words'
+import { isLump, spell, wordOf, type Letter, type Lump, type Thing, type Wish, type Word } from './words'
 import { type Mode, type World } from './world'
 
 /** A line for everything that joins a pile; three pairs have one of their own. */
@@ -28,6 +28,8 @@ export class Round implements Mode {
   private trial: Thing | null = null
   private seen = new Set<Word>()
   private swaps = 0
+  /** When the first word of this round came. */
+  private began = 0
   private heard = false
   private granted = false
   private moons = 0
@@ -53,34 +55,44 @@ export class Round implements Mode {
     if (plan.open) m.insert(plan.open, 0.3)
     if (plan.play) {
       w.say.invite(L.tipi.guide.start)
-      await this.tryOut()
-      if (m.letter) m.eject(true)
-      w.sink()
-      await g.wait(0.2)
+      // Somebody who can't stop swapping keeps what he has made, and the guest joins in.
+      if (await this.tryOut()) {
+        // The moon stays: it would only come down again.
+        if (m.letter) m.eject(true)
+        w.calm()
+        await g.wait(0.2)
+      }
+      m.tidy()
     }
     await this.ask()
     await g.until(() => this.over)
     guide.lead(null)
     await this.untried()
   }
-  private lead(): void { this.guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), tell: () => this.tell(), spin: () => this.ending(), turned: () => this.mem.turned++ }) }
+  private lead(): void { this.guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), tell: () => this.tell(), spin: () => this.ending(), turned: () => this.mem.turned++, after: () => (this.order ? 6 : this.tried ? 4.5 : 1.5) }) }
   /** Until nobody holds a block. */
   private async letGo(): Promise<void> { const { w } = this; if (w.machine.held) await w.g.until(() => !w.machine.held) }
 
-  /** No task yet: both letters once, and a little more if the child likes it. */
-  private async tryOut(): Promise<void> {
-    const { w, plan } = this, { g } = w, began = g.clock.now, all = plan.letters(plan.act.endings[0]).length
-    let waited = 0, off = () => {}
-    off = g.tick(dt => { waited = this.seen.size >= all && !w.isBusy && !g.input.busy ? waited + dt : 0 })
-    await g.until(() => !w.machine.held && ((this.seen.size >= all && waited > 0.3 && w.sinceTouch > 1.6) || this.swaps >= 6 || (g.clock.now - began > 26 && this.seen.size > 0)))
-    off()
+  /**
+   * No task yet: both letters once, and a little more if the child likes it. However long it takes, the newest thing has its
+   * whole show first. True: everything has been seen and may go. False: new things keep coming and nobody waits for the end.
+   */
+  private async tryOut(): Promise<boolean> {
+    const { w, plan } = this, { g } = w, all = plan.letters(plan.act.endings[0]).length
+    const since = () => (this.seen.size ? g.clock.now - this.began : 0)
+    const enough = () => (this.seen.size >= all ? w.sinceTouch > 1.6 || this.swaps >= 6 : since() > 26 && !g.isTalking)
+    await g.until(() => !w.machine.held && ((enough() && w.shown) || this.swaps >= 11 || since() > 42))
+    return w.shown
   }
+  /** The newest thing has had its show, unless the child goes on and on. Before this nothing may be taken away from him. */
+  private async shown(): Promise<void> { const { w } = this, { g } = w, from = g.clock.now; await g.until(() => !w.machine.held && (w.shown || g.clock.now - from > 8)) }
   /** The guest slides in and thinks of what he needs. */
   private async ask(): Promise<void> {
     const { w, plan } = this, { act } = plan
     await w.enter(plan.who)
     this.lead()
     this.order = { star: act.star, helpers: act.helpers, riddle: act.riddle, got: [] }
+    this.swaps = 0
     w.bubble.open(this.order, plan.dots)
     w.say.want(act.riddle ? L.tipi.guide.riddle : this.isAct ? L.tipi.guide.both : L.tipi.wishes[act.star as Wish])
     if (plan.dots) w.g.after(5, () => w.bubble.reveal())
@@ -97,6 +109,7 @@ export class Round implements Mode {
     w.machine.insert(spell(lump).letter!, 0.3)
     await w.g.wait(0.9); this.offer(w.pile)
     await w.g.wait(2.4)
+    await this.shown()
   }
 
   // ------------------------------------------------------------------ words
@@ -105,6 +118,7 @@ export class Round implements Mode {
   gone(): void {
     const { w, trial } = this, { pile } = w
     this.trial = null
+    if (!w.machine.letter && !this.granted) w.calm()
     if (w.side) w.sweep()
     if (this.granted || !this.order?.got.length) { w.sink(); return }
     // Something ordered stays; only what has just come goes again.
@@ -114,10 +128,12 @@ export class Round implements Mode {
   }
   word(word: Word): void {
     const { w } = this
+    if (!this.seen.size) this.began = w.g.clock.now
     this.swaps++; this.seen.add(word)
     if (word === 'ay' && !w.machine.letter) this.moons++
     if (this.needs(word)) { this.guide.word(true); this.accept(word as Thing, true); return }
-    this.guide.word(false)
+    this.guide.word(!this.order)
+    if (!this.order) { w.quiet = 0; if (this.tried) w.say.task = L.tipi.guide.other }
     const kept = !!this.order?.got.length && !this.granted
     if (kept && w.pile && (w.pile.has(word as Thing) || w.pile.root.data.word === word)) { w.show(w.pile); return }
     w.pof(word as Thing | Lump, kept)
@@ -140,8 +156,8 @@ export class Round implements Mode {
       if (o.got.length && pile && word !== o.star) { w.snd.pof(); void w.fly(word, pile, 0.45).then(() => { if (v === w.version && w.pile === pile) { pile.join(word); w.refit() } }) }
       else this.assemble([...o.got, word], true)
     }
-    w.zuhtu.setPose('idle')
-    const last = missing(o).length === 1, stand = o.got.length ? 1.5 : 1
+    w.calm(true)
+    const last = missing(o).length === 1, stand = o.got.length ? 1.5 : fresh ? 1 : 2 // somebody who finds it there already must be heard first
     const counts = () => {
       if (!this.needs(word)) return
       this.trial = null
@@ -182,6 +198,7 @@ export class Round implements Mode {
     this.offer(guest)
     await g.wait(1.3)
     await g.until(() => !w.machine.held && !g.input.busy && (w.sinceTouch > 2 || g.clock.now > until))
+    await this.shown()
     w.zuhtu.setPose('idle')
     this.over = true
   }
@@ -221,16 +238,20 @@ export class Round implements Mode {
   goal(): Goal | null {
     const { w, order: o, plan } = this, { machine: m } = w
     if (this.granted || this.over || this.trial) return null
-    if (!o) return plan.play && !this.seen.size ? { do: 'letter', word: plan.act.star } : null
+    if (!o) { const l = plan.play && this.untouched(); return l ? { do: 'letter', word: wordOf(l, m.ending) as Thing } : null }
     const need = missing(o).sort((a, b) => Number(spell(b).ending === m.ending) - Number(spell(a).ending === m.ending))[0]
     if (!need) return null
     const s = spell(need)
     return s.ending !== m.ending ? { do: 'ending' } : s.letter ? { do: 'letter', word: need } : m.letter ? { do: 'empty' } : null
   }
+  /** The child has put a letter into the gap. The moon comes without one. */
+  private get tried(): boolean { return [...this.seen].some(word => spell(word).letter) }
+  /** A letter that has not been in the gap yet. */
+  private untouched(): Letter | undefined { const { machine: m } = this.w; return m.letters.find(x => m.letter !== x && ![...this.seen].some(word => spell(word).letter === x)) }
   private tell(): boolean { const { order: o, w } = this; return !!o?.riddle && w.bubble.tell() }
   private line(): string | null {
     const goal = this.goal(), { guide } = L.tipi
-    if (!this.order) return this.seen.size ? guide.other : guide.start
+    if (!this.order) return this.tried ? guide.other : guide.start
     return goal?.do === 'ending' ? guide.ending : goal?.do === 'empty' ? guide.take : this.w.say.task
   }
   /** While everybody is happy there is nothing to do; whoever wants to touch something may tickle somebody, once. */
@@ -243,7 +264,7 @@ export class Round implements Mode {
     if (!w.settled || this.trial) return null
     if (!this.order) {
       if (!this.plan.play) return null
-      const l = m.letters.find(x => m.letter !== x && ![...this.seen].some(word => spell(word).letter === x))
+      const l = this.untouched()
       return l && m.ready(l) ? { drag: [m.block(l), at] } : null
     }
     const goal = this.goal()

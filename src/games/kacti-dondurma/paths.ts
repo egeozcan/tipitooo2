@@ -16,6 +16,23 @@ function dense(corners: readonly Pt[], step = STEP): Pt[] {
   out.push(corners[corners.length - 1])
   return out
 }
+/** A corner rounder than this folds a wide ribbon over itself on the inside of the bend. */
+const BEND = 32
+/** Straight pieces with arcs of radius `BEND` at the corners, so that a ribbon can lie on it without a fold. */
+function rounded(corners: readonly Pt[]): Pt[] {
+  const out: Pt[] = [corners[0]]
+  for (let i = 1; i < corners.length - 1; i++) {
+    const [a, b, c] = corners.slice(i - 1, i + 2), la = dist(a, b), lc = dist(b, c), u = { x: (a.x - b.x) / la, y: (a.y - b.y) / la }, v = { x: (c.x - b.x) / lc, y: (c.y - b.y) / lc }
+    const half = Math.acos(clamp(u.x * v.x + u.y * v.y, -1, 1)) / 2, off = Math.min(BEND / Math.tan(half), la * 0.48, lc * 0.48), r = off * Math.tan(half)
+    const mid = { x: u.x + v.x, y: u.y + v.y }, l = Math.hypot(mid.x, mid.y), to = r / Math.sin(half) / l, m = { x: b.x + mid.x * to, y: b.y + mid.y * to }
+    const a0 = Math.atan2(b.y + u.y * off - m.y, b.x + u.x * off - m.x), a1 = Math.atan2(b.y + v.y * off - m.y, b.x + v.x * off - m.x), turn = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), n = Math.max(2, Math.ceil((Math.abs(turn) * r) / STEP))
+    for (let k = 0; k <= n; k++) out.push({ x: m.x + Math.cos(a0 + (turn * k) / n) * r, y: m.y + Math.sin(a0 + (turn * k) / n) * r })
+  }
+  out.push(corners[corners.length - 1])
+  return dense(out)
+}
+/** How much lower than its corner such a bend stays, between two legs that lean by `da` and `db` units over a height of `h`. */
+const cutOff = (da: number, db: number, h: number): number => BEND / Math.sin((Math.atan(da / h) + Math.atan(db / h)) / 2) - BEND
 /** Rounds corners by averaging every point with its neighbours; the ends stay where they are. */
 export function soften(pts: readonly Pt[], reach: number, times = 1): Pt[] {
   let now = [...pts]
@@ -108,8 +125,7 @@ function strokePoints(kind: Stroke, s: Span): { pts: Pt[]; loops: [number, numbe
   switch (kind) {
     case 'under': return { pts: dense([start, end]), loops: [], tips: [] }
     case 'nose': {
-      // The rounding takes about 22 off the peak.
-      const pts = soften(dense([start, { x: head - FOOT, y }, { x: head, y: top + h * 0.65 - 22 }, { x: head + FOOT, y }, end]), 5, 2)
+      const pts = rounded([start, { x: head - FOOT, y }, { x: head, y: top + h * 0.65 - cutOff(FOOT, FOOT, h * 0.35 + 22) }, { x: head + FOOT, y }, end])
       const tip = pts.reduce((best, p, i) => (p.y < pts[best].y ? i : best), 0)
       return { pts, loops: [], tips: [tip] }
     }
@@ -124,8 +140,8 @@ function strokePoints(kind: Stroke, s: Span): { pts: Pt[]; loops: [number, numbe
       return { pts: [...before, ...ring.slice(1), ...after.slice(1)], loops: [[from, to]], tips: [] }
     }
     case 'zigzag': {
-      const at = (u: number, v: number) => ({ x: lerp(x0, x1, u), y: lerp(top, y, v) })
-      return { pts: soften(dense([start, at(0.1, 0), at(0.5, 1), at(0.9, 0), end]), 6, 2), loops: [], tips: [] }
+      const w = x1 - x0, peak = top + 23 - cutOff(w * 0.1, w * 0.4, h), low = y - 20 + cutOff(w * 0.4, w * 0.4, h)
+      return { pts: rounded([start, { x: x0 + w * 0.1, y: peak }, { x: mid, y: low }, { x: x1 - w * 0.1, y: peak }, end]), loops: [], tips: [] }
     }
   }
 }

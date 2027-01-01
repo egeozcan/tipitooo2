@@ -67,6 +67,23 @@ export function lampArt(h: number, arm: number): string {
   return `<ellipse cy="2" rx="24" ry="6" fill="${C.ink}" opacity=".16"/>` + cut.path(`M-8 0L-5 ${-h + 16}H5L8 0Z`, post, { sh: 4 }) + cut.rect(-14, -12, 28, 14, 5, darken(post, 0.15), { sh: 2 }) +
     cut.stroke(`M0 ${-h + 24}C0 ${-h - 4} -10 ${-h} ${-arm} ${-h}`, post, 9, { sh: 3 }) + cut.path(`M${-arm - 20} ${-h + 16}C${-arm - 18} ${-h - 10} ${-arm + 18} ${-h - 10} ${-arm + 20} ${-h + 16}Z`, darken(post, 0.15), { sh: 3 }) + `<ellipse cx="${-arm}" cy="${-h + 17}" rx="15" ry="7" fill="${C.lemon}"/>`
 }
+/**
+ * A thick twisted rope hanging down `len` from 0,0. The twist is counted from below, so that it comes along when
+ * somebody pulls.
+ */
+export function cordArt(len: number): string {
+  let twist = ''
+  for (let y = len - 4; y > 8; y -= 14) twist += `M-4.5 ${y.toFixed(1)}C-1 ${(y - 1).toFixed(1)} 1 ${(y - 8).toFixed(1)} 4.5 ${(y - 9).toFixed(1)}`
+  return cut.line([[0, 0], [0, +len.toFixed(1)]], P.ropeDark, 14, { sh: 4 }) + `<path d="${twist}" fill="none" stroke="${P.rope}" stroke-width="7.5" stroke-linecap="round"/>`
+}
+/** What one pulls it by: a knot as big as a ball, middle on 0,0. Never a loop: a loop on a lamp post means something else. */
+export function knotArt(): string {
+  const lay = (d: string) => `<path d="${d}" fill="none" stroke="${P.rope}" stroke-width="9" stroke-linecap="round"/>`
+  return cut.line([[0, 20], [0, 36]], P.ropeDark, 15, { sh: 3 }) + `<path d="M-4.5 37C-1 36 1 32 4.5 31" fill="none" stroke="${P.rope}" stroke-width="7.5" stroke-linecap="round"/>` +
+    cut.circle(0, 0, 27, P.ropeDark, { sh: 5 }) + lay('M-17 -12Q-24 0 -17 12') + lay('M17 -12Q24 0 17 12') + lay('M-8 -20Q0 -23 8 -20') + lay('M-8 20Q0 23 8 20') +
+    lay('M-7 -9Q0 -12 7 -9') + lay('M-8 1H8') + lay('M-7 11Q0 14 7 11') + `<path d="M-19 -9Q-14 -19 -5 -22" fill="none" stroke="${lighten(P.rope, 0.45)}" stroke-width="3.5" stroke-linecap="round"/>`
+}
+
 /** What the children have chalked on the pavement: a hopscotch, or the cat. Middle on 0,0. */
 export function chalkArt(hopscotch: boolean): string {
   const line = (d: string) => `<path d="${d}" fill="none" stroke="#FFFDF7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`

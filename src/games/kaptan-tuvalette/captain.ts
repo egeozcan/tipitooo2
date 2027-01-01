@@ -14,6 +14,8 @@ export interface Outfit {
 }
 /** How high the tower stands over the head. */
 const towerHeight = (left: number): number => 60 + 30 * left
+/** How high he reaches in a wig, cap and all, when he stretches with pride. */
+export const wigTop = (left: number): number => 270 + towerHeight(left)
 
 /** The captain stands on y = 0 and is 250 high; these are the joints of his parts. */
 export const JOINT = { legL: [-27, -44], legR: [27, -44], body: [0, -30], head: [0, -116], armL: [-62, -104], armR: [62, -104] } as const

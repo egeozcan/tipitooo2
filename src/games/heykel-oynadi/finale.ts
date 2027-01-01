@@ -15,7 +15,7 @@ import { Statue } from './statue'
 import { DONE, type Grip } from './touch'
 
 type Phase = 'cord' | 'enter' | 'press' | 'solo' | 'free' | 'glance' | 'morning'
-const CARD = { w: 112, h: 112 }
+const CARD = 112
 /** Every picture has its own tone of the hicaz scale. */
 const TONES = [69, 70, 73, 74, 76, 77]
 
@@ -98,12 +98,11 @@ export class Finale {
     this.dancers.forEach((d, i) => g.after(0.25 + i * 0.12, () => { this.layer(); d.hopOver(0.5); g.sfx('boing', { pitch: 0.8 + i * 0.14, vol: 0.6 }) }))
     this.spots()
     h.gallery.empty()
-    this.cards = this.looks.map((s, i) => {
-      const from = places(g).frame(i), c = g.add('', { x: from.x, y: from.y, scale: 0.55, inert: true })
-      this.drawCard(c, s)
-      return c
+    this.cards = this.looks.map((_, i) => {
+      const from = places(g).frame(i)
+      return g.add('', { x: from.x, y: from.y, scale: 0.55, inert: true })
     })
-    g.onLayout(() => { this.cards.forEach((c, i) => { c.stop(); const q = places(g).picture(i, this.looks.length); c.at(q.x, q.y); c.scale = 1; c.rot = 0 }); this.spots() })
+    g.onLayout(() => { this.cards.forEach((c, i) => { c.stop(); this.drawCard(c, this.looks[i]); const q = places(g).picture(i, this.looks.length); c.at(q.x, q.y); c.scale = 1; c.rot = 0 }); this.spots() })
     this.cards.forEach((c, i) => {
       const from = places(g).frame(i)
       c.at(from.x, from.y); c.scale = 0.55
@@ -119,7 +118,7 @@ export class Finale {
     await g.wait(1.2 + this.cards.length * 0.13)
   }
   private drawCard(c: Sprite, s: Snapshot): void {
-    const { w, h } = CARD
+    const w = CARD, h = places(this.g).pictureH
     c.draw('')
     const pic = this.g.add('', { parent: c })
     c.art.insertAdjacentHTML('afterbegin', `<rect x="${-w / 2 - 1}" y="${-h / 2 + 3}" width="${w + 10}" height="${h + 8}" rx="13" fill="#0E0520" opacity=".4"/><rect x="${-w / 2 - 6}" y="${-h / 2 - 6}" width="${w + 12}" height="${h + 12}" rx="13" fill="#E2B04A"/>`)
@@ -259,14 +258,19 @@ export class Finale {
     h.touch.drop()
     this.dancers.forEach((d, i) => { standStill(d.fig); d.fig.express('peek', [i % 2 ? -1 : 1, 0]) })
     if (!this.down) { standStill(h.guard.fig); h.guard.fig.express('peek', [-1, 0]) }
+    // With the light on everybody stands on something, as if nothing had ever moved.
+    for (const d of this.dancers) this.base(d, true)
     h.light(true)
     g.after(0.55, () => { if (this.phase === 'glance') { this.dancers.forEach((d, i) => d.fig.express('peek', [i % 2 ? 1 : -1, 0])); g.sfx('tok', { pitch: 1.7, vol: 0.4 }) } })
     await h.band.next(2)
     if (this.opened) return
     g.sfx('cit'); h.light(false); this.darkAt = g.clock.now
+    for (const d of this.dancers) this.base(d, false)
     if (first) this.free(); else this.phase = back
     this.since = 0
   }
+
+  private base(d: Statue, on: boolean): void { const { plinth } = d; plinth.stop(); plinth.visible = on; plinth.at(0, 0); plinth.sy = plinth.alpha = 1 }
 
   private watch(dt: number): void {
     const { g, h } = this
@@ -328,7 +332,7 @@ export class Finale {
       g.clock.stop(d.fig); d.body.stop(); d.body.at(0, 0); d.body.sx = 1
       if (look) { d.notch = { ...look.pose }; d.fig.stand(look.pose) }
       d.where = q => q.wings[i]; d.place()
-      d.plinth.visible = true; d.plinth.stop(); d.plinth.at(0, 0); d.plinth.sy = d.plinth.alpha = 1
+      this.base(d, true)
       d.fig.express('smile')
     })
     for (const c of this.cards) c.remove()
@@ -359,7 +363,7 @@ export class Finale {
     if (phase === 'morning') return this.pickMorning(p)
     if (h.tassel.hit(p)) return h.tassel.grip(p, () => this.cordWorks())
     if (phase === 'glance' || phase === 'enter') return null
-    const card = this.cards.findIndex(c => Math.abs(p.x - c.x) < 67 && Math.abs(p.y - c.y) < 62)
+    const card = this.cards.findIndex(c => Math.abs(p.x - c.x) < 67 && Math.abs(p.y - c.y) < 61)
     if (card >= 0) { this.press(card); return DONE }
     if (phase === 'cord') {
       const st = this.dancers.find(d => d.isOver(p)) ?? limbAt(this.dancers, p)?.st

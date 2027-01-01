@@ -61,11 +61,11 @@ export async function foolTheMaster(w: World, visit: number): Promise<void> {
     snore()
   }
   const place = () => { kamil.at(w.s.single.x, w.s.single.y, SCALE.single) }
-  const lay = (part: number) => {
+  const lay = () => {
     const track = buildTrack(w, { way: ['under'] })
     ribbon?.remove()
-    ribbon = new Ribbon(g, w.sheets.ribbon, track, { notes: TUNE[4] }); ribbon.skip(track.length * part)
-    w.lay(ribbon, part); gate()
+    ribbon = new Ribbon(g, w.sheets.ribbon, track, { notes: TUNE[4] })
+    w.lay(ribbon); gate()
   }
 
   /** The right trick for this mood, as something a finger can do. */
@@ -115,7 +115,7 @@ export async function foolTheMaster(w: World, visit: number): Promise<void> {
   await new Promise<void>(resolve => {
     w.round = {
       done: () => { if (!finished) { finished = true; resolve() } },
-      layout: () => { place(); if (finished) { if (cone.visible) cone.jump(parked(w)); return } lay(steer.progress / ribbon.track.length); void steer.open(0.01); cone.jump(ribbon.track.at(steer.progress)); show() },
+      layout: () => { place(); if (finished) { if (cone.visible) cone.jump(parked(w)); return } lay(); void steer.open(0.01); cone.jump(ribbon.track.at(steer.progress)); show() },
       hungry: () => (!open && mood() === 'greedy' ? [kamil] : []),
       hap: () => { lift(); void kamil.snapAir({ sound: () => noises.honk(kamil.look.pitch) }) },
       eaten: async () => {
@@ -132,7 +132,7 @@ export async function foolTheMaster(w: World, visit: number): Promise<void> {
         return ahead(w, limit) ?? (open ? null : trick())
       },
     }
-    lay(0); void cone.fresh(ribbon.track.at(0)); g.sfx('zip', { vol: 0.7 })
+    lay(); void cone.fresh(ribbon.track.at(0)); g.sfx('zip', { vol: 0.7 })
     void steer.open(0.5).then(() => { if (!finished) close() })
     void talk.task(L.kamil.master)
     g.after(0.35, () => { steer.live = true })

@@ -59,8 +59,8 @@ export function turban(pts: Pts, r: number, floor: number): string {
 }
 
 const ROLL_CORE = 22
-/** How big the roll is with so many lengths left. */
-export const rollRadius = (left: number): number => 30 + 5.5 * left
+/** How big the roll is with so many lengths left. The giant of the feast (8) is only just the biggest of those that leave room for somebody beside it. */
+export const rollRadius = (left: number): number => (left > 7 ? 66 : 30 + 5.5 * left)
 /** The paper of the roll, end-on, drawn for radius 60. */
 export function rollPaper(): string {
   const pts: [number, number][] = []

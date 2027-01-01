@@ -16,7 +16,11 @@ import { doorOutline, egg as eggArt, handle as handleArt, insideDoor, lantern as
 const DONE = 1.0
 /** While the gold bumps ask to be knocked, a careful child may take longer between two of them. */
 const DONE_TEACHING = 1.9
+/** While the child judges a guest. The gold bumps are out, so it may just be starting to show how it goes; the same for right and wrong guests, or the handle would tell. */
+const DONE_JUDGING = 1.5
 const MASH = 6
+/** With every so many new secrets the child hears again how to keep one. */
+const REMIND = 3
 /** Without a tap for so long, the house gives in to all the stomping. */
 const ENOUGH = 8
 /** So long the first guests need to the door once the secret is settled. Meanwhile the child may still think of a better one. */
@@ -47,6 +51,8 @@ export class Party implements Floor {
   private lantern: Sprite
   private sway = { r: 0, v: 0 }
   private basket: Basket
+  /** Under the doormat. */
+  private below: Sprite
   private mat: Sprite
   private crowdLayer: Sprite
   private stage: Sprite
@@ -97,17 +103,19 @@ export class Party implements Floor {
     const things = layer()
     this.gold = new BumpRow(g, things, { color: P.gold, width: 280 })
     this.lantern = g.add('', { parent: things, inert: true })
-    this.crowdLayer = layer()
+    // Everybody stands in front of the doormat: a tall cap or a barbell reaches over it.
+    this.below = layer()
     this.mat = layer()
+    this.crowdLayer = layer()
     this.stage = layer()
     this.loose = layer()
     const padLayer = layer(false)
     this.plates = layer(false)
-    this.pad = knockPad(g, padLayer, { knock: p => this.knock(p), rub: () => {} })
+    this.pad = knockPad(g, padLayer, { knock: p => this.knock(p), rub: () => {}, stir: (p, landed) => house.stir(p, landed) })
     this.basket = new Basket(g, things, this.plates, () => {}, true)
     this.basket.egg.visible = !eggUnderMat
     this.offTick = g.tick(dt => this.tick(dt))
-    const surface = g.surface({ down: p => this.touchRoom(p) })
+    const surface = g.surface({ down: p => { house.stir(p, true); this.touchRoom(p) }, move: p => house.stir(p) })
     surface.enabled = false
     this.offSurface = surface.off
     this.wake = () => { surface.enabled = true; this.pad.enable(); this.basket.enable() }
@@ -179,7 +187,9 @@ export class Party implements Floor {
     void this.leaf.shake(g.rnd.chance(0.5) ? 6 : -6)
     const n = h.knocks.push(g.clock.now)
     h.waited = 0
-    if (this.wanted === 'teach') { this.gold.pulse(false); if (n === 1) this.gold.restore(); this.gold.pop(n - 1); bumpSound(g, n - 1); if (!this.gold.left) h.window = DONE }
+    if (this.wanted === 'teach') { this.gold.pulse(false); if (n === 1) this.gold.restore(); this.gold.pop(n - 1); bumpSound(g, n - 1) }
+    // As long as the secret itself: nobody is waiting for more.
+    if (n > this.secret.gaps.length) h.window = DONE
     // One knock and the handle is about to go down; a second one means something else.
     if (n === 1) { void this.handle.to({ rot: 30 }, { d: h.window * 0.8, ease: 'inOut' }); g.sfx('creak', { pitch: 1.3, vol: 0.5 }) }
     if (n === 2) void this.handle.to({ rot: 0 }, { d: 0.2, ease: 'elastic' })
@@ -210,7 +220,7 @@ export class Party implements Floor {
     if (this.dancing) this.sinceTap += dt
     if (!h) return
     if (h.knocks.length) { if (this.g.clock.now - h.knocks[h.knocks.length - 1] >= h.window) this.heard(h); return }
-    if (this.g.input.busy) return
+    if (this.house.busy) return
     h.waited += dt
     if (h.hints.length && h.waited >= h.hints[0].at) { this.calm(); h.hints.shift()!.fn() }
     if (h.waited >= h.quiet) this.heard(h, null)
@@ -228,26 +238,33 @@ export class Party implements Floor {
       { at: 11, fn: () => void g.instruct(L.tipi.invent) },
       { at: 25, fn: () => { const h = this.hearing; void this.showKnock([tapTap, pause]).then(all => { if (all && h && !h.knocks.length) this.heard(h, [tapTap, pause]) }) } },
     ]
-    let asked = false
+    let ideas = 0, lone = 0
+    const like = async (waits: readonly number[]) => {
+      this.secretRaw = waits.map(w => +w.toFixed(3))
+      await this.echo(waits)
+      if (ideas++ % REMIND === 0) void g.instruct(L.tipi.keep)
+    }
     while (true) {
-      this.wanted = this.secretRaw ? 'keep' : 'invent'
-      const waits = await this.hear(DONE, this.secretRaw ? { quiet: 10, hints: [{ at: 4, fn: () => void this.showKnock([]) }] } : { hints: [...lost] })
-      if (waits?.length) {
-        this.secretRaw = waits.map(w => +w.toFixed(3))
-        await this.echo(waits)
-        if (!asked) { asked = true; void g.instruct(L.tipi.keep) }
+      const settled = this.secretRaw !== null
+      this.wanted = settled ? 'keep' : 'invent'
+      // Some children answer every echo with yet another knock: now and then they are told again how to keep one, and the fist shows it at once.
+      const one = (at: number): Hint => ({ at, fn: () => void this.showKnock([]) }), again = ideas > 1 && ideas % REMIND === 1
+      const waits = await this.hear(DONE, settled ? { quiet: 10, hints: again ? [one(0.2), one(4)] : [one(4)] } : { hints: [...lost] })
+      if (waits?.length) { await like(waits); continue }
+      if (!this.secretRaw) {
+        // Whoever knocks very slowly is heard as one knock after the other. The second time they belong together, or this would never end.
+        if (lone++) { await like([pause]); continue }
+        await this.echo([]); await this.showKnock([0.3, 0.3])
         continue
       }
-      if (!this.secretRaw) { await this.echo([]); await this.showKnock([0.3, 0.3]); continue }
       this.wanted = null
       // One stray tap must not settle it: while the first guests are coming up the stairs, a new knock still counts.
       const thoughts = this.hear(DONE, { quiet: STAIRS })
       void this.gild(this.secretRaw); void this.doorstep.come(2, STAIRS - 0.15)
-      const again = await thoughts
-      if (!again?.length) break
+      const other = await thoughts
+      if (!other?.length) break
       this.gold.clear(); this.doorstep.leave()
-      this.secretRaw = again.map(w => +w.toFixed(3))
-      await this.echo(again)
+      await like(other)
     }
     g.save('secret', this.secretRaw)
   }
@@ -302,7 +319,7 @@ export class Party implements Floor {
     if (childJudges) {
       for (const x of this.guests) x.dancer.mood('blank', [0, 1])
       this.asked = knock
-      waits = await this.hear(DONE, { quiet: 4.3 })
+      waits = await this.hear(DONE_JUDGING, { quiet: 4.3 })
       this.asked = null
     }
     if (!waits) {
@@ -488,7 +505,6 @@ export class Party implements Floor {
   /** Whoever has found a place in the room: those further down stand in front. */
   private sortCrowd(): void {
     this.guests.filter(x => x.way.t >= 1).sort((a, b) => a.dancer.at.y - b.dancer.at.y).forEach(x => x.dancer.at.moveTo(this.crowdLayer))
-    this.matEgg?.toFront()
   }
   private poke(x: Guest): void {
     if (this.dancing) { this.drum(this.house.stage({ x: x.dancer.at.x, y: x.dancer.at.y - 120 }), x); return }
@@ -582,7 +598,7 @@ export class Party implements Floor {
   }
   private matEgg: Sprite | null = null
   private makeMatEgg(): void {
-    this.matEgg = this.g.add(eggArt(), { parent: this.crowdLayer, inert: true, scale: 0.3 })
+    this.matEgg = this.g.add(eggArt(), { parent: this.below, inert: true, scale: 0.3 })
     this.placeEgg()
     this.mat.rot = -3
     this.g.sfx('boing', { pitch: 1.5, vol: 0.5 })

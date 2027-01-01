@@ -4,7 +4,7 @@ import { boardArt, sluiceArt, springArt } from './machine-art'
 import { P } from './palette'
 import { catArt, duduArt, type DuduPose } from './people'
 import type { Roller } from './roller'
-import { ribbonBow, ribbonHalf, ribbonPost } from './scenery'
+import { cordArt, knotArt, ribbonBow, ribbonHalf, ribbonPost } from './scenery'
 import type { Street } from './street'
 
 /** The barrier at the right end, with two springs that throw the machine back. */
@@ -158,41 +158,78 @@ export class Glow {
   }
 }
 
+/** Where the rope comes out of its lamp, measured from the arm; from the end of the cord to the middle of the knot. */
+const LAMP = 20, KNOT = 22
+/** So far it has to be pulled, and so far it comes at all. */
+const PULL = 70, REACH = 92
+/** How it swings: about once a second, and soon still again. */
+const SWING = 55, CALM = 2.6
+
 /** The plain rope on the lamp post. Pulled down far enough it fetches the mayor. */
 export class Rope {
+  /** Only what can be touched: knot and cord. What is seen hangs on the lamp and goes along with the street. */
   readonly handle: Sprite
-  private line: Sprite
+  private root: Sprite; private cord: Sprite; private knot: Sprite
   private out = 0
   private done = false
-  constructor(private g: Game, layer: Sprite, onPull: () => void, private touched: () => void) {
-    this.line = g.add('', { parent: layer, inert: true })
-    this.handle = g.add(cut.rect(-11, -30, 22, 15, 6, '#C9A06A', { sh: 3 }) + cut.path('M-15 -18H15L19 22C10 30 -10 30 -19 22Z', '#D8B483', { sh: 4 }) + `<path d="M-9 -4V20M0 -4V22M9 -4V20" stroke="#B98F58" stroke-width="4" stroke-linecap="round"/>`, { parent: layer, hitRect: [-60, -65, 120, 130] })
+  private gone = false
+  private length = -1
+  private angle = 0; private speed = 0
+  /** Where the lamp was a moment ago, and how fast it went. */
+  private before = NaN; private pace = 0
+  /** `cell`: the street's first cell on the stage when the lamp stands in its place. */
+  constructor(private g: Game, private street: Street, layer: Sprite, private cell: number, onPull: () => void, private touched: () => void) {
+    this.root = g.add('', { parent: layer, inert: true })
+    this.cord = g.add('', { parent: this.root }); this.knot = g.add(knotArt(), { parent: this.root })
+    this.handle = g.add('', { parent: layer, hitRect: [-58, -138, 116, 186] })
     const ctl = g.drag(this.handle, {
-      lift: 1, quiet: true, limit: p => { const h = this.home(); return { x: h.x + Math.max(-14, Math.min(14, (p.x - h.x) * 0.15)), y: Math.max(h.y, Math.min(h.y + 92, p.y)) } },
+      lift: 1, quiet: true, limit: p => { const h = this.home(); return { x: h.x + Math.max(-14, Math.min(14, (p.x - h.x) * 0.15)), y: Math.max(h.y, Math.min(h.y + REACH, p.y)) } },
       onGrab: () => { this.touched(); g.sfx('creak', { vol: 0.6, pitch: 1.3 }) },
-      onMove: () => { if (!this.done && this.handle.y > this.home().y + 70) { this.done = true; g.sfx('korna'); g.input.release(); ctl.enabled = false; onPull() } },
-      onEnd: () => { if (!this.done) { g.sfx('toot', { pitch: 1.6, vol: 0.35 }); void this.handle.wobble(18) } },
+      onMove: () => { if (!this.done && this.handle.y > this.home().y + PULL) { this.done = true; g.sfx('korna'); g.input.release(); ctl.enabled = false; onPull() } },
+      onEnd: () => { if (!this.done) { g.sfx('toot', { pitch: 1.6, vol: 0.35 }); this.sway(1.3) } },
     })
-    g.onLayout(() => { const h = this.home(); ctl.home = h; this.handle.stop().at(h.x, h.y) })
-    void g.tween(this as unknown as { out: number }, { out: 1 }, { d: 0.9, ease: 'bounce' })
+    g.onLayout(() => { const h = this.home(); ctl.home = h; this.handle.stop().at(h.x, h.y); this.before = NaN })
+    void this.roll(1, 0.9, 'bounce'); this.sway(0.6)
   }
   private home(): Pt { return geo(this.g).rope }
-  update(): void {
-    const r = geo(this.g).rope, y = r.from + (this.handle.y - 24 - r.from) * this.out
-    this.handle.visible = this.out > 0.6
-    this.line.draw(`<path d="M${r.x} ${r.from}Q${(r.x + this.handle.x) / 2} ${(r.from + y) / 2} ${this.handle.x} ${y}" fill="none" stroke="#C9A06A" stroke-width="7" stroke-linecap="round"/>`)
+  private roll(out: number, d: number, ease: 'bounce' | 'out'): Promise<void> { return this.g.tween(this as unknown as { out: number }, { out }, { d, ease }) }
+  /** It swings to and fro and comes to rest. */
+  sway(strength = 1): void { this.speed += 110 * strength }
+  get held(): boolean { return this.handle.held }
+  /** The street is about to move on: the rope is rolled up here and comes along on the next lamp. */
+  async ride(cell: number): Promise<void> {
+    await this.roll(0, 0.26, 'out')
+    if (this.gone) return
+    this.cell = cell; this.out = 1; this.before = NaN
   }
-  /** Rolled up again. */
+  update(dt: number): void {
+    const q = geo(this.g), r = q.rope, top = r.from + LAMP, h = this.handle, x = r.x + (this.cell - this.street.scroll) * q.cell
+    // It trails behind when the lamp moves off and swings on when the lamp stops.
+    if (dt > 0) {
+      const pace = Number.isNaN(this.before) ? this.pace : (x - this.before) / dt
+      this.speed += (pace - this.pace) * 0.055; this.pace = pace; this.before = x
+      this.speed -= (this.angle * SWING + this.speed * (h.held ? 14 : CALM)) * dt; this.angle += this.speed * dt
+    }
+    this.root.at(x, top); this.root.visible = this.out > 0.03
+    this.root.rot = this.angle - (Math.atan2(h.x - r.x, h.y - top) * 180) / Math.PI
+    const there = !this.gone && this.out > 0.5 && Math.abs(x - r.x) < 4
+    if (h.touchable !== there) h.touchable = there
+    const length = (h.y - top) * this.out
+    if (Math.abs(length - this.length) < 0.2) return
+    this.length = length; this.knot.y = length; this.cord.draw(cordArt(Math.max(0, length - KNOT)))
+  }
+  /** Rolled up for good. */
   async away(): Promise<void> {
-    this.handle.touchable = false
-    await this.g.tween(this as unknown as { out: number }, { out: 0 }, { d: 0.4 })
-    this.handle.remove(); this.line.remove()
+    this.gone = true
+    await this.roll(0, 0.4, 'out')
+    this.handle.remove(); this.root.remove()
   }
 }
 
 /** The ribbon across the end of the road. Somebody has to cut it. */
 export class Ribbon {
   private root: Sprite; private halves: Sprite[]; private bow: Sprite; private posts: Sprite[]
+  private isCut = false
   /** `cell`: the street cell it stands on. */
   constructor(private g: Game, street: Street, layer: Sprite, cell: number) {
     const add = (art = '') => g.add(art, { parent: this.root, inert: true })
@@ -201,14 +238,17 @@ export class Ribbon {
     g.onLayout(() => {
       const q = geo(g), h = q.front - q.top + 14
       this.halves[0].draw(ribbonHalf(h, 1)).y = q.top - 7; this.halves[1].draw(ribbonHalf(h, -1)).y = q.front + 7
-      this.posts[0].y = q.top - 4; this.posts[1].y = q.front + 12; this.bow.stop().y = q.mid
+      this.posts[0].y = q.top - 4; this.posts[1].y = q.front + 12; const b = this.bowAt(); this.bow.stop().at(b.x, b.y)
     })
     g.tick(() => { const q = geo(g); this.root.x = street.x(cell) + q.ribbon - Math.floor(q.ribbon / q.cell) * q.cell })
   }
+  /** In the middle of the road, and below it once it has fallen. */
+  private bowAt(): Pt { const q = geo(this.g); return this.isCut ? { x: 30, y: q.front + 30 } : { x: 0, y: q.mid } }
   /** ŞAK! Both halves snap back to their posts, the bow falls. */
   cut(): void {
-    const { g } = this, q = geo(g)
+    this.isCut = true
+    const b = this.bowAt()
     this.halves.forEach((s, i) => void s.to({ sy: 0.45, rot: 16 + i * 4 }, { d: 0.5, ease: 'elastic' }))
-    void this.bow.leap(30, q.front + 30, { d: 0.5, height: 90 })
+    void this.bow.leap(b.x, b.y, { d: 0.5, height: 90 })
   }
 }

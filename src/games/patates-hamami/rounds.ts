@@ -1,5 +1,5 @@
 import type { Move } from '../../kit'
-import { type Bath } from './bath'
+import { lonelyLine, type Bath } from './bath'
 import type { Hints } from './hints'
 import { layoutOf } from './layout'
 import { L } from './lines'
@@ -184,7 +184,7 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
       else if (washed.length && star === 'open') star = 'lost'
       if (won) { void scene.slide(index, 1); await somersault(gang); void allClean(true); return }
       if (!left) for (const p of dry) void p.surface()
-      else for (const p of dry) void p.surface({ beard: true }).then(() => { p.after(0.3, () => { if (!clean) void p.climb() }) })
+      else for (const p of dry) void p.surface({ beard: true }).then(there => { if (there) p.after(0.3, () => { if (!clean) void p.climb() }) })
       for (const p of washed) void p.surface().then(() => p.gleam())
       if (star !== 'won') g.after(0.45, () => { void scene.slide(index, 0) })
       if (left && dry.length) g.after(0.25, () => bath.remark(L.patates.more, 5))
@@ -213,10 +213,10 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
     golden: () => {},
     door: () => bath.knock(),
   }
-  /** He who wears nothing listens to no rope. */
+  /** He whom no rope can move: he wears nothing, or only what is on no rope. */
   const lonely = () => {
     const p = muddyLeft().find(x => loners.has(x))
-    if (p) g.after(0.5, () => { if (p.state === 'up' && loners.has(p) && bath.remark(L.patates.andMe, 7)) p.puzzled() })
+    if (p) g.after(0.5, () => { if (p.state === 'up' && loners.has(p) && bath.remark(lonelyLine(p), 7)) p.puzzled() })
   }
 
   if (index === 2) for (const p of loners) p.after(0.7, () => p.puzzled())

@@ -5,7 +5,7 @@ import { clamp, dist, resample, soften, Track } from './paths'
  * The child's own trick: the curliest 500–900 units of a free stroke, smoothed until a wide ribbon can lie on it.
  * It may cross itself, but never runs along itself.
  */
-export interface Trick { pts: Pt[]; turn: number }
+export interface Trick { pts: Pt[]; turn: number; /** Drawn larger than it was: see that it stays on the stage. */ grown?: boolean }
 
 /** A plain drag is no trick; about three quarters of a circle is. */
 const ENOUGH_TURN = 270
@@ -39,9 +39,45 @@ function doublesBack(pts: readonly Pt[], from: number, to: number): number {
   return to
 }
 
-/** The best trick in what the finger has drawn, or null. */
-export function findTrick(trail: readonly Pt[]): Trick | null {
-  if (trail.length < 8) return null
+/** The best trick in what the finger has drawn, or null. `done`: the stroke has come to an end, so a small one is not just the beginning of something bigger. */
+export function findTrick(trail: readonly Pt[], done = true): Trick | null {
+  return trail.length < 8 ? null : curliest(trail) ?? (done ? opened(trail) : null)
+}
+/** Small circles and tight zigzags are somebody's trick as well, but a wide ribbon would lie on top of itself: open them up as little as it takes. */
+const SMALLEST = 50, TURN_OF_SMALL = 300, LARGER = [1.25, 1.6, 2, 2.6, 3.3], WIDER = [...LARGER, 4.5, 6.5]
+/** The end of a trail, `length` units of it. */
+function last(trail: readonly Pt[], length: number): Pt[] {
+  let from = trail.length - 1, l = 0
+  while (from > 0 && l < length) { l += dist(trail[from], trail[from - 1]); from-- }
+  return resample(trail.slice(from), GRID / 2)
+}
+/** The direction (0…180°) in which a line runs to and fro, or null if it runs in every direction, as circles do. */
+function strokes(pts: readonly Pt[]): number | null {
+  let c = 0, s = 0
+  for (let i = 0; i + 1 < pts.length; i++) { const h = 2 * heading(pts, i); c += Math.cos(h); s += Math.sin(h) }
+  return Math.hypot(c, s) / pts.length > 0.45 ? Math.atan2(s, c) / 2 : null
+}
+function opened(trail: readonly Pt[]): Trick | null {
+  const much = LONGEST * 1.5, along = strokes(last(trail, much)), ux = Math.cos(along ?? 0), uy = Math.sin(along ?? 0)
+  let spare: Trick | null = null
+  for (const k of along == null ? LARGER : WIDER) {
+    const pts = last(trail, along == null ? much / k : much), xs = pts.map(p => p.x), ys = pts.map(p => p.y)
+    // A finger that only trembles draws nothing.
+    if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < SMALLEST) continue
+    const mx = xs.reduce((a, v) => a + v, 0) / xs.length, my = ys.reduce((a, v) => a + v, 0) / ys.length
+    // A zigzag is pulled apart sideways like an accordion; everything else grows evenly.
+    const t = curliest(pts.map(({ x, y }) => {
+      const dx = x - mx, dy = y - my, a = (dx * ux + dy * uy) * (along == null ? k : 1), b = (dy * ux - dx * uy) * k
+      return { x: mx + a * ux - b * uy, y: my + a * uy + b * ux }
+    }))
+    if (!t || t.turn < TURN_OF_SMALL) continue
+    t.grown = true
+    if (tightest(resample(t.pts, GRID)) > TIGHTEST * 0.8) return t
+    spare ??= t
+  }
+  return spare
+}
+function curliest(trail: readonly Pt[]): Trick | null {
   const line = resample(soften(resample(trail, GRID), 2, 2), GRID), b = bends(line)
   const least = Math.round(SHORTEST / GRID), most = Math.round(LONGEST / GRID)
   let best: { from: number; to: number; turn: number } | null = null

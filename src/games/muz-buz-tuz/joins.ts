@@ -72,9 +72,12 @@ const honeyRun = (b: Body): string => {
     fill(`M${-r * 0.84} -2C${-r * 0.5} -14 ${r * 0.1} -14 ${r * 0.3} -9C0 -4 ${-r * 0.5} 0 ${-r * 0.8} 8Z`, P.honeyLight) + oval(r * 0.26, d - 9, r * 0.05 + 2, 6, P.honeyLight))
 }
 const noteArt = (x: number, y: number, s: number, c: string): string => put(x, y, line('M8 0V-44Q26 -40 24 -22', c, 7) + oval(-2, 2, 12, 9, c, 'transform="rotate(-18)"'), `scale(${s})`)
-const sparks = (b: Body): string => {
-  const { x, y, s } = b.face, r = max(b.head.w / 2, 46 * s) + 20
-  return put(x - r, y - 30, scaled(0.5, bolt(1, C.lemon)), 'rotate(-24)') + put(x + r, y - 34, scaled(0.56, bolt(1, C.lemon)), 'rotate(20)') + put(x + r + 12, y + 30, scaled(0.36, bolt(1, C.snow)), 'rotate(50)') + put(x - r - 12, y + 26, scaled(0.36, bolt(1, C.snow)), 'rotate(-50)')
+/** Flashes that fly off the head, with an orange edge: they are all that a riddle shows of the battery. On top only if nothing else may sit there. */
+const flash = (x: number, y: number, s: number, rot: number, side: 1 | -1 = 1): string =>
+  put(x, y, `<g stroke="#E0520F" stroke-width="17" stroke-linejoin="round">${bolt(1, '#E0520F')}</g>` + bolt(1, C.lemon), `scale(${side * s} ${s}) rotate(${rot})`)
+const sparks = (b: Body, mark: boolean): string => {
+  const { x, y, w } = b.head, r = w / 2 + 38
+  return flash(x - r, y - 6, 0.9, 30, -1) + flash(x + r, y - 10, 0.96, 30) + (mark ? flash(x + 2, y - 50, 0.68, 4) : '')
 }
 /** Goes round everybody, from the waist up to the eyes. */
 const wrap = (b: Body): string => {
@@ -126,7 +129,7 @@ export const JOINS: Record<Thing, Join> = {
   pil: {
     where: 'on', mood: 'wow', rest: 0.22, beat: 0.42, noise: g => g.sfx('cizz', { pitch: 0.9 + g.rnd.next() * 0.3, vol: 0.7 }),
     motion: t => ({ rider: { x: 6 * sin(t * 58), rot: 4 * sin(t * 43), y: -24 * max(0, sin(t * 9)) } }),
-    on: (b, mark) => ({ front: sparks(b) + (mark ? '' : put(b.waist.x + b.waist.w / 2 - 4, b.waist.y + 34, line(`M-4 -92C-10 -130 ${-b.waist.w * 0.2} -120 ${-b.waist.w * 0.3} -96`, C.tomato, 6) + mini('pil', 0.36), 'rotate(10)')) }),
+    on: (b, mark) => ({ front: sparks(b, mark) + (mark ? '' : put(b.waist.x + b.waist.w / 2 - 4, b.waist.y + 34, line(`M-4 -92C-10 -130 ${-b.waist.w * 0.2} -120 ${-b.waist.w * 0.3} -96`, C.tomato, 6) + mini('pil', 0.36), 'rotate(10)')) }),
   },
   ay: {
     where: 'on', mood: 'sleepy', rest: 1, beat: 2.5, noise: g => g.sfx('horlama', { vol: 0.8 }),

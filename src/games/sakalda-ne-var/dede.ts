@@ -58,6 +58,7 @@ export class Dede {
   curls = 0
   /** 1 … 0 while a laugh dies down. */
   private laughing = { v: 0 }
+  private laughs = 0
   constructor(private g: Game) {
     g.defs(GOWN_CLIP)
     this.body = g.add('', { layer: 'back' })
@@ -85,15 +86,21 @@ export class Dede {
       this.brows.forEach((s, i) => { s.y = -142 - Math.max(0, Math.sin(t * 0.9 + i * 2.4) - 0.86) * 60 - jolly * 0.8 })
     })
   }
-  mood(m: Mood, look?: [number, number]): void { this.face.draw(face(m, 1.5, { look })) }
+  /** Any new feeling ends a laugh. */
+  mood(m: Mood, look?: [number, number]): void {
+    this.laughs++
+    if (this.laughing.v) { this.g.clock.stop(this.laughing); this.laughing.v = 0; this.mouthArt.draw('') }
+    this.face.draw(face(m, 1.5, { look }))
+  }
   /** "Keh keh keh": shoulders, moustache and eyebrows all laugh. */
   laugh(sec = 0.9): void {
     const { g } = this
     this.mood('joy'); this.mouthArt.draw(mouth(1)); void this.mouthArt.squash(0.3)
     g.sfx('keh', { pitch: g.rnd.float(0.94, 1.06) })
     this.laughing.v = 1
+    const n = this.laughs
     void this.stash.wobble(5)
-    void g.tween(this.laughing, { v: 0 }, { d: sec, ease: 'in' }).then(() => { if (!this.laughing.v) { this.mouthArt.draw(''); this.mood('smile') } })
+    void g.tween(this.laughing, { v: 0 }, { d: sec, ease: 'in' }).then(() => { if (n === this.laughs) { this.mouthArt.draw(''); this.mood('smile') } })
   }
   setCurls(n: number): void {
     if (n === this.curls) return

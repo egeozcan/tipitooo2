@@ -279,6 +279,8 @@ export class Machine {
     if (b.sprite.held || this.letter === letter) return
     void b.sprite.to({ x: q.x + (p.x - q.x) * 0.2 + 20, y: q.y + 92, rot: -16 }, { d: 0.5, ease: 'back' })
   }
+  /** Nobody leans any more: back to the shelf. */
+  tidy(): void { for (const l of this.letters) { const b = this.make(l); if (!b.sprite.held && !b.onHat && l !== this.letter && !this.ready(l)) this.settle(b, 0.35) } }
   /** The bulbs run round. */
   lights(sec: number): void { this.chase.left = Math.max(this.chase.left, sec) }
   private flicker(dt: number): void {

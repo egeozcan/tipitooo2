@@ -3,7 +3,7 @@ import { Dream, LONGEST } from './dream'
 import { L } from './lines'
 import { type LumpId } from './lumps'
 import { sing } from './moves'
-import type { Grip, Play } from './play'
+import { TAP, type Grip, type Play } from './play'
 import { throughTheCeiling } from './rounds'
 import type { Lump } from './shelf'
 import { RANK } from './speech'
@@ -13,8 +13,14 @@ import type { Floor } from './tower'
 const WHIPS = 10
 /** So many floors the hand builds before it starts to whip. */
 const FLOORS = 4
-/** For so long after opening the pin a pull on the mattress itself only stretches it: it may be nothing but habit. */
+/** For so long after the pin has opened a pull only makes the mattress flap: it may be nothing but habit. */
 const HABIT = 1.8
+/** So long after a whip a flick on the pin only rattles it. */
+const SWING = 1.3
+/** Seconds without a touch until the hand comes: usually, and before a child has put anybody in. */
+const PATIENCE = 5.5, EAGER = 2.5
+/** Seconds that a dream is left to the child, once it has been shown to the end. */
+const PUZZLE = 13
 
 /** The open round: lumps dive under her, quilts are whipped away, until somebody pulls out the mattress. */
 export class Building {
@@ -29,13 +35,21 @@ export class Building {
   private jolting = false
   private pinLines = 0
   private pinOpened = -99
+  /** The loose corner has been touched since. */
+  private tugged = false
   /** Whose turn it is: every second hint is about the pin, once it is out. */
   private pinTurn = false
   private phase: 'up' | 'down' = 'up'
+  /** Has made a dream come true, today or on another day. */
+  private expert: boolean
   /** Nobody has discovered yet what the bare mattress does. */
   private showJolt = false
   private waiting: { lump: Lump; jolted: boolean }[] = []
   private stopTune: (() => void) | null = null
+  /** Until then the tower plays its tune, or is about to. */
+  private tuneEnd = -1
+  /** The child has sent somebody in. */
+  private own = false
   private lastDive = -9
   private over = false
   private resolve!: (dir: number) => void
@@ -45,9 +59,10 @@ export class Building {
   constructor(private p: Play, private first: boolean) {
     const { g } = p
     this.dream = new Dream(p)
+    this.expert = g.load('dream', 0) > 0
     this.dream.onTrue = () => {
       this.phase = p.tower.floors.length >= FLOORS ? 'down' : 'up'
-      this.rest = true
+      this.rest = this.expert = true
       g.save('dream', Math.max(g.load('dream', 0), this.dream.wanted.length))
       g.after(5.5, () => this.nextDream())
     }
@@ -58,7 +73,8 @@ export class Building {
     p.onBare = () => this.bare()
     p.onSnap = () => this.jolt()
     p.hint = () => this.hint()
-    g.hintAfter = first ? 2.5 : 5
+    // The wall on one side belongs to the dream, so all heads look out on the other.
+    if (!first) p.tower.sideOf = () => (p.lay.portrait ? -1 : 1)
     g.tick(() => this.tick())
   }
   /** Everything here stands still: the finale has begun. */
@@ -88,29 +104,45 @@ export class Building {
   private pick(at: Pt): Grip | null {
     const { p } = this
     if (this.over) return null
-    if (p.bed.onPin(at)) return p.bed.pin === 'shut' ? this.openPin() : this.corner(true)
-    if (this.dream.covers(at)) { this.dream.replay(); return {} }
+    if (p.bed.onPin(at)) return this.pinOrQuilt(at)
+    if (this.dream.covers(at) && !p.tower.headAt(at)) { this.dream.replay(); return {} }
     if (p.bed.pin === 'open' && !p.tower.floors.length && p.bed.covers(at) && p.g.clock.now - this.pinOpened > HABIT) return this.corner(false)
     return null
+  }
+  /** The lowest quilt and whoever looks out of it reach into the pin's corner. There a flick is meant for them and a tap for the pin. */
+  private pinOrQuilt(at: Pt): Grip {
+    const { p } = this, floor = p.tower.floorAt(at), pin = () => (p.bed.pin === 'shut' ? this.openPin() : this.corner(true))
+    // Right after a whip the next flick is often on its way already, though the last quilt has gone.
+    if (!floor && p.sinceWhip > SWING) return pin()
+    const quilt = floor && p.pinch(floor, at), head = p.tower.headAt(at)
+    return {
+      move: quilt?.move,
+      up: t => {
+        if (quilt && (head || t.d >= TAP)) return quilt.up?.(t)
+        if (t.d >= TAP) return p.bed.rattle()
+        p.tower.held = null
+        pin().up?.(t)
+      },
+    }
   }
   private openPin(): Grip {
     const { p } = this
     p.bed.open()
     this.pinOpened = p.g.clock.now
     this.pinTurn = true
-    p.g.hintAfter = 1.4
+    this.tugged = false
     p.speech.task(L.tipi.mattress)
     return {}
   }
   /** The loose mattress: tapped it flaps, pulled it goes. */
   private corner(atCorner: boolean): Grip {
     const { p } = this
-    p.g.hintAfter = 5
+    this.tugged = true
     return {
       move: t => {
         if (this.over) return
         p.bed.held = Math.sign(t.dx) * (1 - Math.exp(-Math.abs(t.dx) / 160))
-        if (Math.abs(t.dx) >= 60) { this.close(); this.resolve(Math.sign(t.dx)) }
+        if (Math.abs(t.dx) >= 60 && p.g.clock.now - this.pinOpened > HABIT) { this.close(); this.resolve(Math.sign(t.dx)) }
       },
       up: () => { if (this.over) return; if (atCorner) p.bed.flutter(); else { p.bed.twang(); p.tower.herBody.v = 260 } },
     }
@@ -131,7 +163,7 @@ export class Building {
       up: t => {
         s.held = false
         if (l.where !== 'shelf') return
-        if (!carried || t.speed > 420 || this.near(t.p)) { this.send(l); return }
+        if (!carried || t.speed > 420 || this.near(t.p)) { this.own = true; this.send(l); return }
         const home = p.shelf.spot(l.id)
         p.shelf.look(l, 'smile')
         g.sfx('swish', { vol: 0.5 })
@@ -160,7 +192,7 @@ export class Building {
     if (!parcel) return false
     this.lastDive = g.clock.now
     this.stopTune?.()
-    if (p.bed.pin === 'open') { p.bed.shut(); g.hintAfter = 5 }
+    if (p.bed.pin === 'open') p.bed.shut()
     const under = () => ({ x: p.lay.cx, y: p.lay.bed.top - 14 }), s = parcel.sprite
     g.sfx('whoosh', { vol: 0.5, pitch: 1.2 })
     s.toFront()
@@ -214,9 +246,10 @@ export class Building {
     if (p.bed.pin === 'shut') this.pinTurn = !this.pinTurn
     this.showJolt = !this.jolts
   }
-  /** The first time it only shows itself; the hand comes for it later. */
+  /** It shows itself and hangs still. Only whoever then does nothing for a while sees the hand open it. */
   private async showPin(): Promise<void> {
     const { p } = this
+    this.pinTurn = true
     p.g.after(0.25, () => p.shelf.gape(p.lay.portrait ? 0.4 : 1))
     this.pinLine(true)
     await p.bed.reveal()
@@ -246,12 +279,13 @@ export class Building {
     const { g, tower } = this.p, line = [...tower.floors].reverse()
     this.stopTune?.()
     if (line.length < 2) return
+    this.tuneEnd = g.clock.now + wait + line.length * 0.28 + 0.2
     const stops = line.map((f, i) => g.after(wait + i * 0.28, () => {
       sing(g, f.lump, { full: true, vol: 0.45 })
       f.show = 1; f.body.vs -= 3
       void g.tween(f, { show: 0 }, { d: 0.4, ease: 'out' })
     }))
-    this.stopTune = () => { for (const s of stops) s(); this.stopTune = null }
+    this.stopTune = () => { for (const s of stops) s(); this.stopTune = null; this.tuneEnd = -1 }
   }
 
   // ------------------------------------------------------------------ time and help
@@ -270,20 +304,41 @@ export class Building {
     if (this.pinTurn && p.bed.pin === 'shut' && !p.tower.floors.length && p.idle > 3) this.pinLine()
     this.guide()
   }
-  /** From the second dream on the missing lumps show their moves first; the hand comes much later. */
+  /** The hand is about the dream now, not about the pin or playing freely. */
+  private get dreaming(): boolean { return !this.dream.waking && !this.rest && !this.pinTurn && this.p.bed.pin !== 'open' }
+  /** The hand is about the pin now. */
+  private get atPin(): boolean { return this.pinTurn && !this.p.tower.floors.length && this.p.bed.pin === 'shut' }
+  /** Two tries have just gone wrong: for the moment the hand is about how to whip. */
+  private get teaching(): boolean { return this.p.g.clock.now < this.p.teach && this.p.tower.floors.length > 0 }
+  /** Hand, lumps and Tipi all help with the same thing. */
   private guide(): void {
-    const { p, dream } = this, alone = dream.solved > 0 && !dream.waking && !this.rest && !this.pinTurn && p.bed.pin !== 'open'
-    p.shelf.act(alone && p.idle > 5 ? dream.missing : [])
-    if (alone && p.g.hintAfter < 12) p.g.hintAfter = 13
-    else if (!alone && p.g.hintAfter > 12) p.g.hintAfter = 5
+    const { p, dream, dreaming } = this, { g } = p
+    void g.instruct(this.words(), { silent: true })
+    // Whoever has solved a dream before only gets a hint at first: the missing lumps show their moves, and the hand comes much later.
+    const expert = dreaming && this.expert
+    p.shelf.act(expert && dream.shown > 0 && p.idle > 5 ? dream.missing : [])
+    if (p.bed.pin === 'open') g.hintAfter = this.tugged ? 3 : 0.4
+    else if (expert) g.hintAfter = dream.shown > PUZZLE ? PUZZLE : Infinity
+    else if (dreaming) g.hintAfter = dream.shown > 1.5 ? PATIENCE : Infinity
+    else g.hintAfter = this.first && !this.own ? EAGER : PATIENCE
+  }
+  /** What Tipi says when he is tapped: it has to fit what the hand shows. */
+  private words(): string {
+    const { p } = this
+    if (p.bed.pin === 'open') return L.tipi.mattress
+    if (this.teaching) return L.tipi.pull
+    if (this.atPin) return L.tipi.pin
+    if (this.dreaming) return L.tipi.dream
+    return this.phase === 'down' && p.tower.floors.length ? L.tipi.pull : L.tipi.build
   }
   private hint(): Move | null {
-    const { p } = this, { tower, bed, shelf } = p, l = p.lay, { floors } = tower
-    if (this.over || p.tower.flying || this.waiting.length || this.jolting || shelf.lumps.some(x => x.where === 'flying')) return null
+    const { p } = this, { tower, bed, shelf } = p, l = p.lay, { floors } = tower, { now } = p.g.clock
+    if (this.over || p.tower.flying || this.waiting.length || this.jolting || now < this.tuneEnd || shelf.lumps.some(x => x.where === 'flying')) return null
     const bring = (id: LumpId): Move => { const s = shelf.spot(id); return { drag: [{ x: s.x, y: s.y - 44 }, { x: l.cx, y: l.bed.top - 30 }] } }
-    if (bed.pin === 'open') return p.g.clock.now - this.pinOpened > 1.1 ? { drag: [bed.corner, { x: bed.corner.x + (l.portrait ? 160 : 180), y: bed.corner.y - 6 }] } : null
-    if (this.pinTurn && !floors.length && bed.pin === 'shut') return { tap: { x: l.pinZone.x, y: l.pinZone.y } }
-    if (!this.rest && !this.pinTurn && !this.dream.waking) {
+    if (bed.pin === 'open') return now - this.pinOpened > HABIT ? { drag: [bed.corner, { x: bed.corner.x + (l.portrait ? 160 : 180), y: bed.corner.y - 6 }] } : null
+    if (this.teaching) return p.showWhip(floors[0])
+    if (this.atPin) return { tap: { x: l.pinZone.x, y: l.pinZone.y } }
+    if (this.dreaming) {
       const next = this.dream.next()
       if (next) return 'whip' in next ? p.showWhip(next.whip) ?? p.showWhip(floors[0]) : bring(next.bring)
       if (tower.rest < 3) return null

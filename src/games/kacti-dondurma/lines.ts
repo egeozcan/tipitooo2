@@ -16,6 +16,7 @@ export const L = {
     own: 'Bak, bunu sen uydurmuştun!',
     nose: 'Burnunun dibine uzat… Hop, kaçır!',
     arch: 'Hop! Kafalarının üstünden uçur!',
+    over: 'Bir onun üstünden, bir bunun üstünden!',
     pair: 'İki kişiye iki ayrı numara!',
     zigzag: 'Bir yukarı, bir aşağı, zikzak!',
     round: 'Çevir çevir, başı dönsün!',

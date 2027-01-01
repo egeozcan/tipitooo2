@@ -1,7 +1,7 @@
 import type { Pt, Rect, Sprite } from '../../kit'
 import { ROOMS } from './deck'
 import { L } from './lines'
-import { capArt } from './captain'
+import { capArt, wigTop } from './captain'
 import { at, line } from './palette'
 import { shipWig } from './paper'
 import { sing, type Theme } from './prints'
@@ -18,7 +18,9 @@ export async function relief(w: World, a: Arrival, unbroken: boolean): Promise<v
   g.sfx('fos'); ship.shakeLoo(24); ship.beg(false)
   void ship.door(1, 0.1)
   captain.dress({ costume: 'wig', left: a.left, prints: a.prints, prop: null })
-  captain.mood('joy'); captain.rest(0); captain.root.visible = true
+  captain.mood('joy'); captain.rest(0); captain.root.visible = true; ship.captainIn(false)
+  // After a good feast his cap would be out of the picture, and the whole ship's wig even more so.
+  void ship.stepBack(() => (unbroken ? shipWigSize(ship.l.portrait).top : wigTop(a.left) * ship.l.size), 0.6)
   captain.stand(w.doorstep)
   const size = ship.l.size
   captain.root.scale = size * 0.5; void captain.root.to({ scale: size }, { d: 0.45, ease: 'back' })
@@ -58,17 +60,18 @@ async function bunting(w: World, prints: readonly Theme[]): Promise<void> {
   flags.forEach((f, i) => g.after(i * step, () => { void f.to({ scale: 1 }, { d: 0.3, ease: 'back' }); sing(g, prints[i], { up: i >= n - 4 ? 12 : 0 }); f.idle('sway', 7, 1.3 + (i % 3) * 0.2) }))
   await w.beat(n * step + 0.2)
 }
+/** How high the ship's own wig is, how big the cap on it, and where the top of that cap is above the roof deck. */
+const shipWigSize = (portrait: boolean) => { const high = portrait ? 320 : 280, cap = portrait ? 2.5 : 3; return { high, cap, top: high + 8 + 32 * cap } }
 /** The crown of an unbroken feast: the captain's wig grows until the ferry herself wears it, cap and all. */
 function growShipWig(w: World): void {
   const { g, ship } = w, s = g.add('', { parent: ship.layer.top, inert: true, back: true, scale: 0 })
   const put = (): void => {
-    const { hull, deck, portrait } = ship.l, wide = hull.w + 20, high = portrait ? 320 : 280
-    s.draw(shipWig(wide, high) + at(0, -high + 26, capArt(), `rotate(-7) scale(${portrait ? 2.5 : 3})`)).at(hull.x + hull.w / 2, deck - 34)
+    const { hull, deck, portrait } = ship.l, { high, cap } = shipWigSize(portrait)
+    s.draw(shipWig(hull.w + 20, high) + at(0, -high + 26, capArt(), `rotate(-7) scale(${cap})`)).at(hull.x + hull.w / 2, deck - 34)
     // The funnel pokes out.
     ship.funnel.moveTo(ship.layer.top); s.toBack()
   }
   put(); ship.onPlace.add(put)
-  void ship.zoom('far', 0.8)
   g.sfx('slideUp', { pitch: 0.7 }); g.sfx('magic')
   void s.to({ scale: 1 }, { d: 1.3, ease: 'elastic' })
   s.idle('breathe', 1, 2.6)
@@ -184,7 +187,8 @@ export async function horns(w: World): Promise<void> {
       if (quay && still > 20) moor()
       if (quay && still > 6 && still - dt <= 6) void g.showHint()
     })
-    w.move = () => (quay?.ready ? { drag: quay.way } : { tap: ship.stage({ x: ship.l.funnel.x + ship.l.funnel.w / 2, y: ship.l.funnel.y + ship.l.funnel.h / 2 }) })
+    // Blast after blast, and never twice on the same spot.
+    w.move = () => (quay?.ready ? { drag: quay.way } : { tap: ship.stage({ x: ship.l.funnel.x + ship.l.funnel.w * (0.34 + (turn % 3) * 0.16), y: ship.l.funnel.y + ship.l.funnel.h / 2 }) })
     w.help = () => { still = 0; if (!quay) say.answer(L.tipi.horn); else quay.wave(); void g.showHint() }
     w.hands = {
       down: p => {

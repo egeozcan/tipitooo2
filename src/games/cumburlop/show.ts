@@ -13,7 +13,7 @@ const LANES = [-150, 0, 150] as const
 /** Three blank sheets and every picture there is, as often as the child likes. Resolves when the pool has closed. */
 export async function playShow(b: Beach, firstDiver: number): Promise<void> {
   const { g, world: w, pics, sound } = b
-  let dives = 0, parties = 0, queue = 0, closing = false, phase: 'set' | 'stand' | 'fall' | 'drop' | 'queue' | 'rest' | 'dusk' = 'set'
+  let dives = 0, parties = 0, queue = 0, closing = false, phase: 'set' | 'stand' | 'fall' | 'drop' | 'queue' | 'rest' = 'set'
   /** What the ghost hand hangs next: always something else, first of all a somersault. */
   let idea: { pic: Hook; row: number } | null = { pic: 'takla', row: 1 }
   let closed: () => void = () => {}
@@ -41,7 +41,6 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
   b.move = (): Move | null => {
     if (phase === 'queue' && jump) return { tap: jump }
     if (phase === 'rest') return b.drop.hanging ? { tap: b.drop.spot } : null
-    if (phase === 'dusk') return null
     // The way out is shown only to somebody who has stopped playing, and to those who have seen everything twice.
     const idle = g.clock.now - b.touchedAt
     if (parasol.isFree && !closing && phase === 'stand' && (parties >= 4 || (idle > 17 && idle % 25.5 > 17))) return { drag: parasol.path }
@@ -91,6 +90,8 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     await b.drench(() => { if (tea) for (const f of b.folk) f.mood('joy') })
     if (tea) b.once(L.amca.tea); else b.brag(a.who)
     void b.leave(a)
+    // The parasol was shut during this dive: no more divers.
+    if (closing) return
     const queued = line(mate, queue++)
     if (!last) { who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand' } else { await queued; await everybody() }
   }
@@ -133,7 +134,9 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
       a.in(w.overSlot); a.turn = a.tilt = a.up = 0; a.whirl = 1
       a.fig.topping('').tutu(0).wear(a.who).express(i % 2 ? 'joy' : 'happy'); a.act(i < 5 ? 'hold' : 'cheer')
       const heap: Spot = () => ({ x: TOWER + [-30, 30, -24, 24, -12, 8][i], y: w.liftY + STANDING - [0, 0, 62, 62, 124, 190][i], s: 0.95 })
-      if (a.sprite.visible && a.who !== DIVERS[who]) void a.go(heap, { d: 0.45, arc: 150 }); else { a.show(true); a.put(heap) }
+      const here = a.sprite.visible && a.who !== DIVERS[who]
+      a.show(true)
+      if (here) void a.go(heap, { d: 0.45, arc: 150 }); else a.put(heap)
     })
     g.sfx('boing', { pitch: 0.8 })
     await g.wait(0.6)
@@ -159,8 +162,8 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
       falls.push(b.fall(a, plan, [null, null, null], { row: 0.4, dx: LANES[k % 3], lead: k === 0 }).then(() => { w.pool.rough = 0.3; sound.plip(); a.upright(0.15); void a.go(b.floating(LANES[k % 3], 0.95), { d: 0.2 }) }))
       if (waiting.length) places()
     }
-    jump = { x: 0, y: 0 }
-    const point = g.tick(() => { jump = waiting[0]?.glass() ?? null })
+    const front = () => { jump = waiting[0]?.glass() ?? null }, point = g.tick(front)
+    front()
     b.onAnywhere = push
     b.ready = false
     for (const a of crew) a.sprite.touchable = false
@@ -206,9 +209,9 @@ export async function playShow(b: Beach, firstDiver: number): Promise<void> {
     queue = 0
     for (const a of crew) a.fig.wear(a.who)
     for (const f of b.folk) { f.actor.in(w.deckSlot).upright(0.2); void f.actor.go(f.deck, { d: 0.55, arc: 120 }).then(() => { f.rest(); f.wet = 1 }) }
-    for (const d of DIVERS) void b.leave(b.divers[d])
+    const gone = Promise.all(DIVERS.map(d => b.leave(b.divers[d])))
     for (const r2 of w.rows) r2.sheet.set([])
-    await g.wait(0.85)
+    await gone
     pics.enabled = true; parasol.reachable = true
     who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand'
   }
@@ -234,7 +237,8 @@ async function close(b: Beach, parasol: Parasol): Promise<void> {
   void g.tween(w.pool, { duckFrom: 303 }, { d: 1, ease: 'inOut' })
   DIVERS.forEach((d, i) => {
     const a = b.divers[d], spot = b.floating(i * 138 - 88, 0.95)
-    if (a !== b.diver) { a.fig.topping('').tutu(0).wear(d); a.put(() => { const p = spot(); return { ...p, y: p.y + 130 } }); a.show(true) }
+    a.show(true).fig.topping('').tutu(0).wear(d)
+    if (a !== b.diver) a.put(() => { const p = spot(); return { ...p, y: p.y + 130 } })
     a.in(w.poolSlot).upright(0.2, 'cheer'); a.fig.express('joy')
     void a.go(spot, { d: 0.6, arc: a === b.diver ? 90 : 0, ease: a === b.diver ? 'in' : 'back' }).then(() => { sound.plip(); w.pool.rough = 0.35 })
   })

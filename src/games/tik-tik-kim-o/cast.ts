@@ -261,7 +261,8 @@ const orhan: Role = {
   },
   a: { body: { x: -30, y: 14, r: 8 }, head: { r: -10 }, footL: { y: -52, x: -26, r: -20 }, handL: { x: -14, y: 40 }, handR: { x: 26, y: -70 } },
   b: { body: { x: 30, y: 14, r: -8 }, head: { r: 10 }, footR: { y: -52, x: 26, r: 20 }, handR: { x: 14, y: 40 }, handL: { x: -26, y: -70 } },
-  flourish: { body: { y: -40, r: 96, x: -10 }, head: { r: -70, x: 6 }, handL: { x: 30, y: 110 }, handR: { x: 70, y: 70 } },
+  // The head hangs well out of the collar, or the arm in front would grow out of his cheek. He leans back as far, or it would bump into a neighbour.
+  flourish: { body: { y: -40, r: 96, x: -38 }, head: { r: -70, x: 14, y: -30 }, handL: { x: 30, y: 110 }, handR: { x: 44, y: 70 } },
   point: { body: { r: 3 }, handR: { x: -16, y: -222 } }, finger: true,
 }
 

@@ -12,12 +12,30 @@ interface Live {
   lean: number; on: boolean; side: number
   rot: number; dy: number; sx: number; sy: number; passed: boolean
 }
+/** Is a finger `dx`, `dy` away from a part still on it? Both in the vehicle's own units. */
+export function covers(part: Part, dx: number, dy: number): boolean {
+  dx = Math.abs(dx)
+  switch (part.kind) {
+    case 'wheel': return Math.hypot(dx, dy) < part.r! + 8
+    case 'driver': return dx < 46 && Math.abs(dy) < 60
+    case 'ladder': return dx < 42 && dy < 10 && dy > -130
+    case 'pipe': return dx < 30 && dy < 10 && dy > -90
+    case 'load': return dx < 78 && dy < 0 && dy > -95
+  }
+}
+/** Which part a finger means where several overlap. */
+export const FIRST: readonly Part['kind'][] = ['wheel', 'driver', 'load', 'pipe', 'ladder']
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 /** The toy itself: half a vehicle, the fold, and the reflection, which is the same picture turned over. */
 export class Rig {
   readonly root: Sprite
+  /** Exactly one Rüstem or ladder: whoever sits on the fold is drawn once more, in front of the mirror's pole, so that he can be counted. */
+  readonly front: Sprite
+  private one: { use: SVGUseElement; clip: SVGRectElement; whirl: SVGGElement; twin: SVGUseElement; part: number } | null = null
+  /** A dust sheet hides the reflection, and with it the whole of whoever sits on the fold. */
+  veiled = false
   half: Half = { id: 'lorry', end: 'nose' }
   load: Load = 'melons'
   k = 0.85
@@ -36,6 +54,7 @@ export class Rig {
 
   constructor(private g: Game) {
     this.root = g.add('', { inert: true })
+    this.front = g.add('', { inert: true })
     this.rebuild()
     g.onLayout(() => this.place())
     g.tick((dt, now) => this.frame(dt, now))
@@ -44,20 +63,23 @@ export class Rig {
   get foldX(): number { return foldX(this.L, this.k) }
   drivers = (): number => count(this.half, 'driver', this.k)
   ladders = (): number => count(this.half, 'ladder', this.k)
-  place(): void { const L = this.L; this.root.at(L.ox + this.fx.slide, L.gy); this.root.scale = L.S }
+  place(): void { const L = this.L; for (const s of [this.root, this.front]) { s.at(L.ox + this.fx.slide, L.gy); s.scale = L.S } }
 
   /** Draws the half anew. */
   rebuild(): void {
     const v = vehicle(this.half.id, this.load), box = `x="-40" y="-340" height="380"`
-    const group = (p: Part, i: number) => `<g data-p="${i}">${p.art(p.kind === 'driver' ? this.look : undefined)}</g>`
+    const tail = this.half.end === 'tail' ? `transform="translate(${LEN} 0) scale(-1 1)"` : ''
+    const group = (p: Part, i: number) => `<g id="${ID}-part${i}" data-p="${i}">${p.art(p.kind === 'driver' ? this.look : undefined)}</g>`
     const of = (...kinds: Part['kind'][]) => v.parts.map((p, i) => (kinds.includes(p.kind) ? group(p, i) : '')).join('')
     this.root.draw(`<clipPath id="${ID}-fold"><rect class="clip" ${box} width="10"/></clipPath><clipPath id="${ID}-pane"><rect class="paneclip" y="${-TALL - 22}" height="${TALL + 44}" rx="26"/></clipPath>
       <rect class="pane" y="${-TALL - 22}" height="${TALL + 44}" rx="26" fill="#C9F0FF" stroke="#F4FDFF" stroke-width="6"/>
       <clipPath id="${ID}-sky"><rect class="lid" x="-700" width="2400"/></clipPath><rect class="skypane" x="-24" rx="26" fill="#C9F0FF" stroke="#F4FDFF" stroke-width="6" opacity=".62"/>
-      <g id="${ID}-deck" clip-path="url(#${ID}-sky)"><g id="${ID}-half" clip-path="url(#${ID}-fold)"><rect x="4" y="-8" width="600" height="17" rx="8" fill="#2b2657" opacity=".16"/><g class="whirl"><g ${this.half.end === 'tail' ? `transform="translate(${LEN} 0) scale(-1 1)"` : ''}>${of('ladder', 'load', 'pipe')}${v.body}${of('driver')}${of('wheel')}</g></g></g>
+      <g id="${ID}-deck" clip-path="url(#${ID}-sky)"><g id="${ID}-half" clip-path="url(#${ID}-fold)"><rect x="4" y="-8" width="600" height="17" rx="8" fill="#2b2657" opacity=".16"/><g class="whirl"><g ${tail}>${of('ladder', 'load', 'pipe')}${v.body}${of('driver')}${of('wheel')}</g></g></g>
       <use class="twin" href="#${ID}-half"/></g>
       <g class="upper"><use href="#${ID}-deck"/></g>
       <g clip-path="url(#${ID}-pane)"><g class="glare"><path d="M40 -300L110 -300L-30 40L-100 40ZM136 -300L160 -300L20 40L-4 40Z" fill="#fff" opacity=".34"/></g></g>`)
+    this.front.draw(`<clipPath id="${ID}-onfold"><rect class="clip" x="-40" y="-340" width="10"/></clipPath><g id="${ID}-one" clip-path="url(#${ID}-onfold)"><g class="whirl"><g ${tail}><use class="one"/></g></g></g><use class="twin" href="#${ID}-one"/>`)
+    this.one = { use: this.front.$<SVGUseElement>('.one')!, clip: this.front.$<SVGRectElement>('.clip')!, whirl: this.front.$<SVGGElement>('.whirl')!, twin: this.front.$<SVGUseElement>('.twin')!, part: -1 }
     const q = <T extends SVGElement>(s: string) => this.root.$<T>(s)!
     this.clip = q('.clip'); this.whirlG = q('.whirl'); this.twin = q('.twin'); this.pane = q('.pane'); this.glare = q('.glare'); this.glareClip = q('.paneclip')
     this.lid = q('.lid'); this.upper = q('.upper'); this.upperPane = q('.skypane')
@@ -69,8 +91,10 @@ export class Rig {
     this.frame(0, this.g.clock.now)
   }
   show(half: Half, k: number, load = this.load): void { this.half = { ...half }; this.load = load; this.k = clamp(k, KMIN, KMAX); this.look = this.rest; this.rebuild() }
-  set visible(v: boolean) { this.root.visible = v }
+  set visible(v: boolean) { this.root.visible = this.front.visible = v }
   get visible(): boolean { return this.root.visible }
+  /** In its place at the mirror, not driving in or out. */
+  get stands(): boolean { return this.visible && Math.abs(this.fx.slide) < 20 }
 
   /** The fold moves. Parts lean onto it or spring free, each with its own note. */
   setK(k: number): void {
@@ -115,9 +139,21 @@ export class Rig {
     for (const p of this.live) {
       const off = this.offset(p), x = tail ? LEN - p.u - off : p.u + off
       const roll = p.part.r ? (off / p.part.r) * 57.3 : 0, nod = p.part.kind === 'driver' ? Math.sin(now * 2.2) * 2.2 : 0
-      p.g.setAttribute('transform', `translate(${n2(x)} ${n2(p.part.y + p.dy + (p.part.kind === 'driver' ? Math.sin(now * 4.4) * 0.8 : 0))}) rotate(${n2(p.rot + (tail ? -roll : roll) + nod)}) scale(${n2(p.sx)} ${n2(p.sy)})`)
+      p.g.setAttribute('transform', `translate(${n2(x)} ${n2(p.part.y + p.dy + (p.part.kind === 'driver' ? Math.sin(now * 4.4) * 0.8 : 0))}) rotate(${n2(p.rot + (tail ? -roll : roll) + nod)}) scale(${n2(p.sx * (p.part.kind === 'ladder' ? 1 + 0.15 * p.lean : 1))} ${n2(p.sy)})`)
     }
+    this.foremost(w)
     if (dt && this.fx.quake < 1) this.fx.quake = Math.min(1, this.fx.quake + dt)
+  }
+
+  /** Keeps the copy in front of the pole in step: the head of whoever sits on the fold, or the ladder down to the roof. */
+  private foremost(w: number): void {
+    const o = this.one!, i = this.sky == null && !this.veiled ? this.live.findIndex(p => p.on && (p.part.kind === 'driver' || p.part.kind === 'ladder')) : -1
+    if (i !== o.part) { o.part = i; this.front.alpha = i < 0 ? 0 : 1; if (i >= 0) o.use.setAttribute('href', `#${ID}-part${i}`) }
+    if (i < 0) return
+    const { kind, y } = this.live[i].part, foot = kind === 'ladder' ? y - 8 : this.half.id === 'tractor' ? y + 8 : y + 41
+    o.clip.setAttribute('width', (w + 40.5).toFixed(2)); o.clip.setAttribute('height', String(foot + 340))
+    o.whirl.setAttribute('transform', this.whirlG.getAttribute('transform')!)
+    o.twin.setAttribute('transform', this.twin.getAttribute('transform')!)
   }
 
   // ------------------------------------------------------------ what can happen to it
@@ -167,18 +203,7 @@ export class Rig {
     if (this.sky != null && y < this.sky) y = 2 * this.sky - y
     if (x > w) x = 2 * w - x
     if (x < -20 || y > 20) return null
-    const hit = (l: Live) => {
-      const dx = Math.abs(x - l.u - this.offset(l)), dy = y - l.part.y
-      switch (l.part.kind) {
-        case 'wheel': return Math.hypot(dx, dy) < l.part.r! + 8
-        case 'driver': return dx < 46 && Math.abs(dy) < 60
-        case 'ladder': return dx < 42 && dy < 10 && dy > -130
-        case 'pipe': return dx < 30 && dy < 10 && dy > -90
-        case 'load': return dx < 78 && dy < 0 && dy > -95
-      }
-    }
-    const order = ['wheel', 'driver', 'load', 'pipe', 'ladder']
-    return [...this.live].sort((a, b) => order.indexOf(a.part.kind) - order.indexOf(b.part.kind)).find(hit) ?? (y > -175 ? 'body' : null)
+    return [...this.live].sort((a, b) => FIRST.indexOf(a.part.kind) - FIRST.indexOf(b.part.kind)).find(l => covers(l.part, x - l.u - this.offset(l), y - l.part.y)) ?? (y > -175 ? 'body' : null)
   }
   /** Touching a part: horn, spin, or its own little sound. Restarts, never stacks. */
   poke(l: Live | 'body'): void {

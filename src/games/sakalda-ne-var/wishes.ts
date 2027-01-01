@@ -8,7 +8,7 @@ import type { Shop } from './shop'
 import { voiceOf } from './sound'
 
 /** Rounds 1 to 3: somebody holds up a picture, and it comes out of the beard. Returns whether the first try was right. */
-export async function wishRound(shop: Shop, w: Wish, o: { opening: boolean; first: boolean }): Promise<boolean> {
+export async function wishRound(shop: Shop, w: Wish, o: { opening: boolean; first: boolean; last: boolean }): Promise<boolean> {
   const { g, talk, nest, shelf, dede, combing } = shop, lines = L[w.who]
   let clean = true, wrongs = 0, solved = false
   const c: Customer = new Customer(g, w.who, w.want, w.which, w.nibbled, () => {
@@ -80,7 +80,8 @@ export async function wishRound(shop: Shop, w: Wish, o: { opening: boolean; firs
       if (clean) g.after(0.5, () => dede.setCurls(dede.curls + 1))
       talk.wait(lines.right, 2.5)
       c.dropCard()
-      c.onExit = () => shop.pof()
+      // The telephone does not wait until the last customer is out of the door.
+      c.onExit = () => { shop.pof(); if (o.last) g.after(0.6, done) }
       void triumph(c, t, live, shop).then(() => { c.leave(); done() })
     }
     shop.taker = (t, sure) => void give(t, sure)

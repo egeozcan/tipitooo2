@@ -6,7 +6,7 @@ import { SCALE, stageOf, type Stage } from './layout'
 import { L } from './lines'
 import { Mouths } from './mouths'
 import { P } from './palette'
-import { dist } from './paths'
+import { dist, lerp } from './paths'
 import { Person, type Sheets } from './person'
 import type { Ribbon } from './ribbon'
 import { awning, bell, bellPost, coneStand, counter, street, tub, TUBS } from './scenery'
@@ -50,6 +50,11 @@ export class World {
   private hinted = false
   private lonely = 0
   private early = 0
+  /** Seconds since the cone was last steered, for the music. */
+  private unsteered = 9
+  private quiet = false
+  /** Something small to do while a scene is playing and there is no cone to take. */
+  meanwhile: (() => Move) | null = null
 
   constructor(readonly g: Game) {
     this.s = stageOf(g)
@@ -71,14 +76,14 @@ export class World {
       bell: (i, back) => this.passBell(i, back),
       done: () => this.round.done?.(), tooEarly: () => this.tooEarly(), turnedBack: () => { this.people.forEach(p => void p.pirouette()); this.round.turnedBack?.() },
       left: () => this.leftRibbon(), dropped: loose => this.round.dropped?.(loose), grabbed: () => { this.stopDemo(); this.g.sfx('grab', { vol: 0.7 }); this.round.grabbed?.() },
-      touched: p => { this.stopDemo(); this.touch(p) }, drawn: p => this.round.drawn?.(p),
+      touched: p => { this.stopDemo(); this.touch(p) }, drawn: p => this.round.drawn?.(p), offered: to => this.mouths.offer(to),
     })
     this.mouths = new Mouths(g, this.cone, this.steer, { hungry: () => this.round.hungry?.() ?? this.people, hap: p => this.hap(p), eaten: p => void this.eaten(p) })
     this.kamil = new Person(g, 'kamil', { bodies: this.kamilBody, heads: kamilHead, hands: kamilHead }, this.cone.trail)
     this.kamil.greed = 0; this.kamil.room = 0
     this.baby = new Baby(g, this.far, () => this.cone.scoop)
     this.pale = g.add('', { parent: cones, inert: true, alpha: 0 })
-    g.nextMove(() => (this.steer.live ? this.round.move?.() ?? null : null))
+    g.nextMove(() => (this.steer.live ? this.round.move?.() ?? null : this.meanwhile?.() ?? null))
     g.onLayout(() => this.layout())
     g.tick(dt => this.step(dt))
   }
@@ -121,14 +126,16 @@ export class World {
   // ------------------------------------------------------------------ the finger on other things
 
   private touch(p: Pt): void {
-    const { g, noises, steer } = this, loud = noises.tapped()
+    const { g, noises, steer } = this, loud = noises.tapped(), bump = () => { if (loud) this.baby.bump() }
+    // In the last round the pram stands in front of everybody.
+    if (this.bigPram && this.baby.covers(p)) return bump()
     const person = [...this.people, this.kamil].find(x => x.covers(p))
     if (person) {
       if (loud) { g.sfx('tap', { pitch: 0.7 }); noises.honk(person.look.pitch) }
       if (person === this.kamil) person.wag()
       return void person.poke()
     }
-    if (this.baby.covers(p)) { if (loud) this.baby.bump(); return }
+    if (this.baby.covers(p)) return bump()
     if (dist(p, { x: this.s.bell.x, y: this.s.bell.y }) < 78) {
       void this.bell.wobble(13)
       if (loud) noises.ting('C5')
@@ -170,6 +177,7 @@ export class World {
   /** DANNN! */
   strikeBell(): void {
     const { g, s } = this
+    this.unsteered = 9
     void this.bell.wobble(30); this.noises.dannn()
     for (const [r, wait] of [[110, 0], [170, 0.1], [230, 0.2]]) g.after(wait, () => g.fx.ring(s.bell.x, s.bell.y, r, P.lemon, 0.5))
     g.burst(s.bell.x, s.bell.y - 20, { n: 14, shape: ['note', 'star'], colors: [P.brass, P.lemon, C.snow, P.cherry], power: 420, size: 22 })
@@ -185,13 +193,15 @@ export class World {
   }
   /** Löp! The cone is gone, and a fresh one comes. */
   private async eaten(p: Person): Promise<void> {
-    const { g, cone, steer, kamil } = this, m = p.mouthAt
+    const { g, cone, steer, kamil } = this, from = { ...cone.pos }, way = { t: 0 }
     steer.live = false; steer.held = false
     this.eatenInAll++
     const nth = this.eatenInAll
     p.gape(1)
     void g.tween(cone, { size: 0.42 }, { d: 0.16, ease: 'in' })
-    await g.tween(cone.pos, { x: m.x, y: m.y + 26 }, { d: 0.16, ease: 'in' })
+    // The mouth may still be on its way to meet the cone.
+    await g.tween(way, { t: 1 }, { d: 0.17, ease: 'in', onUpdate: () => { const m = p.mouthAt; cone.pos = { x: lerp(from.x, m.x, way.t), y: lerp(from.y, m.y + 26, way.t) } } })
+    const m = p.mouthAt
     cone.hide(); g.sfx('lop'); g.after(0.3, () => g.sfx('yalama'))
     g.burst(m.x, m.y, { n: 9, shape: 'drop', colors: [cone.flavour, C.snow], power: 260, size: 15 })
     void p.relish()
@@ -214,6 +224,10 @@ export class World {
   private step(dt: number): void {
     const { steer, g } = this, r = steer.ribbon
     if (r) this.noises.roll(r.rolled / r.track.length, steer.live && r.rolled < steer.progress - 2 ? 400 : 0)
+    // The bells of the ribbon are the tune now: the churn keeps its voice down.
+    this.unsteered = steer.held && steer.live ? 0 : this.unsteered + dt
+    const quiet = this.unsteered < 1
+    if (quiet !== this.quiet) { this.quiet = quiet; g.musicLevel(quiet ? 0.3 : 1, quiet ? 0.3 : 0.9) }
     if (!steer.live) { steer.idle = 0; this.lonely = 0; this.hinted = false; return }
     this.lure(dt)
     if (steer.idle < 5) { this.hinted = false; return }
@@ -251,5 +265,5 @@ export class World {
   }
   stopDemo(): void { if (this.demoing++) void this.pale.to({ alpha: 0 }, { d: 0.12 }) }
   /** Every ribbon starts with a clean slate. */
-  lay(r: Ribbon | null, part = 0): void { this.early = 0; this.steer.follow(r, part); this.mouths.tips = [] }
+  lay(r: Ribbon | null): void { this.early = 0; this.steer.follow(r); this.mouths.tips = [] }
 }

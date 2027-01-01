@@ -14,6 +14,7 @@ export const L = {
     crank: 'Mavi kolu çevir, öbür yarısı gelsin!',
     tyres: 'Lastiklere dokun, başka araba gelsin!',
     customer: 'Müşteri uyuyakalmış, dokun da gelsin!',
+    again: 'Uyandı! Bir daha dokun!',
     noses: 'İki burnu var, göbeği yok!',
     bottoms: 'Önü de popo, arkası da popo!',
     door: 'Kapı sıkıştı, merdivensiz geçelim!',

@@ -4,14 +4,14 @@ import { Figure, type Snapshot } from './figure'
 import { sameLook } from './gallery'
 import type { Gag } from './guard'
 import type { Hall } from './hall'
-import { faceItemArt, itemArt, ITEM_MIDDLE, type FaceItem, type Item } from './items'
+import { faceItemArt, itemArt, ITEM_HALF, ITEM_MIDDLE, type FaceItem, type Item } from './items'
 import { places } from './layout'
 import { bendMove, dust, gripLimb, limbAt, secretOf, setLimb, type Bending } from './limbs'
 import { L } from './lines'
 import { Paint } from './palette'
 import type { Planner, RoundPlan, Saved, StatuePlan } from './plan'
 import { armAt, PARTS, type Notch, type Part, type Pose } from './rig'
-import { Statue } from './statue'
+import { alongItem, Statue } from './statue'
 import { DONE, type Grip } from './touch'
 
 /** What lasts longer than a round. */
@@ -36,6 +36,8 @@ export class Round {
   private quiet = 0
   private yawned = false
   private tumbles = 0
+  /** Falls, whether or not anything had been bent. */
+  private falls = 0
   private marked: boolean
   private everMarked: boolean
   private remembered = false
@@ -339,13 +341,13 @@ export class Round {
     await this.flicker()
     this.busy = false; this.quiet = 0
   }
-  /** Lights out for two beats. */
-  private async flicker(move?: (beats: number) => void): Promise<void> {
+  /** Lights out for two beats, or one. */
+  private async flicker(move?: (beats: number) => void, beats = 2): Promise<void> {
     const { g, h } = this
     h.light(false); this.pools()
     for (const s of h.statues) s.fig.express('peek', [0, 0])
     const stop = g.tick(() => { const b = h.band.beats; if (move) move(b); else for (const s of h.statues) sway(s.fig, b * 2, 'gobek', 1) })
-    await h.band.next(2)
+    await h.band.next(beats)
     stop()
     for (const s of h.statues) { standStill(s.fig); s.fig.express('smile') }
     g.sfx('cit'); h.light(true); this.litAt = g.clock.now
@@ -397,15 +399,18 @@ export class Round {
     this.offs.push(g.onLayout(() => { if (!sprite.held) this.settleLoose(l) }))
     void sprite.pop(1.4)
   }
-  private settleLoose(l: Loose): void { l.sprite.stop(); const p = places(this.g).loose[l.spot]; l.sprite.at(p.x, p.y); l.sprite.scale = this.h.statues[0].spot.s * 0.98; l.sprite.rot = l.spot ? 9 : -9 }
+  /** Where a thing lies. Long ones lie on their side, otherwise they would reach out of an upright tablet. */
+  private rest(item: Item, spot: 0 | 1): { x: number; y: number; rot: number; scale: number } { const { x, y, rot } = places(this.g).loose[spot]; return { x, y, rot: ITEM_HALF[item] ? rot : Math.sign(rot) * 9, scale: this.h.statues[0].spot.s * 0.98 } }
+  private settleLoose(l: Loose): void { const { x, y, rot, scale } = this.rest(l.item, l.spot); l.sprite.stop(); l.sprite.at(x, y); l.sprite.scale = scale; l.sprite.rot = rot }
   private hopLoose(): void { this.loose.forEach((l, i) => this.g.after(i * 0.1, () => { void l.sprite.hop(46); this.g.sfx('boing', { pitch: 1.4, vol: 0.5 }) })) }
 
   private thingAt(p: Pt): { d: number; grip: () => Grip } | null {
     if (this.phase !== 'bend' || this.busy) return null
     const near = (q: Pt) => Math.hypot(p.x - q.x, p.y - q.y)
     if (this.plan.kind === 'object') {
-      const l = [...this.loose].sort((a, b) => near(a.sprite) - near(b.sprite))[0], st = this.h.statues[0], held = near(st.thing('item'))
-      if (l && near(l.sprite) <= 75) return { d: near(l.sprite), grip: () => this.gripLoose(l, p) }
+      const far = (l: Loose) => alongItem(p, l.sprite, l.item, l.sprite.rot, l.sprite.scale)
+      const l = [...this.loose].sort((a, b) => far(a) - far(b))[0], st = this.h.statues[0], held = st.toItem(p)
+      if (l && far(l) <= 75) return { d: far(l), grip: () => this.gripLoose(l, p) }
       if (held <= 60) return { d: held, grip: () => { this.hopLoose(); return gripLimb(this.h, st, 'armR', p, this.bending) } }
     }
     if (this.plan.kind === 'trade') {
@@ -426,8 +431,7 @@ export class Round {
       up: tap => {
         s.held = false; st.fig.express('smile')
         if (tap || st.isOver(s) || Math.hypot(s.x - st.thing('item').x, s.y - st.thing('item').y) < 150) return this.swapLoose(l)
-        const home = places(g).loose[l.spot]
-        g.sfx('swish'); void s.to({ x: home.x, y: home.y, scale: st.spot.s * 0.98, rot: l.spot ? 9 : -9 }, { d: 0.35, ease: 'back' })
+        g.sfx('swish'); void s.to(this.rest(l.item, l.spot), { d: 0.35, ease: 'back' })
       },
     }
   }
@@ -438,8 +442,8 @@ export class Round {
     const down = g.add(looseArt(old), { x: to.x, y: to.y, scale: st.root.scale, rot, layer: 'front', inert: true })
     st.fig.carry(null); l.sprite.moveTo(h.guard.root.el.parentElement!)
     g.sfx('whoosh')
-    const spot = places(g).loose[l.spot]
-    void down.leap(spot.x, spot.y, { d: 0.42, height: 90 }); void down.to({ rot: l.spot ? 9 : -9 }, { d: 0.4 })
+    const spot = this.rest(old, l.spot)
+    void down.leap(spot.x, spot.y, { d: 0.42, height: 90 }); void down.to({ rot: spot.rot }, { d: 0.4 })
     const flight = l.sprite.leap(to.x, to.y, { d: 0.42, height: 170 })
     void l.sprite.to({ rot, scale: st.root.scale }, { d: 0.36 })
     void flight.then(() => {
@@ -526,7 +530,8 @@ export class Round {
       await g.wait(0.8)
       return this.approve()
     }
-    await Promise.race([g.wait(1), tapped])
+    // The first time he takes his time; after that everybody knows what is coming.
+    await Promise.race([g.wait(this.falls++ ? 0.4 : 1), tapped])
     const kind: Gag = ({ armL: 'arm', armR: 'arm', leg: 'leg', head: 'head', thing: 'thing' } as const)[faults[0].what]
     if (!hurried) await Promise.race([guard.gag(kind, look), tapped])
     await guard.topple()
@@ -549,7 +554,7 @@ export class Round {
     const wasFirst = this.today.hung && !this.saidHung
     this.saidHung ||= this.today.hung
     void h.guard.limpToBed()
-    await this.flicker()
+    await this.flicker(undefined, this.falls > 1 ? 1 : 2)
     this.phase = 'bend'; this.busy = false; this.acted = false; this.quiet = 0
     if (this.tumbles >= 2) { this.marked = this.everMarked = true; this.showMarks() }
     for (const f of this.faults()) if (f.what !== 'thing') f.st.fig.tremble.add(f.what); else if (this.tumbles) this.hopLoose()
@@ -639,7 +644,8 @@ export class Round {
     }
     const thing = this.thingAt(p)
     if (h.guard.isOver(p) && !(limb && limb.d < 26) && !thing) return this.tapGuard()
-    if (thing && (!limb || thing.d <= limb.d)) return thing.grip()
+    // What has been traded is the thing to grab, and the heads it sits on shine gold: gold never gets in its way.
+    if (thing && (!limb || thing.d <= limb.d || (this.plan.kind === 'trade' && limb.st.holds(limb.part)))) return thing.grip()
     if (limb && phase !== 'dark' && phase !== 'enter') return gripLimb(h, limb.st, limb.part, p, this.bending)
     const st = h.statues.find(s => s.isOver(p))
     if (!st) return null

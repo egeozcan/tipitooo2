@@ -1,8 +1,8 @@
-import { type Game, type Sprite } from '../../kit'
+import { type Game, type Pt, type Sprite } from '../../kit'
 import type { Place } from './layout'
 import { type RustemLook } from './people'
 import { ID, P } from './palette'
-import { horn, loadSound } from './rig'
+import { covers, FIRST, horn, loadSound } from './rig'
 import { type Double, doubleArt, doubleBody, FLAG, LEN, type Part, placed, SKY, skyClip, vehicle } from './vehicles'
 import { garland } from './props'
 
@@ -89,6 +89,32 @@ export class Real {
   honk(o: { dur?: number; up?: number } = {}): void {
     horn(this.g, this.d.id, Math.max(1, this.drivers.length), o)
     this.drivers.forEach(b => void b.s.squash(0.2))
+  }
+  /** A finger on it, wherever it is on its way: that part honks, spins or jumps, and its twin half a beat later. False if the finger is beside it. */
+  touch(p: Pt): boolean {
+    if (this.gone) return false
+    const c = this.root, x = (p.x - c.x) / c.sx, far = (p.y - c.y) / c.sy, y = this.d.sky && far < SKY ? 2 * SKY - far : far
+    if (Math.abs(x) > this.w + 12 || y > 20) return false
+    const b = [...this.bits].sort((a, b) => FIRST.indexOf(a.part.kind) - FIRST.indexOf(b.part.kind)).find(b => covers(b.part, x - b.x, y - b.part.y))
+    if (!b) {
+      if (y < -175) return false
+      void c.squash(0.1); this.g.sfx('knock', { pitch: 0.8 })
+      return true
+    }
+    this.answer(b)
+    const twin = this.bits.find(o => o.part === b.part && o !== b)
+    if (twin) this.g.after(0.16, () => { if (!this.gone) this.answer(twin, 4) })
+    return true
+  }
+  private answer({ part, s, flip }: Bit, up = 0): void {
+    const { g } = this
+    switch (part.kind) {
+      case 'driver': void s.squash(0.24); void s.hop(16, 0.3); horn(g, this.d.id, 1, { up, dur: 0.24 }); break
+      case 'wheel': s.rot = 0; void s.to({ rot: -540 * flip }, { d: 0.9 }).then(() => { s.rot = 0 }); g.sfx('zip', { pitch: 0.7 + up * 0.03, vol: 0.6 }); break
+      case 'ladder': void s.wobble(14); [0, 1, 2, 3].forEach(i => g.note('marimba', 72 + up + i * 4, { vol: 0.25, delay: i * 0.05 })); break
+      case 'pipe': void s.squash(0.3); g.sfx('pop', { pitch: 0.5 + up * 0.03 }); break
+      case 'load': void s.hop(30, 0.35); if (!up) loadSound(g, this.d.load); break
+    }
   }
   /** Its own little number: melons juggle or the bass plays, sirens flash and ladders grow, the chimney blows rings. */
   trick(): void {

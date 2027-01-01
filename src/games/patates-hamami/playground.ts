@@ -59,7 +59,7 @@ export async function playground(bath: Bath, hints: Hints, pics: Wear[], stars: 
     limit: 1,
     settle: async (gang, r) => {
       pulls++; acted()
-      for (const p of gang) void p.surface().then(() => p.after(0.22, () => void p.climb()))
+      for (const p of gang) void p.surface().then(there => { if (there) p.after(0.22, () => void p.climb()) })
       if (gang.length > 1) g.after(0.2, () => bath.remark(L.patates.more, 12))
       if (r.rule !== 'everybody') { const w = r.rule.a; g.after(0.5, () => { if (bath.live) void tellak.shape(w) }) }
       await g.wait(0.4)

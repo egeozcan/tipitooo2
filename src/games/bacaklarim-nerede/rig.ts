@@ -36,6 +36,8 @@ export class Rig {
     this.el = host.querySelector<SVGGElement>('[data-j=root]')!
     this.joints.clear()
     for (const n of this.el.querySelectorAll<SVGElement>('[data-j]')) this.joints.set(n.dataset.j!, n)
+    // A whole person wears one apron, and it hangs from the body.
+    if (this.part === 'whole') this.joints.get('apron')?.remove()
     this.faceKey = ''
     this.mood('smile')
     return this

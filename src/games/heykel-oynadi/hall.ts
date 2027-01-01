@@ -5,7 +5,7 @@ import { drawPicture, Gallery } from './gallery'
 import { Guard } from './guard'
 import { places } from './layout'
 import { P } from './palette'
-import { booth, hall, pigeon, plinthArt, shutterArt, sillArt, windowArt } from './scenery'
+import { booth, hall, pigeon, shutterArt, sillArt, windowArt } from './scenery'
 import type { Statue } from './statue'
 import { Tassel } from './tassel'
 import { DONE, Touch, type Grip } from './touch'
@@ -102,7 +102,7 @@ export class Hall {
   pulse(): void { if (this.dark) { this.pools.alpha = 1; void this.pools.to({ alpha: 0.6 }, { d: 0.5 }) } }
   dress(s: Statue): void {
     const l = this.dark ? 'dark' : s.lit ? 'lit' : 'day'
-    s.fig.setLight(l); s.shine(); s.plinth.draw(plinthArt(l)); s.hideMarks(this.dark)
+    s.fig.setLight(l); s.shine(); s.drawBase(l); s.hideMarks(this.dark)
   }
   setLit(on: boolean): void { for (const s of this.statues) { s.lit = on; this.dress(s) } }
   /** Pools of coloured light on the floor. */

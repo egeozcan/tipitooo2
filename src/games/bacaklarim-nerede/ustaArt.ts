@@ -39,8 +39,8 @@ export function headFront(k: Paint = plain, mood: UstaMood = 'flat'): string {
     cut.ellipse(0, 8, 14, 12, k(darken(P.skinUsta, 0.08)), { sh: 2 }) + `<ellipse cx="-4" cy="4" rx="4" ry="3" fill="${k(lighten(P.skinUsta, 0.4))}"/>`
 }
 /** His face as a picture: on the drawing, on the photo, on the sticker. */
-export const portrait = (s: Shape | null, k: Paint = plain, look: [number, number] = [0, -0.6]): string =>
-  headBack(k) + eyes('flat', k, look) + headFront(k) + (s ? worn(s) : '')
+export const portrait = (s: Shape | null, k: Paint = plain, tail = 1, look: [number, number] = [0, -0.6]): string =>
+  headBack(k) + eyes('flat', k, look) + headFront(k) + (s ? worn(s, tail) : '')
 
 /** Overall, shirt and a pocket full of tools. Neck at y 56; whatever he stands behind cuts him off at `bottom`. */
 export const torso = (bottom: number): string => `<svg x="-90" y="50" width="190" height="${bottom - 50}" viewBox="-90 50 190 ${bottom - 50}">${body()}</svg>`

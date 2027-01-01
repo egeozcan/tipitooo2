@@ -249,7 +249,7 @@ export class Hair {
     let energy = 0
     for (let s = 0; s < STRANDS; s++) for (let j = 1; j < NODES; j++) {
       const k = s * NODES + j, bx = this.bx[k] + this.sx[k], by = this.by[k] + this.sy[k], f = j / (NODES - 1)
-      let tx = this.held(k) + Math.sin(this.now * 1.25 + by * 0.008 + bx * 0.004) * 3.2 * f, ty = 0
+      let tx = this.held(k) * (1 - curtain) + Math.sin(this.now * 1.25 + by * 0.008 + bx * 0.004) * 3.2 * f, ty = 0
       if (curtain) {
         const u = this.bx[k] / halfWidth(this.by[k]), side = u < 0 ? -1 : 1
         tx += (side * (halfWidth(this.by[k]) * (0.86 + 0.2 * Math.abs(u)) + 12) - bx) * curtain * ramp(0.02, 0.45, f)

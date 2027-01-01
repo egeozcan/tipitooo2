@@ -48,24 +48,24 @@ export class Finale implements Scene {
   // ------------------------------------------------------------------ he comes, and sticks
 
   private async arrive(): Promise<void> {
-    const { w, arrival } = this, { g } = w, q = geo(g), out = g.view.x + g.view.w + 90
+    const { w, arrival } = this, { g } = w, out = g.view.x + g.view.w + 90
     const wary = w.memory.session === 2 || (w.memory.session > 2 && g.rnd.chance(0.5))
     const m = (this.mayor = new Mayor(g, w.layers.mayor, 'arrive', 'stroll'))
     g.tap(m.art, () => { w.touch(); g.sfx('oksuruk'); void m.art.squash(0.15) })
     g.sfx('oksuruk')
     void g.say(wary ? L.baskan.wary : L.baskan.admire)
-    const near = q.mayor.arrive
+    const near = () => geo(g).mayor.arrive // asked anew each time: the screen may turn while he strolls
     if (wary) {
       // He keeps well away, behind the cat. Then he wants to get round her without waking her, and now he stands next to the drum.
-      const cat = addCat(w, this.base + (near + 135) / q.cell, true)
-      await Promise.race([m.walk(out, near + 285, 1.3), arrival.wait(1.3)])
+      const cat = addCat(w, this.base + (near() + 135) / geo(g).cell, true)
+      await Promise.race([m.walk(out, near() + 285, 1.3), arrival.wait(1.3)])
       if (!arrival.skipped) { m.act('wary'); await arrival.wait(0.8) }
       if (!arrival.skipped) { m.act('notice'); g.sfx('horlama', { vol: 0.7 }); void cat.art.squash(0.2); await arrival.wait(0.55) }
-      if (!arrival.skipped) { g.sfx('whoosh', { pitch: 0.9 }); void m.art.leap(near + 8, q.mayor.feet, { d: 0.6, height: 120 }); await arrival.wait(0.62) }
+      if (!arrival.skipped) { g.sfx('whoosh', { pitch: 0.9 }); void m.art.leap(near() + 8, geo(g).mayor.feet, { d: 0.6, height: 120 }); await arrival.wait(0.62) }
       if (!arrival.skipped) { void m.art.squash(0.3); g.sfx('thud', { vol: 0.4 }); m.act('proud'); await arrival.wait(0.45) }
     } else {
-      await Promise.race([m.walk(out, near, 1.5), arrival.wait(1.5)])
-      if (!arrival.skipped) { m.act('admire'); w.roller.steam(6); await arrival.wait(1.5); void m.art.to({ x: near - 24, rot: -10 }, { d: 0.3 }); await arrival.wait(0.3) }
+      await Promise.race([m.walk(out, near(), 1.5), arrival.wait(1.5)])
+      if (!arrival.skipped) { m.act('admire'); w.roller.steam(6); await arrival.wait(1.5); void m.art.to({ x: near() - 24, rot: -10 }, { d: 0.3 }); await arrival.wait(0.3) }
     }
     await this.stick(m)
   }

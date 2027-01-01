@@ -79,8 +79,12 @@ export class Sleeper {
   private sound(): void {
     if (this.kind === 'drum') { this.g.note('darbuka', 90, { vol: 0.9 }); this.g.note('tom', 41, { vol: 0.9 }) } else this.g.sfx('toot', { pitch: this.id === 'tractor' ? 0.7 : this.id === 'fire' ? 1.2 : 0.9, vol: 0.8 })
   }
+  /** Awake, and nobody comes: another toot, leaning forward. */
+  call(): void { this.sound(); void this.s.hop(26); void this.s.squash(-0.16) }
   private callOver(): void { if (this.here) { this.eager = false; this.onFetch() } }
-  get ready(): boolean { return this.here && this.s.visible && (!this.awake || this.g.clock.now - this.wokeAt >= 0.62) && !this.g.clock.isTweening(this.s) }
+  /** Woken by a tap, and not yet fetched by a second one. */
+  get waiting(): boolean { return this.here && this.awake && this.s.visible && this.s.touchable }
+  get ready(): boolean { return this.here && this.s.visible && this.s.touchable && (!this.awake || this.g.clock.now - this.wokeAt >= 0.62) && !this.g.clock.isTweening(this.s) }
   /** Rolls towards us and out of sight behind the wall. */
   async go(): Promise<void> {
     this.here = false; this.stopZ?.(); this.stopZ = null

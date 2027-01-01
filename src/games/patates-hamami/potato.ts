@@ -14,6 +14,7 @@ export type State = 'up' | 'gulp' | 'fall' | 'pool' | 'climb' | 'show'
 const LOOSE: Record<Wear, number> = { hat: 1, flower: 0.8, glasses: 0.45, moustache: 0.35, bow: 0.4 }
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const DEEP = 150
+const REST = { armL: 8, armR: 8, legL: 0, legR: 0, long: 0, spin: 0, sx: 1, sy: 1, dy: 0, face: 0, lean: 0, point: 0 }
 
 /**
  * One potato: art, moods and every way he moves. What he should do is decided in `bath.ts`.
@@ -25,8 +26,11 @@ export class Potato {
   door = 0
   muddy = false
   wears: Wear[] = []
-  /** Joints: arms in degrees above hanging, legs in degrees outwards, `long` = legs stretched out (0…1), `spin` round the middle. */
-  readonly pose = { armL: 8, armR: 8, legL: 0, legR: 0, long: 0, spin: 0, sx: 1, sy: 1, dy: 0, face: 0 }
+  /**
+   * Joints: arms in degrees above hanging, legs in degrees outwards, `long` = legs stretched out (0…1), `spin` round the middle,
+   * `lean` = degrees to the right with the feet where they are, `face` = head turned, `point` = one arm stretched out (-1 left … 1 right).
+   */
+  readonly pose = { ...REST }
   /** Seconds left of scratching. */
   itching = 0
   /** Arms stretched out for a spare. */
@@ -69,7 +73,7 @@ export class Potato {
     this.state = 'up'; this.door = door; this.muddy = muddy; this.wears = [...wears]
     this.glow(null); this.bearded(false); this.begging = false; this.itching = 0
     this.sprite.moveTo(this.scene.on.stand); this.sprite.visible = true
-    Object.assign(this.pose, { armL: 8, armR: 8, legL: 0, legR: 0, long: 0, spin: 0, sx: 1, sy: 1, dy: 0, face: 0 })
+    Object.assign(this.pose, REST)
     this.place(); this.drawWash(); this.drawWears(); this.mood('smile')
   }
   private drawWash(): void {
@@ -133,10 +137,10 @@ export class Potato {
     const set = (name: string, v: string) => this.parts[name].setAttribute('transform', v)
     const breath = 1 + Math.sin(this.t * 2.5) * 0.014
     set('spin', `translate(0 ${(m.dy + bob - 58).toFixed(1)}) rotate(${(m.spin + (water ? Math.sin(this.t * 1.4) * 4 : 0) + itch * 2.4).toFixed(1)}) translate(0 58)`)
-    set('body', `scale(${(m.sx * (2 - breath)).toFixed(3)} ${(m.sy * breath).toFixed(3)})`)
+    set('body', `skewX(${(-m.lean).toFixed(1)}) scale(${(m.sx * (2 - breath)).toFixed(3)} ${(m.sy * breath).toFixed(3)})`)
     // Short arms, but they stretch when they go up.
-    const long = (a: number) => (1 + clamp((a - 50) / 80, 0, 1) * 0.5).toFixed(2)
-    set('armL', `translate(-45 -52) rotate(${armL.toFixed(1)}) scale(1 ${long(armL)})`); set('armR', `translate(45 -52) rotate(${(-armR).toFixed(1)}) scale(1 ${long(armR)})`)
+    const long = (a: number, point: number) => (1 + clamp((a - 50) / 80, 0, 1) * 0.5 + Math.max(0, point) * 0.6).toFixed(2)
+    set('armL', `translate(-45 -52) rotate(${armL.toFixed(1)}) scale(1 ${long(armL, -m.point)})`); set('armR', `translate(45 -52) rotate(${(-armR).toFixed(1)}) scale(1 ${long(armR, m.point)})`)
     const hip = m.long * 24 - 27
     set('legL', `translate(-19 ${hip}) rotate(${m.legL.toFixed(1)}) translate(0 26)`); set('legR', `translate(19 ${hip}) rotate(${(-m.legR).toFixed(1)}) translate(0 26)`)
     set('face', `translate(${(m.face + this.dir[0] * 2).toFixed(1)} ${(-70 + this.lag * 0.12).toFixed(1)})`)
@@ -144,7 +148,7 @@ export class Potato {
     const beat = 0.5 + 0.5 * Math.sin(this.t * 11)
     for (const w of this.worn) {
       // Eyes as big as that need room: the hat jumps up with fright.
-      const [x, y0, r] = WORN[w.wear], y = w.wear === 'hat' ? y0 - this.fright * 11 : y0, loose = LOOSE[w.wear] * this.lag, on = this.glowing.includes(w.wear)
+      const [x0, y0, r] = WORN[w.wear], x = x0 + (w.wear === 'glasses' || w.wear === 'moustache' ? m.face : 0), y = w.wear === 'hat' ? y0 - this.fright * 11 : y0, loose = LOOSE[w.wear] * this.lag, on = this.glowing.includes(w.wear)
       for (const el of [w.el, w.halo]) el.setAttribute('transform', `translate(${x} ${(y + loose).toFixed(1)}) rotate(${(r + loose * 0.35).toFixed(1)}) scale(${(w.pop.s * (on ? 1.06 + beat * 0.1 : 1)).toFixed(3)})`)
       w.halo.setAttribute('opacity', on ? (0.55 + beat * 0.45).toFixed(2) : '0')
     }
@@ -195,6 +199,32 @@ export class Potato {
     this.after(0.3, () => void this.sprite.wobble(7)); this.after(0.8, () => void this.sprite.wobble(-7))
     this.after(1.9, () => { this.mood('smile'); void this.g.tween(this.pose, { armR: 8 }, { d: 0.3 }) })
   }
+  /** A finger tries to carry him off, `dx, dy` away from where it landed: he stretches after it, but his feet stay on the trapdoor. */
+  stretch(dx: number, dy: number): void {
+    if (this.state !== 'up') return
+    // Whatever he was about to do next can wait.
+    this.turn++; this.itching = 0
+    const n = Math.hypot(dx, dy) || 1, k = 1 - Math.exp(-n / 70), x = (dx / n) * k, y = (dy / n) * k, hold = 30 + k * 75
+    void this.g.tween(this.pose, { lean: x * 19, sx: 1 + y * 0.13, sy: 1 - y * 0.24, spin: 0, face: x * 5, point: 0, armL: hold + x * 22, armR: hold - x * 22 }, { d: 0.09 })
+    this.mood('gulp', [+(dx / n).toFixed(1), +(dy / n).toFixed(1)])
+  }
+  /** Let go again: he springs back, shakes his head and, if there is something to point at, points there. */
+  refuse(at: { x: number; y: number } | null): void {
+    if (this.state !== 'up') return
+    this.turn++
+    const { g, pose: m, sprite: s } = this
+    void g.tween(m, { lean: 0, sx: 1, sy: 1, armL: 8, armR: 8 }, { d: 0.7, ease: 'elastic' })
+    this.mood('grumpy')
+    for (const [i, to] of [-9, 9, -9, 9, 0].entries()) this.after(0.12 + i * 0.11, () => void g.tween(m, { face: to }, { d: 0.1, ease: 'inOut' }))
+    if (!at) return this.after(0.75, () => this.puzzled())
+    this.after(0.75, () => {
+      const dx = at.x - s.x, side = dx < 0 ? -1 : 1, a = clamp((Math.atan2(Math.abs(dx), at.y - s.y + 52) * 180) / Math.PI, 32, 88)
+      this.mood('cheeky'); this.glance(at)
+      void g.tween(m, { armL: side < 0 ? a : 8, armR: side > 0 ? a : 8, lean: side * 6 }, { d: 0.18, ease: 'back' })
+      for (const [i, to] of [1, 0.45, 1, 0.45, 1].entries()) this.after(i * 0.16, () => void g.tween(m, { point: to * side }, { d: 0.14 }))
+    })
+    this.after(2.4, () => { this.mood('smile'); void g.tween(m, { armL: 8, armR: 8, lean: 0, point: 0 }, { d: 0.3 }) })
+  }
   sigh(): void {
     this.mood('happy'); void this.sprite.squash(0.12)
     this.after(1.1, () => this.mood('smile'))
@@ -208,7 +238,7 @@ export class Potato {
     this.state = 'gulp'; this.begging = false; this.itching = 0
     this.mood('gulp', [0, 1])
     m.armL = m.armR = 20
-    void g.tween(m, { sx: 1.13, sy: 0.86 }, { d: 0.12 })
+    void g.tween(m, { sx: 1.13, sy: 0.86, lean: 0, point: 0, face: 0 }, { d: 0.12 })
     await g.wait(0.16); if (my !== this.turn) return
     void g.tween(m, { sx: 0.95, sy: 1.06 }, { d: 0.3, ease: 'elastic' })
     for (const deg of [7, -7, 6]) { await g.wait(0.15); if (my !== this.turn) return; void this.sprite.wobble(deg) }
@@ -222,7 +252,7 @@ export class Potato {
     this.state = 'fall'; this.begging = false; this.bearded(false)
     s.stop(); s.moveTo(this.scene.on.fall)
     this.mood('wow')
-    void g.tween(m, { sx: 0.9, sy: 1.15, armL: 142, armR: 142, legL: 16, legR: 16 }, { d: 0.1 })
+    void g.tween(m, { sx: 0.9, sy: 1.15, armL: 142, armR: 142, legL: 16, legR: 16, lean: 0, point: 0, face: 0 }, { d: 0.1 })
     // For a moment he hangs in the air, as everybody does.
     if (hung) { await g.wait(0.1); if (my !== this.turn) return }
     const { x, pool } = this.at, far = Math.max(60, pool - s.y)
@@ -245,8 +275,8 @@ export class Potato {
 
   // ------------------------------------------------------------------ … and up again
 
-  /** Pops out of the foam: washed if he was muddy, bearded if he had nothing to wash. */
-  async surface(o: { beard?: boolean; x?: number } = {}): Promise<void> {
+  /** Pops out of the foam: washed if he was muddy, bearded if he had nothing to wash. Resolves with `false` if something else took him over meanwhile. */
+  async surface(o: { beard?: boolean; x?: number } = {}): Promise<boolean> {
     const my = ++this.turn, { g, pose: m, sprite: s } = this
     this.state = 'pool'
     if (this.muddy) { this.muddy = false; this.drawWash(); g.fx.burst(s.x, this.at.pool - 90, { n: 5, shape: 'star', colors: ['#fff', P.light], power: 200, gravity: 0, size: 20, life: 0.6 }) }
@@ -256,9 +286,27 @@ export class Potato {
     Object.assign(m, { spin: 0, legL: 0, legR: 0, sx: 0.92, sy: 1.1, armL: 130, armR: 130 })
     this.mood('joy')
     void g.tween(m, { sx: 1, sy: 1 }, { d: 0.6, ease: 'elastic' })
-    await s.to({ y: this.at.pool }, { d: 0.4, ease: 'back' }); if (my !== this.turn) return
+    await s.to({ y: this.at.pool }, { d: 0.4, ease: 'back' }); if (my !== this.turn) return false
     void g.tween(m, { armL: 20, armR: 20 }, { d: 0.4 })
     this.after(1.4, () => this.mood('happy'))
+    return true
+  }
+  /** Straight out of the foam, or off his cord, onto his trapdoor in one leap: nobody may miss the rope for everybody. */
+  async hopUp(delay = 0): Promise<void> {
+    const my = ++this.turn, { g, pose: m, sprite: s } = this, wet = this.state === 'pool'
+    this.state = 'climb'; this.begging = false; this.itching = 0; this.bearded(false)
+    this.mood('wow')
+    s.stop(); s.moveTo(this.scene.on.fall)
+    if (delay) { await g.wait(delay); if (my !== this.turn) return }
+    void g.tween(m, { ...REST, sx: 0.92, sy: 1.12, armL: 138, armR: 138, legL: 18, legR: 18 }, { d: 0.1 })
+    if (wet) g.burst(s.x, this.at.pool - 30, { n: 10, shape: 'dot', colors: ['#fff', P.foam2], power: 300, size: 26, life: 0.6, angle: -90, spread: 150 })
+    g.sfx('boing', { pitch: 1 + this.door * 0.08, vol: 0.5 })
+    // High enough to come down onto it from above.
+    await s.leap(this.at.x, this.at.plank, { d: 0.58, height: 50 + (s.y - this.at.plank) * 0.42 }); if (my !== this.turn) return
+    // The screen may have turned meanwhile.
+    this.state = 'up'; s.moveTo(this.scene.on.stand); s.at(this.at.x, this.at.plank)
+    g.sfx('drop', { pitch: 1.1 + this.door * 0.06, vol: 0.5 })
+    void g.tween(m, { ...REST }, { d: 0.15 })
   }
   /** Hand over hand up a knotted cord, through the trapdoor and back onto it. */
   async climb(): Promise<void> {

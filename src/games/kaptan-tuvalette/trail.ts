@@ -12,6 +12,8 @@ const WIDTH = 28, MOST = 24
 /** The paper behind the roll: one piece per link, each with the prints of the room it leaves. Rebuilt from the route whenever the ship is laid out anew. */
 export class Trail {
   private pieces: Piece[] = []
+  /** How far from the middle of a room the roll comes to rest. */
+  aside: (r: RoomId) => number = () => 0
   constructor(private g: Game, private layer: Sprite, private lay: () => Lay, private theme: (r: RoomId) => Theme) {}
 
   /** A new piece from `from` to `to`, still rolled up. */
@@ -44,12 +46,12 @@ export class Trail {
   }
   /** Crumpled along the floor, or hanging down a ladder. */
   private points({ from, to, pass }: Piece): Pt[] {
-    const l = this.lay(), a = l.at[from], b = l.at[to], off = pass * 16, n = 16, sideways = Math.abs(a.x - b.x) > 10
+    const l = this.lay(), a = l.at[from], b = l.at[to], off = pass * 16, n = 16, sideways = Math.abs(a.x - b.x) > 10, a0 = this.aside(from), b0 = this.aside(to)
     return Array.from({ length: n + 1 }, (_, i) => {
       const t = i / n, sag = Math.sin(t * Math.PI * 3) * (sideways ? 5 : 9) * (pass % 2 ? -1 : 1)
       return sideways
-        ? { x: a.x + (b.x - a.x) * t, y: floorOf(l, from) - WIDTH / 2 - off + sag }
-        : { x: a.x + sag + (pass ? (pass % 2 ? 1 : -1) * 16 * Math.ceil(pass / 2) : 0), y: floorOf(l, from) + (floorOf(l, to) - floorOf(l, from)) * t - WIDTH / 2 }
+        ? { x: a.x + a0 + (b.x + b0 - a.x - a0) * t, y: floorOf(l, from) - WIDTH / 2 - off + sag }
+        : { x: a.x + a0 * Math.max(0, 1 - t / 0.16) + b0 * Math.max(0, (t - 0.84) / 0.16) + sag + (pass ? (pass % 2 ? 1 : -1) * 16 * Math.ceil(pass / 2) : 0), y: floorOf(l, from) + (floorOf(l, to) - floorOf(l, from)) * t - WIDTH / 2 }
     })
   }
 }

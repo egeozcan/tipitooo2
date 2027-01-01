@@ -123,4 +123,4 @@ export const thumbArm = (): string =>
   `<g transform="translate(32 -8)"><path d="M-6 -4Q-10 -26 0 -28Q8 -27 5 -9Z" fill="${P.pale}"/>${bar(-9, -11, 23, 23, 9, P.pale)}<path d="M2 -4H12M2 2H12M2 8H11" stroke="#00000022" stroke-width="2.500" stroke-linecap="round"/></g>`
 /** A long arm out of an occupied cabin. The palm is at 0,0 and the sleeve leads away to the right. */
 export const longArm = (sleeve: string, skin: string): string =>
-  bar(16, -13, 160, 34, 14, '#2b2657', 'opacity=".16"') + bar(16, -16, 160, 32, 12, sleeve) + bar(14, -18, 18, 36, 7, '#fff') + `<circle cx="2" cy="0" r="17" fill="${skin}"/><ellipse cx="-4" cy="-17" rx="8" ry="11" fill="${skin}" transform="rotate(-30 -4 -17)"/>`
+  bar(16, -13, 160, 34, 14, '#2b2657', 'class="sleeve" opacity=".16"') + bar(16, -16, 160, 32, 12, sleeve, 'class="sleeve"') + bar(14, -18, 18, 36, 7, '#fff') + `<circle cx="2" cy="0" r="17" fill="${skin}"/><ellipse cx="-4" cy="-17" rx="8" ry="11" fill="${skin}" transform="rotate(-30 -4 -17)"/>`

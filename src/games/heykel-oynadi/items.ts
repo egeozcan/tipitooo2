@@ -33,6 +33,8 @@ const ART: Record<Item, (p: Paint) => string> = {
 export const itemArt = (p: Paint, id: Item): string => ART[id](p)
 /** Middle of the thing, measured up from the grip. */
 export const ITEM_MIDDLE = -48
+/** Half the length of what is long: a finger may take it anywhere between its ends, and on the floor it lies on its side. */
+export const ITEM_HALF: Partial<Record<Item, number>> = { sword: 48, leek: 62, trumpet: 48, umbrella: 62 }
 
 /** How a thing leans (degrees, outwards) with the hand on the hip, out, or up. What can spill stays upright. */
 const LEAN: Record<Item, readonly [number, number, number]> = {

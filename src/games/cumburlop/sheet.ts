@@ -44,7 +44,6 @@ export class Sheet {
     this.paint(); void this.front.squash(0.05)
     return true
   }
-  get torn(): boolean { return this.openings.some(o => o.torn) }
   get holes(): readonly Opening[] { return this.openings }
   /** The paper gives way a little: somebody is stuck on it. */
   bulge(): void { void this.front.squash(0.06); void this.card.squash(0.06) }

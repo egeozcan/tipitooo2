@@ -18,7 +18,9 @@ import { P } from './palette'
 export interface Grip { move?: (t: Touch) => void; up?: (t: Touch) => void }
 export interface Touch { p: Pt; start: Pt; /** Sideways and total travel. */ dx: number; d: number; /** Over the last 50 ms, in units per second. */ speed: number }
 
-const FIRE = 30, TAP = 15
+const FIRE = 30
+/** A finger that has moved less than this has only tapped. */
+export const TAP = 15
 /** A flick has to be this fast at first; every flick that was too gentle makes it easier. */
 const FAST = 420, EASIER = 80, SLOWEST = 180
 
@@ -53,18 +55,24 @@ export class Play {
   idle = 0
   /** Quilts whipped so far without letting her land. */
   streak = 0
+  /** Two tries have just gone wrong: until this moment the hand should show how to whip, whatever else there is to do. */
+  teach = -1
 
   private fast = FAST
   private gentle = 0
   private tapped: Floor | null = null
   private taps = 0
   private lastWhip = -9
+  /** Who may take a quilt away: the child, nobody while the tower is being stuffed, and in the end only the story. */
+  private rule: 'child' | 'nobody' | 'story' = 'child'
+  /** Quilts flicked while nobody was allowed to, and which way. */
+  private later = new Map<Floor, number>()
   private grip: Grip | null = null
   private strain: { set: (s: { pitch?: number; vol?: number }) => void; stop: () => void } | null = null
   private layout: Layout
 
   constructor(readonly g: Game) {
-    this.layout = layoutFor(g.portrait)
+    this.layout = layoutFor(g.portrait, g.view)
     const lay = () => this.layout, plain = () => g.add('')
     this.beat = new Beat(g)
     this.speech = new Speech(g)
@@ -76,7 +84,7 @@ export class Play {
     this.shelf = new Shelf(g, lay, this.beat, plain())
     this.air = plain()
     g.onLayout(() => {
-      this.layout = layoutFor(g.portrait)
+      this.layout = layoutFor(g.portrait, g.view)
       this.room.relayout(); this.bed.relayout(); this.tower.relayout(); this.pamuk.relayout(); this.shelf.relayout()
     })
     // A resting tower hums: everybody in it softly marks their own shoves.
@@ -118,11 +126,15 @@ export class Play {
     const own = this.pick(p)
     if (own) return own
     const { tower, bed } = this
-    if (this.pamuk.covers(p)) { this.pamuk.poke(); this.speech.say(RANK.lump, L.pamuk.mine, { every: 5 }); return {} }
-    if (this.shelf.covers(p)) { const l = this.shelf.nearest(p); return l ? this.onShelf(l) : (this.g.sfx('knock', { vol: 0.5 }), {}) }
+    // Heads that look out of a quilt reach into other things' places: whoever is nearer gets the touch.
+    const head = tower.headAt(p), nearer = (q: Pt) => !head || Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(head.at.x - p.x, head.at.y - p.y)
+    if (this.pamuk.covers(p) && nearer({ x: this.pamuk.body.x, y: p.y })) { this.pamuk.poke(); this.speech.say(RANK.lump, L.pamuk.mine, { every: 5 }); return {} }
+    const near = this.shelf.nearest(p), spot = near && this.shelf.spot(near.id)
+    if (this.shelf.covers(p) && (spot ? nearer({ x: spot.x, y: spot.y - 48 }) : !head)) return near ? this.onShelf(near) : (this.g.sfx('knock', { vol: 0.5 }), {})
     const top = tower.tummy(), guest = this.stork ?? this.jelly
     if (guest && Math.abs(p.x - top.x) < 72 && p.y < top.y + 6 && p.y > top.y - 122) return this.greet()
     const f = tower.floorAt(p)
+    if (this.rule === 'story' && (f || tower.onHer(p))) { this.squish(f); return {} }
     if (f) return this.pinch(f, p)
     if (this.bare && !tower.flying && (bed.covers(p) || (tower.onHer(p) && !bed.gone))) return this.stretch(p)
     if (tower.onHer(p)) return this.nudge()
@@ -131,7 +143,7 @@ export class Play {
     return {}
   }
   /** A finger on a quilt: a flick whips it out, anything gentler only bends the tower. */
-  private pinch(f: Floor, from: Pt): Grip {
+  pinch(f: Floor, from: Pt): Grip {
     const side = from.x < f.body.at.x ? -1 : 1
     let gone = false
     const fire = (t: Touch) => { gone = this.whip(f, Math.abs(t.dx) < TAP ? side : Math.sign(t.dx)) }
@@ -219,6 +231,7 @@ export class Play {
   private missed(): void {
     if (++this.tries % 2) return
     this.speech.say(RANK.tipi, L.tipi.fast, { every: 12 })
+    this.teach = this.g.clock.now + 7
     // The hand only helps those who have stopped to look.
     this.g.after(0.8, () => { if (this.idle > 0.6 && this.tries) void this.g.showHint() })
   }
@@ -228,19 +241,42 @@ export class Play {
     this.tower.her.jolt(300)
     this.wobbleJelly(1)
   }
+  get sinceWhip(): number { return this.g.clock.now - this.lastWhip }
   /** Hop! False if the last whip was only a blink ago. */
   whip(f: Floor, dir: number): boolean {
     const now = this.g.clock.now, since = now - this.lastWhip
-    if (since < 0.15 || !this.tower.floors.includes(f)) return false
+    if (!this.tower.floors.includes(f)) return false
+    if (this.rule !== 'child') {
+      if (this.rule === 'nobody') this.later.set(f, dir)
+      this.tower.held = null
+      this.squish(f)
+      return true
+    }
+    if (since < 0.15) return false
     this.lastWhip = now
     this.launch(f, dir, since < 0.7)
     return true
   }
+  /** A quilt that can't go right now answers all the same. */
+  private squish(f: Floor | null): void {
+    if (f) f.body.vs += 7
+    this.g.sfx('squish', { pitch: 1.2, vol: 0.5 })
+  }
+  /** Nothing leaves the tower while it is being stuffed, or it would never be as tall as it should; flicks are kept for `stuffed`. */
+  stuffing(): void { this.rule = 'nobody' }
+  stuffed(): void {
+    this.rule = 'child'
+    let wait = 0.45
+    for (const [f, dir] of this.later) { this.g.after(wait, () => { this.whip(f, dir) }); wait += 0.17 }
+    this.later.clear()
+  }
+  /** The finale: from now on only `launch` takes quilts away. */
+  close(): void { this.rule = 'story'; this.release() }
   /** `float`: what is above stays up there for a while. */
   launch(f: Floor, dir: number, float: boolean): void {
     const { g, tower } = this, at = tower.middle(f), rot = f.body.at.rot
     this.streak = float ? this.streak + 1 : 1
-    this.gentle = this.taps = this.tries = 0; this.tapped = null
+    this.gentle = this.taps = this.tries = 0; this.tapped = null; this.teach = -1
     const layers = tower.whip(f, float)
     tower.her.jolt(float ? 160 : 90)
     // Fışşt: satin, rising with the height of the tower.

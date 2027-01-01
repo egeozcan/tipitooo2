@@ -42,6 +42,7 @@ export const L = {
     clean: 'Ben zaten temizim ki!',
     theRope: 'Beni değil, ipi çek!',
     andMe: 'Ya ben? Bende hiçbir şey yok!',
+    forgot: 'Ya ben? Beni unuttunuz!',
     oneOfUs: 'Artık sen de bizdensin!',
     sameTeam: 'Hepimiz aynı takımdayız!',
     lovely: 'Oh, mis gibi olduk!',

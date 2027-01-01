@@ -80,6 +80,8 @@ export class Shop implements Stage {
     if (h.id === 'bumper') { this.onBumper(); return true }
     if (this.air || h.id === 'mice') return false
     this.air = true
+    // Found already: nobody needs to hear any more that the beard is ringing.
+    if (h.id === 'phone') this.talk.clear()
     void this.spring(h.id, h, sure)
     return true
   }

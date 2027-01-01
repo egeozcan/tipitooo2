@@ -77,7 +77,7 @@ export class World {
   private hatJump = { y: 0, rot: 0 }
 
   constructor(readonly g: Game) {
-    this.l = layout(g.portrait)
+    this.l = this.lay()
     g.background(() => scenery(g, layout(g.portrait)))
     this.snd = new Sound(g)
     this.say = new Speech(g)
@@ -118,8 +118,10 @@ export class World {
 
   // ------------------------------------------------------------------ place and time
 
+  /** On a phone lying down the text beside Tipi reaches far into the picture. */
+  private lay(): Lay { const { g } = this; return layout(g.portrait, g.toClient(0, 100).y - g.toClient(0, 0).y < 75) }
   private relayout(): void {
-    const l = (this.l = layout(this.g.portrait))
+    const l = (this.l = this.lay())
     this.podium.at(l.podium.x, l.podium.y); this.hole.at(l.podium.x, l.podium.y)
     this.machine.relayout(l); this.bubble.relayout(l); this.curtain.relayout(l); this.cord.relayout(l)
     if (this.brow.peep) { this.brow.peep = l.peep; this.brow.sprite.stop().at(l.peep.x, l.peep.y) }
@@ -136,8 +138,8 @@ export class World {
     const fit = (a: Actor, at: Pt, sx: number, sy: number) => { if (d) { void a.root.to({ sx, sy }, { d, ease: 'back' }); void a.walk(at, d) } else { a.root.stop(); a.root.sx = sx; a.root.sy = sy; a.stand(at) } }
     if (side) { const s = side.fit(l.side.w, l.side.h); fit(side, l.side, s, s) }
     if (!pile) return
-    const s = pile.fit(l.pile.w, l.pile.h), f = [1, 1.25, 1.5][blown], tall = s * pile.height()
-    fit(pile, { x: l.podium.x - blown * 24, y: l.podium.y }, s * f, Math.min(s * f, (s * Math.max(tall, l.podium.y - 24)) / tall))
+    const s = pile.fit(l.pile.w, l.pile.h), f = (l.portrait ? [1, 1.15, 1.3] : [1, 1.25, 1.5])[blown], tall = s * pile.height()
+    fit(pile, { x: l.podium.x - (l.portrait ? 0 : blown * 24), y: l.podium.y }, s * f, Math.min(s * f, (s * Math.max(tall, l.podium.y - 24)) / tall))
     if (this.zuhtu.place.x > 0) { void this.zuhtu.root.to({ sx: l.zuhtu.s * (1 - blown * 0.16), sy: l.zuhtu.s * (1 + blown * 0.05) }, { d: d || 0.01 }); if (d) void this.zuhtu.walk({ x: l.zuhtu.x - blown * (l.portrait ? 12 : 26), y: l.zuhtu.y }, d) }
   }
   /** Tapped: bigger, bigger still, and pıt, back to normal. */
@@ -164,6 +166,8 @@ export class World {
   private sinceWord = 9
   /** The newest thing has had its entrance: time for the next idea. */
   get settled(): boolean { return !this.pending && !this.machine.spinning && this.sinceWord > 2.2 }
+  /** It has been seen with its whole trick and may go. */
+  get shown(): boolean { return this.settled && !this.isBusy && this.sinceWord > 2.8 }
   get isBusy(): boolean { return this.g.clock.now < this.busyUntil || this.machine.spinning }
   touch(): void { this.quiet = this.sinceTouch = 0; this.touches++ }
   private tick(dt: number): void {
@@ -300,6 +304,13 @@ export class World {
     const k = this.hatJump, set = () => this.zuhtu.rider.$('.hat')?.setAttribute('transform', `translate(0 ${k.y.toFixed(1)}) rotate(${k.rot.toFixed(1)})`)
     void this.g.tween(k, { y: -64, rot: 24 }, { d: 0.2, onUpdate: set }).then(() => this.g.tween(k, { y: 0, rot: 0 }, { d: 0.34, ease: 'bounce', onUpdate: set }))
   }
+  /** Zühtü gets rid of whatever a trick has done to him. If he is just taking a bow he may finish it, unless it is somebody else's turn `now`. */
+  calm(now = false): void {
+    const { g, zuhtu: z } = this, v = this.version, left = this.bowUntil - g.clock.now
+    z.clear()
+    if (now || left <= 0) z.setPose('idle'); else g.after(left, () => { if (v === this.version && !z.joins.length) z.setPose('idle') })
+  }
+  private bowUntil = 0
   private tapZuhtu(): void {
     const { g } = this
     if (this.zuhtu.joins.length || this.brow.on === this.zuhtu) { for (const j of this.zuhtu.joins) this.zuhtu.again(j); void this.zuhtu.rider.pop(1.12); return }
@@ -339,6 +350,7 @@ export class World {
     }
     if (over()) return
     z.setPose('proud'); void z.rider.pop(1.1)
+    this.bowUntil = g.clock.now + 1.5
     g.burst(l.zuhtu.x, l.zuhtu.y - 210, { n: 8, colors: [C.lemon, P.gold], shape: 'star', power: 220, life: 0.6 })
     if (this.results++ < 2 || this.results % 3 === 0) this.say.soon(L.zuhtu.pleased, 0.8)
     await g.wait(1.5); if (over()) return

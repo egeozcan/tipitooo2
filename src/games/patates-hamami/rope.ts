@@ -35,7 +35,7 @@ export class Rope {
   /** 0 = rolled up at the pipe, 1 = hanging. */
   private out = { t: 0 }
 
-  constructor(private g: Game, scene: Scene, readonly rule: RopeKind | 'everybody', readonly hook: number, calls: RopeCalls, cancelled: () => boolean) {
+  constructor(private g: Game, scene: Scene, readonly rule: RopeKind | 'everybody', readonly hook: number, calls: RopeCalls) {
     const layer = scene.on.ropes, golden = rule === 'everybody'
     this.line = g.add('', { parent: layer, inert: true })
     this.sprite = g.add(golden ? goldenMedallion() : medallion(rule), { parent: layer, hitRect: golden ? [-80, -112, 160, 200] : [-75, -112, 150, 196] })
@@ -52,8 +52,9 @@ export class Rope {
         if (Math.abs(this.side) > 120 || pt.y < layoutOf(g).plank) { this.spent = true; finish(); calls.slip(this) }
         else if (this.want > FIRE_AT) { this.spent = true; calls.fire(this) }
       },
-      onEnd: () => {
-        const pull = !this.spent && !cancelled()
+      // A touch that was taken away (palm, resting thumb, turned screen) is no pull.
+      onEnd: cancelled => {
+        const pull = !this.spent && !cancelled
         this.spent = true
         finish()
         if (pull) { this.tug(); calls.fire(this) }
