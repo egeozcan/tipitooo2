@@ -177,7 +177,7 @@ export const inspect = (page, move) => page.evaluate(move => {
  */
 export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, meddle, slow, rnd = Math.random } = {}) {
   const report = { finished: false, moves: 0, gameSec: 0, longestWait: 0, waits: [], problems: new Set(), stuck: null, kinds: {} }
-  let same = 0, lastKey = '', waited = 0, done = null, s = await t.state()
+  let same = 0, lastKey = '', waited = 0, done = null, calm = false, s = await t.state()
   const begin = s.now
   while (true) {
     await t.advance(250)
@@ -189,13 +189,18 @@ export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, medd
     const m = await t.move()
     if (!m) {
       waited += 0.25
-      if (meddle && waited > 0.25) { const from = s.now; await meddle(done); waited += ((await t.state())?.now ?? from) - from }
+      if (meddle && !calm && waited > 0.25) {
+        const from = s.now; await meddle(done); waited += ((await t.state())?.now ?? from) - from
+        // A scene may go on for as long as the child plays with it. It is only stuck if it does not go on without a finger either.
+        if (waited > maxIdle) { calm = true; report.waits.push(`a scene lasted as long as the child meddled with it (at ${report.gameSec.toFixed(0)} s)`); waited = 0 }
+        continue
+      }
       if (waited > maxIdle) { report.stuck = `nextMove() returned nothing for ${maxIdle} s (at ${report.gameSec.toFixed(0)} s, last said: ${s.said.at(-1)})`; break }
       continue
     }
     if (waited > report.longestWait) report.longestWait = waited
     if (waited > 4) report.waits.push(`${waited.toFixed(1)} s without anything to do before ${m.kind} at ${report.gameSec.toFixed(0)} s`)
-    waited = 0
+    waited = 0; calm = false
     const far = m.raw.filter(p => p.x < 0 || p.y < 0 || p.x > s.W || p.y > s.H)
     for (const p of m.raw) {
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) report.problems.add(`nextMove gives a broken point: ${JSON.stringify(m.raw)}`)
