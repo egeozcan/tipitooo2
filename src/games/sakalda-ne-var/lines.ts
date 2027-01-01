@@ -20,7 +20,7 @@ export const L = {
     search: 'Resme bak! Ara, tara, bul!',
     yours: 'Bunu sen saklamıştın! Neredeydi bakalım?',
     mice: 'Resmi fareler kemirmiş! Bil bakalım, neymiş?',
-    shelf: 'Rafa bir baksana, orada bekliyor!',
+    shelf: 'Onu çoktan buldun! Bak, orada bekliyor!',
     ringing: 'Aaa, sakal çalıyor! Titreyen yeri tara!',
     light: 'Işık kaçıyor! Tarakla yakala!',
     ahead: 'Kaçıyor! Önünü tara!',

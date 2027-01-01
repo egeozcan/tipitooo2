@@ -1,4 +1,4 @@
-import { C, cut, type Control, type Game, type Sprite } from '../../kit'
+import { C, cut, type Control, type Game, type Pt, type Sprite } from '../../kit'
 import { Card, type Nibbled } from './card'
 import { layout } from './layout'
 import type { Loose } from './loose'
@@ -23,6 +23,7 @@ export class Customer {
   private pole: Sprite
   private board: Sprite | null = null
   private turn = 0
+  private dropped = false
   private zone: Control
 
   constructor(readonly g: Game, readonly who: PersonId, readonly want: ThingId | null, which = 0, nibbled: Nibbled = 0, onTap: () => void = () => {}) {
@@ -42,19 +43,28 @@ export class Customer {
   get scale(): number { return layout(this.g).customer.s }
   /** Local x that lies outside the screen on the left. */
   get away(): number { const l = layout(this.g).customer; return (this.g.view.x - 230 - l.x) / l.s }
+  /** Is this point of the stage on them? */
+  covers(p: Pt): boolean { const k = this.stand.scale; return Math.abs(p.x - this.stand.x) < 95 * k && p.y > this.stand.y - (this.person.top + 20) * k && p.y < this.stand.y + 8 * k }
   private place(): void {
     if (this.state === 'gone') return
-    const l = layout(this.g), c = l.customer
+    const c = layout(this.g).customer, card = this.card?.sprite
     this.stand.at(c.x, c.y); this.stand.scale = c.s
-    this.card?.sprite.at((l.card.x - c.x) / c.s, this.cardY)
-    if (this.card) this.card.sprite.scale = 1 / c.s
+    // Turning the screen does not bring the picture back.
+    if (!card || this.dropped) return
+    const to = this.cardPlace(false)
+    card.at(to.x, to.y); card.scale = to.scale
+  }
+  /** Where the picture is held, in the coordinates of the stand. `raised`: clear of whatever somebody sits on or holds, and a little larger. */
+  private cardPlace(raised: boolean): Pt & { scale: number } {
+    const l = layout(this.g), c = l.customer, p = raised ? l.cardUp : { ...l.card, k: 1 }
+    return { x: (p.x - c.x) / c.s, y: (p.y - c.y) / c.s, scale: p.k / c.s }
   }
   private drawPole(): void {
     const s = this.card?.sprite
     if (!s || this.stand.removed) return
     const p = this.person.pose, k = s.scale * this.scale
     this.pole.visible = k > 0.4 && this.state !== 'happy'
-    if (this.pole.visible) this.pole.draw(cut.stroke(`M${p.rhx} ${p.rhy + 26}L${s.x + (this.g.portrait ? -30 : 8)} ${s.y}`, C.cocoa, 9, { sh: 3 }))
+    if (this.pole.visible) this.pole.draw(cut.stroke(`M${p.rhx + this.person.root.x - this.pole.x} ${p.rhy + 26}L${s.x + (this.g.portrait ? -30 : 8)} ${s.y}`, C.cocoa, 9, { sh: 3 }))
   }
 
   /** The pose for waiting: one hand on the pole. */
@@ -64,11 +74,12 @@ export class Customer {
     if (this.board) { r.lhx = -46; r.lhy = -98 }
     if (d) void p.to(r, d); else Object.assign(p.pose, r)
     p.feel('smile')
-    if (d && !this.g.portrait) void this.card?.sprite.to({ y: this.cardY }, { d })
+    if (!d) return
+    void p.root.to({ x: 0, y: 0 }, { d })
+    void this.card?.sprite.to(this.cardPlace(false), { d })
   }
-  private get cardY(): number { const l = layout(this.g); return (l.card.y - l.customer.y) / l.customer.s }
-  /** Makes room for a head that comes up: somebody sits on something. */
-  raiseCard(): void { if (!this.g.portrait) void this.card?.sprite.to({ y: this.cardY - 48 }, { d: 0.25, ease: 'back' }) }
+  /** Something is being tried out: the picture must stay in sight, or nobody can compare. */
+  raiseCard(): void { void this.card?.sprite.to(this.cardPlace(true), { d: 0.25, ease: 'back' }) }
   async enter(): Promise<void> {
     const p = this.person.root
     this.behind.x = 0
@@ -87,7 +98,7 @@ export class Customer {
   // ------------------------------------------------------------------ one act at a time
 
   /** Starts an act; the function tells whether it is still the current one. */
-  begin(): () => boolean { const t = ++this.turn; return () => t === this.turn && this.state !== 'gone' }
+  begin(): () => boolean { const t = ++this.turn; this.behind.stop(); this.behind.at(0, 0); return () => t === this.turn && this.state !== 'gone' }
   extra(markup: string, parent: Sprite | 'front' = this.stand): Sprite {
     const s = parent === 'front' ? this.g.add(markup, { layer: 'front', inert: true }) : this.g.add(markup, { parent, inert: true })
     this.extras.push(s)
@@ -100,7 +111,7 @@ export class Customer {
     this.trying = null
     for (const s of this.extras.splice(0)) s.remove()
     const r = this.person.root
-    r.stop(); r.rot = 0; r.at(0, 0); this.person.stride = 0; this.person.stopPose()
+    r.stop(); r.rot = 0; this.person.stride = 0; this.person.stopPose()
     this.board?.$('.ball')?.setAttribute('opacity', '1')
     if (this.state === 'waiting') this.relax(0.2)
     return t
@@ -109,7 +120,7 @@ export class Customer {
   hideBall(): void { this.board?.$('.ball')?.setAttribute('opacity', '0') }
   dropBoard(): void { this.board?.remove(); this.board = null }
   /** The wish has come true: the picture is not needed any more. */
-  dropCard(): void { const s = this.card?.sprite; if (s) { void s.to({ scale: 0, rot: 200 }, { d: 0.4, ease: 'inBack' }) } }
+  dropCard(): void { this.dropped = true; const s = this.card?.sprite; if (s) { void s.to({ scale: 0, rot: 200 }, { d: 0.4, ease: 'inBack' }) } }
   leave(): void {
     this.state = 'gone'; this.zone.off()
     for (const s of this.extras.splice(0)) s.remove()

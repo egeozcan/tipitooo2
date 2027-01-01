@@ -14,8 +14,7 @@ const TOTAL = 6
 
 export default defineGame(async g => {
   const memory = remember(g), visit = planVisit(g, memory)
-  g.background(scenery)
-  const shop = new Shop(g), { nest } = shop
+  const shop = new Shop(g, g.background(scenery)), { nest } = shop
   g.music(BRUSHES)
 
   // Dede comes back with the hair he left with, and his last portrait hangs on the wall.
@@ -42,6 +41,8 @@ export default defineGame(async g => {
   let play: Play | null = null
   const guest = await arrival(shop, visit.passenger, () => play?.peek())
   g.progress(5, TOTAL)
+  // This is a visit, however the child leaves from here on: most just press the home button. The beard is empty now; what the portrait on the wall shows stays true until the hair is combed anew.
+  memory.visits++; memory.hidden = []
   memory.passenger = visit.passenger; memory.sharp = clean[1] && clean[2]
   keep(g, memory)
 

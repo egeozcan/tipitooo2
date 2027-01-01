@@ -23,4 +23,4 @@ export function voiceOf(g: Game, id: ThingId, vol = 1): void {
   }
 }
 /** Brushes and a bass in D under the child's melody. */
-export const BRUSHES = { bpm: 92, root: 62, scale: [0, 2, 4, 7, 9], chords: [0, 0, 3, 2], bass: 'x..x..x.', hat: 'x.xxx.xx', snare: '..x...x.', insts: { hat: 'shaker', snare: 'shaker' }, vol: 0.9 } as const
+export const BRUSHES = { bpm: 92, root: 62, scale: [0, 2, 4, 7, 9], chords: [0, 0, 3, 2], bass: 'x..x..x.', hat: 'x.xxx.xx', snare: '..x...x.', insts: { hat: 'shaker', snare: 'shaker' }, vol: 0.9, track: 'barber' } as const

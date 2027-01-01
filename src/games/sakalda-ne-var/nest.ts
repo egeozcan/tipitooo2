@@ -71,9 +71,10 @@ export class Nest {
     this.onShow(h)
   }
   private slipBack(h: Hidden): void { void h.poke?.hide(); h.poke = null; h.until = 0; this.g.sfx('swish', { pitch: 1.5, vol: 0.5 }); this.onHide(h) }
-  /** The comb is at `p`. Returns whatever it passes over anew. */
+  /** The comb is at `p`. Returns whatever it passes over anew. While the bumper is out, nobody else pushes in front of it. */
   passed(p: Pt, half: number): Hidden[] {
-    return this.items.filter(h => {
+    const bumper = this.find('bumper')
+    return (bumper ? [bumper] : this.items).filter(h => {
       const under = Math.abs(h.x - p.x) < half && Math.abs(h.y - p.y) < 56, news = under && !h.under
       h.under = under
       return news

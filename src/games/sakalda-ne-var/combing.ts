@@ -13,6 +13,11 @@ const SURE = 26
 /** Further than this and the end lets go of the beard by itself. */
 const SNAP = { thing: 80, bumper: 120 }
 
+/** A finger that has gone further than this, in stage units, did not mean to tap. */
+const TAPPED = 26
+
+/** Something in front of the hair, or beside it, that answers a mere touch. A finger that lands there and moves on wants to comb. */
+export interface Front { at: (p: Pt) => boolean; press: () => void; tap?: () => void }
 interface Grip { h: Hidden; from: Pt; sure: boolean; far: number }
 
 /** The finger in the beard: combing, plucking, tugging. Dede's hand holds the comb while nobody needs it. */
@@ -22,6 +27,8 @@ export class Combing {
   styling = false
   /** Finished strokes of the comb. */
   strokes = 0
+  /** Fingers that have landed so far: tells one stroke from the next while it lasts. */
+  touches = 0
   /** Somebody else has the comb's place in Dede's hand. */
   combAway = false
   /** Returns false if this end can't leave the beard now. `sure`: the child really aimed at it. */
@@ -33,8 +40,13 @@ export class Combing {
   onStroke: (length: number) => void = () => {}
   /** The mice are out and somebody bothers them: with a finger, or by combing over their heads. */
   onMice: (h: Hidden, touched: boolean) => void = () => {}
-  /** Something in front of the beard that answers a mere touch. A finger that lands there and moves on wants to comb. */
-  gold: { at: (p: Pt) => boolean; press: () => void; tap: () => void } | null = null
+  /** The gold that is held around Dede, and everything else a finger may tap. */
+  gold: Front | null = null
+  readonly fronts: Front[] = []
+  /** A touch on one of Dede's shoes: true if there is one. */
+  onShoe: (b: Pt) => boolean = () => false
+  /** A touch where nothing is: the wall, the floor, an empty shelf. */
+  onNothing: (p: Pt) => void = () => {}
   private fist: Sprite
   private finger: Pt | null = null
   private tilt = 0
@@ -42,7 +54,8 @@ export class Combing {
   private near: Hidden | null = null
   /** This touch began on the mice: they have answered it, and the rest of it leaves them in peace. */
   private patted = false
-  private pressed = false
+  private pressed: Front | null = null
+  private landed: Pt = { x: 0, y: 0 }
   private travelled = 0
   private sinceNote = 0
   private lastNote = -1
@@ -63,6 +76,8 @@ export class Combing {
   /** Where Dede holds things up. */
   get hand(): Pt { const l = layout(this.g); return { x: l.comb.x + 6, y: l.comb.y + 12 } }
   get busy(): boolean { return !!this.finger || !!this.grip }
+  /** In the beard, or on hair that the child has combed far out of it. */
+  private inHair(b: Pt, margin: number): boolean { return inBeard(b, margin) || (this.styling && this.hair.touches(b)) }
 
   /** Back into Dede's hand. */
   rest(d = 0.4): void {
@@ -85,40 +100,50 @@ export class Combing {
   }
 
   private down(p: Pt): void {
-    const b = toBeard(this.g, p)
+    this.landed = p; this.touches++
+    this.pressed = [this.gold, ...this.fronts].find(f => f?.at(p)) ?? null
     this.hair.lift(); this.nest.lift()
-    this.travelled = 0; this.sinceNote = 0; this.near = null; this.patted = this.pressed = false
-    if (this.gold?.at(p)) { this.pressed = true; this.gold.press(); return }
+    this.travelled = 0; this.sinceNote = 0; this.near = null; this.patted = false
+    if (this.pressed) return this.pressed.press()
+    const b = toBeard(this.g, p)
     if (inBeard(b, 30) && this.onTouch(b)) return
     const held = this.nest.at(b, GRIP)
     if (held) return this.seize(held, b)
     const mice = this.nest.miceAt(b)
     if (mice) { this.patted = true; this.onComb(b, false, true); this.onMice(mice, true); return }
     this.near = this.nest.at(b, NEAR)
-    if (!this.near && !inBeard(b, 50)) {
+    if (!this.near && !this.inHair(b, 6) && this.onShoe(b)) { if (inBeard(b, 50)) this.take(p); return }
+    if (!this.near && !this.inHair(b, 50)) {
       // The comb may also be taken out of Dede's hand.
-      if (!this.combAway && Math.hypot(p.x - this.hand.x, p.y - this.hand.y) < 80) { void this.comb.wobble(16); this.g.sfx('tap'); this.take(p) }
+      if (!this.combAway && Math.hypot(p.x - this.hand.x, p.y - this.hand.y) < 80) { void this.comb.wobble(16); this.g.sfx('tap'); this.take(p) } else this.onNothing(p)
       return
     }
     this.take(p)
     if (this.near) return
     if (!this.styling) this.hair.open(b.x, b.y, HOLE, undefined, 74)
     this.hair.kick(b, 160)
-    this.sound(b)
+    // Whatever opens the hair is heard, also a finger that has landed a little beside it.
+    this.sound(b, 50)
     this.pass(b, false, true)
   }
   private move(p: Pt, prev: Pt): void {
+    if (this.pressed) {
+      // A tap may slip a little. Away from there, or where hair is, the finger belongs to the comb, from where it landed.
+      if (Math.hypot(p.x - this.landed.x, p.y - this.landed.y) < TAPPED || (this.pressed.at(p) && !this.inHair(toBeard(this.g, p), 6))) return
+      this.pressed = null
+      prev = this.landed
+    }
     const b = toBeard(this.g, p), a = toBeard(this.g, prev), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy)
     this.travelled += len
     if (this.grip) return this.stretch(b)
-    if (this.pressed) { if (this.travelled >= 16 && !this.gold?.at(p)) this.down(p); return }
     if ((this.near || (this.patted && !this.finger)) && this.travelled < 16) return
     this.near = null
-    if (inBeard(b, 50)) this.take(p); else if (this.finger) this.finger = p
+    if (this.finger || this.inHair(b, 50)) this.take(p)
     if (!this.finger || len < 0.5) return
     const n = Math.ceil(len / 14), upright = Math.abs(dy) > Math.abs(dx) * 0.9
     for (let i = 1; i <= n; i++) {
       const q = { x: a.x + (dx * i) / n, y: a.y + (dy * i) / n }
+      if (this.hair.lining) this.hair.recall(q, dx / n, dy / n)
       if (this.styling) this.hair.style(q, dx / n, dy / n)
       else { this.hair.open(q.x, q.y, upright ? GROOVE : TWANG); this.hair.sweep(q, dx / n, dy / n) }
       this.sinceNote += len / n
@@ -128,10 +153,10 @@ export class Combing {
     }
   }
   private up(cancelled: boolean): void {
-    const { grip, near } = this
-    this.grip = this.near = null
+    const { grip, near, pressed } = this
+    this.grip = this.near = this.pressed = null
     this.quiet()
-    if (this.pressed) { this.pressed = false; if (!cancelled) this.gold?.tap(); return }
+    if (pressed) { if (!cancelled) pressed.tap?.(); return }
     if (grip) this.letGo(grip)
     else if (near && !this.onPull(near, true)) this.hold(near)
     // It was a tap: what it has uncovered stays out.
@@ -156,9 +181,9 @@ export class Combing {
       }
     }
   }
-  private sound(b: Pt): void {
+  private sound(b: Pt, margin = 12): void {
     const now = this.g.clock.now
-    if (now - this.lastNote < 0.045 || !inBeard(b, 12)) return
+    if (now - this.lastNote < 0.045 || !this.inHair(b, margin)) return
     this.lastNote = now; this.sinceNote = 0
     pluck(this.g, b.y, this.hair.darkness(b.x) > 0.5)
   }

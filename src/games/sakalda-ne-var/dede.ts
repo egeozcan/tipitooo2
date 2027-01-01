@@ -1,4 +1,4 @@
-import { C, cut, darken, face, lighten, type Game, type Mood, type Sprite } from '../../kit'
+import { C, cut, darken, face, lighten, type Game, type Mood, type Pt, type Sprite } from '../../kit'
 import { layout } from './layout'
 import { P } from './palette'
 
@@ -108,6 +108,15 @@ export class Dede {
     this.stash.draw(moustache(n)); void this.stash.squash(-0.25)
     void this.top.to({ scale: n > 2 ? 1 : 0 }, { d: 0.5, ease: 'back' })
     this.g.sfx('slideUp', { pitch: 1 + n * 0.12 })
+  }
+  /** A shoe that is touched squeaks and lifts its toe. */
+  tickle(b: Pt): boolean {
+    const i = b.x < 0 ? 0 : 1, x = Math.abs(b.x) - 176, s = this.shoes[i]
+    if (x < -62 || x > 122 || b.y < SHOE_Y - 104 || b.y > SHOE_Y + 44) return false
+    this.g.sfx('squeak', { pitch: i ? 1.15 : 0.9 })
+    void s.to({ rot: i ? -20 : 20 }, { d: 0.1 }).then(() => s.to({ rot: 0 }, { d: 0.6, ease: 'elastic' }))
+    void s.hop(16, 0.24)
+    return true
   }
   twitch(): void { void this.stash.wobble(8) }
   /** The chair, the gown and the shoes feel it when something big is pulled. */

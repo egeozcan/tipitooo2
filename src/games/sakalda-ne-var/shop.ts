@@ -4,20 +4,23 @@ import { Combing } from './combing'
 import { Customer } from './customer'
 import { Dede } from './dede'
 import { Hair } from './hair'
-import { fromBeard, layout } from './layout'
+import { fromBeard, headPoint, layout, toBeard } from './layout'
 import { Loose } from './loose'
 import { miceLodger, miceStartled } from './mice'
 import { Nest, type Hidden } from './nest'
 import { P } from './palette'
 import { pokeDefs } from './poke'
 import { cologneArt, frameArt } from './props'
+import { stir, twinkle } from './scenery'
 import { Shelf } from './shelf'
 import { Talk } from './talk'
 import { ENDS, type ThingId } from './things'
 import { L } from './lines'
 
 /** Ends above the lower edge of the gold: a finger just below it wants to comb. */
-export const FRAME_HIT: [number, number, number, number] = [-78, -84, 156, 152]
+const FRAME_HIT = [-78, -84, 156, 152] as const, COLOGNE_HIT = [-64, -62, 124, 112] as const
+/** The mice speak up this often at most, in seconds, and so many times in one visit without having been poked. In between they squeak. */
+const GRUMBLE = 15, GRUMBLES = 2
 /** The columns in which the ghost hand combs, from left to right. */
 const COLUMNS = [-250, -125, 0, 125, 250]
 
@@ -35,13 +38,18 @@ export class Shop implements Stage {
   /** The bumper of the dolmuş has been pulled. */
   onBumper: () => void = () => {}
   onFrame: () => void = () => {}
+  /** Somebody tickles Dede's face: he laughs anyway. */
+  onHead: () => void = () => {}
+  /** Somebody asks Tipi. */
+  onAsk: () => void = () => {}
   hint: () => Move | null = () => null
   /** What Tipi says when he is tapped, if it is not the task. */
   advice: () => string | null = () => null
   /** One thing in the air at a time. */
   private air = false
+  private grumbles = 0; private grumbledAt = -GRUMBLE
 
-  constructor(readonly g: Game) {
+  constructor(readonly g: Game, private wall: SVGGElement) {
     g.defs(pokeDefs)
     this.dede = new Dede(g)
     this.hair = new Hair(g)
@@ -49,8 +57,8 @@ export class Shop implements Stage {
     this.nest.art.mice = miceLodger
     this.dede.front.toFront()
     this.talk = new Talk(g)
-    this.cologne = g.add(cologneArt(), { hitRect: [-64, -62, 124, 112] })
-    this.frame = g.add(frameArt(), { hitRect: FRAME_HIT })
+    this.cologne = g.add(cologneArt(), { inert: true })
+    this.frame = g.add(frameArt(), { inert: true })
     this.combing = new Combing(g, this.hair, this.nest, v => this.dede.strain(v))
     this.shelf = new Shelf(g)
     g.onLayout(() => {
@@ -63,13 +71,20 @@ export class Shop implements Stage {
     this.nest.onShow = this.onShow
     this.nest.onHide = h => { if (h.id === 'mice') { this.hair.shut(h, 130); this.hair.kick(h, 200); g.sfx('swish') } }
     this.combing.onMice = (h, touched) => this.bother(h, touched)
+    this.combing.onShoe = b => this.dede.tickle(b)
+    this.combing.onNothing = p => this.knockOn(p)
     this.shelf.onTap = t => { void t.sprite.hop(30); g.sfx('tap') }
     this.shelf.onEvict = t => this.goHome(t)
-    g.tap(this.cologne, () => this.spray())
-    g.tap(this.dede.head, () => this.dede.laugh())
-    g.tap(this.frame, () => this.onFrame())
+    // Hair may lie behind and beside these, so a stroke of the comb may begin on them: they answer a finger that lands and lifts again.
+    const inside = (s: Sprite, [x, y, w, h]: readonly number[]) => (p: Pt) => p.x > s.x + x && p.x < s.x + x + w && p.y > s.y + y && p.y < s.y + y + h
+    const onFrame = inside(this.frame, FRAME_HIT), onCologne = inside(this.cologne, COLOGNE_HIT)
+    this.combing.fronts.push(
+      { at: p => !this.frame.data.down && onFrame(p), press: () => { void this.frame.wobble(6); g.sfx('tap') }, tap: () => this.onFrame() },
+      { at: onCologne, press: () => { void this.cologne.squash(0.12); g.sfx('tap') }, tap: () => this.spray() },
+      { at: p => { const b = toBeard(g, p); return (b.x / 126) ** 2 + ((b.y + 90) / 108) ** 2 < 1 && !this.nest.at(b, 85) }, press: () => this.dede.laugh(), tap: () => this.onHead() },
+    )
     g.nextMove(() => (this.air ? null : this.hint()))
-    g.onHelp(() => { const s = this.advice(); if (s) void g.instruct(s, { silent: true }) })
+    g.onHelp(() => { this.onAsk(); const s = this.advice(); if (s) void g.instruct(s, { silent: true }) })
   }
 
   /** What the shop itself does when an end or the mice appear. */
@@ -130,11 +145,12 @@ export class Shop implements Stage {
 
   // ------------------------------------------------------------------ the shop reacts
 
-  /** Dede laughs, and the beard is fluffy and dark again. */
-  pof(): void {
+  /** Dede laughs, and the beard is fluffy and dark again. Whatever is in it is hidden. */
+  pof(laughing = false): void {
     const { g } = this, c = fromBeard(g, { x: 0, y: 230 })
-    this.dede.laugh()
-    this.nest.cover(); this.hair.pof(); this.hair.lining = 0
+    if (!laughing) this.dede.laugh()
+    this.nest.cover(); this.hair.pof()
+    if (this.combing.styling) this.hair.fixed = true; else this.hair.lining = 0
     g.sfx('pof')
     for (const x of [-200, 0, 200]) g.burst(c.x + x, c.y, { n: 6, shape: 'dot', colors: ['#FFD9B0', P.combed], power: 260, gravity: -40, size: 30, life: 0.7 })
   }
@@ -159,11 +175,27 @@ export class Shop implements Stage {
       }
     })
   }
+  /** The comb takes every touch on the glass, so the ring and the tick for places where nothing is come from here. The mirror has more to say. */
+  private knockOn(p: Pt): void {
+    const { g } = this, m = headPoint(g), glass = Math.hypot(p.x - m.x, p.y - m.y) < layout(g).mirror + 30
+    g.fx.ring(p.x, p.y, 46, C.snow, 0.35)
+    if (!glass) { if (!stir(g, this.wall, p)) g.sfx('toy', { pitch: g.rnd.float(0.8, 1.3), vol: 0.5 }); return }
+    g.sfx('ding', { pitch: 1.3, vol: 0.6 })
+    twinkle(g, this.wall)
+  }
   /** Tea time is over: the mice complain, and after a moment they pull their curtain. */
   private scold(h: Hidden): void {
     this.g.sfx('kitir', { pitch: 1.5 })
-    this.talk.say(L.fare.draught)
+    if (this.grumbles >= GRUMBLES || !this.grumble()) this.g.sfx('squeak', { pitch: 1.9, vol: 0.8 })
     h.until = this.g.clock.now + 1.7
+  }
+  /** In words: funny now and then, and a nuisance every time. */
+  private grumble(): boolean {
+    const { g, talk } = this
+    if (!talk.quiet || g.clock.now - this.grumbledAt < GRUMBLE) return false
+    this.grumbledAt = g.clock.now; this.grumbles++
+    talk.say(L.fare.draught)
+    return true
   }
   /** A comb over their heads makes them duck and squeak. Somebody who pokes them gets a piece of their mind, and the curtain at once. */
   private bother(h: Hidden, touched: boolean): void {
@@ -172,7 +204,7 @@ export class Shop implements Stage {
     h.poke?.duck(miceStartled)
     if (!touched) return
     g.sfx('kitir', { pitch: 1.5 })
-    this.talk.say(L.fare.draught)
+    this.grumble()
     h.until = Math.min(h.until, g.clock.now + 0.6)
   }
 

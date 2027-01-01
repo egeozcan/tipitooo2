@@ -3789,5 +3789,172 @@
     1.6
    ]
   }
+ },
+ "sakalda-ne-var": {
+  "file": "sakalda-ne-var.mp3?55dba6cc",
+  "lines": {
+   "Şükrü Dede kırk yıldır tarak görmemiş!": [
+    0.28,
+    2.79
+   ],
+   "Tara bakalım sakalı, içinden ne çıkacak?": [
+    3.35,
+    2.51
+   ],
+   "Bak, ucu göründü! Tut, çek!": [
+    6.14,
+    2.37
+   ],
+   "Resme bak! Ara, tara, bul!": [
+    8.79,
+    3.13
+   ],
+   "Bunu sen saklamıştın! Neredeydi bakalım?": [
+    12.2,
+    3.01
+   ],
+   "Resmi fareler kemirmiş! Bil bakalım, neymiş?": [
+    15.49,
+    3.38
+   ],
+   "Onu çoktan buldun! Bak, orada bekliyor!": [
+    19.15,
+    2.61
+   ],
+   "Aaa, sakal çalıyor! Titreyen yeri tara!": [
+    22.04,
+    3.33
+   ],
+   "Işık kaçıyor! Tarakla yakala!": [
+    25.65,
+    2.22
+   ],
+   "Kaçıyor! Önünü tara!": [
+    28.15,
+    1.78
+   ],
+   "Ooo, bu kocamanmış! Çek, çek, çek!": [
+    30.21,
+    3.05
+   ],
+   "Al, sakal senin! Tara, şekil ver, sakla!": [
+    33.54,
+    3.45
+   ],
+   "İşin bitince altın çerçeveye dokun.": [
+    37.27,
+    2.35
+   ],
+   "Kirpiye dönmüşüm!": [
+    39.9,
+    2.9
+   ],
+   "Vay, kimmiş bu yakışıklı?": [
+    43.08,
+    2.2
+   ],
+   "Eve bununla gidecektim, sakal yuttu!": [
+    45.56,
+    2.5
+   ],
+   "Güzelmiş ama benimki bu değil!": [
+    48.34,
+    1.82
+   ],
+   "Oh be, yürümekten kurtuldum!": [
+    50.44,
+    2.45
+   ],
+   "Bununla hamur açacaktım, sakala kaçmış!": [
+    53.17,
+    2.62
+   ],
+   "Hamur bunu pek sevmedi galiba.": [
+    56.07,
+    1.74
+   ],
+   "Ellerine sağlık, hamur hazır!": [
+    58.09,
+    2
+   ],
+   "Bunu düşürmüşüm evladım, ufacık bir şey.": [
+    60.37,
+    3.21
+   ],
+   "Aman evladım, bu tüy gibiymiş!": [
+    63.86,
+    3.1
+   ],
+   "Hah, tam bana göre!": [
+    67.24,
+    1.64
+   ],
+   "Akşama konserde bunu çalacağım! Nereye girdi?": [
+    69.16,
+    3.18
+   ],
+   "Ay, sesi bir tuhaf çıktı!": [
+    72.62,
+    1.74
+   ],
+   "Kırk yıldır ıslıkla idare ediyordum!": [
+    74.64,
+    2.87
+   ],
+   "Alo? Git git bitmiyor bu sakal!": [
+    77.79,
+    2.9
+   ],
+   "Müsait bir yerde inecek var!": [
+    80.97,
+    2.1
+   ],
+   "Kapat şurayı, cereyan yapıyor!": [
+    83.35,
+    1.82
+   ]
+  },
+  "sounds": {
+   "keh": [
+    85.45,
+    1.02
+   ],
+   "zir": [
+    86.75,
+    1
+   ],
+   "dat": [
+    88.03,
+    0.7
+   ],
+   "boyoyoyng": [
+    89.01,
+    1.16
+   ],
+   "pof": [
+    90.45,
+    0.51
+   ],
+   "fis": [
+    91.24,
+    0.61
+   ],
+   "vin": [
+    92.13,
+    0.95
+   ],
+   "motor": [
+    93.36,
+    2.35
+   ],
+   "fren": [
+    95.99,
+    0.8
+   ],
+   "kitir": [
+    97.07,
+    0.39
+   ]
+  }
  }
 }

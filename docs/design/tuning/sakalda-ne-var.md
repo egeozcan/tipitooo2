@@ -12,3 +12,9 @@
 - Visit 1, round 2: a child who only tapped the wheel has never combed, and now nothing sticks out. Show the ghost comb stroke at once in this round and do not wait for 6.5 s idle, above all when no voice is available.
 - Free play on visit 1 has only the umbrella to hide. Check whether hiding holds with one thing, and if not, let the telephone land on the shelf too. After each 'löp' let the passenger open his fingers, look in a wrong place and shrug, so that the covered-eyes pose is answered in the same session and not only at the next visit.
 - Watch 6–7-year-olds at visits 7 to 10. If the six things are pure recall by then, use the voices that already exist: now and then the mice eat the whole picture, tapping it plays only the thing's sound, and the child matches it to the sound each end made when it poked out. One wrong pull restores the picture as usual.
+
+## Settled after the last playtest
+
+- The mice's whole-picture riddle is in. Tapping its card plays only the thing's sound, twice, and nobody talks over it.
+- Whoever opens the dolmuş before the passenger has called still hears the passenger. A touch in the first 0.6 s after braking only shakes the bus.
+- Speed: the beard is the largest canvas in the app. A device that shows fewer than 24 frames a second paints it in every second frame, and with fewer pixels from the next start. Measured in a container without a graphics chip, not yet on a cheap tablet.

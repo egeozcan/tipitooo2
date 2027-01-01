@@ -8,6 +8,8 @@ const SMALL = 0.41
 export class Shelf {
   readonly slots: (Loose | null)[] = [null, null, null]
   private order: Loose[] = []
+  /** Nothing here can be touched at the moment. */
+  private resting = false
   onTap: (t: Loose) => void = () => {}
   /** A place that is taken by something else, like Dede's comb. */
   reserved = -1
@@ -36,7 +38,12 @@ export class Shelf {
     void s.squash(0.22); this.g.sfx('drop', { pitch: 0.9 + i * 0.12 })
     t.tap ??= this.g.tap(s, () => this.onTap(t))
     this.onLand(t)
-    t.touch(true)
+    t.touch(!this.resting)
+  }
+  /** Touches pass through everything that lies here, also through what lands later. */
+  rest(on: boolean): void {
+    this.resting = on
+    for (const t of this.things) if (t.place === 'shelf') t.touch(!on)
   }
   /** Off the shelf. */
   take(t: Loose): void {

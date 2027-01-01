@@ -14,8 +14,12 @@ import type { ThingId } from './things'
 
 /** How much larger the frame is when it is held around Dede, and how wide its gold is then. */
 const BIG = 4.4, GOLD = 8
-/** Where the ghost hand hides things: two different places first. */
-const HINTS: readonly Pt[] = [{ x: -130, y: 250 }, { x: 150, y: 300 }, { x: 0, y: 360 }, { x: -210, y: 300 }]
+/** Seconds without a touch until the ghost hand comes, and from one hint to the next: it needs a while itself. */
+const SILENCE = 6.5, NEXT = 11.5
+/** So often in one visit does Tipi mention the golden frame by himself. After that only the gold glints. */
+const MENTIONS = 3
+/** Where the ghost hand hides things: two different places first, and none near another, so that nothing has to slide over. */
+const HINTS: readonly Pt[] = [{ x: -130, y: 250 }, { x: 150, y: 300 }, { x: 0, y: 360 }, { x: 10, y: 150 }]
 
 /** The beard is the child's: comb it into shapes, hide things, pull them out again, for as long as they like. Ends with the portrait on the wall. */
 export class Play {
@@ -24,8 +28,14 @@ export class Play {
   private combSlot = -1
   private strokes = 0; private hides = 0; private pulls = 0
   private frame: 'wall' | 'down' | 'hung' = 'wall'
-  private since: number; private framedAt = 0; private still = 0; private idle = 0; private idleHints = 0
+  private since: number; private framedAt = 0; private still = 0
+  /** Seconds since the last touch, and how many hints there have been since then. */
+  private idle = 0; private hints = 0
+  /** What the ghost hand is asked to show just now. */
+  private show: 'hide' | 'comb' | 'frame' | null = null
+  private lessons = 0; private told = 0
   private bristled = false
+  private tickledAt = -9
   private peeking = 0
   private done!: () => void
   readonly end = new Promise<void>(r => { this.done = r })
@@ -47,12 +57,19 @@ export class Play {
     // A stroke may come in from the wall or the floor.
     combing.onComb = () => this.liftFrame()
     shop.onFrame = () => this.touchFrame()
+    shop.onHead = () => this.tickle()
+    // Hair may be combed as far as the guest, so they are only touched by a finger that lands and lifts again.
+    guest.stand.touchable = false
+    combing.fronts.push({ at: p => guest.covers(p), press: () => this.peek() })
     g.tap(combing.comb, () => { if (this.held) this.putBack() })
     this.hangUp()
     this.cover()
     talk.task(L.tipi.free)
     shop.advice = () => (this.ripe ? L.tipi.frame : L.tipi.free)
     shop.hint = () => this.next()
+    // The ghost hand comes when the play says so: it takes turns, and a touch starts it all over again.
+    g.hintAfter = Infinity
+    shop.onAsk = () => this.touched()
     g.tick(dt => this.watch(dt))
     g.onLayout(() => this.place())
   }
@@ -129,7 +146,7 @@ export class Play {
   }
   /** Löp: gone. Only the child knows where. */
   private async hide(t: Loose, b: Pt): Promise<void> {
-    const { shop } = this, { g, nest, hair } = shop, to = roomFor(b, nest.items)
+    const { shop } = this, { g, nest, hair } = shop, to = roomFor(t.id, b, nest.items)
     this.hides++
     const h = nest.add(t.id, t.which, to)
     t.sprite.calm(); t.touch(false); t.sprite.setHit(null)
@@ -158,9 +175,20 @@ export class Play {
   private stroke(): void {
     const { g, hair, dede, talk } = this.shop
     this.strokes++; this.save()
-    if (this.bristled || hair.spikes() < 3) return
+    if (this.bristled || (hair.spikes() < 3 && hair.raised < 0.5)) return
     this.bristled = true
     dede.laugh(1.2); talk.wait(L.dede.hedgehog); g.sfx('sparkle')
+  }
+
+  /** Touched once, Dede laughs and his beard shakes. Tickled again while he is still laughing, or when hardly any hair hangs down, he bursts: "pof", and it is as full as ever. */
+  private tickle(): void {
+    const { shop } = this, { g, hair } = shop, now = g.clock.now, again = now - this.tickledAt < 1.6
+    this.touched()
+    this.tickledAt = now
+    if (this.frame !== 'wall') return
+    if (!again && hair.bare < 0.65) return hair.kick({ x: 0, y: 40 }, 620)
+    this.tickledAt = -9; this.bristled = false
+    shop.pof(true); this.save()
   }
 
   // ------------------------------------------------------------------ the guest who counts behind their hands
@@ -173,6 +201,7 @@ export class Play {
   /** Between the fingers. */
   peek(): void {
     const p = this.guest.person, f = p.facePoint, s = p.look.faceSize, n = ++this.peeking
+    this.touched()
     p.feel('cheeky', [0.5, 0])
     void p.to({ rhx: f.x + 52 * s, rhy: f.y + 16, headRot: 7 }, 0.22)
     this.shop.g.sfx('giggle')
@@ -208,8 +237,7 @@ export class Play {
     this.frame = 'down'; this.still = 0; this.framedAt = g.clock.now
     frame.data.down = true
     frame.draw(frameRim(GOLD)).toFront()
-    // Now the hair shines through it, and the finger belongs to the comb: only a tap on the gold hangs it up.
-    frame.touchable = false
+    // Now the hair shows through it, and the finger belongs to the comb: only a tap on the gold hangs it up.
     let seen = false
     combing.gold = {
       at: q => this.onGold(q),
@@ -232,7 +260,7 @@ export class Play {
     if (this.frame !== 'down') return
     const { g, frame, dede, combing } = this.shop, l = layout(g).frame
     this.frame = 'wall'
-    frame.data.down = false; frame.touchable = true; combing.gold = null
+    frame.data.down = false; combing.gold = null
     frame.draw(frameArt(this.shop.portrait))
     void frame.to({ x: l.x, y: l.y, scale: 1 }, { d: 0.35, ease: 'back' })
     g.sfx('swish'); dede.mood('smile')
@@ -242,8 +270,8 @@ export class Play {
     this.frame = 'hung'
     combing.gold = null
     talk.clear()
-    this.save(true)
-    frame.data.down = false; frame.touchable = true
+    this.save()
+    frame.data.down = false
     frame.draw(frameArt((this.shop.portrait = portraitArt(hair, dede.curls, this.places(true)))))
     g.sfx('sparkle'); g.sfx('snap')
     g.burst(frame.x, frame.y, { n: 18, shape: 'star', colors: [P.goldLight, C.snow, P.gold], power: 520 })
@@ -258,20 +286,36 @@ export class Play {
   private places(shown: boolean): Place[] {
     return this.shop.nest.items.filter(h => !shown || h.poke).map(h => ({ id: h.id as ThingId, which: h.which, x: Math.round(h.x), y: Math.round(h.y) }))
   }
-  private save(finished = false): void {
+  private save(): void {
     const m = this.memory
     m.style = this.shop.hair.save(); m.hidden = this.places(false); m.shown = this.places(true); m.curls = this.shop.dede.curls
-    if (finished) m.visits++
     keep(this.shop.g, m)
   }
-  private touched(): void { this.idle = 0 }
+  private touched(): void { this.idle = this.hints = 0 }
   private watch(dt: number): void {
-    const { g, talk, combing } = this.shop
+    const { g, combing } = this.shop
     if (this.frame === 'hung') return
-    if (combing.busy || g.input.busy) { this.idle = 0; this.still = 0 } else this.idle += dt
+    if (combing.busy || g.input.busy) { this.touched(); this.still = 0 } else this.idle += dt
     // Left alone for a good while, the portrait hangs itself up.
     if (this.frame === 'down' && (this.still += dt) > 10) return this.hang()
-    if (this.idle > 6.5) { this.idle = 0; if (++this.idleHints >= 3 && this.ripe) talk.say(L.tipi.frame) }
+    if (this.idle > SILENCE) { this.idle = SILENCE - NEXT; this.remind() }
+  }
+  /** Hide something, comb a wave; and only who has not touched anything for three hints in a row may have had enough. */
+  private remind(): void {
+    const { g, talk } = this.shop
+    if (++this.hints % 3 === 0 && this.ripe && this.frame === 'wall' && !this.held) {
+      this.show = 'frame'
+      if (this.told < MENTIONS && !g.isTalking) { this.told++; talk.say(L.tipi.frame) }
+      this.glint()
+    } else this.show = this.lessons++ % 2 ? 'comb' : 'hide'
+    void g.showHint()
+    this.show = null
+  }
+  /** Look at me, says the gold, and says nothing. */
+  private glint(): void {
+    const { g, frame } = this.shop
+    void frame.wobble(3)
+    for (const [i, [x, y]] of [[-62, -66], [64, 20], [-10, 72]].entries()) g.after(i * 0.16, () => { if (this.frame === 'wall') g.burst(frame.x + x, frame.y + y, { n: 2, shape: 'star', colors: [C.snow, P.goldLight], power: 40, gravity: 0, size: 24, life: 0.6 }) })
   }
   private place(): void {
     const { combing, frame } = this.shop
@@ -281,16 +325,16 @@ export class Play {
   }
   /** Hide something, comb a wave, pull something out; and when there is enough to see, the frame. */
   private next(): Move | null {
-    const { shop } = this, { shelf, nest, frame } = shop, acts = this.strokes + this.hides + this.pulls
+    const { shop, show } = this, { shelf, nest, frame, hair } = shop, acts = this.strokes + this.hides + this.pulls
     if (this.frame === 'hung') return null
     if (this.frame === 'down') return this.shop.g.clock.now - this.framedAt > 1.6 ? { tap: { x: frame.x, y: frame.y + 76 * BIG } } : null
     if (this.held) return this.held.place === 'hand' ? { tap: shop.at(HINTS[this.hides % HINTS.length]) } : null
-    if (this.ripe && (this.idleHints >= 2 || acts >= 10)) return { tap: frame }
-    const t: Sprite | undefined = shelf.things.find(x => x.place === 'shelf')?.sprite
-    if (t && this.hides * 2 <= this.strokes) return { tap: t }
-    const out = nest.items.find(h => h.poke)
-    if (out && acts % 5 === 4) return { tap: nest.where(out) }
-    return { path: this.wave(this.strokes) }
+    if (show ? show === 'frame' : this.ripe) return { tap: frame }
+    const t: Sprite | undefined = shelf.things.find(x => x.place === 'shelf')?.sprite, out = nest.items.find(h => h.poke)
+    if (t && (show ? show === 'hide' : this.hides * 2 <= this.strokes)) return { tap: t }
+    if (out && (show ? show === 'hide' : acts % 5 === 4)) return { tap: nest.where(out) }
+    // Where the hair has been combed away, the comb also brings it back.
+    return hair.bare > 0.5 ? shop.column(hair.barest()) : { path: this.wave(this.strokes) }
   }
   /** The ghost hand combs horns, a pointed chin and two wings, one stroke after the other. */
   private wave(n: number): Pt[] {

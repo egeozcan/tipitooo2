@@ -15,25 +15,40 @@ function hold(c: Customer, t: Loose, where: 'hands' | 'behind'): void {
   t.adopt(where === 'hands' ? c.hands : c.behind, l.x, l.y, l.s)
   t.place = 'customer'
 }
+/** Where the screen ends right beside them, they come in a little with something large. `reach`: how far it sticks out on their left, in their own units. */
+function comeIn(c: Customer, reach: number): void {
+  const l = layout(c.g).customer, x = reach - (l.x - c.g.view.x) / l.s
+  if (x <= 0) return
+  // As long as the picture is needed, it stays where it is.
+  if (c.state === 'happy') void c.stand.to({ x: l.x + x * l.s }, { d: 0.24 })
+  else for (const s of [c.person.root, c.behind]) void s.to({ x }, { d: 0.24 })
+}
+/** The middle of the crank of the bicycle, and its handlebar, for somebody who sits on it: grip and stem. */
+const CRANK = { x: -17, y: -38 }, GRIP = { x: -96, y: -139 }, STEM = { x: -70, y: -151 }
 /** Feet on pedals that may not be there. */
-function pedal(c: Customer, sec: number, speed: number, live: () => boolean, wheels: Element[] = []): void {
-  const { person: p, g } = c, from = g.clock.now
+function pedal(c: Customer, t: Loose, sec: number, speed: number, live: () => boolean, wheels: Element[] = []): void {
+  const { person: p, g } = c, from = g.clock.now, m = t.id === 'bike' ? CRANK : { x: -8, y: -52 }
   let a = 0
   const stop = g.tick((dt, now) => {
     if (!live() || now - from > sec) return stop()
     a += dt * speed
-    p.pose.lfx = -8 + Math.cos(a) * 26; p.pose.lfy = -52 + Math.sin(a) * 24; p.pose.rfx = -8 - Math.cos(a) * 26; p.pose.rfy = -52 - Math.sin(a) * 24
+    p.pose.lfx = m.x + Math.cos(a) * 26; p.pose.lfy = m.y + Math.sin(a) * 24; p.pose.rfx = m.x - Math.cos(a) * 26; p.pose.rfy = m.y - Math.sin(a) * 24
     for (const w of wheels) w.setAttribute('transform', `rotate(${(-a * 57) % 360})`)
   })
 }
-async function mount(c: Customer, t: Loose): Promise<void> {
+/** Up he goes. Returns how high he sits. */
+async function mount(c: Customer, t: Loose): Promise<number> {
+  const bike = t.id === 'bike', seat = bike ? -12 : -28
   hold(c, t, 'behind')
+  comeIn(c, bike ? 166 : 130)
   // Everything looks to the right in its drawing, and the street is on the left.
-  void t.sprite.to({ x: 0, y: -86, rot: 0, sx: -0.84, sy: 0.84 }, { d: 0.2 })
+  void t.sprite.to({ x: bike ? -24 : 0, y: -86, rot: 0, sx: -0.84, sy: 0.84 }, { d: 0.2 })
   await c.person.root.to({ y: -46 }, { d: 0.16, ease: 'out' })
-  void c.person.to({ lhx: -48, lhy: -196, rhx: -26, rhy: -190, lfx: -30, lfy: -46, rfx: 16, rfy: -60 }, 0.18)
-  await c.person.root.to({ y: -28 }, { d: 0.12, ease: 'in' })
+  // A bicycle is held by its handlebar; on everything else he only pretends.
+  void c.person.to(bike ? { lhx: GRIP.x, lhy: GRIP.y, rhx: STEM.x, rhy: STEM.y, lean: -9, lfx: -42, lfy: -40, rfx: 8, rfy: -36 } : { lhx: -48, lhy: -196, rhx: -26, rhy: -190, lfx: -30, lfy: -46, rfx: 16, rfy: -60 }, 0.18)
+  await c.person.root.to({ y: seat }, { d: 0.12, ease: 'in' })
   void t.sprite.squash(0.2)
+  return seat
 }
 
 // ------------------------------------------------------------------ right: a triumph, and out into the street
@@ -43,15 +58,16 @@ const happy: Record<string, Act> = {
     const { g, person: p, stand } = c
     await mount(c, t); if (!live()) return
     p.feel('joy')
-    pedal(c, 3, 17, live, [...t.sprite.art.querySelectorAll('.wheel')])
+    pedal(c, t, 3, 17, live, [...t.sprite.art.querySelectorAll('.wheel')])
     g.sfx('vin'); g.note('bell', 88, { vol: 0.5 }); g.note('bell', 88, { vol: 0.5, delay: 0.16 })
     await g.wait(0.45)
-    void p.to({ lean: 14 }, 0.3)
-    await stand.to({ rot: 17, x: stand.x + 26 }, { d: 0.34, ease: 'back' })
+    // One hand for the handlebar, one for everybody in the shop.
+    void p.to(t.id === 'bike' ? { lean: 3, rhx: 66, rhy: -296 } : { lean: 14 }, 0.3)
+    await stand.to({ rot: 17, x: Math.max(stand.x, layout(g).customer.x + 26) }, { d: 0.34, ease: 'back' })
     g.sfx('whoosh')
     for (let i = 0; i < 3; i++) g.after(i * 0.08, () => g.burst(stand.x + 20, stand.y - 10, { n: 5, colors: [P.floorDark, C.snow], shape: 'dot', power: 160, gravity: -30, size: 26, life: 0.6 }))
     c.onExit()
-    await stand.to({ x: stand.x + c.away * c.scale }, { d: 0.6, ease: 'in' })
+    await stand.to({ x: g.view.x - 230 }, { d: 0.6, ease: 'in' })
   },
   async hamdi(c, t, live, shop) {
     const { g, person: p } = c, l = layout(g).customer
@@ -86,7 +102,7 @@ const happy: Record<string, Act> = {
   },
   async teyze(c, t, live, shop) {
     const { g, person: p } = c
-    hold(c, t, 'behind')
+    hold(c, t, 'behind'); comeIn(c, 174)
     void p.to({ lhx: -33, lhy: -140, rhx: 33, rhy: -140 }, 0.2)
     await t.sprite.to({ x: 0, y: -262, rot: 0, scale: 1 }, { d: 0.24, ease: 'back' }); if (!live()) return
     g.sfx('thud'); shop.shake(1); p.feel('cheeky')
@@ -120,7 +136,7 @@ const happy: Record<string, Act> = {
 async function strideOff(c: Customer, d: number): Promise<void> {
   c.onExit()
   c.person.stride = c.who === 'teyze' ? 24 : 50
-  await c.stand.to({ x: c.stand.x + c.away * c.scale }, { d, ease: 'in' })
+  await c.stand.to({ x: c.g.view.x - 230 }, { d, ease: 'in' })
 }
 
 // ------------------------------------------------------------------ wrong: a gag
@@ -128,13 +144,14 @@ async function strideOff(c: Customer, d: number): Promise<void> {
 const silly: Record<string, Act> = {
   async tarik(c, t, live) {
     const { g, person: p } = c
-    await mount(c, t); if (!live()) return
-    p.feel('happy'); pedal(c, 0.95, 24, live)
+    const seat = await mount(c, t); if (!live()) return
+    const hop = (y: number, d: number, ease: 'out' | 'in') => { if (t.id === 'bike') void c.behind.to({ y: y - seat }, { d, ease }); return p.root.to({ y }, { d, ease }) }
+    p.feel('happy'); pedal(c, t, 0.95, 24, live)
     for (let i = 0; i < 3 && live(); i++) {
       g.sfx('boing', { pitch: 1 + i * 0.16 })
       void c.behind.squash(0.18)
-      await c.person.root.to({ y: -74 }, { d: 0.13 }); if (!live()) return
-      await c.person.root.to({ y: -28 }, { d: 0.14, ease: 'in' })
+      await hop(seat - 46, 0.13, 'out'); if (!live()) return
+      await hop(seat, 0.14, 'in')
     }
     p.feel('wow'); void p.to({ lfx: -26, lfy: -34, rfx: 20, rfy: -34 }, 0.15)
   },
@@ -149,14 +166,14 @@ const silly: Record<string, Act> = {
     g.burst(layout(g).customer.x, layout(g).customer.y - 100 * c.scale, { n: 9, colors: [C.snow, P.dough], shape: 'dot', power: 210, size: 15 })
     const b = c.extra(biscuitArt(t.id), c.hands)
     b.at(0, -104); b.sy = 0.2
-    void t.sprite.to({ x: 92, y: -206, scale: 0.5, rot: 16 }, { d: 0.25 }); void p.to({ lhx: -46, lhy: -98, rhx: 74, rhy: -176 }, 0.25)
+    void t.sprite.to({ x: 108, y: -208, scale: 0.5, rot: 16 }, { d: 0.25 }); void p.to({ lhx: -46, lhy: -98, rhx: 88, rhy: -178 }, 0.25)
     await b.to({ y: -108, sx: 1, sy: 1 }, { d: 0.45, ease: 'elastic' }); if (!live()) return
     p.feel('wow', [0.4, 0.6])
     await g.wait(0.35)
   },
   async teyze(c, t, live) {
     const { g, person: p } = c
-    hold(c, t, 'behind')
+    hold(c, t, 'behind'); comeIn(c, 142)
     void p.to({ lhx: -33, lhy: -140, rhx: 33, rhy: -140 }, 0.2)
     await t.sprite.to({ x: 0, y: -250, rot: 0, scale: 0.9 }, { d: 0.24, ease: 'back' }); if (!live()) return
     p.feel('wow', [0, 0.6]); g.sfx('slideUp', { pitch: 0.8 })
@@ -184,15 +201,23 @@ const silly: Record<string, Act> = {
 }
 
 /** Comparing with the picture: look up, look down, shrug, smile. */
-async function compare(c: Customer, live: () => boolean): Promise<void> {
-  const { g, person: p } = c, up: [number, number] = g.portrait ? [1, -0.3] : [0.1, -1]
+async function compare(c: Customer, t: Loose, live: () => boolean): Promise<void> {
+  const { g, person: p } = c, up: [number, number] = g.portrait ? [1, -0.7] : [0.1, -1]
   p.feel('smile', up); void p.to({ headRot: -7, lean: 0 }, 0.2); void c.card?.sprite.pop(1.14)
   await g.wait(0.42); if (!live()) return
   p.feel('wow', [0, 0.8]); void p.to({ headRot: 6 }, 0.18)
   await g.wait(0.3); if (!live()) return
-  const l = p.look
+  const l = p.look, out = l.shoulderW + 34, left = { lhx: -out, lhy: 6 - l.shoulder }, right = { rhx: out, rhy: 6 - l.shoulder }
   p.feel('joy')
-  void p.to({ headRot: 13, headY: 5, lhx: -l.shoulderW - 34, lhy: -l.shoulder + 6, rhx: l.shoulderW + 34, rhy: -l.shoulder + 6 }, 0.25)
+  // Nothing may hang in the air: whatever they hold stays in one hand, and only the other one shrugs.
+  const arms = {
+    tarik: t.id === 'bike' ? right : { ...left, ...right },
+    hamdi: { rhx: p.pose.rhx + 8, rhy: p.pose.rhy - 14 },
+    teyze: { ...left, rhx: 8, rhy: -152 },
+    melahat: { ...left, rhy: p.pose.rhy - 10 },
+  }[c.who]
+  void p.to({ headRot: c.who === 'tarik' ? 13 : -12, headY: 5, ...arms }, 0.25)
+  if (c.who !== 'tarik') void t.sprite.to({ x: t.sprite.x + (c.who === 'hamdi' ? 8 : 0), y: t.sprite.y - (c.who === 'hamdi' ? 14 : 10) }, { d: 0.25, ease: 'back' })
   g.sfx('hmm', { pitch: 1.2 })
   await g.wait(0.5)
 }
@@ -203,6 +228,6 @@ export async function mistake(c: Customer, t: Loose, live: () => boolean, shop: 
   c.raiseCard()
   await silly[c.who](c, t, live, shop); if (!live()) return false
   onShrug()
-  await compare(c, live)
+  await compare(c, t, live)
   return live()
 }

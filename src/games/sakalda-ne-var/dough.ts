@@ -2,8 +2,8 @@ import { cut } from '../../kit'
 import { P } from './palette'
 import { silhouette, type ThingId } from './things'
 
-/** Hamdi's board with a ball of dough, held in front of him. */
-export const boardArt = (): string => `<g transform="translate(0 -92)">${cut.rect(-72, 0, 144, 17, 8, P.wood, { sh: 5 })}<rect x="-64" y="3" width="128" height="5" rx="2.5" fill="${P.woodLight}"/>
+/** Hamdi's board with a ball of dough. It hangs from his shoulders like a hawker's tray, so that both hands are free now and then. */
+export const boardArt = (): string => `<g transform="translate(0 -92)"><path d="M-58 8C-54 -14 -46 -34 -37 -49M58 8C54 -14 46 -34 37 -49" stroke="${P.woodDark}" stroke-width="7" stroke-linecap="round" fill="none"/>${cut.rect(-72, 0, 144, 17, 8, P.wood, { sh: 5 })}<rect x="-64" y="3" width="128" height="5" rx="2.5" fill="${P.woodLight}"/>
   <g class="ball">${cut.path('M-36 2C-42 -30 -18 -42 4 -40C30 -38 42 -22 36 2Z', P.dough, { sh: 3 })}<path d="M-20 -22Q-10 -32 4 -31" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></g></g>`
 export const biscuitArt = (id: ThingId): string => `<g transform="scale(.44)"><g transform="translate(5 14)">${silhouette(id, P.biscuitDark)}</g>${silhouette(id, P.biscuit)}<circle cx="-40" cy="10" r="6" fill="${P.biscuitDark}"/><circle cx="20" cy="30" r="6" fill="${P.biscuitDark}"/><circle cx="50" cy="-30" r="6" fill="${P.biscuitDark}"/></g>`
 /** A strip of dough from 0 to `w`, hanging in waves. */
