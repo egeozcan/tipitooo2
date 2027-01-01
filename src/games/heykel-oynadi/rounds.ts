@@ -371,7 +371,9 @@ export class Round {
       const p = st.middle
       g.burst(p.x, p.y, { n: 18, shape: 'star', power: 420 })
     }
-    this.busy = false; this.quiet = 0
+    this.busy = false
+    // Everything right? The spin was wait enough, the guard may come.
+    this.quiet = this.faults().length ? 0 : 1
   }
   /** The pose flies into a gold frame. */
   private hang(st: Statue, talk = true): void {

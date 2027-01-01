@@ -1,0 +1,177 @@
+import type { Game, Pt, Sprite } from '../../kit'
+import { GROOVE, Hair, inBeard, TWANG } from './hair'
+import { layout, toBeard } from './layout'
+import type { Hidden, Nest } from './nest'
+import { combArt, fistArt } from './props'
+import { pluck } from './sound'
+
+const HOLE = { hold: 1.3, close: 0.6, keep: 0 }
+/** Fingers this close to an end take hold of it; a tap may miss by more. In beard units. */
+const GRIP = 46, NEAR = 85
+/** Further than this and the end lets go of the beard by itself. */
+const SNAP = { thing: 80, bumper: 120 }
+
+interface Grip { h: Hidden; from: Pt; sure: boolean; far: number }
+
+/** The finger in the beard: combing, plucking, tugging. Dede's hand holds the comb while nobody needs it. */
+export class Combing {
+  readonly comb: Sprite
+  /** Free play: hair stays where the comb leaves it. */
+  styling = false
+  /** Finished strokes of the comb. */
+  strokes = 0
+  /** Somebody else has the comb's place in Dede's hand. */
+  combAway = false
+  /** Returns false if this end can't leave the beard now. `sure`: the child really aimed at it. */
+  onPull: (h: Hidden, sure: boolean) => boolean = () => false
+  /** A touch in the hair before anything else happens; true = used up. */
+  onTouch: (b: Pt) => boolean = () => false
+  /** The comb moves: in beard units, and whether it goes up and down rather than sideways. */
+  onComb: (b: Pt, upright: boolean, tap: boolean) => void = () => {}
+  onStroke: (length: number) => void = () => {}
+  private fist: Sprite
+  private finger: Pt | null = null
+  private tilt = 0
+  private grip: Grip | null = null
+  private near: Hidden | null = null
+  private travelled = 0
+  private sinceNote = 0
+  private lastNote = -1
+  private creak: ReturnType<Game['steady']> | null = null
+
+  constructor(private g: Game, private hair: Hair, private nest: Nest, private strain: (v: number) => void) {
+    this.comb = g.add(combArt(), { inert: true })
+    this.fist = g.add('', { inert: true })
+    g.surface({ down: p => this.down(p), move: (p, q) => this.move(p, q), up: () => this.up() })
+    g.onLayout(() => {
+      const s = this.side
+      this.fist.draw(fistArt(s)); this.fist.at(layout(g).comb.x + s * 22, layout(g).comb.y + 16)
+      if (!this.combAway) this.rest(0)
+    })
+    g.tick(dt => this.follow(dt))
+  }
+  private get side(): number { const l = layout(this.g); return Math.sign(l.comb.x - l.beard.x) }
+  /** Where Dede holds things up. */
+  get hand(): Pt { const l = layout(this.g); return { x: l.comb.x + 6, y: l.comb.y + 12 } }
+  get busy(): boolean { return !!this.finger || !!this.grip }
+
+  /** Back into Dede's hand. */
+  rest(d = 0.4): void {
+    const { comb, g } = this, goal = { ...this.hand, scale: 0.7, rot: this.side * 28 }
+    comb.moveTo(g.layers.main); this.fist.toFront()
+    if (d) { void comb.to(goal, { d, ease: 'back' }); g.after(d * 0.8, () => void this.fist.squash(0.12)) } else { comb.stop(); comb.at(goal.x, goal.y); comb.scale = goal.scale; comb.rot = goal.rot }
+  }
+  private take(p: Pt): void {
+    if (this.combAway || this.finger) { this.finger = p; return }
+    this.finger = p
+    this.comb.stop(); this.comb.moveTo(this.g.layers.front)
+    void this.comb.to({ scale: 0.92 }, { d: 0.16, ease: 'back' })
+  }
+  private follow(dt: number): void {
+    const f = this.finger, c = this.comb
+    if (!f || this.combAway) return
+    const k = 1 - Math.exp(-dt * 34), x = c.x + (f.x - c.x) * k, y = c.y + (f.y - c.y) * k
+    this.tilt += (Math.max(-26, Math.min(26, (x - c.x) * 1.5)) - this.tilt) * Math.min(1, dt * 14)
+    c.at(x, y); c.rot = this.tilt
+  }
+
+  private down(p: Pt): void {
+    const b = toBeard(this.g, p)
+    this.hair.lift(); this.nest.lift()
+    this.travelled = 0; this.sinceNote = 0; this.near = null
+    if (inBeard(b, 30) && this.onTouch(b)) return
+    const held = this.nest.at(b, GRIP)
+    if (held) return this.seize(held, b)
+    this.near = this.nest.at(b, NEAR)
+    if (!this.near && !inBeard(b, 50)) {
+      // The comb may also be taken out of Dede's hand.
+      if (!this.combAway && Math.hypot(p.x - this.hand.x, p.y - this.hand.y) < 80) { void this.comb.wobble(16); this.g.sfx('tap'); this.take(p) }
+      return
+    }
+    this.take(p)
+    if (this.near) return
+    if (!this.styling) this.hair.open(b.x, b.y, HOLE, undefined, 74)
+    this.hair.kick(b, 160)
+    this.sound(b)
+    this.pass(b, true, true)
+  }
+  private move(p: Pt, prev: Pt): void {
+    const b = toBeard(this.g, p), a = toBeard(this.g, prev), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy)
+    this.travelled += len
+    if (this.grip) return this.stretch(b)
+    if (this.near && this.travelled < 16) return
+    this.near = null
+    if (inBeard(b, 50)) this.take(p); else if (this.finger) this.finger = p
+    if (!this.finger || len < 0.5) return
+    const n = Math.ceil(len / 14), upright = Math.abs(dy) > Math.abs(dx) * 0.9
+    for (let i = 1; i <= n; i++) {
+      const q = { x: a.x + (dx * i) / n, y: a.y + (dy * i) / n }
+      if (this.styling) this.hair.style(q, dx / n, dy / n)
+      else { this.hair.open(q.x, q.y, upright ? GROOVE : TWANG); this.hair.sweep(q, dx / n, dy / n) }
+      this.sinceNote += len / n
+      if (this.sinceNote >= 26) this.sound(q)
+      if (inBeard(q, 20)) this.pass(q, upright, false)
+      if (this.grip) return
+    }
+  }
+  private up(): void {
+    const { grip, near } = this
+    this.grip = this.near = null
+    this.quiet()
+    if (grip) this.letGo(grip)
+    else if (near && !this.onPull(near, true)) this.hold(near)
+    if (this.travelled > 50) { this.strokes++; this.onStroke(this.travelled) }
+    if (this.finger) { this.finger = null; if (!this.combAway) this.rest() }
+  }
+
+  private pass(b: Pt, upright: boolean, tap: boolean): void {
+    this.onComb(b, upright, tap)
+    for (const h of this.nest.passed(b, 80)) {
+      if (h.easy) {
+        h.strokes++
+        this.nest.show(h)
+        if (h.strokes >= 3) this.onPull(h, true)
+      } else if (!h.poke || h.until) {
+        // Sideways gives a glimpse; whoever comes back to it, or combs downwards, keeps it out.
+        this.nest.show(h, !(upright || h.passes || this.styling))
+        h.passes++
+      }
+    }
+  }
+  private sound(b: Pt): void {
+    const now = this.g.clock.now
+    if (now - this.lastNote < 0.045 || !inBeard(b, 12)) return
+    this.lastNote = now; this.sinceNote = 0
+    pluck(this.g, b.y, this.hair.darkness(b.x) > 0.5)
+  }
+
+  // ------------------------------------------------------------------ pulling
+
+  private seize(h: Hidden, b: Pt): void {
+    this.grip = { h, from: b, sure: Math.hypot(b.x - h.x, b.y - (h.y - 22)) < 34, far: 0 }
+    h.until = 0
+    void h.poke!.sprite.pop(1.12)
+    this.g.sfx('squeak', { pitch: 0.8, vol: 0.7 })
+    this.creak = this.g.steady({ wave: 'triangle', pitch: 150, vol: 0 })
+  }
+  private stretch(b: Pt): void {
+    const { h, from } = this.grip!, dx = b.x - from.x, dy = b.y - from.y, far = Math.hypot(dx, dy), big = h.id === 'bumper', limit = big ? SNAP.bumper : SNAP.thing
+    this.grip!.far = far
+    const k = 0.35 * Math.min(1, limit / (far || 1))
+    h.poke?.drag(dx * k, dy * k)
+    this.hair.tug = { x: h.x, y: h.y, dx: dx * k * 1.5, dy: dy * k * 1.5, reach: big ? 620 : 190 }
+    this.creak?.set({ pitch: 150 + Math.min(far, limit) * 3.2, vol: 0.05 + Math.min(far, limit) * 0.0011 })
+    if (big) this.strain(Math.min(1, far / limit))
+    if (far > limit) { const g = this.grip!; this.grip = null; this.quiet(); this.letGo(g) }
+  }
+  private letGo(grip: Grip): void {
+    if (!this.onPull(grip.h, grip.sure)) this.hold(grip.h)
+  }
+  /** Not now: it stretches, holds, and twangs back. */
+  private hold(h: Hidden): void {
+    h.poke?.release(); void h.poke?.sprite.squash(-0.2)
+    this.strain(0)
+    this.hair.kick(h, 260); this.g.sfx('boing', { pitch: 1.5, vol: 0.5 })
+  }
+  private quiet(): void { this.hair.tug = null; this.creak?.stop(); this.creak = null }
+}

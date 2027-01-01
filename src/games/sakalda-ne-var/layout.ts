@@ -1,0 +1,35 @@
+import type { Game, Pt } from '../../kit'
+
+export interface Box { x: number; y: number }
+export interface Layout {
+  /** Chin of Dede; origin of the beard units (b.u.), y down. */
+  beard: { x: number; y: number; s: number }
+  comb: Box; cologne: Box; frame: Box
+  /** Feet of the customer and how much of the 315-high drawing is used. */
+  customer: { x: number; y: number; s: number }
+  card: Box; shelf: readonly Box[]
+  /** Where the dolmuş rolls. */
+  road: number
+}
+const LANDSCAPE: Layout = {
+  beard: { x: 510, y: 240, s: 0.9 },
+  comb: { x: 670, y: 200 }, cologne: { x: 785, y: 185 }, frame: { x: 290, y: 145 },
+  customer: { x: 110, y: 685, s: 1 }, card: { x: 112, y: 285 },
+  shelf: [{ x: 912, y: 265 }, { x: 912, y: 435 }, { x: 912, y: 605 }],
+  road: 590,
+}
+const PORTRAIT: Layout = {
+  beard: { x: 350, y: 285, s: 1 },
+  comb: { x: 200, y: 215 }, cologne: { x: 80, y: 265 }, frame: { x: 600, y: 250 },
+  customer: { x: 90, y: 990, s: 0.7 }, card: { x: 225, y: 850 },
+  shelf: [{ x: 365, y: 900 }, { x: 490, y: 900 }, { x: 615, y: 900 }],
+  road: 870,
+}
+export const layout = (g: Game): Layout => g.pos(LANDSCAPE, PORTRAIT)
+export const toBeard = (g: Game, p: Pt): Pt => { const b = layout(g).beard; return { x: (p.x - b.x) / b.s, y: (p.y - b.y) / b.s } }
+export const fromBeard = (g: Game, p: Pt): Pt => { const b = layout(g).beard; return { x: b.x + p.x * b.s, y: b.y + p.y * b.s } }
+
+/** Places deep in the beard, in beard units. */
+export const SPOTS: readonly Pt[] = [
+  { x: -105, y: 135 }, { x: 105, y: 135 }, { x: -225, y: 255 }, { x: 0, y: 255 }, { x: 225, y: 255 }, { x: -125, y: 390 }, { x: 125, y: 390 },
+]

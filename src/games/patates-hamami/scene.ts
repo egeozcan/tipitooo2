@@ -43,7 +43,7 @@ const basin = (x: number, y: number): string => at({ x, y },
   cut.path('M-76 -70H76Q70 -8 30 0H-30Q-70 -8 -76 -70Z', P.white) + `<path d="M-60 -52H60Q54 -14 24 -8H-24Q-54 -14 -60 -52Z" fill="${P.marble2}"/>` + cut.rect(-84, -82, 168, 20, 10, P.white, { sh: 4 }) +
   cut.path('M-62 -100H-10Q-12 -78 -26 -77H-46Q-60 -78 -62 -100Z', '#d8743c', { sh: 3 }) + `<ellipse cx="-36" cy="-100" rx="26" ry="5" fill="#a94f22"/>`)
 
-export const scenery = (g: Game): string => {
+const scenery = (g: Game): string => {
   const l = layoutOf(g), w = 2400
   const niches = l.niches.map(n => at(n, nicheArt())).join('')
   const walls = l.portrait
@@ -100,7 +100,9 @@ export class Scene {
     this.bands[0].draw(foamBand(-FAR, 1700, 34, 900, P.foam3, P.foam2, 3) + `<g transform="translate(0 40)">${foamBand(-FAR, 1700, 40, 900, '#cfe6ec', '#e9f5f8', 8)}</g>`)
     this.bands[0].art.setAttribute('transform', `translate(0 ${l.foamBack})`)
     this.bands[1].draw(`<g transform="translate(0 ${l.foamFront + 18})">${foamBand(-FAR, 1700, 50, 900, P.foam2, P.foam, 5)}</g><g transform="translate(20 ${l.foamFront + 84})">${foamBand(-FAR - 60, 1700, 56, 900, P.foam2, P.foam, 11)}</g>`)
-    this.floats.forEach((f, i) => f.at([l.bowl, l.soap][i].x, [l.bowl, l.soap][i].y))
+    // They need room beside the machine or below it; a mere edge of them would look like litter.
+    const room = l.portrait || this.g.view.x < -190
+    this.floats.forEach((f, i) => { f.at([l.bowl, l.soap][i].x, [l.bowl, l.soap][i].y); f.visible = room })
     this.bands[2].draw(`<g transform="translate(0 ${l.bowl.y + 50})">${foamBand(-FAR, 1700, 60, 900, P.foam2, P.foam, 3)}</g><g transform="translate(-40 ${l.bowl.y + 134})">${foamBand(-FAR, 1700, 66, 900, P.foam2, P.foam, 6)}</g>`)
     this.light()
   }

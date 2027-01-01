@@ -49,7 +49,7 @@ export class Roll {
     this.render(true)
     if (prop) void this.prop.pop(1.6)
   }
-  place(p: Pt, turn = this.paper.rot): void { this.body.at(p.x, p.y); this.paper.rot = turn }
+  place(p: Pt): void { this.body.at(p.x, p.y) }
   /** Turn the paper as if the roll had moved by `dist`. */
   spin(dist: number): void { this.paper.rot += (dist / Math.max(28, this.r)) * 57.3 }
   /** The face looks where the roll is going. */

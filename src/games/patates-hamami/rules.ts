@@ -22,7 +22,7 @@ export const obeys = (wears: readonly Wear[], r: RopeKind): boolean =>
 export const picturesOf = (r: RopeKind): Wear[] => (r.kind === 'pair' ? [r.a, r.b] : [r.a])
 const keyOf = (r: RopeKind) => r.kind + picturesOf(r).sort().join('+')
 /** Does one pull of this rope take every muddy potato and no clean one? */
-export const isStar = (crew: readonly Outfit[], r: RopeKind): boolean => crew.some(p => p.muddy) && crew.every(p => obeys(p.wears, r) === p.muddy)
+const isStar = (crew: readonly Outfit[], r: RopeKind): boolean => crew.some(p => p.muddy) && crew.every(p => obeys(p.wears, r) === p.muddy)
 
 /** Fewest gifts (0, 1 or 2) after which one rope earns the star, with nothing knocked off anybody. */
 export function starPlan(crew: readonly Outfit[], ropes: readonly RopeKind[], spares: readonly Wear[]): Plan | null {

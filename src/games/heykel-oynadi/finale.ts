@@ -194,6 +194,8 @@ export class Finale {
   private async solo(): Promise<void> {
     const { g, h } = this
     this.phase = 'solo'; this.since = 0
+    // This is for watching: no ghost hand.
+    g.hintAfter = 99
     this.spots()
     for (let i = 0; i < this.looks.length; i++) {
       const look = this.looks[i]

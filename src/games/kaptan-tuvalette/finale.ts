@@ -97,7 +97,8 @@ class Quay {
   private readonly wing: Sprite
   private grab: { from: Pt; at: Pt; moved: boolean } | null = null
   private readonly pull = { x: 0, y: 0 }
-  private here = 0
+  /** From out of the picture (0) to its place (1). */
+  private readonly arrival = { v: 0 }
   constructor(private w: World, private onMoor: () => void) {
     const { g } = w
     this.root = g.add('', { layer: 'front' })
@@ -107,12 +108,12 @@ class Quay {
     this.gull.idle('bob', 2, 1.6)
     g.onLayout(() => this.place())
     g.sfx('chirp', { pitch: 0.7 })
-    void g.tween(this, { here: 1 } as never, { d: 0.9, ease: 'back', onUpdate: () => this.place() }).then(() => this.wave())
+    void g.tween(this.arrival, { v: 1 }, { d: 0.9, ease: 'back', onUpdate: () => this.place() }).then(() => this.wave())
   }
   private get home(): Pt { const { g } = this.w; return { x: g.W - 62, y: g.H - 78 } }
-  private place(): void { const h = this.home; this.root.at(h.x + this.pull.x + (1 - this.here) * 330, h.y + this.pull.y) }
+  private place(): void { const h = this.home; this.root.at(h.x + this.pull.x + (1 - this.arrival.v) * 330, h.y + this.pull.y) }
   get area(): Rect { return { x: this.root.x - 82, y: this.root.y - 142, w: 170, h: 230 } }
-  get ready(): boolean { return this.here > 0.97 }
+  get ready(): boolean { return this.arrival.v > 0.97 }
   /** Where a finger takes hold of it, and where the ship is. */
   get way(): [Pt, Pt] { return [{ x: this.root.x - 6, y: this.root.y - 30 }, { x: this.root.x - 210, y: this.root.y - 60 }] }
   wave(): void {

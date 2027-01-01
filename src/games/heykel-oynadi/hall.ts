@@ -59,7 +59,7 @@ export class Hall {
     this.touch.pick = p => (this.dark && !this.pickInDark ? this.lightUp(p) : this.pick(p) ?? this.scenery(p))
     g.onLayout(() => {
       const p = places(g)
-      this.booth.at(p.booth.x, p.booth.y); this.window.at(p.window.x, p.window.y); this.card.at(p.window.x - 4, p.window.y + 6)
+      this.booth.at(p.booth.x, p.booth.y); this.window.at(p.window.x, p.window.y); this.card.at(p.card.x, p.card.y)
       for (const s of this.statues) s.place()
     })
     g.tick((_, now) => {
@@ -169,7 +169,7 @@ export class Hall {
     this.card.draw(`<rect x="-92" y="-108" width="188" height="222" rx="10" fill="#2b2657" opacity=".18"/><rect x="-96" y="-114" width="188" height="222" rx="10" fill="#FFFDF7"/>`)
     looks.forEach((s, i) => drawPicture(g.add('', { parent: this.card, x: looks.length > 1 ? (i ? 43 : -47) : -2, y: -3 }), s, looks.length > 1 ? 84 : 168, 202))
     this.card.rot = -20
-    void this.card.to({ scale: 1.08, rot: -5 }, { d: 0.35, ease: 'back' })
+    void this.card.to({ scale: places(g).card.s, rot: -5 }, { d: 0.35, ease: 'back' })
     g.sfx('whoosh')
     this.cardUntil = g.clock.now + sec
   }

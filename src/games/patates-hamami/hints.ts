@@ -34,7 +34,7 @@ export class Hints {
     g.tick(dt => this.tick(dt))
   }
   /** A new situation: `first` seconds until the hand comes. */
-  follow(guide: Guide, first = 6.5): void { this.guide = guide; this.idle = 0; this.next = first; this.visits = 0; this.fidgeted = false; }
+  follow(guide: Guide, first = 6.5): void { this.guide = guide; this.idle = 0; this.next = first; this.visits = 0; this.fidgeted = false }
   /** Something was tried: from now on the hand shows the answer. `now`: at once. */
   tried(now = false): void { this.visits = Math.max(1, this.visits); this.idle = 0; this.next = now ? 1.2 : 6.5 }
   private face(p: Potato) { return { x: p.sprite.x, y: p.sprite.y - 62 } }

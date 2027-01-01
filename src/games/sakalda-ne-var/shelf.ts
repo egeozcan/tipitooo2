@@ -1,0 +1,43 @@
+import type { Game, Pt } from '../../kit'
+import { layout } from './layout'
+import type { Loose } from './loose'
+
+const SMALL = 0.41
+
+/** Three places for things that nobody wants just now. */
+export class Shelf {
+  readonly slots: (Loose | null)[] = [null, null, null]
+  private order: Loose[] = []
+  onTap: (t: Loose) => void = () => {}
+  /** No room: the one that has waited longest goes home. */
+  onEvict: (t: Loose) => void = () => {}
+  constructor(private g: Game) {
+    g.onLayout(() => this.slots.forEach((t, i) => { if (t?.place === 'shelf' && !t.sprite.held) { t.sprite.stop(); const p = this.spot(i); t.sprite.at(p.x, p.y); t.sprite.scale = SMALL } }))
+  }
+  get things(): Loose[] { return this.slots.filter(t => !!t) }
+  find(id: string): Loose | undefined { return this.things.find(t => t.id === id) }
+  spot(i: number): Pt { const p = layout(this.g).shelf[i]; return { x: p.x, y: p.y + 4 } }
+  /** Somewhere for a while: takes the place at once, flies there, and can be touched on arrival. */
+  async put(t: Loose, o: { d?: number; height?: number } = {}): Promise<void> {
+    let i = this.slots.indexOf(null)
+    if (i < 0) { const old = this.order[0]; i = this.slots.indexOf(old); this.take(old); this.onEvict(old) }
+    this.slots[i] = t; this.order.push(t)
+    const s = t.sprite
+    await t.fly(() => this.spot(i), { d: o.d ?? 0.5, height: o.height ?? 140, scale: SMALL })
+    if (this.slots[i] !== t || s.removed) return
+    t.place = 'shelf'
+    s.moveTo(this.g.layers.main); s.touchable = true
+    const at = this.spot(i); s.at(at.x, at.y); s.scale = SMALL
+    s.setHit([-155, -160, 310, 320])
+    void s.squash(0.22); this.g.sfx('drop', { pitch: 0.9 + i * 0.12 })
+    if (!t.sprite.data.tap) t.sprite.data.tap = this.g.tap(s, () => { if (t.place === 'shelf') this.onTap(t) })
+  }
+  /** Off the shelf. */
+  take(t: Loose): void {
+    const i = this.slots.indexOf(t)
+    if (i >= 0) this.slots[i] = null
+    this.order = this.order.filter(x => x !== t)
+    t.sprite.touchable = false; t.sprite.setHit(null)
+    t.sprite.moveTo(this.g.layers.front)
+  }
+}

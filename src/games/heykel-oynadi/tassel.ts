@@ -68,6 +68,9 @@ export class Tassel {
       const calling = this.eager ? Math.sin(now * 3.4) * 70 * this.eager : Math.sin(now * 1.5) * 8
       this.spin += (-this.rot * 26 - this.spin * 1.6 + calling) * dt
       this.rot += this.spin * dt
+      // However wildly it is hit, it stays within reach.
+      const most = this.g.portrait ? 15 : 22
+      if (Math.abs(this.rot) > most) { this.rot = Math.sign(this.rot) * most; this.spin *= -0.25 }
     }
     this.sprite.rot = this.rot
     this.cord.y = this.length + this.pull

@@ -1,0 +1,92 @@
+import { type Game, type Pt, type Sprite } from '../../kit'
+import { type RustemLook } from './people'
+import { P } from './palette'
+import { horn, loadSound } from './rig'
+import { type Double, doubleBody, FLAG, LEN, type Part, placed, vehicle } from './vehicles'
+import { garland } from './props'
+
+interface Bit { part: Part; x: number; flip: 1 | -1; s: Sprite }
+/** A finished double vehicle: no mirror any more, so every wheel, ladder and Rüstem moves for himself. */
+export class Real {
+  readonly root: Sprite
+  readonly bits: Bit[]
+  private flag: Sprite | null = null
+  private wreath: Sprite | null = null
+  gone = false
+
+  /** Stands with its middle on x, y. */
+  constructor(private g: Game, readonly d: Double, o: { x: number; y: number; scale: number; parent?: Sprite }) {
+    this.root = g.add('', { x: o.x, y: o.y, scale: o.scale, parent: o.parent })
+    const body = () => g.add(doubleBody(d), { parent: this.root, inert: true })
+    const all = placed(d).map(b => ({ ...b, s: null as unknown as Sprite }))
+    const add = (...kinds: Part['kind'][]) => all.filter(b => kinds.includes(b.part.kind)).forEach(b => {
+      b.s = g.add(b.part.art(b.part.kind === 'driver' ? {} : undefined), { parent: this.root, inert: true, x: b.x, y: b.part.y, sx: b.flip, sy: 1 })
+    })
+    add('ladder', 'load', 'pipe'); body(); add('driver'); add('wheel')
+    this.bits = all.sort((a, b) => a.x - b.x)
+    if (d.flag) this.wave()
+    if (d.garland) this.adorn()
+  }
+  private of = (k: Part['kind']) => this.bits.filter(b => b.part.kind === k)
+  get drivers(): Bit[] { return this.of('driver') }
+  get ladders(): Bit[] { return this.of('ladder') }
+  get wheels(): Bit[] { return this.of('wheel') }
+  /** Half its length in its own units. */
+  get w(): number { return this.d.k * LEN }
+  get roof(): number { return vehicle(this.d.id).id === 'tractor' ? -126 : -170 }
+
+  /** A red flag for having been right at the first bell. */
+  wave(): void {
+    if (this.flag) return
+    this.flag = this.g.add(FLAG, { parent: this.root, inert: true, x: this.d.id === 'tractor' ? 0 : -6, y: this.roof + (this.d.id === 'lorry' ? 34 : 4), scale: 0 }).idle('sway', 1.4, 1.1).toBack()
+    void this.flag.to({ scale: 1 }, { d: 0.5, ease: 'elastic' })
+  }
+  adorn(on = true): void {
+    if (!on) { this.wreath?.remove(); this.wreath = null; return }
+    if (this.wreath) return
+    const w = Math.max(150, this.w * 1.5)
+    this.wreath = this.g.add(garland(w), { parent: this.root, inert: true, y: -96, scale: 0 })
+    void this.wreath.to({ scale: 1 }, { d: 0.6, ease: 'elastic' })
+  }
+  /** Changes the face of one Rüstem (from the left), or of all. */
+  face(look: RustemLook | RustemLook[]): void {
+    this.drivers.forEach((b, i) => b.s.draw(b.part.art(Array.isArray(look) ? look[i] ?? look[0] : look)))
+  }
+  honk(o: { dur?: number; up?: number } = {}): void {
+    horn(this.g, this.d.id, Math.max(1, this.drivers.length), o)
+    this.drivers.forEach(b => void b.s.squash(0.2))
+  }
+  /** Its own little number: melons juggle or the bass plays, sirens flash and ladders grow, the chimney blows rings. */
+  trick(): void {
+    const { g } = this
+    if (this.d.id === 'lorry') { this.of('load').forEach((b, i) => { void b.s.hop(46 + i * 12, 0.4); void b.s.wobble(i ? 10 : -10) }); loadSound(g, this.d.load) }
+    if (this.d.id === 'fire') { [0, 0.18, 0.36].forEach((t, i) => { g.tone({ wave: 'triangle', from: i % 2 ? 620 : 830, to: i % 2 ? 830 : 620, dur: 0.18, vol: 0.12, delay: t }); g.tone({ wave: 'triangle', from: i % 2 ? 780 : 1046, to: i % 2 ? 1046 : 780, dur: 0.18, vol: 0.09, delay: t }) }); this.grow(1.35); g.after(0.5, () => this.grow(1)) }
+    if (this.d.id === 'tractor') {
+      for (const b of this.of('pipe')) { const s = this.root.scale, c = this.root; void b.s.squash(0.3); for (let i = 0; i < 3; i++) g.after(i * 0.13, () => { if (!c.removed) g.burst(c.x + b.x * s, c.y + (b.part.y - 78) * s, { n: 1, shape: 'bubble', colors: ['#fff'], gravity: -380, power: 20, size: 70 * s + 10, life: 1.2 }) }) }
+      g.sfx('pop', { pitch: 0.5 })
+    }
+    this.wheels.forEach(b => void b.s.hop(10, 0.25))
+  }
+  grow(k: number, d = 0.3): void { this.ladders.forEach(b => void b.s.to({ sy: k }, { d, ease: 'back' })) }
+  /** Wheels turned side-on, so that it can walk like a crab. */
+  edgeOn(on = true): void {
+    this.wheels.forEach((b, i) => void b.s.to({ sx: on ? 0.35 : 1 }, { d: 0.16, delay: i * 0.02, ease: 'back' }))
+    this.g.sfx('fren', { pitch: 1.3, vol: 0.5 })
+  }
+  /** Sideways hops to a place. Short ones scurry, long ones lumber, and the last wheel always comes late. */
+  async crab(to: Pt & { scale: number }, o: { sec?: number; alive?: () => boolean } = {}): Promise<boolean> {
+    const short = this.d.k < 0.5, step = short ? 0.11 : 0.26, sec = o.sec ?? (short ? 1.1 : 1.3), n = Math.max(1, Math.round(sec / step)), c = this.root
+    const x0 = c.x, y0 = c.y, s0 = c.scale
+    for (let i = 1; i <= n; i++) {
+      const t = i / n, last = this.wheels.at(-1)
+      void c.to({ scale: s0 + (to.scale - s0) * t, rot: (i % 2 ? 1 : -1) * (short ? 4 : 2.6) * (i === n ? 0 : 1) }, { d: step, ease: 'linear' })
+      if (last) this.g.after(step * 0.5, () => { if (!last.s.removed) void last.s.hop(short ? 14 : 20, step) })
+      await c.leap(x0 + (to.x - x0) * t, y0 + (to.y - y0) * t, { d: step, height: (short ? 20 : 42) * (s0 + (to.scale - s0) * t) })
+      this.g.note('wood', 62 + (i % 2) * 5 + (short ? 7 : 0), { vol: 0.5 })
+      if (o.alive && !o.alive()) return false
+    }
+    return true
+  }
+  dust(): void { const c = this.root; for (const s of [-1, 1]) this.g.burst(c.x + s * this.w * c.scale * 0.8, c.y, { n: 5, shape: 'dot', colors: ['#fff', '#EFE6D6', P.wallDark], power: 190, gravity: -60, angle: s > 0 ? -20 : -160, spread: 50, size: 24, life: 0.6 }) }
+  remove(): void { this.gone = true; this.root.remove() }
+}

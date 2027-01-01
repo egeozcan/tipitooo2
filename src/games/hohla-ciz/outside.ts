@@ -90,7 +90,6 @@ export class Outside {
       const a = (i / 16) * Math.PI * 2, b = ((i + 1) / 16) * Math.PI * 2, [p, q] = ROCKETS[i % ROCKETS.length]
       paint(c, [path(`M360 280L${360 + Math.cos(a) * 700} ${280 + Math.sin(a) * 700}L${360 + Math.cos(b) * 700} ${280 + Math.sin(b) * 700}Z`, i % 2 ? p : lighten(q, 0.1))], 0.82)
     }
-    paint(c, [ring(360, 280, 130, '#FFFDF7', 14, { alpha: 0.6 }), ring(360, 280, 250, '#FFFDF7', 14, { alpha: 0.5 })])
   }
   private stamp(b: Burst, alpha: number): void {
     const c = this.lit
@@ -137,7 +136,9 @@ export class Outside {
   }
   /** Bursts shine through the fog around them, too. */
   paintGlow(c: CanvasRenderingContext2D): void {
-    for (const b of this.bursts) this.burst(c, b, 0.3)
+    // The more there are, the fainter each one: the lines stay the brightest thing in the window.
+    const each = 0.3 * Math.min(1, 2.5 / this.bursts.length)
+    for (const b of this.bursts) this.burst(c, b, each)
     c.globalAlpha = 0.35
     for (const r of this.rockets) this.sparkle(c, r)
     c.globalAlpha = 1

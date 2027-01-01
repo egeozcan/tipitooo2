@@ -23,7 +23,6 @@ export class Trail {
     return piece
   }
   get last(): Piece | undefined { return this.pieces[this.pieces.length - 1] }
-  get length(): number { return this.pieces.length }
   /** How much of a piece lies on the floor, 0…1. */
   unroll(p: Piece, part: number): void { p.part = Math.max(0, Math.min(1, part)); this.draw(p) }
   pop(): void { this.pieces.pop()?.sprite.remove() }

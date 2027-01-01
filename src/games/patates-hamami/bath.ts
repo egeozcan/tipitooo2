@@ -35,7 +35,7 @@ export interface Rules {
 }
 
 interface RopeSpec { rule: RopeKind; hook: number }
-export const call = (r: RopeKind): string => (r.kind === 'pair' ? L.tellak.both : L.tellak[r.kind === 'not' ? 'without' : 'with'][r.a])
+const call = (r: RopeKind): string => (r.kind === 'pair' ? L.tellak.both : L.tellak[r.kind === 'not' ? 'without' : 'with'][r.a])
 
 /** The whole bathhouse: actors, ropes, spares, and the one machine that lets a gang fall. */
 export class Bath {

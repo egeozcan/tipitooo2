@@ -60,6 +60,15 @@ const PORTRAIT: Layout = {
   glow: { x: 350, y: 842 },
   rows: { back: 570, front: 860, backStep: 200, frontStep: 168 }, middle: 350, big: 1.5,
 }
-export const layoutOf = (g: Game): Layout => (g.portrait ? PORTRAIT : LANDSCAPE)
+
+/** On wide screens the beads at the top reach down to the dome, so the star windows move aside by this much. */
+const aside = (g: Game): number => Math.round(Math.max(0, Math.min(170, (g.view.w - 1000) / 2)))
+let moved = 0, landscape = LANDSCAPE
+export function layoutOf(g: Game): Layout {
+  if (g.portrait) return PORTRAIT
+  const by = aside(g)
+  if (by !== moved) { moved = by; landscape = { ...LANDSCAPE, windows: LANDSCAPE.windows.map(w => ({ x: w.x - by, y: w.y })) } }
+  return landscape
+}
 /** Half the width of a trapdoor. */
 export const HALF_DOOR = 51

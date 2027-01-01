@@ -12,6 +12,8 @@ export interface Places {
   tassel: Pt; tied: Pt
   booth: Pt; bed: Pt; check: Pt; guard: number
   window: Pt
+  /** Where the help card hangs: never in front of a hand. */
+  card: Spot
   loose: [Pt, Pt]
   leader: Spot; band: [Spot, Spot, Spot]
   /** The i-th of n pictures on the floor. */
@@ -25,7 +27,7 @@ const LANDSCAPE: Places = {
   frame: i => ({ x: 217 + i * 106, y: 138 }),
   tassel: { x: 78, y: 350 }, tied: { x: 78, y: 280 },
   booth: { x: 898, y: 612 }, bed: { x: 894, y: 606 }, check: { x: 822, y: 622 }, guard: 0.55,
-  window: { x: 902, y: 212 }, loose: [{ x: 240, y: 606 }, { x: 706, y: 612 }],
+  window: { x: 902, y: 212 }, card: { x: 898, y: 218, s: 1.08 }, loose: [{ x: 240, y: 606 }, { x: 706, y: 612 }],
   leader: { x: 412, y: 556, s: 0.8 }, band: [{ x: 192, y: 474, s: 0.42 }, { x: 628, y: 462, s: 0.42 }, { x: 728, y: 552, s: 0.42 }],
   picture: (i, n) => ({ x: 412 + (i - (n - 1) / 2) * 131, y: 634 }), hero: { x: 482, y: 604, s: 0.92 }, wings: [{ x: 214, y: 596, s: 0.46 }, { x: 318, y: 560, s: 0.42 }, { x: 652, y: 560, s: 0.42 }, { x: 742, y: 596, s: 0.46 }],
 }
@@ -35,7 +37,7 @@ const PORTRAIT: Places = {
   frame: i => ({ x: 154 + i * 97, y: 190 }),
   tassel: { x: 76, y: 325 }, tied: { x: 76, y: 290 },
   booth: { x: 606, y: 978 }, bed: { x: 603, y: 972 }, check: { x: 545, y: 984 }, guard: 0.55,
-  window: { x: 612, y: 372 }, loose: [{ x: 104, y: 926 }, { x: 256, y: 936 }],
+  window: { x: 612, y: 372 }, card: { x: 414, y: 896, s: 0.9 }, loose: [{ x: 104, y: 926 }, { x: 256, y: 936 }],
   leader: { x: 345, y: 752, s: 0.8 }, band: [{ x: 90, y: 690, s: 0.42 }, { x: 235, y: 430, s: 0.42 }, { x: 436, y: 412, s: 0.42 }],
   picture: i => ({ x: 88 + (i % 3) * 142, y: i < 3 ? 824 : 941 }), hero: { x: 348, y: 872, s: 1 }, wings: [{ x: 82, y: 938, s: 0.5 }, { x: 74, y: 796, s: 0.42 }, { x: 200, y: 786, s: 0.42 }, { x: 476, y: 786, s: 0.42 }],
 }

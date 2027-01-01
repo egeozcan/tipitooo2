@@ -40,7 +40,7 @@ export class Rope {
     this.line = g.add('', { parent: layer, inert: true })
     this.sprite = g.add(golden ? goldenMedallion() : medallion(rule), { parent: layer, hitRect: golden ? [-80, -112, 160, 200] : [-75, -112, 150, 196] })
     this.wheel = g.add(`<circle r="19" cy="4" fill="#2b2657" opacity=".16"/><circle r="18" fill="${P.brassDark}"/><circle r="14.500" fill="${golden ? P.gold : P.brass}"/><path d="M0 -10V10M-10 0H10" stroke="${P.brassDark}" stroke-width="4" stroke-linecap="round"/>`, { parent: layer, inert: true })
-    if (golden) { this.sprite.scale = WOUND; this.out.t = WOUND; }
+    if (golden) { this.sprite.scale = WOUND; this.out.t = WOUND }
     const finish = () => { this.pressed = false; this.want = 0; this.side = 0; calls.release(this) }
     this.drag = g.drag(this.sprite, {
       lift: 1, quiet: true, front: false, home: false,

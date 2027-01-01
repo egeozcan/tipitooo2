@@ -45,7 +45,7 @@ export class Finale implements Scene {
     })
     await new Promise<void>(done => { this.over = done })
     this.on = this.bellLit = false; stopTick()
-    out.lightEverything(); snd.burst(true); g.sfx('oooo'); this.look()
+    out.lightEverything(); void g.tween(glass, { opacity: 0.58 }, { d: 0.8 }); snd.burst(true); g.sfx('oooo'); this.look()
     await g.wait(0.9)
     this.postmark()
     await g.wait(1.5)

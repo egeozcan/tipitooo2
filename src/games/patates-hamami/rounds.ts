@@ -142,10 +142,12 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
     over = true; bath.live = false
     bath.clearQueue(); bath.cancelHover()
     // Tipi may finish the sentence; then Tellak has the last word.
-    for (let i = 0; i < 8 && (g.isTalking || !empty()); i++) await g.wait(0.1)
+    for (let i = 0; i < 5 && (g.isTalking || !empty()); i++) await g.wait(0.1)
     for (const p of bath.crew) p.after(p.door * 0.07, () => { p.mood('joy'); void p.sprite.hop(34, 0.4) })
     void tellak.pat()
-    await g.cheer(L.tellak.done)
+    // The steam may already roll in over his last word.
+    void g.cheer(L.tellak.done)
+    await g.wait(0.75)
     done({ star: star === 'won', helped })
   }
   const stopWatching = g.tick((_, now) => {
@@ -218,7 +220,7 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
   }
 
   if (index === 2) for (const p of loners) p.after(0.7, () => p.puzzled())
-  void g.instruct(line)
+  void g.instruct(line, { queue: true })
   bath.live = true
   return result
 }

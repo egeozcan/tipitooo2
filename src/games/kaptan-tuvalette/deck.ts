@@ -28,7 +28,7 @@ export const COSTUMES: readonly Costume[] = ['wig', 'curls', 'square', 'tube']
 export const costumeOf = (left: number): Costume => (left >= 3 ? 'wig' : left === 2 ? 'curls' : left === 1 ? 'square' : 'tube')
 
 /** Open links only. An occupied cabin counts: its doors are open, it just doesn't let anybody through. */
-export const neighbours = (d: Deal, r: RoomId): RoomId[] =>
+const neighbours = (d: Deal, r: RoomId): RoomId[] =>
   LINKS.filter(l => l.includes(r) && !d.shut.includes(linkKey(...l))).map(([a, b]) => (a === r ? b : a))
 export const exits = (d: Deal, r: RoomId): Place[] =>
   !d.looShut && (r === 'A1' || (r === 'B3' && d.pipe)) ? [...neighbours(d, r), 'loo'] : neighbours(d, r)

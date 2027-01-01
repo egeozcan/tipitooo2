@@ -30,7 +30,7 @@ export function setLimb(h: Hall, st: Statue, part: Part, n: Notch, quiet = false
   })
 }
 /** A golden limb goes straight back, chin up. */
-export function swingBack(h: Hall, st: Statue, part: Part): void {
+function swingBack(h: Hall, st: Statue, part: Part): void {
   const { g } = h, { fig } = st, n = st.notch[part]
   void g.tween(fig, part === 'leg' ? { footX: FEET[n].x, footY: FEET[n].y } : { [part]: n }, { d: 0.5, ease: 'elastic' })
   g.after(0.07, () => g.sfx('tok'))
