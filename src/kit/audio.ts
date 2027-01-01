@@ -8,7 +8,7 @@ const packs = new Map<string, Promise<AudioBuffer | null>>()
 const ready = new Map<string, AudioBuffer>()
 
 let ctx: AudioContext | null = null
-let master: GainNode, sfxBus: GainNode, musicBus: GainNode, voiceBus: GainNode
+let master: GainNode, sfxBus: GainNode, musicBus: GainNode, voiceBus: GainNode, musicGate: GainNode
 let noiseBuf: AudioBuffer
 /** Tests run silently. */
 export const audioOff = new URLSearchParams(location.search).has('dev')
@@ -26,7 +26,8 @@ function ensure(): AudioContext | null {
   master.connect(comp).connect(ctx.destination)
   sfxBus = ctx.createGain(); musicBus = ctx.createGain(); voiceBus = ctx.createGain()
   sfxBus.gain.value = 0.85; voiceBus.gain.value = 1.25
-  for (const b of [sfxBus, musicBus, voiceBus]) b.connect(master)
+  musicGate = ctx.createGain(); musicBus.connect(musicGate)
+  for (const b of [sfxBus, musicGate, voiceBus]) b.connect(master)
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
   const d = noiseBuf.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -98,6 +99,14 @@ export function duck(sec: number): void {
   g.cancelScheduledValues(t)
   g.setTargetAtTime(0.16, t, 0.08)
   g.setTargetAtTime(0.5, t + sec, 0.35)
+}
+
+/** How loud a game wants its music right now: 1 = normal, 0 = silent. Separate from the music switch and from ducking. */
+export function musicLevel(level: number, sec = 0.4): void {
+  if (!ctx) return
+  const g = musicGate.gain, t = ctx.currentTime
+  g.cancelScheduledValues(t)
+  g.setTargetAtTime(Math.max(0, Math.min(1.5, level)), t, Math.max(0.01, sec / 3))
 }
 
 // ------------------------------------------------------------------------------------ building blocks

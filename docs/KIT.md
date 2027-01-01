@@ -136,11 +136,12 @@ While `fn` returns `null` the hand disappears and the waiting time starts again.
 - `g.music('calm' | 'bouncy' | 'silly' | 'sneaky' | 'dreamy' | 'sea' | 'market' | 'kitchen' | 'parade' | 'night' | Song | null)`: quiet, generated, ducks under the voice.
   If the game itself makes music, stop it or use a drums-only `Song`. A background tune that you play yourself with `g.note` needs `music: true`: then the
   music switch silences it and it ducks under the voice. Notes that answer the child's touch don't, because they are the game.
+- `g.musicLevel(0.3, sec?)`: make the music quieter for a while (listening, careful steering, a tense moment), `1` brings it back.
 
 ## Effects, time, chance, memory
 
 - `g.burst(x, y, { n, colors, shape: 'paper'|'dot'|'star'|'heart'|'drop'|'bubble'|'leaf'|'note', power, gravity, life, size, angle, spread })`, `g.confetti()`, `g.fx.ring(x, y, r, color)`.
-- `g.wait(sec)`, `g.after(sec, fn)`, `g.every(sec, fn)`, `g.tick((dt, now) => …)`; the last three return a cancel function. **Seconds everywhere.** Scale all movement by `dt`.
+- `g.wait(sec)`, `g.until(() => condition)`, `g.after(sec, fn)`, `g.every(sec, fn)`, `g.tick((dt, now) => …)`; the last three return a cancel function. **Seconds everywhere.** Scale all movement by `dt`.
 - `g.rnd.int(a, b)` (inclusive) `.float(a, b) .pick(list) .shuffle(list) .sample(list, n) .chance(p)`. Seeded in tests: never use `Math.random`.
 - `g.save(key, value)` / `g.load(key, fallback)`.
 

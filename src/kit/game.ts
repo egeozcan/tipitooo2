@@ -210,6 +210,8 @@ export class Game {
 
   /** `await g.wait(0.5)` (seconds). Never resolves after the game was left. */
   wait = (sec: number): Promise<void> => this.clock.wait(sec)
+  /** Resolves on the first frame on which `fn` returns true. Never resolves after the game was left. */
+  until = (fn: () => boolean): Promise<void> => new Promise(done => { const off = this.clock.tick(() => { if (fn()) { off(); done() } }) })
   after = (sec: number, fn: () => void): (() => void) => this.clock.after(sec, fn)
   every = (sec: number, fn: () => void): (() => void) => this.clock.every(sec, fn)
   tick = (fn: (dt: number, now: number) => void): (() => void) => this.clock.tick(fn)
@@ -364,6 +366,7 @@ export class Game {
   noise = audio.noise
   steady = audio.steady
   music = audio.music
+  musicLevel = audio.musicLevel
 
   // ------------------------------------------------------------------ reward
 
@@ -408,6 +411,7 @@ export class Game {
     voice.hush()
     audio.stopSteadies()
     audio.music(null)
+    audio.musicLevel(1)
     this.layoutFns.clear()
   }
 }
