@@ -52,7 +52,7 @@ export function landingPlan(g: Game, tiny: boolean): LandingPlan {
   const p = g.portrait
   const big = p ? around(350, 540, 450, 720) : around(500, 350, 440, 580), reach = grow(big, 40)
   const common = p
-    ? { reach, floor: 900, mat: { x: 350, y: 945 }, feet: { x: 350, y: 936, scale: 1.38 }, drum: { x: 560, y: 640 }, low: { x: 600, y: 908 }, high: { x: 676, y: 775 }, hatch: around(350, 84, 176, 106), bell: { x: 62, y: 560 }, basket: { x: 200, y: 300 } }
+    ? { reach, floor: 900, mat: { x: 350, y: 945 }, feet: { x: 350, y: 936, scale: 1.38 }, drum: { x: 560, y: 640 }, low: { x: 600, y: 908 }, high: { x: 676, y: 775 }, hatch: around(350, 92, 176, 96), bell: { x: 62, y: 560 }, basket: { x: 200, y: 300 } }
     : { reach, floor: 640, mat: { x: 500, y: 668 }, feet: { x: 500, y: 664, scale: 1.1 }, drum: { x: 708, y: 440 }, low: { x: 805, y: 610 }, high: { x: 920, y: 480 }, hatch: around(850, 330, 150, 150), bell: { x: 190, y: 400 }, basket: { x: 205, y: 250 } }
   if (tiny) {
     return p

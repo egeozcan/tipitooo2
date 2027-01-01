@@ -213,7 +213,8 @@ export const waiting = (h: House): House['scene'] => ({
  */
 export async function celebrate(h: House, how: Outcome, line = true): Promise<void> {
   const { g, voice } = h
-  h.scene = { next: () => null }
+  // The sofa stays as it is while everybody is happy: it shows the number that has just been found.
+  h.scene = { next: () => null, max: () => h.sofa.n, mute: true }
   h.snd.cuk()
   h.faces()
   h.seated.forEach((p, i) => { void p.sp.squash(0.16); h.sofa.bounceCushion(i % h.sofa.n) })

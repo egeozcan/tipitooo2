@@ -40,7 +40,7 @@ export class Door {
     this.flap = g.add('', inLeaf)
     this.shade = g.add('', { ...inLeaf, alpha: 0 })
     this.ear = g.add(ear(ROLES[o.who].skin), { ...inLeaf, scale: 0 })
-    this.row = new BumpRow(g, o.kind === 'tiny' ? o.under : this.swing, { color: o.kind === 'tiny' ? o.wall : o.color, width: 370, wall: o.kind === 'tiny' })
+    this.row = new BumpRow(g, o.kind === 'tiny' ? o.under : this.swing, { color: o.kind === 'tiny' ? o.wall : o.color, width: 370, dents: o.kind === 'tiny' || o.kind === 'glass' })
     this.blinkOff = g.every(2.7, () => { if (this.eye.sy > 0.9 && g.rnd.chance(0.75)) this.blink() })
   }
   layout(plan: LandingPlan): void {
