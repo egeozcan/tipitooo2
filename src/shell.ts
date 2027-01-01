@@ -1,7 +1,7 @@
 import { loadPack, sfx, unlock } from './kit/audio'
 import { tipi, type TipiPose } from './kit/art'
 import { Game, type GameStart } from './kit/game'
-import { onSettings, settings, stickers } from './kit/store'
+import { onSettings, settings, stickers, store } from './kit/store'
 import { cut } from './kit/svg'
 import { C } from './kit/color'
 import type { GameMeta, VoiceName } from './kit/types'
@@ -80,10 +80,13 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
       onTipi: setPose,
       onFinish: g => celebrate(g),
     }))
+    // Whoever could not keep up once gets coarser canvases from the next game on.
+    if (store.get('slow', false)) g.paperShare = 0.6
+    else g.every(3, () => { if (g.slow && g.clock.now > 8) store.set('slow', true) })
     if (DEV) {
       const speed = Number(params.get('speed') ?? 1)
       g.clock.speed = speed
-      g.paperShare = Number(params.get('paper') ?? 1)
+      if (params.has('paper')) g.paperShare = Number(params.get('paper'))
       exposeDev(g, params.get('clock') === 'manual')
     }
     if (params.get('clock') !== 'manual' || !DEV) g.clock.start()

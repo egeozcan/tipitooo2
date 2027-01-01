@@ -50,6 +50,8 @@ export class Clock {
   dead = false
   /** True while the screen is being laid out anew: a sprite that is placed now must not go on to where it was heading. */
   relaying = false
+  /** Seconds between two real frames, averaged over the last second or two. */
+  pace = 1 / 60
   private raf = 0
   private last = 0
   private tweens: Tween[] = []
@@ -62,7 +64,8 @@ export class Clock {
       if (this.dead) return
       this.raf = requestAnimationFrame(frame)
       // A long gap (tab in the background, slow device) becomes one short frame rather than a jump.
-      const real = Math.min(0.05, Math.max(0, (t - this.last) / 1000))
+      const gap = Math.max(0, (t - this.last) / 1000), real = Math.min(0.05, gap)
+      if (gap < 0.3) this.pace += (gap - this.pace) * 0.025
       this.last = t
       // Under test speed-up, advance in several normal-sized steps so physics stays stable.
       const steps = Math.max(1, Math.ceil(this.speed))

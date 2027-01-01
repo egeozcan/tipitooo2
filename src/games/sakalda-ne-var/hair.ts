@@ -61,7 +61,8 @@ export class Hair {
   private inner = new Path2D(); private innerHair = new Path2D()
   private locks: { layer: number; path: Path2D }[] = []
 
-  constructor(g: Game) {
+  constructor(private game: Game) {
+    const g = game
     for (let s = 0; s < STRANDS; s++) {
       const short = s >= LONG, u = short ? ((s - LONG + 0.5) / SHORT) * 1.84 - 0.92 : (s / (LONG - 1)) * 2 - 1
       const root = -12 - 50 * Math.abs(u) ** 1.5, end = tipY(u * 310) + (hash(s, 1) - 0.5) * 26
@@ -242,7 +243,7 @@ export class Hair {
     if (this.curtain || t || this.tug || this.glow) energy = 1e9
     this.moving = energy > 500 ? 1 : this.moving * 0.9
     // At rest the beard only sways, and a third of the frames is enough for that.
-    if (this.moving > 0.02 || this.frames++ % 3 === 0) this.draw()
+    if (this.frames++ % (this.moving <= 0.02 ? 3 : this.game.slow ? 2 : 1) === 0) this.draw()
   }
   private springs(h: number): number {
     const { tremble: t, tug, curtain } = this

@@ -188,7 +188,9 @@ export class Game {
   add(markup: string, o: SpriteOpts & { layer?: 'back' | 'main' | 'front'; parent?: Element | Sprite } = {}): Sprite {
     return new Sprite(this.clock, o.parent ?? this.layers[o.layer ?? 'main'], markup, o)
   }
-  /** Every `paper` gets this share of its pixels. Less than 1 is coarser and faster. */
+  /** The device shows fewer than 24 frames a second at the moment: leave out what nobody misses, e.g. paint a big canvas only in every second frame. */
+  get slow(): boolean { return this.clock.pace > 0.042 }
+  /** Every `paper` gets this share of its pixels: 1, or less on a device that has been slow before. Use it for canvases of your own, too. */
   paperShare = 1
   /** A canvas between the `back` and `main` layers, for painting. `res` = pixels per unit (default 1.5). */
   paper(w: number, h: number, o: { x?: number; y?: number; scale?: number; res?: number } = {}): Paper {
