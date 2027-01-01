@@ -10,7 +10,7 @@ const sounds = import.meta.glob<Record<string, { like?: string }>>('./games/*/so
 
 const rank = (id: string) => { const i = (order as string[]).indexOf(id); return i < 0 ? 999 : i }
 const dev = new URLSearchParams(location.search).has('dev')
-export const games: GameMeta[] = Object.values(metas).filter(m => dev || !m.id.startsWith('_')).sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id))
+export const games: GameMeta[] = Object.values(metas).filter(m => m?.id).filter(m => dev || !m.id.startsWith('_')).sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id))
 export const findGame = (id: string): GameMeta | undefined => games.find(g => g.id === id)
 export const loadStart = (id: string): Promise<GameStart> => {
   const f = starts[`./games/${id}/index.ts`]

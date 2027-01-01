@@ -8,7 +8,7 @@
 //   await t.drag([{x: 200, y: 300}, {x: 640, y: 420}])
 //   await t.shot('after-drag')       // .shots/my-game/after-drag.png
 //   console.log(await t.state(), t.errors); await t.close()
-import { mkdirSync, rmSync } from 'node:fs'
+import { mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 
@@ -26,6 +26,12 @@ async function boot() {
   if (server) return
   const { createServer } = await import('vite')
   const cacheDir = join(ROOT, `.vite-${process.pid}`)
+  // Remove what scripts left behind that were killed.
+  for (const f of readdirSync(ROOT)) {
+    const pid = /^\.vite-(\d+)$/.exec(f)?.[1]
+    if (!pid) continue
+    try { process.kill(+pid, 0) } catch (e) { if (e.code === 'ESRCH') rmSync(join(ROOT, f), { recursive: true, force: true }) }
+  }
   server = await createServer({
     root: ROOT, configFile: join(ROOT, 'vite.config.ts'), logLevel: 'error', cacheDir,
     server: { port: 20000 + (process.pid % 20000), strictPort: false, hmr: false, watch: null, host: '127.0.0.1' },

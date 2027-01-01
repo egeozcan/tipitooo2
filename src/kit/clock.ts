@@ -48,6 +48,8 @@ export class Clock {
   /** Test hook: how much faster than real time everything runs. */
   speed = 1
   dead = false
+  /** True while the screen is being laid out anew: a sprite that is placed now must not go on to where it was heading. */
+  relaying = false
   private raf = 0
   private last = 0
   private tweens: Tween[] = []

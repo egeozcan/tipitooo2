@@ -50,6 +50,7 @@ x −700…1700, y −700…1700, or use `g.view`. Everything the child needs st
 On a phone 110 units are about 8 mm: that is the minimum size of anything touchable.
 
 - `g.onLayout(fn)` runs `fn` now and after every change of size or orientation. **Reposition from state; never reset progress.**
+  A sprite that you place there with `at()` while it is moving or leaping stays at the new place; its movement ends and its promise resolves.
   Skip a sprite with `sprite.held`. A sprite that is mid-tween gets `stop()`ped or re-targeted by you.
 - `g.pos(landscape, portrait)` picks a value for the current orientation.
 - `g.background(markup | g => markup)`, `g.defs(markup)` (gradients, clip paths; ids start with the game id).

@@ -36,10 +36,14 @@ export function staticCheck() {
     if (!kitNames.includes(v.like)) bad.push(`sounds.json ${k}: "like" must be one of ${kitNames.join(' ')}`)
   }
   let tsc = ''
-  const cache = join(ROOT, `node_modules/.cache/tsc-${id}.json`) // one per game, so that parallel checks don't share a file
-  try { execFileSync('npx', ['tsc', '--noEmit', '--incremental', '--tsBuildInfoFile', cache, '--pretty', 'false'], { cwd: ROOT, encoding: 'utf8' }) } catch (e) { tsc = e.stdout ?? '' }
-  const mine = tsc.split('\n').filter(l => l.startsWith(relative(ROOT, dir) + '/'))
+  // Only this game and the kit: one syntax error anywhere makes tsc hide all type errors, so a half-written neighbour must stay out.
+  const cache = join(ROOT, 'node_modules/.cache'), conf = join(cache, `tsconfig-${id}.json`), own = relative(ROOT, dir)
+  mkdirSync(cache, { recursive: true })
+  writeFileSync(conf, JSON.stringify({ extends: '../../tsconfig.json', compilerOptions: { incremental: true, tsBuildInfoFile: `tsc-${id}.json` }, include: ['../../src/*.ts', '../../src/kit', `../../${own}`] }))
+  try { execFileSync('npx', ['tsc', '-p', conf, '--pretty', 'false'], { cwd: ROOT, encoding: 'utf8' }) } catch (e) { tsc = e.stdout || String(e.stderr || e.message) }
+  const found = tsc.split('\n').filter(l => /error/i.test(l)), mine = found.filter(l => l.startsWith(own + '/'))
   if (mine.length) bad.push('type errors:\n    ' + mine.slice(0, 15).join('\n    '))
+  else if (found.length) bad.push('the type check failed outside this game (try again in a minute):\n    ' + found.slice(0, 5).join('\n    '))
 }
 async function lines() {
   const mod = await import(join(dir, 'lines.ts')), all = new Set()

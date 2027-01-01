@@ -152,7 +152,9 @@ export class Game {
     this.hideGhost()
     this.measure()
     if (this.bgFn) this.background(this.bgFn)
+    this.clock.relaying = true
     for (const fn of [...this.layoutFns]) { try { fn() } catch (e) { reportError(e) } }
+    this.clock.relaying = false
     for (const p of this.papers) p.apply()
   }
   toStage(clientX: number, clientY: number): Pt {

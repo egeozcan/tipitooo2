@@ -106,7 +106,10 @@ export class Sprite {
   set touchable(v: boolean) { v ? this.el.removeAttribute('pointer-events') : this.el.setAttribute('pointer-events', 'none') }
 
   /** Jump to a position. */
-  at(x: number, y: number): this { this._x = x; this._y = y; this.apply(); return this }
+  at(x: number, y: number): this {
+    if (this.clock.relaying) { this.endLeap(); this.clock.stop(this, ['x', 'y']) }
+    this._x = x; this._y = y; this.apply(); return this
+  }
   /** Tween position, `rot`, `scale`, `sx`, `sy` or `alpha`. Resolves when it arrives. */
   to(goal: SpriteGoal, o: TweenOpts = {}): Promise<void> {
     if (goal.x != null || goal.y != null) this.endLeap()
