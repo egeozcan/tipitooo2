@@ -109,7 +109,7 @@ export class Cat {
   get riding(): boolean { return this.where === 'engine' || (this.where === 'arm' && this.up) }
   get at(): number { return this.cell }
   private road(): Pt { const q = geo(this.g); return { x: this.street.x(this.cell + 0.5), y: this.kerb ? q.top - 6 : q.mid + 26 * q.print } }
-  private seat(): Pt { return this.roller.point(-118 - geo(this.g).engine / 2, -70) }
+  private seat(): Pt { return this.roller.point(-118 - geo(this.g).engine / 2 + (this.g.portrait ? 26 : 0), -70) }
   /** The machine's folding arm puts her on the engine. She sleeps on. */
   lift(): void { if (!this.riding) this.swing(true) }
   /** She comes along to this cell of the next road. */

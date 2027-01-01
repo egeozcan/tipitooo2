@@ -39,6 +39,7 @@ export class Finale implements Scene {
     const { w } = this, { roller } = w
     roller.rebuild(3); roller.max = 3
     for (const s of [0, 1]) w.jumpIn(s, 'terlik')
+    void w.g.instruct(L.tipi.push, { silent: true })
     const over = new Promise<void>(r => { this.ended = r })
     void this.arrive()
     await over
@@ -108,6 +109,7 @@ export class Finale implements Scene {
     return row.length ? { tap: street.middle(row[this.sung % row.length]) } : null
   }
   private sung = 0
+  handOnly(): boolean { return ['stopping', 'wonder', 'closing'].includes(this.stage) }
   grabbed(): boolean {
     const { w } = this, { roller } = w
     if (this.stage === 'arriving') { this.arrival.skip(); return false }
@@ -230,6 +232,7 @@ export class Finale implements Scene {
     const left = this.stop!
     w.memory.addFinale(Array.from({ length: 5 }, (_, i): Saved => street.at(left + 1 + i).mark ?? null))
     this.stage = 'play'
+    void g.instruct(L.tipi.faces, { silent: true })
     g.after(1.6, () => { if (!this.faces) void g.showHint() })
     const off = g.tick(dt => { if (g.input.busy) return; this.quiet += dt; if (this.quiet > (this.faces < 5 ? 6 : 3.5)) { off(); void this.close(m) } })
   }

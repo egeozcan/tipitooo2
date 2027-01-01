@@ -22,6 +22,7 @@ export const L = {
     rope: 'İpi çek, Başkan gelsin!',
     stuck: 'Eyvah, Başkan yapıştı!',
     runaway: 'Ne bulursan at silindire!',
+    faces: 'Yüzlere dokun bakalım!',
     cat: 'Kedi Hanım da imzasını attı!',
     street: 'Bak, senin yolun yerinde duruyor!',
   },

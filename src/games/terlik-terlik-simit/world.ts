@@ -26,6 +26,8 @@ export interface Scene extends Partial<RollerEvents> {
   domeTouched?(): void
   /** Show where the next move is; the ghost hand does the rest. `waiting`: nobody asked, it has only been quiet for long. */
   point?(waiting: boolean): void
+  /** A tap on Tipi only brings the hand: nobody may be talked over now. */
+  handOnly?(): boolean
   /** Still nothing: do a little of it for the child. */
   nudge?(): void
   /** A finger beside everything that can be touched, and a print that was touched. */
@@ -123,7 +125,7 @@ export class World {
     g.tap(this.barrier.root, () => { this.touch(); this.barrier.boing() })
     this.street.onNeighbour = () => this.touch()
     g.surface({ down: p => this.ground(p) })
-    g.onHelp(() => { this.still = 0; this.asked++; this.scene.point?.(false); return false })
+    g.onHelp(() => { this.still = 0; this.asked++; this.scene.point?.(false); if (!this.scene.handOnly?.()) return false; void g.showHint(); return true })
   }
   /** PAT! */
   private impact(cell: number, load: Load | null): void {

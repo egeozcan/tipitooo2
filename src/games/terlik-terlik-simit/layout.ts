@@ -36,6 +36,6 @@ const PORTRAIT: Geo = {
   cell: 58, print: 0.74, top: 715, bottom: 845, front: 862, far: 684, mid: 780, hub: 605, engine: 55,
   house: 240, houseX: 84, winTop: 180, winBottom: 320, roof: 104, board: 118,
   tray: { y: 926, scale: 0.88, three: [170, 350, 530], four: [95, 265, 435, 605] },
-  lamp: 490, rope: { x: 448, y: 298, from: 148 }, chalk: 0, mayor: { feet: 727, scale: 1, arrive: 372, land: 545 }, ribbon: 650,
+  lamp: 490, rope: { x: 448, y: 298, from: 148 }, chalk: 0, mayor: { feet: 727, scale: 1, arrive: 372, land: 528 }, ribbon: 650,
 }
 export const geo = (g: Game): Geo => g.pos(LANDSCAPE, PORTRAIT)

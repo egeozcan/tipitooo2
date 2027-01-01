@@ -22,6 +22,8 @@ export class Round implements Scene {
   private stopped = -1
   private braking = false
   private wrongHere = false
+  /** How often the machine has been pushed on although the hole in front of it is still empty. */
+  private begged = 0
   /** The empty hole has to be asked for aloud at the next stop. */
   private askAloud = true
   private finished: () => void = () => {}
@@ -55,7 +57,7 @@ export class Round implements Scene {
   private refresh(): void {
     const { w } = this, needs: Need[] = [], loads = [...w.roller.loads]
     for (let n = this.need(); n; n = needOf(this.task.unit, loads, this.offset, w.roller.done)) { needs.push(n); loads[n.slot] = n.kind }
-    w.tray.wanted = new Set(this.tries >= 2 && this.state === 'open' ? needs.map(n => n.kind) : [])
+    w.tray.wanted = new Set(this.state !== 'open' ? [] : (this.tries >= 2 ? needs : this.begged >= 2 ? needs.slice(0, 1) : []).map(n => n.kind))
     if (!needs.length) void w.g.instruct(L.tipi.push, { silent: true })
   }
 
@@ -81,6 +83,7 @@ export class Round implements Scene {
     const { w } = this
     makeWay(w, cell)
     if (cell === this.stopped) { this.stopped = -1; this.wrongHere = false }
+    this.begged = 0
     w.glow.off()
     this.refresh()
   }
@@ -105,13 +108,16 @@ export class Round implements Scene {
     this.braking = true
     // Stopping is part of this drum and never counts. Only an object that the child has put in here and that is wrong does.
     if (this.wrongHere) { this.tries++; this.wrongHere = false; this.askAloud = true }
-    else if (this.stopped === cell && !roller.slots[slot]) g.miss()
+    else if (this.stopped === cell && !roller.slots[slot]) { g.miss(); this.begged++ }
     this.stopped = cell
     if (roller.slots[slot]) w.sendHome(slot)
     // Once said, the squeaking brake and the glowing hole ask for themselves until something goes wrong.
     if (first) void g.instruct(L.tipi.swap)
     else { void g.instruct(L.tipi.empty, { silent: !this.askAloud }); this.askAloud = false }
     w.glow.show(slot, roller.origin + cell, 2.2)
+    // Whoever only ever pushes gets the jiggle after two tries, too, and after four the object itself.
+    const need = this.begged >= 4 ? this.need() : null
+    if (need) { this.begged = 0; this.helped = true; w.jumpIn(need.slot, need.kind) }
     void this.rescue()
   }
 
@@ -144,7 +150,10 @@ export class Round implements Scene {
     w.sluice.lift(0.045)
     await show.wait(0.3)
     for (let i = 0; i < odd && !show.skipped; i++) { street.fill(first + i, i); await show.wait(0.11) }
-    await this.gulp(first + odd, unitAt(task.unit, OLD + odd - 1), show)
+    // The colour of the last paint that has flowed; a hop has none.
+    let k = OLD + odd - 1
+    while (k > 0 && !unitAt(task.unit, k)) k--
+    await this.gulp(first + odd, unitAt(task.unit, k), show)
     for (let i = odd - 1; i >= 0; i--) { street.drain(first + i); await show.wait(0.05) }
     w.sluice.lift(0)
     w.barrier.boing(true); w.dudu.show({ mouth: 'speak' }, 0.5); roller.steam(10, 200)

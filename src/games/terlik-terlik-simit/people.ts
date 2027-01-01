@@ -66,13 +66,15 @@ function mayorFace({ mood, look }: Pick<MayorLook, 'mood' | 'look'>): string {
   return `<circle cx="-37" cy="4" r="8" fill="${C.pink}" opacity=".8"/><circle cx="37" cy="4" r="8" fill="${C.pink}" opacity=".8"/>` + parts[0] + parts[1] +
     `<g class="tache" transform="translate(0 7) scale(.88)">${cut.path(MOUSTACHE, '#5A3527', { sh: 3 })}${line('M-38 4Q-24 -4 -10 6M38 4Q24 -4 10 6', '#7C5140', 3.5)}</g>`
 }
-/** The mayor, 220 high, feet on 0,0: an egg in a navy suit. */
-export function mayorArt(pose: MayorPose, mood?: MayorLook['mood']): string {
+/** The mayor, 220 high, feet on 0,0: an egg in a navy suit. `steep`: he holds the scissors downwards. */
+export function mayorArt(pose: MayorPose, mood?: MayorLook['mood'], steep = false): string {
   const p = POSES[pose], k = 1 + (p.swell ?? 0) * 0.1, sh = 52 * k
   const arm = (s: number, a: [number, number, number, number]) => cut.stroke(`M${s * sh} -76L${s * sh + a[0]} ${-76 + a[1]}L${s * sh + a[2]} ${-76 + a[3]}`, P.navyDark, 17, { sh: 3 }) +
     cut.circle(s * sh + a[2], -76 + a[3], 11, C.snow, { sh: 3 })
   const hand = { x: sh + p.right[2], y: -76 + p.right[3] }
-  const scissors = { none: '', shoulder: `<g transform="translate(${hand.x + 3} ${hand.y - 18}) rotate(-78)">${scissorsArt(4)}</g>`, open: `<g transform="translate(${hand.x + 26} ${hand.y - 2}) rotate(12)">${scissorsArt(20)}</g>`, shut: `<g transform="translate(${hand.x + 26} ${hand.y - 2}) rotate(12)">${scissorsArt(1)}</g>` }[p.scissors]
+  // Upright there is no room beside him: the blades point down at the bow.
+  const held = steep ? `translate(${hand.x + 9} ${hand.y + 18}) rotate(62) scale(.8)` : `translate(${hand.x + 26} ${hand.y - 2}) rotate(12)`
+  const scissors = { none: '', shoulder: `<g transform="translate(${hand.x + 3} ${hand.y - 18}) rotate(-78)">${scissorsArt(4)}</g>`, open: `<g transform="${held}">${scissorsArt(20)}</g>`, shut: `<g transform="${held}">${scissorsArt(1)}</g>` }[p.scissors]
   const shoe = (s: number) => `<g class="foot${s > 0 ? 'R' : 'L'}">${cut.path(`M${s * 8} -20H${s * 26}V-12C${s * 42} -12 ${s * 46} -6 ${s * 46} 0H${s * 8}Z`, '#9A3F35', { sh: 3 })}<path d="M${s * 7} -3H${s * 47}V2H${s * 7}Z" fill="${C.ink}"/></g>`
   return shoe(-1) + shoe(1) + `<g transform="rotate(${p.tilt ?? 0} 0 -14)">` +
     cut.path(`M0 -168C34 -168 ${56 * k} -118 ${60 * k} -76C${62 * k} -34 38 -14 0 -14C-38 -14 ${-62 * k} -34 ${-60 * k} -76C${-56 * k} -118 -34 -168 0 -168Z`, P.navy) +
