@@ -1,5 +1,5 @@
 import type { Move, Pt } from '../../kit'
-import { costumeOf, exits, ROOMS, wayTo, type Costume, type Deal, type Place, type RoomId } from './deck'
+import { costumeOf, exits, linkKey, LINKS, ROOMS, wayTo, type Costume, type Deal, type Place, type RoomId } from './deck'
 import { ARROW, dirOf, floorOf, inside, type Dir } from './layout'
 import { L } from './lines'
 import { foamHand } from './paper'
@@ -89,6 +89,8 @@ export class Voyage implements Hands {
   /** Rooms whose print is on the paper: those it was still pulled out of. */
   prints(): Theme[] { return (this.deal.feast ? this.route : this.route.slice(0, this.deal.size)).map(r => this.w.themes[r]) }
   private open(): Place[] { return exits(this.deal, this.at) }
+  /** Rooms next door behind a shut door or hatch. */
+  private shut(): RoomId[] { return LINKS.filter(l => l.includes(this.at) && this.deal.shut.includes(linkKey(...l))).map(([a, b]) => (a === this.at ? b : a)) }
   private back(): RoomId | null { return !this.deal.feast && this.route.length > 1 ? this.route[this.route.length - 2] : null }
 
   // ---------------------------------------------------------------- where the roll is
@@ -164,6 +166,8 @@ export class Voyage implements Hands {
     const beyond: Place | null = thing.kind === 'loo' ? 'loo' : thing.kind === 'room' ? thing.room : thing.kind !== 'pipe' ? null : this.at === 'B3' ? 'loo' : thing.mouth ? 'B3' : null
     const exit = open.find(e => inside(q, ship.exit(this.at, e))) ?? open.find(e => e === beyond)
     if (exit) { this.go(exit); return }
+    const shut = this.shut().find(r => inside(q, ship.exit(this.at, r)))
+    if (shut) { this.rap(shut); return }
     switch (thing.kind) {
       case 'room': ship.perform(thing.room); break
       // Whoever is curious about the pipe is on to something: that must not call for help, which leads away from it.
@@ -178,6 +182,15 @@ export class Voyage implements Hands {
       case 'sea': g.sfx('splash', { vol: 0.5 }); g.burst(p.x, p.y, { n: 9, shape: 'drop', colors: ['#fff', '#8FC4E6'], power: 300, angle: -90, spread: 70, size: 18 }); break
       case 'sky': g.burst(p.x, p.y, { n: 5, shape: 'paper', colors: ['#fff'], power: 160, gravity: 90, size: 14 })
     }
+  }
+  /** A tap on a shut door: it answers itself, and the roll looks that way. */
+  private rap(r: RoomId): void {
+    const { g, ship, roll } = this.w, { l } = ship
+    ship.rattle(this.at, r)
+    g.sfx('thud', { pitch: 1.6, vol: 0.5 }); g.sfx('creak', { pitch: 1.4, vol: 0.35 })
+    roll.feel('squint', 0.5)
+    const a = ARROW[dirOf(l, this.at, r)]
+    void g.tween(this.lean, { x: a.x * 12, y: a.y * 8 }, { d: 0.1 }).then(() => g.tween(this.lean, { x: 0, y: 0 }, { d: 0.25 }))
   }
   /** Takes the open exit nearest to the push, or bumps into whatever is there. */
   private shove(v: Pt): void {
@@ -209,7 +222,7 @@ export class Voyage implements Hands {
       hit = true
       void roll.body.squash(sideways ? -0.34 : 0.34); roll.feel('squint', 0.45)
       g.sfx('thud', { pitch: 1.8, vol: 0.6 }); g.sfx('squeak', { pitch: 0.7, vol: 0.5 })
-      for (const r of ROOMS) if (!this.open().includes(r) && Math.abs(l.at[r].x - l.at[room].x - dx * Math.abs(l.at.A2.x - l.at.A1.x)) + Math.abs(l.at[r].y - l.at[room].y) < 20 && dx) ship.rattle(room, r)
+      for (const r of this.shut()) { const a = ARROW[dirOf(l, room, r)]; if (a.x === dx && a.y === dy) ship.rattle(room, r) }
     }
   }
 

@@ -124,9 +124,12 @@ export class Ship {
     this.sea.front.draw(seaBand(wide, l.sea + 34, 10, 190, 70, P.sea, '#3A5F96'))
     this.sea.deep.toFront()
     this.clouds.forEach((c, i) => c.at(v.x + v.w * [0.12, 0.55, 0.9][i], v.y + [60, 40, 150][i]))
+    this.stack()
     this.showDeal(); this.showFrames(); this.showShadow()
     this.onPlace.forEach(fn => fn())
   }
+  /** Upright, a tall wig pokes through the ceiling: whoever lives upstairs is in front of it. */
+  private stack(): void { if (this.g.portrait) for (const r of ['A3', 'A2', 'A1', 'B3', 'B2', 'B1'] as const) { const { root } = this.cabins[r].person; if (root.el.parentNode === this.layer.people.art || root.el.parentNode === this.layer.people.el) root.toFront() } }
   private aim(d: number): Promise<void> {
     const { close: c, deck, sea } = this.l, s = Math.min(1, (sea - 14) / (sea - deck + this.tall()))
     const k = this.shot === 'deck' ? c : this.shot === 'far' ? { s, dx: (this.g.W / 2) * (1 - s), dy: sea * (1 - s) } : { s: 1, dx: 0, dy: 0 }
@@ -242,7 +245,7 @@ export class Ship {
       // Right over the roll: for this moment nobody else matters.
       root.moveTo(this.layer.play)
       void root.leap(x, y, { d: 0.42, height: 84 })
-      this.g.after(0.7, () => root.moveTo(this.layer.people))
+      this.g.after(0.7, () => { root.moveTo(this.layer.people); this.stack() })
     }
     c.person.mood('joy')
     this.wear(r, h)

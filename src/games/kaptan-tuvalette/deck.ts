@@ -128,11 +128,11 @@ export function unbroken(d: Deal): number {
   return walk(d.start, new Set([d.start]), false)
 }
 function makeFeast(sessions: number, rnd: Rnd): Deal {
-  const keys = LINKS.map(l => linkKey(...l)), two = sessions >= 4
+  const keys = LINKS.map(l => linkKey(...l)), two = sessions >= 4 && rnd.chance(0.5)
   const shuts = two ? keys.flatMap((a, i) => keys.slice(i + 1).map(b => [a, b])) : keys.map(k => [k])
   const deals = (['A2', 'A3', 'B1', 'B2', 'B3'] as const).flatMap(start => shuts.map((shut): Deal => ({ size: 8, start, shut, occupied: null, pipe: true, feast: true })))
-  // Everybody must stay within reach without the pipe, which shuts after use. And with two links shut there is
+  // Everybody must stay within reach without the pipe, which shuts after use. And from session 5 on, when two links may be shut, there is
   // only one try and no way to wind back, so a single unbroken way would be too stern.
   const whole = (d: Deal) => ROOMS.every(r => r === 'A1' || wayTo(d, r, to => to === 'A1'))
-  return rnd.pick(deals.filter(d => whole(d) && unbroken(d) >= (two ? 2 : 1)))
+  return rnd.pick(deals.filter(d => whole(d) && unbroken(d) >= (sessions >= 4 ? 2 : 1)))
 }

@@ -70,7 +70,8 @@ async function bunting(w: World, prints: readonly Theme[]): Promise<void> {
   g.sfx('firr', { pitch: 1.2 })
   const step = Math.min(0.2, 1.9 / n)
   flags.forEach((f, i) => g.after(i * step, () => { void f.to({ scale: 1 }, { d: 0.3, ease: 'back' }); sing(g, prints[i], { up: i >= n - 4 ? 12 : 0 }); f.idle('sway', 7, 1.3 + (i % 3) * 0.2) }))
-  await w.beat(n * step + 0.2)
+  // The funnel can be touched while the last flags are still popping up.
+  await w.beat(Math.max(0.4, n * step - 0.5))
 }
 /** How high the ship's own wig is, how big the cap on it, and where the top of that cap is above the roof deck. */
 const shipWigSize = (portrait: boolean) => { const high = portrait ? 320 : 280, cap = portrait ? 2.5 : 3; return { high, cap, top: high + 8 + 32 * cap } }
