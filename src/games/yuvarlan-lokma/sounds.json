@@ -1,12 +1,12 @@
 {
-  "sap": { "prompt": "one sticky wet slap, something flat sticks to fried dough with syrup, funny, close up, dry room", "sec": 0.5, "like": "squish" },
+  "sap": { "prompt": "wet squishy cartoon splat, something sticky lands and sticks", "sec": 0.5, "like": "squish" },
   "lap": { "prompt": "soft round ball of dough flops onto a floured marble counter, one short plump slap", "sec": 0.4, "like": "drop" },
-  "gum": { "prompt": "heavy soft dough ball bumps against a counter, comic low thud with a little rattle of glass jars", "sec": 0.6, "like": "thud" },
+  "gum": { "prompt": "one low soft bouncy thud, heavy rubber ball, comic", "sec": 0.6, "like": "thud" },
   "tinn": { "prompt": "thick strings of syrup stretch and snap, tiny rubber band twang, cute, single", "sec": 0.5, "like": "snap" },
   "firt": { "prompt": "something sticky is peeled off quickly and comes free with a small pop, cartoon", "sec": 0.5, "like": "zip" },
   "kikir": { "prompt": "tiny round cartoon creature giggles because it is ticklish, short, cute", "sec": 0.9, "like": "giggle" },
   "motor": { "prompt": "tiny toy outboard motor, put-put-put, starts, runs and stops, silly", "sec": 2, "like": "drumroll" },
   "kanat": { "prompt": "small paper propeller whirring fast, light flutter, rising then falling", "sec": 1.2, "like": "whoosh" },
-  "alkis": { "prompt": "two tiny sugar figurines clap and squeal with joy, very small hands, porcelain clink", "sec": 1.2, "like": "yay" },
+  "alkis": { "prompt": "small group of people clapping and cheering happily, tiny high voices, short", "sec": 1.2, "like": "yay" },
   "altin": { "prompt": "golden sugar crystals pour through a fine sieve onto a cake, sparkling shimmer, magical", "sec": 2, "like": "magic" }
 }

@@ -5,6 +5,7 @@
 //   await tts('Kim o?', { role: 'giant', style: 'slow, deep, deadpan' })   -> Buffer (WAV)
 //   await hear(wav)                                                        -> what was understood
 //   await sfx('cartoon pop', 1)                                            -> Buffer (MP3)
+//   await ask(audio, 'question; answer with JSON only')                    -> what an audio model answers
 //
 // Voices live in voice.config.json. `style` is a short English acting note that
 // fills "{style}" in the role's params; without one the role's defaultStyle is used.
@@ -17,6 +18,7 @@ const config = JSON.parse(readFileSync(new URL('./voice.config.json', import.met
 
 const SFX_MODEL = 'fal-ai/elevenlabs/sound-effects/v3'
 const HEAR_MODEL = 'fal-ai/elevenlabs/speech-to-text/scribe-v2'
+const ASK_MODEL = ['openrouter/router/audio', 'google/gemini-3.1-pro-preview']
 const ATTEMPTS = 5
 const REQUEST_TIMEOUT_S = 120
 const DOWNLOAD_TIMEOUT_S = 60
@@ -114,7 +116,19 @@ export async function hear(wav) {
   return JSON.parse(await request(`https://fal.run/${HEAR_MODEL}`, { json: body, timeout: REQUEST_TIMEOUT_S })).text ?? ''
 }
 
-/** seconds: 0.5 to 30. */
+/** seconds: up to 30. The model makes nothing shorter than half a second. */
 export function sfx(prompt, seconds) {
-  return generate(SFX_MODEL, { text: prompt, duration_seconds: seconds, prompt_influence: 0.5 }, 'audio.url')
+  return generate(SFX_MODEL, { text: prompt, duration_seconds: Math.max(0.5, seconds), prompt_influence: 0.5 }, 'audio.url')
+}
+
+/** Lets a model listen to a recording and answer a question about it with a JSON object. */
+export async function ask(audio, question) {
+  // Half a second of silence around it, so that very short sounds are not lost.
+  const { out } = await run('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-af', 'adelay=300,apad=pad_dur=0.5', '-ac', '1', '-b:a', '96k', '-f', 'mp3', 'pipe:1'], audio)
+  const body = { model: ASK_MODEL[1], audio_url: `data:audio/mpeg;base64,${out.toString('base64')}`, prompt: question, temperature: 0.2, max_tokens: 4000, reasoning: true }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const answer = JSON.parse(await request(`https://fal.run/${ASK_MODEL[0]}`, { json: body, timeout: REQUEST_TIMEOUT_S })).output ?? ''
+    try { return JSON.parse(/\{.*\}/s.exec(answer)[0]) } catch { /* not JSON: once more */ }
+  }
+  return {}
 }

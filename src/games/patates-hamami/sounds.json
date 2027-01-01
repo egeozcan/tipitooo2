@@ -1,10 +1,10 @@
 {
-  "gicirt": { "prompt": "thick wet rope pulled over a small brass pulley, short friendly creak", "sec": 0.6, "like": "creak" },
+  "gicirt": { "prompt": "short squeak of a rope pulley, friendly", "sec": 0.6, "like": "creak" },
   "gluk": { "prompt": "one nervous cartoon gulp, deep swallow, close up, tiled bathroom echo", "sec": 0.5, "like": "bubble" },
   "cat": { "prompt": "small wooden trapdoor snaps open, single crisp clack, echo in a tiled room", "sec": 0.4, "like": "click" },
   "lop": { "prompt": "one round heavy thing plops into thick bath foam, funny deep plop, short tiled echo", "sec": 0.7, "like": "splash" },
-  "koca-lop": { "prompt": "something very big drops into a pool of foam, enormous deep plop, long hall echo, comical", "sec": 1.6, "like": "splash" },
-  "fis": { "prompt": "soft bath foam fizzing and popping as a hand wipes through it, short", "sec": 0.5, "like": "rustle" },
+  "koca-lop": { "prompt": "huge heavy object plops deep into water, big low cartoon ploop, echo", "sec": 1.6, "like": "splash" },
+  "fis": { "prompt": "soap foam bubbles fizzing softly", "sec": 0.5, "like": "rustle" },
   "sap": { "prompt": "wet washing mitt slapped twice on a wet back, light, funny, tiled echo", "sec": 0.6, "like": "squish" },
   "slap": { "prompt": "blob of wet mud hits a face, one short comic splat", "sec": 0.4, "like": "squish" },
   "kikir": { "prompt": "tiny squeaky creature giggling because it is ticklish, very short, cute", "sec": 0.8, "like": "giggle" },

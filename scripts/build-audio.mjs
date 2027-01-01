@@ -1,8 +1,9 @@
 // Records what is missing and packs it: one mp3 per game (public/audio/<id>.mp3) plus src/audio/manifest.json.
 //   node scripts/build-audio.mjs [ids…] [--lines-only] [--dry]     (default: every game and `shared`)
 // Single recordings are cached in .audio-cache, so only new or changed lines cost anything.
-// Every spoken take is transcribed and compared with the text. A mismatch is recorded again, the best take stays,
-// and whatever never matched is listed at the end for a human ear.
+// Every spoken take is transcribed and compared with the text. A mismatch is heard by a second model and recorded again if
+// that one does not understand it either. Every sound is heard by that model, too: does it fit its description, is it
+// pleasant? The best take stays, and whatever never was good is listed at the end for a human ear.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -54,25 +55,43 @@ function distance(a, b) {
   }
   return row[b.length] / Math.max(1, a.length)
 }
-async function recordLine(j, tts, hear) {
+async function recordLine(j, { tts, hear, ask }) {
   let best = null
   for (let take = 1; take <= TAKES && best?.off !== 0; take++) {
     const audio = await tts(j.text, { role: j.role, style: j.style }), heard = await hear(audio)
-    // A noise the text does not ask for (a sigh, a laugh) counts as a small mistake.
-    const off = distance(plain(j.text), plain(heard)) + (/\[/.test(heard) ? 0.05 : 0)
+    let off = distance(plain(j.text), plain(heard))
+    // Rare words, throat clearing and laughs are often misheard although they are right.
+    if (off || /\[/.test(heard)) off = (await ask(audio, SAID(j.text))).ok === true ? 0 : off + 0.05
     if (!best || off < best.off) best = { audio, heard, off, take }
   }
   writeFileSync(j.file, best.audio)
   writeFileSync(j.file + '.json', JSON.stringify({ text: j.text, heard: best.heard, off: best.off, takes: best.take }))
 }
+const SAID = text => `This is a cartoon voice for a Turkish children's game. The script says exactly: "${text}"
+Listen to what is really said, in Turkish. First write down verbatim what you hear, then compare with the script. Sighs, laughs, throat clearing and drawn-out vowels are fine. A wrong, missing, added or unintelligible word is not fine, and neither is a wrong vowel (for example u heard as ö).
+Answer with JSON only: {"heard":"...","ok":true|false}`
+const FITS = prompt => `This is a sound effect for a Turkish game for children from 4 years. It should be: "${prompt}"
+Listen and describe in at most 12 words what you really hear. Then judge: does it fit the description well enough that a child takes it for that, and is it pleasant (not harsh, scary or distorted, no intelligible speech, no music that was not asked for)?
+Answer with JSON only: {"heard":"...","fits":0-10,"pleasant":0-10}`
+/** Good enough to stop at once. */
+const GOOD = 8
+async function recordSound(j, { sfx, ask }) {
+  let best = null
+  for (let take = 1; take <= TAKES && !(best?.score >= GOOD); take++) {
+    const audio = await sfx(j.prompt, j.sec), { heard, fits = 0, pleasant = 0 } = await ask(audio, FITS(j.prompt)), score = Math.min(fits, pleasant + 1)
+    if (!best || score > best.score) best = { audio, heard, score, take }
+  }
+  writeFileSync(j.file, best.audio)
+  writeFileSync(j.file + '.json', JSON.stringify({ name: j.name, prompt: j.prompt, heard: best.heard, score: best.score, takes: best.take }))
+}
 const failed = []
 if (missing.length) {
-  const { tts, hear, sfx } = await import('./tts.mjs')
+  const models = await import('./tts.mjs')
   let next = 0, done = 0
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (next < missing.length) {
       const j = missing[next++]
-      try { if (j.kind === 'line') await recordLine(j, tts, hear); else writeFileSync(j.file, await sfx(j.prompt, j.sec)) }
+      try { await (j.kind === 'line' ? recordLine : recordSound)(j, models) }
       catch (e) { failed.push(j); console.error(`  failed: ${j.text ?? j.name}: ${e.message}`) }
       if (++done % 40 === 0 || done === missing.length) console.log(`  ${done}/${missing.length}`)
     }
@@ -109,8 +128,9 @@ for (const id of todo) {
   let at = GAP
   for (const j of jobs.filter(j => j.id === id)) {
     if (!existsSync(j.file)) continue
-    const c = clip(j), note = j.kind === 'line' && existsSync(j.file + '.json') ? JSON.parse(readFileSync(j.file + '.json', 'utf8')) : null
+    const c = clip(j), note = existsSync(j.file + '.json') ? JSON.parse(readFileSync(j.file + '.json', 'utf8')) : null
     if (note?.off) odd.push(`${id}: "${j.text}" was understood as "${note.heard}" (${j.file.split('/').pop()})`)
+    if (note?.score < 6) odd.push(`${id}: sound ${j.name} (${note.score}/10) is "${note.heard}" instead of "${j.prompt}" (${j.file.split('/').pop()})`)
     if (!c) { odd.push(`${id}: silent: ${j.text ?? j.name}`); continue }
     const sec = c.length / RATE
     if (j.kind === 'line' && (sec > 1.6 + j.text.length * 0.16 || sec < 0.18 + j.text.length * 0.028)) odd.push(`${id}: ${sec.toFixed(1)} s for "${j.text}" (${j.file.split('/').pop()})`)
