@@ -134,7 +134,8 @@ async function mash(view, seed) {
  * Every third seed also turns the screen in between, every fourth does it in the second session, where games behave differently.
  */
 async function wild(view, seed) {
-  const t = await open(id, { view, seed }), d = dice(seed * 7919 + 104729)
+  // Nobody looks at these runs: coarse canvases make them much faster on a machine without a graphics chip.
+  const t = await open(id, { view, seed, paper: 0.15 }), d = dice(seed * 7919 + 104729)
   d(); d(); const span = 2 + d() * d() * 90, turns = seed % 3 === 1, again = seed % 4 === 0, eager = seed % 2 === 1 || seed % 8 === 0
   if (again) {
     const first = await play(t)

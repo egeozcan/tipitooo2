@@ -69,14 +69,14 @@ export async function openMenu({ view = 'tablet', dev = true, touch = true, dpr 
   return { page, ctx, errors, url, close: () => ctx.close() }
 }
 
-export async function open(id, { view = 'tablet', seed = 1, clock = 'manual', speed = 1, touch = clock === 'real', dpr = 1 } = {}) {
+export async function open(id, { view = 'tablet', seed = 1, clock = 'manual', speed = 1, touch = clock === 'real', dpr = 1, paper = 1 } = {}) {
   if (!wanted.has(id)) { wanted.add(id); server?.moduleGraph.invalidateAll() }
   await boot()
   const ctx = await browser.newContext({ viewport: VIEWS[view] ?? view, hasTouch: true, deviceScaleFactor: dpr, locale: 'tr-TR' })
   const page = await ctx.newPage(), errors = []
   page.on('pageerror', e => errors.push('pageerror: ' + (e.stack ?? e.message).split('\n').slice(0, 4).join(' | ')))
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()) })
-  await page.goto(`${url}?dev&clock=${clock}&seed=${seed}&speed=${speed}#${id}`)
+  await page.goto(`${url}?dev&clock=${clock}&seed=${seed}&speed=${speed}&paper=${paper}#${id}`)
   await page.waitForFunction(() => window.__tipi, null, { timeout: 15000 }).catch(() => { throw new Error(`game "${id}" did not start: ${errors.join('\n') || 'unknown id?'}`) })
   const cdp = touch ? await ctx.newCDPSession(page) : null
   const manual = clock === 'manual'

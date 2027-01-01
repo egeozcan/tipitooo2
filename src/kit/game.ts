@@ -188,9 +188,11 @@ export class Game {
   add(markup: string, o: SpriteOpts & { layer?: 'back' | 'main' | 'front'; parent?: Element | Sprite } = {}): Sprite {
     return new Sprite(this.clock, o.parent ?? this.layers[o.layer ?? 'main'], markup, o)
   }
+  /** Every `paper` gets this share of its pixels. Less than 1 is coarser and faster. */
+  paperShare = 1
   /** A canvas between the `back` and `main` layers, for painting. `res` = pixels per unit (default 1.5). */
   paper(w: number, h: number, o: { x?: number; y?: number; scale?: number; res?: number } = {}): Paper {
-    const cv = document.createElement('canvas'), res = o.res ?? 1.5
+    const cv = document.createElement('canvas'), res = (o.res ?? 1.5) * this.paperShare
     cv.width = Math.round(w * res); cv.height = Math.round(h * res)
     this.papersEl.appendChild(cv)
     const c = cv.getContext('2d', { willReadFrequently: false })!

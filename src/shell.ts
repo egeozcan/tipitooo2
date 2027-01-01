@@ -83,6 +83,7 @@ export function openRoom(host: HTMLElement, meta: GameMeta, start: GameStart, ro
     if (DEV) {
       const speed = Number(params.get('speed') ?? 1)
       g.clock.speed = speed
+      g.paperShare = Number(params.get('paper') ?? 1)
       exposeDev(g, params.get('clock') === 'manual')
     }
     if (params.get('clock') !== 'manual' || !DEV) g.clock.start()
