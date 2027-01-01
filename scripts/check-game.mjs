@@ -159,7 +159,15 @@ async function wild(view, seed) {
     await t.advance(d() < (eager ? 0.6 : 0.3) ? (eager ? 1500 : 1200) * d() : 120 * d())
     s = await t.state()
   }
-  const r = await play(t, { maxSec: 1200 })
+  // The impatient child does not calm down either: while a scene runs it goes on pushing, grabs whatever is there and is slow to let go.
+  const meddle = async m => {
+    if (d() < 0.35) return
+    const all = await things(), v = (await t.state())?.view, spot = () => (all.length && d() < 0.8 ? all[Math.floor(d() * all.length)] : v ? { x: v.x + d() * v.w, y: v.y + 135 + d() * (v.h - 150) } : null), a = spot(), b = spot()
+    if (m && d() < 0.6) return t.do(m, { pace: 20 + 60 * d(), stay: d() < 0.5 ? 900 * d() : 0 })
+    if (a && b) return d() < 0.3 ? t.tap(a.x, a.y, { pace: 40 }) : t.drag([a, b], { pace: 20 + 70 * d(), stay: d() < 0.4 ? 1500 * d() : 0 })
+  }
+  const slow = () => (d() < 0.25 ? { pace: 40 + 60 * d(), stay: 1200 * d() } : undefined)
+  const r = await play(t, { maxSec: 1200, ...(eager ? { meddle, slow } : {}) })
   summary(`${eager ? 'impatient' : 'wild'} play for ${(until - begun).toFixed(0)} s${turns ? ', turning the screen' : ''}${again ? ', second session' : ''} (${view}, seed ${seed})`, r, t)
   await t.close()
 }

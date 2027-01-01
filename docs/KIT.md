@@ -175,6 +175,7 @@ node scripts/check-game.mjs <id> --quick     # rules + robot plays once on a tab
 node scripts/check-game.mjs <id>             # everything: 5 screen shapes, clumsy child, mashing, turning, leaving, playing again
 node scripts/check-game.mjs <id> --view phone --seed 7
 node scripts/check-game.mjs <id> --wild 16    # only random and impatient play, with 16 seeds (add --seed 100 for others)
+                                              # the impatient child (odd seeds) also pushes, grabs and holds on while scenes run, up to the finale
 ```
 
 The random runs are the strictest part: a child grabs anything, repeats the last gesture while the game is still busy, turns the tablet and comes back for a second session. Wherever that leads, `nextMove()` must still find the way to the end.

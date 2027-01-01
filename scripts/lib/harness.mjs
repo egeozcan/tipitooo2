@@ -90,17 +90,18 @@ export async function open(id, { view = 'tablet', seed = 1, clock = 'manual', sp
       const dir = o.dir ?? join(ROOT, '.shots', id); mkdirSync(dir, { recursive: true })
       const path = join(dir, `${name}.png`); await page.screenshot({ path }); return path
     },
-    /** One finger along points in client pixels. `pace` = game ms between two samples. */
-    async finger(points, { pace = 33, holdMs = 0, cancel = false } = {}) {
+    /** One finger along points in client pixels. `pace` = game ms between two samples, `stay` = ms the finger lies still at the end before it lifts. */
+    async finger(points, { pace = 33, holdMs = 0, stay = 0, cancel = false } = {}) {
       if (cdp) {
         const send = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y, id: 1 }] : [] })
         await send('touchStart', points[0]); await t.advance(pace)
         if (holdMs) await t.advance(holdMs)
         for (const p of points.slice(1)) { await send('touchMove', p); await t.advance(pace) }
+        if (stay) await t.advance(stay)
         await send(cancel ? 'touchCancel' : 'touchEnd'); await t.advance(pace)
         return
       }
-      await page.evaluate(async ({ points, pace, holdMs, cancel, manual }) => {
+      await page.evaluate(async ({ points, pace, holdMs, stay, cancel, manual }) => {
         const T = window.__tipi, root = document.querySelector('.stage')
         if (!T || !root) return
         const pid = 7000 + Math.floor(performance.now() % 1000)
@@ -114,8 +115,9 @@ export async function open(id, { view = 'tablet', seed = 1, clock = 'manual', sp
         ev('pointerdown', points[0], hit); await wait(pace)
         if (holdMs) await wait(holdMs)
         for (const p of points.slice(1)) { ev('pointermove', p, root); await wait(pace) }
+        if (stay) await wait(stay)
         ev(cancel ? 'pointercancel' : 'pointerup', points[points.length - 1], root); await wait(pace)
-      }, { points, pace, holdMs, cancel, manual })
+      }, { points, pace, holdMs, stay, cancel, manual })
     },
     async tap(x, y, o) { await t.finger([await t.client({ x, y })], o) },
     async hold(x, y, ms) { await t.finger([await t.client({ x, y })], { holdMs: ms }) },
@@ -169,10 +171,13 @@ export const inspect = (page, move) => page.evaluate(move => {
   return { nodes: stage.querySelectorAll('*').length, small, taken }
 }, move)
 
-/** Lets the robot play to the end. Returns a report; never throws for a stuck game. */
-export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, rnd = Math.random } = {}) {
+/**
+ * Lets the robot play to the end. Returns a report; never throws for a stuck game.
+ * `meddle(lastMove)` is called whenever the game suggests nothing because a scene is running: a child does not keep still then. `slow()` gives options for the next gesture.
+ */
+export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, meddle, slow, rnd = Math.random } = {}) {
   const report = { finished: false, moves: 0, gameSec: 0, longestWait: 0, waits: [], problems: new Set(), stuck: null, kinds: {} }
-  let same = 0, lastKey = '', waited = 0, s = await t.state()
+  let same = 0, lastKey = '', waited = 0, done = null, s = await t.state()
   const begin = s.now
   while (true) {
     await t.advance(250)
@@ -184,6 +189,7 @@ export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, rnd 
     const m = await t.move()
     if (!m) {
       waited += 0.25
+      if (meddle && waited > 0.25) { const from = s.now; await meddle(done); waited += ((await t.state())?.now ?? from) - from }
       if (waited > maxIdle) { report.stuck = `nextMove() returned nothing for ${maxIdle} s (at ${report.gameSec.toFixed(0)} s, last said: ${s.said.at(-1)})`; break }
       continue
     }
@@ -204,7 +210,8 @@ export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, rnd 
     await onStep?.(m, s, report)
     if (before) await before(m, s)
     const now = before ? await t.move() : m
-    if (now) await t.do(now)
+    if (now) await t.do(now, slow?.())
+    done = now ?? done
     report.moves++; report.kinds[m.kind] = (report.kinds[m.kind] ?? 0) + 1
     const key = JSON.stringify([m.kind, m.raw.map(p => [Math.round(p.x / 8), Math.round(p.y / 8)]), s.said.length, s.progress.length, s.cheers])
     same = key === lastKey ? same + 1 : 0
