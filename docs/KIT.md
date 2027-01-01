@@ -124,7 +124,7 @@ While `fn` returns `null` the hand disappears and the waiting time starts again.
 - `g.instruct(L.tipi.x)`: say it and make it what Tipi repeats when tapped. Call it whenever the task changes. `g.say(L.dede.x)`: just say it.
   Both cut off the previous line, and drop everything queued behind it, unless `{ queue: true }`. They show a caption and return a promise. **Never make the child wait for a voice.**
   One voice at a time: decide per moment which single line matters, and leave out small reactions while `g.isTalking`.
-  After `await g.cheer()` use `{ queue: true }`, or the praise is cut.
+  After `await g.cheer()` use `{ queue: true }`, or the praise is cut. A queued line may come seconds later: with `{ queue: true, still: () => this.round === n }` it is left out if it is no longer true by then.
 - `lines.ts` groups lines by speaker. Lines under `L.tipi` are Tipi's; every other key of `L` is a character and needs an entry in
   `export const CAST: Cast = { dede: { voice: 'grandpa', style: 'slow, deadpan, a bit deaf' } }`. Voices: `child woman man granny grandpa tiny giant` (and `tipi`).
   `style` is an English acting note. A line may stand in the file only once. Arrays are fine for variants (`g.rnd.pick(L.dede.oh)`).

@@ -348,16 +348,17 @@ export class Game {
   /**
    * Somebody says a line, with a caption: Tipi, or the character it belongs to in `lines.ts`.
    * Cuts off the previous line and drops everything queued behind it, unless `queue`: then it waits its turn.
-   * The promise resolves when it is over (or was cut). Do not make the child wait for it.
+   * `still` is asked when a queued line's turn comes: if the child has moved on and it is no longer true, it is left out.
+   * The promise resolves when it is over (or was cut or left out). Do not make the child wait for it.
    */
-  say(text: string, o: { queue?: boolean } = {}): Promise<void> {
+  say(text: string, o: { queue?: boolean; still?: () => boolean } = {}): Promise<void> {
     if (this.disposed) return new Promise(() => {})
-    this.log.said.push(text)
     const who = this.host.roles.get(text) ?? 'tipi'
     const waits = o.queue && this.talking > 0, turn = waits ? this.sayTurn : ++this.sayTurn
     const run = () => new Promise<void>(res => {
       if (this.disposed) return
-      if (turn !== this.sayTurn) return res() // something newer has been said meanwhile
+      if (turn !== this.sayTurn || (waits && o.still?.() === false)) return res() // something newer has been said meanwhile, or this has come too late
+      this.log.said.push(text)
       this.talking = voice.seconds(this.id, text)
       this.host.onCaption(text, who); this.host.onTipi(who === 'tipi' ? 'talk' : 'idle')
       const over = () => {
@@ -376,7 +377,7 @@ export class Game {
   private lastLine = 0
   private sayTurn = 0
   /** Say it and make it what Tipi repeats when tapped. Use it whenever the task changes. */
-  instruct(text: string, o: { queue?: boolean; silent?: boolean } = {}): Promise<void> {
+  instruct(text: string, o: { queue?: boolean; still?: () => boolean; silent?: boolean } = {}): Promise<void> {
     this.instruction = text
     return o.silent ? Promise.resolve() : this.say(text, o)
   }
