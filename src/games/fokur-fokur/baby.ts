@@ -14,6 +14,7 @@ export class Baby {
   readonly pot: Cauldron
   show: Show | null = null
   heard = false
+  private peeks = 0
   private off: () => void
   /** `secret`: its knob and its ribbon give nothing away. */
   constructor(private k: Kitchen, readonly recipe: readonly Kind[], readonly size: number, secret = false) {
@@ -40,6 +41,14 @@ export class Baby {
   }
   /** Touched: a little hop and a tinny sound, even if it is busy. */
   poke(): void { void this.pot.rig.squash(0.2); this.k.tune.tin(1.3, 0.6) }
+  /** Touched in the middle of its show: somebody looks out. */
+  peek(): void {
+    this.poke(); this.pot.lift(1)
+    const i = this.peeks++ % this.recipe.length
+    this.peep(this.recipe[i], i)
+    const mine = this.peeks
+    this.k.g.after(0.95, () => { if (mine === this.peeks && !this.pot.sprite.removed) this.pot.lift(0) })
+  }
   /** A short taste of one habit. */
   mimic(kind: Kind): void { this.pot.act(kind); this.k.g.after(1.1, () => { if (!this.performing) this.pot.quiet() }) }
   at(p: Pt): void { this.pot.sprite.at(p.x, p.y) }

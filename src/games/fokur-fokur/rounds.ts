@@ -53,10 +53,17 @@ export async function rascalRound(k: Kitchen, sheep: Sheep, order: readonly Kind
   sheep.reset()
 
   const veg = () => k.members.filter(it => !isRascal(it.kind)), out = () => k.members.filter(it => isRascal(it.kind))
-  let over = false, asked = false
+  let over = false, asked = false, asking = false, pofs = 0, taps = 0
+  const from = k.spoon, stirred = () => Math.abs(k.spoon - from) > 60
   const done = new Promise<void>(finish => {
     const check = () => { if (!over && !out().length && veg().every(it => it.place === 'pot') && !k.cur) { over = true; finish() } }
-    const toBasket = () => { if (!asked) talk.task(L.tipi.basket, QUEUED); asked = true }
+    // Left out if the rascal has been cooked in again meanwhile; then it is said the next time.
+    const hangs = () => out().some(it => it.place === 'line')
+    const toBasket = () => {
+      if (asked || asking) return
+      asking = true
+      void talk.task(L.tipi.basket, QUEUED, () => (asked = !over && hangs())).then(() => { asking = false })
+    }
     const catchIt = (it: Ingredient) => {
       const kind = it.kind as Rascal
       if (caught.includes(kind)) return
@@ -78,6 +85,10 @@ export async function rascalRound(k: Kitchen, sheep: Sheep, order: readonly Kind
       },
       // A pot that boils over throws its rascals out, too.
       hung: it => { if (isRascal(it.kind)) toBasket() },
+      // Three times POF and still nobody in the basket: Tipi says it again and the hand shows it.
+      boiled: () => { if (++pofs % 3 === 0) g.after(1.2, () => { if (!over && hangs()) { talk.task(L.tipi.basket, QUEUED, () => !over && hangs()); void g.showHint() } }) },
+      // Whoever only pokes about has not seen yet that one can stir.
+      touched: () => { if (o.teach && ++taps % 4 === 0 && !stirred()) g.after(0.5, () => { if (!over && !stirred()) void g.showHint() }) },
       sunk: check, cooked: check,
       grabbed: it => { if (isRascal(it.kind) && sheep.here) sheep.hungry(true) },
       dropped: (it, near) => {
@@ -114,7 +125,7 @@ export async function rascalRound(k: Kitchen, sheep: Sheep, order: readonly Kind
   const begin = () => talk.task(rascals.length > 1 ? L.tipi.two : L.tipi.back, o.opening && QUEUED)
   // First the pot does it, then she wonders why.
   if (o.opening) { k.showOff(rascals[0], rascals[0] === 'trumpet' ? 0.3 : 1.7); g.after(0.4, () => { if (asked || over) return; talk.onceNow(HABIT[rascals[0]]); begin() }) } else begin()
-  if (o.teach) g.after(1, () => { if (!k.lastTouch) void g.showHint() })
+  if (o.teach) g.after(1, () => { if (!stirred()) void g.showHint() })
   await done
   k.extras.delete(watch)
   k.paused = true

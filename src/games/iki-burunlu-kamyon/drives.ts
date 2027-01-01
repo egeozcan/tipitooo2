@@ -78,15 +78,17 @@ async function nobody(h: Garage, real: Real, alive: Alive): Promise<boolean> {
   const over = () => { if (!me.removed) void me.to({ alpha: 0 }, { d: 0.15 }).then(() => me.remove()) }
   // A short one is shoved a little way in first, so that both pushers can be seen.
   const shove = Math.max(0, Math.min(50, g.W - 130 - root.x - half)), x = root.x + shove
-  void g.say(SAY.gulbahar.pushAll)
+  // Twice in a visit it is a scene; after that everybody knows what to do.
+  const again = h.pushes++ >= 2
+  if (again) void g.say(SAY.gulbahar.done); else void g.say(SAY.gulbahar.pushAll)
   void me.to({ x: x - half - 46 * L.S }, { d: 0.3 })
   void root.to({ x }, { d: 0.2, delay: 0.12 })
   void usta.go(Math.min(g.W - 20, x + half + 92), L.gy + 14, 0.34).then(() => { if (alive()) usta.pose({ arm: 'push', look: [1, 0] }) })
   await g.wait(0.45); if (!alive()) { over(); return false }
   g.sfx('creak'); void root.to({ sx: root.sy * 0.93, sy: root.sy * 1.05 }, { d: 0.2, ease: 'back' })
-  for (let i = 0; i < 4; i++) { void root.shake(5); void me.squash(0.08); await g.wait(0.14); if (!alive()) { over(); return false } }
+  for (let i = 0; i < (again ? 1 : 4); i++) { void root.shake(5); void me.squash(0.08); await g.wait(0.14); if (!alive()) { over(); return false } }
   me.draw(rustemPushing({ mood: 'wow', hat: 'cap' })); g.sfx('pop'); void root.to({ sx: root.sy }, { d: 0.3, ease: 'elastic' })
-  await g.wait(0.3); if (!alive()) { over(); return false }
+  await g.wait(again ? 0.12 : 0.3); if (!alive()) { over(); return false }
   // Together, then: out it goes, and Rüstem after it.
   root.sx = root.sy = L.S
   me.draw(rustemPushing({ mood: 'joy', hat: 'cap' })); void usta.home(0.5)

@@ -44,7 +44,7 @@ export async function playRound(h: Garage): Promise<void> {
     const real = await h.ring(real => {
       if (bad || !gap) return
       if (cats) riders = g.wait(0.15).then(() => cats.board(real, 1.15))
-      if (!nap) directed = Promise.race([g.say(SAY.gulbahar.reverse), g.wait(1.7)])
+      if (!nap) directed = Promise.race([g.say(SAY.gulbahar.reverse), g.wait(1.2)])
     })
     if (!bad) {
       g.hit()
@@ -121,7 +121,8 @@ async function succeed(h: Garage, real: Real, { door, cats, nap, gap }: Views, r
     await riders
     await gap.park(real, directed)
     void g.cheer(line)
-    await g.wait(0.35)
+    // To the millimetre: that is worth a look.
+    await g.wait(0.85)
     // The next one rolls up while this one is still leaving, as after every test drive.
     void h.goOut(real, 0.7).then(() => { off(); void h.away(real) })
     await g.wait(0.2)

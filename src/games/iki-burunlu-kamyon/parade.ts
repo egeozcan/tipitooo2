@@ -22,7 +22,7 @@ const lights = (g: Game): string => {
 }
 
 /** The evening parade. Everything that was rung today comes crab-hopping towards us and dances, for as long as the child likes. Gives back the favourite. */
-export async function parade(g: Game, rung: readonly Double[], clear: () => void): Promise<Double> {
+export async function parade(g: Game, rung: readonly Double[], clear: () => void, chosen: (d: Double) => void): Promise<Double> {
   // The shutter falls once across the whole picture, and behind it the evening has come.
   const v0 = { down: 0 }, curtain = g.add('')
   const shutterH = () => g.view.h + 80
@@ -64,7 +64,7 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
 
   let fav = list[list.length - 1], crowned: Real | null = null, taps = 0
   const crown = (r: Real) => {
-    if (crowned !== r) { crowned?.adorn(false); r.adorn(); crowned = r; fav = r.d }
+    if (crowned !== r) { crowned?.adorn(false); r.adorn(); crowned = r; fav = r.d; chosen(fav) }
   }
   const tapped = (r: Real) => {
     if (closing) return

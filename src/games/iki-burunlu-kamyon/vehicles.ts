@@ -133,7 +133,7 @@ const tractor: Vehicle = {
   body: `${cut.rect(30, -62, 330, 26, 10, P.dark, { sh: 4 })}
     ${cut.path('M344 -96H402Q414 -96 414 -84V-52H344Z', shade(G), { sh: 4 })}${tailLamp(405, -74)}<path d="M398 -50H418V-38" stroke="${P.dark}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M374 -96V-150" stroke="${P.dark}" stroke-width="9" stroke-linecap="round"/>${cut.path('M374 -150L412 -138L374 -124Z', P.lorry, { sh: 2 })}
-    ${cut.path('M190 -118H262V-46H190Z', shade(G), { sh: 2 })}
+    ${cut.path('M190 -118H262V-46H190Z', shade(G), { sh: 2 })}${cut.path('M255 -46V-104Q255 -112 263 -112H340Q352 -112 352 -100V-46Z', shade(G), { sh: 2 })}
     ${cut.path('M60 -126H196Q212 -126 212 -110V-56H60Z', G, { sh: 5 })}<path d="M64 -117H196" stroke="${glow(G)}" stroke-width="8" stroke-linecap="round"/>
     ${[96, 116, 136].map(x => `<path d="M${x} -96V-76" stroke="${shade(shade(G))}" stroke-width="8" stroke-linecap="round"/>`).join('')}${rose(178, -84, 15, '#FFF3D9', P.grip, '#1E6A3A')}
     <path d="M208 -120L226 -150" stroke="${P.dark}" stroke-width="8" stroke-linecap="round"/><path d="M211 -158L242 -142" stroke="${P.tyre}" stroke-width="10" stroke-linecap="round"/>

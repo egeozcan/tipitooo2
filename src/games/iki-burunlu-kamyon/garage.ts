@@ -84,6 +84,7 @@ export class Garage {
   sinceCustomer = 0
   /** Test drives with two drivers so far: the first two come with words, after that their horns say it all. */
   talks = 0
+  pushes = 0
   /** Every vehicle rung during this visit, for the parade. */
   readonly rung: Double[] = []
   /** Finished vehicles that are still about. */

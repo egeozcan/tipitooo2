@@ -2675,5 +2675,363 @@
     0.94
    ]
   }
+ },
+ "iki-burunlu-kamyon": {
+  "file": "iki-burunlu-kamyon.mp3?a345fad5",
+  "lines": {
+   "Aynayı it, bak neler oluyor!": [
+    0.28,
+    1.91
+   ],
+   "Zile bas, gerçek olsun!": [
+    2.47,
+    1.75
+   ],
+   "Bak, seni beklemiş!": [
+    4.5,
+    1.67
+   ],
+   "Mavi kolu çevir, öbür yarısı gelsin!": [
+    6.45,
+    2.36
+   ],
+   "Lastiklere dokun, başka araba gelsin!": [
+    9.09,
+    2.37
+   ],
+   "Müşteri uyuyakalmış, dokun da gelsin!": [
+    11.74,
+    2.46
+   ],
+   "Uyandı! Bir daha dokun!": [
+    14.48,
+    1.63
+   ],
+   "İki burnu var, göbeği yok!": [
+    16.39,
+    2.23
+   ],
+   "Önü de popo, arkası da popo!": [
+    18.9,
+    2.08
+   ],
+   "Kapı sıkıştı, merdivensiz geçelim!": [
+    21.26,
+    2.37
+   ],
+   "İki kediye iki merdiven lazım!": [
+    23.91,
+    2.62
+   ],
+   "Tek kediye tek merdiven yeter!": [
+    26.81,
+    2.03
+   ],
+   "Rüstem'in uykusu gelmiş, insin de uyusun!": [
+    29.12,
+    2.98
+   ],
+   "Şu araya tam sığdır bakalım!": [
+    32.38,
+    1.76
+   ],
+   "Bunun derdi çok, bak bakalım!": [
+    34.42,
+    1.77
+   ],
+   "Örtünün altında ne var, bil bakalım!": [
+    36.47,
+    2.37
+   ],
+   "Davula vur, şenlik başlasın!": [
+    39.12,
+    2.2
+   ],
+   "Hepsini sen yaptın! Hangisi bizde kalsın?": [
+    41.6,
+    3.07
+   ],
+   "Dükkânı kapatalım mı? İndir kepengi!": [
+    44.95,
+    2.17
+   ],
+   "Olur, gider.": [
+    47.4,
+    0.96
+   ],
+   "Olur.": [
+    48.64,
+    0.5
+   ],
+   "Gider.": [
+    49.42,
+    0.55
+   ],
+   "Gel gel gel! Topla, topla!": [
+    50.25,
+    2.28
+   ],
+   "Milimi milimine sığdı!": [
+    52.81,
+    1.53
+   ],
+   "Ses etmeyin, şoför uyuyor!": [
+    54.62,
+    1.77
+   ],
+   "Şoför yok! Hadi, hep beraber itelim!": [
+    56.67,
+    2.8
+   ],
+   "Kaç tane Rüstem oldu böyle?": [
+    59.75,
+    1.69
+   ],
+   "Aaa! İkizim varmış!": [
+    61.72,
+    1.81
+   ],
+   "Bu yana!": [
+    63.81,
+    0.69
+   ],
+   "O yana!": [
+    64.78,
+    0.77
+   ],
+   "Yan yan!": [
+    65.83,
+    0.66
+   ],
+   "Uyumuyorum, uyumuyorum!": [
+    66.77,
+    1.51
+   ]
+  },
+  "sounds": {
+   "can": [
+    68.56,
+    0.9
+   ],
+   "miyav": [
+    69.74,
+    0.65
+   ],
+   "ulu": [
+    70.67,
+    1.49
+   ],
+   "horlama": [
+    72.44,
+    1.67
+   ],
+   "esneme": [
+    74.39,
+    0.94
+   ],
+   "kepenk": [
+    75.61,
+    0.68
+   ],
+   "motor": [
+    76.57,
+    1.38
+   ],
+   "alarm": [
+    78.23,
+    1.32
+   ],
+   "fren": [
+    79.83,
+    0.48
+   ]
+  }
+ },
+ "fokur-fokur": {
+  "file": "fokur-fokur.mp3?eab7d3d9",
+  "lines": {
+   "Hadi, çorbayı geri geri karıştır!": [
+    0.28,
+    2.13
+   ],
+   "Yaramazı sepete at, koyun götürsün!": [
+    2.69,
+    2.64
+   ],
+   "Şimdi de öbür tarafa karıştır!": [
+    5.61,
+    1.7
+   ],
+   "Bu sefer iki yaramaz saklanmış!": [
+    7.59,
+    2.23
+   ],
+   "Hadi, herkes kendi resminin altına!": [
+    10.1,
+    2.15
+   ],
+   "Bak yavru ne yapıyor, aynısını pişir!": [
+    12.53,
+    2.79
+   ],
+   "Bir çorba da sen uydur bakalım!": [
+    15.6,
+    1.6
+   ],
+   "Canın ne isterse at kazana, karıştır!": [
+    17.48,
+    2.94
+   ],
+   "Çorban hazır mı? Kapat kapağını!": [
+    20.7,
+    2.33
+   ],
+   "Geri geri karıştır, resimler mendillere çıksın!": [
+    23.31,
+    3.21
+   ],
+   "Kapağa bir dokun bakalım, kim varmış?": [
+    26.8,
+    2.62
+   ],
+   "Dokun tencereye, bak neler yapıyor!": [
+    29.7,
+    2.47
+   ],
+   "Dokun tencerelere, bak neler yapıyorlar!": [
+    32.45,
+    2.74
+   ],
+   "Hadi, kazanın kapağını kapat da uyusunlar!": [
+    35.47,
+    2.59
+   ],
+   "Ayol, bu kazan niye ötüyor?": [
+    38.34,
+    1.89
+   ],
+   "Dur kazanım, dönme, başım döndü!": [
+    40.51,
+    3.32
+   ],
+   "Altında ateş yanıyor, bu hâlâ titriyor!": [
+    44.11,
+    2.88
+   ],
+   "Tut, tut! Kazan uçup gidiyor!": [
+    47.27,
+    2.74
+   ],
+   "Kim gıdıklıyor benim kazanımı?": [
+    50.29,
+    2.17
+   ],
+   "Çorbada trompet ne arıyor?": [
+    52.74,
+    2.06
+   ],
+   "Haa, meğer bu yaramazın işiymiş!": [
+    55.08,
+    3.3
+   ],
+   "Eyvah, taştı! Hepsi dışarı fırladı!": [
+    58.66,
+    2.74
+   ],
+   "Oh be, uslu uslu kaynıyor artık!": [
+    61.68,
+    2.92
+   ],
+   "Yaramazlar gidince çorbanın tadı kaçtı!": [
+    64.88,
+    2.8
+   ],
+   "Karıştıra karıştıra sırayı da karıştırmışım!": [
+    67.96,
+    2.91
+   ],
+   "İşte bu! Tıpkı tarifteki gibi!": [
+    71.15,
+    3.22
+   ],
+   "Aaa, bu bambaşka bir çorba oldu!": [
+    74.65,
+    3.55
+   ],
+   "Bu kazanın göbeği mi büyüdü ne?": [
+    78.48,
+    1.74
+   ],
+   "Ben ömrümde böyle çorba görmedim!": [
+    80.5,
+    2.34
+   ],
+   "Kazan da döndü, Döndü de döndü!": [
+    83.12,
+    2.23
+   ],
+   "Eyvah, tarifi unuttum! Mendiller bomboş!": [
+    85.63,
+    3.82
+   ],
+   "Bak, kazan da bomboş! Bir damlacık kalmış.": [
+    89.73,
+    3.28
+   ],
+   "Eee, kim tıkırdıyor o zaman?": [
+    93.29,
+    1.8
+   ],
+   "Kazan doğurdu! Kazan doğurdu!": [
+    95.37,
+    3.83
+   ],
+   "Huyu suyu aynı annesi!": [
+    99.48,
+    2.2
+   ],
+   "Üstünü de örttük, iyi uykular!": [
+    101.96,
+    2.17
+   ]
+  },
+  "sounds": {
+   "koyun": [
+    104.41,
+    0.92
+   ],
+   "kikir": [
+    105.61,
+    1.25
+   ],
+   "minik-kikir": [
+    107.14,
+    0.95
+   ],
+   "kopuk": [
+    108.37,
+    1.16
+   ],
+   "hup": [
+    109.81,
+    1.2
+   ],
+   "gegir": [
+    111.29,
+    0.28
+   ],
+   "tikir": [
+    111.85,
+    1.05
+   ],
+   "esne": [
+    113.18,
+    1.51
+   ],
+   "melodi-duut": [
+    114.97,
+    0.6
+   ]
+  }
  }
 }

@@ -42,6 +42,8 @@ export interface Rules {
   sunk?: (it: Ingredient) => void
   hung?: (it: Ingredient) => void
   grabbed?: (it: Ingredient) => void
+  /** POF, and everything is outside. */
+  boiled?: () => void
   /** Nothing hangs any more and nothing bobs. Comes again every now and then until the soup has had its show. */
   cooked?: () => void
   /** Let go over something that belongs to this round. Return true if it is dealt with. */
@@ -90,6 +92,7 @@ export class Kitchen {
   /** Where the basket is, for whoever jumps into it. */
   basket: () => Pt = () => this.pot.mouth
   lastTouch = 0
+  private boils = 0
   /** Degrees the spoon has gone round. */
   spoon = -150
   /** Degrees of stirring that take one ingredient in or out. */
@@ -293,7 +296,9 @@ export class Kitchen {
     g.burst(m.x, m.y, { n: 34, shape: ['bubble', 'dot'], colors: [P.steam, '#ffffff', this.colourNow()], power: 720, angle: -90, spread: 130, size: 26, life: 1 })
     out.forEach((it, i) => { it.feel('wow', 1); this.leaveBobs(it); it.sprite.at(m.x, m.y - 10); this.launch(it, { d: 0.55 + i * 0.07, h: 130 + ((i * 2) % 5) * 50, spin: 720 }) })
     this.dondu.feel('wow', 1.4)
-    if (!this.rules.closed) this.talk.say(L.dondu.boiledOver)
+    // A favourite trick. She shouts at the first one and at every third, or nobody else would get a word in.
+    if (!this.rules.closed && this.boils++ % 3 === 0) this.talk.say(L.dondu.boiledOver)
+    this.rules.boiled?.()
   }
   /** Hüüüp! Everything that hangs dives in. */
   private gulp(): void {

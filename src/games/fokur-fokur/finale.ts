@@ -114,6 +114,9 @@ async function birth(k: Kitchen, lid: Lid, recipe: readonly Kind[]): Promise<Bab
       // Somebody looks out of the dark.
       const eyes = g.add(`<g class="eyes">${[62, 124].map(x => `<circle cx="${x}" cy="-8" r="27" fill="#fff"/><circle cx="${x + 3}" cy="-3" r="15" fill="#2b2657"/><circle cx="${x + 9}" cy="-9" r="5.5" fill="#fff"/>`).join('')}</g>`, { parent: pot.hollow, y: MOUTH.y + 2, inert: true })
       lid.rattle(); g.sfx('creak', { pitch: 1.3, vol: 0.6 })
+      // The spoon makes room, so that both eyes can be seen.
+      const far = g.portrait ? 236 : 190
+      void g.tween(k, { spoon: Math.round((k.spoon - far) / 360) * 360 + far }, { d: 0.25 })
       await g.tween(open, { v: 1.9 }, { d: 0.25, ease: 'back' })
       const e = eyes.$('.eyes')!
       for (const s of [0.1, 1, 0.1, 1]) { e.setAttribute('transform', `scale(1 ${s})`); if (s < 1) g.sfx('click', { pitch: 1.6 }); await g.wait(s < 1 ? 0.09 : 0.24) }
@@ -136,9 +139,10 @@ async function birth(k: Kitchen, lid: Lid, recipe: readonly Kind[]): Promise<Bab
   await born
   const baby = new Baby(k, recipe, 0.42), m = pot.mouth, s = baby.pot.sprite
   let landed = false
-  s.at(m.x, m.y + 30); s.scale = 0.1
+  // In front of everything, until it stands on the meadow.
+  s.moveTo(k.layers.top); s.at(m.x, m.y + 30); s.scale = 0.1
   k.rules = {
-    done: true, tapped: p => { if (!landed || !baby.has(p)) return false; baby.poke(); perform(); return true },
+    done: true, tapped: p => { if (!landed || !baby.has(p)) return false; if (baby.performing) baby.peek(); else { baby.poke(); perform() } return true },
     hint: () => (landed && !falling && (!baby.performing || baby.show!.elapsed > 2.8) ? { tap: baby.middle } : null),
   }
   void lid.hat(330)
@@ -147,7 +151,7 @@ async function birth(k: Kitchen, lid: Lid, recipe: readonly Kind[]): Promise<Bab
   talk.say(L.dondu.baby); talk.quietTask(L.tipi.tapPot)
   s.rot = -720; void s.to({ rot: 0 }, { d: 0.85, ease: 'linear' }); void s.to({ scale: 0.42 }, { d: 0.5 })
   await s.leap(k.l.baby.x, k.l.baby.y, { d: 0.85, height: 260 })
-  landed = true
+  landed = true; s.moveTo(k.layers.meadow); s.scale = 0.42; baby.at(k.l.baby)
   const place = g.onLayout(() => baby.at(k.l.baby))
   k.tune.tin(1.5, 1); void baby.pot.rig.squash(0.34); baby.pot.feel('joy'); g.sfx('minik-kikir')
   let fell: () => void = () => {}, falling = false
@@ -157,7 +161,7 @@ async function birth(k: Kitchen, lid: Lid, recipe: readonly Kind[]): Promise<Bab
     if (baby.performing || falling) return
     baby.perform({ step: 0.6, onStep: i => k.line.cheer(i), onEnd: () => { falling = true; void tumble(k, baby).then(fell) } })
   }
-  await g.wait(0.7)
+  await g.wait(0.15)
   perform()
   await down
   place()
@@ -180,18 +184,18 @@ async function tumble(k: Kitchen, baby: Baby): Promise<void> {
 async function band(k: Kitchen, lid: Lid, baby: Baby, earlier: readonly Kind[][]): Promise<void> {
   const { g, talk, pot } = k, others = earlier.slice(-2), size = () => (g.portrait ? [0.34, 0.32, 0.3] : [0.42, 0.38, 0.28])[others.length], pots = [baby, ...others.map(r => new Baby(k, r, size()))]
   // Alone on the table it would cover the face of its mother when the screen stands upright.
-  const seats = () => (pots.length === 1 ? [g.portrait ? 2 : 1] : pots.length === 2 ? [0, 2] : [1, 0, 2]), waiting = new Set<Baby>(), played = new Set<Baby>()
+  const seats = () => (pots.length === 1 ? [g.portrait ? 2 : 1] : pots.length === 2 ? [0, 2] : [1, 0, 2]), waiting = new Set<Baby>(), played = new Set<Baby>(), seated = new Set<Baby>()
   const table = g.add('', { parent: k.layers.meadow, inert: true }), seat = (i: number): Pt => k.l.table.pots[seats()[i]]
   let over = false, clock = 0, settled = false, lulled = false
   table.toBack()
-  const offTable = g.onLayout(() => { const t = k.l.table; table.at(t.at.x, t.at.y); table.draw(tableArt(t.w, t.legs)); for (const b of pots) void b.pot.sprite.to({ scale: size() }, { d: 0.3 }); if (settled) pots.forEach((b, i) => b.at(seat(i))) })
+  const offTable = g.onLayout(() => { const t = k.l.table; table.at(t.at.x, t.at.y); table.draw(tableArt(t.w, t.legs)); for (const b of pots) void b.pot.sprite.to({ scale: size() }, { d: 0.3 }); pots.forEach((b, i) => { if (seated.has(b)) b.at(seat(i)) }) })
   // The ingredients have done their work; their pictures stay.
   for (const [i, it] of k.crew.entries()) { it.feel('joy'); k.leaveLine(it); void it.sprite.leap(k.l.offstage, k.l.pegs[4].y, { d: 0.7 + i * 0.09, height: 120 }).then(() => k.remove(it)) }
   table.scale = 0.2; void table.to({ scale: 1 }, { d: 0.4, ease: 'back' }); g.sfx('thud', { pitch: 1.1 })
   for (const [i, b] of pots.entries()) {
     if (b !== baby) b.at({ x: k.l.offstage, y: seat(i).y })
     b.pot.feel('happy')
-    g.after(0.15 + i * 0.22, () => void b.pot.sprite.leap(seat(i).x, seat(i).y, { d: 0.6, height: 200 }).then(() => { void b.pot.rig.squash(0.3); k.tune.tin(1 + i * 0.12, 0.8) }))
+    g.after(0.15 + i * 0.22, () => { seated.add(b); void b.pot.sprite.leap(seat(i).x, seat(i).y, { d: 0.6, height: 200 }).then(() => { void b.pot.rig.squash(0.3); k.tune.tin(1 + i * 0.12, 0.8) }) })
   }
   g.after(0.15 + pots.length * 0.22 + 0.45, () => { settled = true })
 

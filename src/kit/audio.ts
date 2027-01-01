@@ -418,7 +418,7 @@ export function music(what: string | Song | null): void {
   } else generate(song)
 }
 /** The loops are all equally loud (see build-music.mjs). About 12 dB below the voices, and 8 dB less while somebody talks (see duck). */
-const LOOP_GAIN = 0.34
+const LOOP_GAIN = 0.5
 const loops = new Map<string, Promise<AudioBuffer | null>>(), places = new Map<string, number>()
 let loop: { name: string; src: AudioBufferSourceNode; out: GainNode; since: number } | null = null
 function loadLoop(name: string): Promise<AudioBuffer | null> {

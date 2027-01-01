@@ -207,16 +207,16 @@ export class Nap implements TroubleView {
     real.face({ mood: 'sleepy', tired: true })
     for (const b of real.drivers) void b.s.to({ rot: b.flip * 20, y: b.part.y + 8 }, { d: 0.45, ease: 'inOut' })
     g.sfx('horlama')
-    await g.wait(0.5)
+    await g.wait(0.45)
     horn(g, real.d.id, real.drivers.length, { dur: 0.7, vol: 0.4 })
     for (const b of real.drivers) void b.s.to({ y: b.part.y + 20, rot: b.flip * 26 }, { d: 0.1, ease: 'in' })
     void real.root.shake(8)
-    await g.wait(0.55)
+    await g.wait(0.5)
     real.face({ mood: 'wow', spiky: true })
     for (const b of real.drivers) { void b.s.to({ y: b.part.y, rot: 0 }, { d: 0.4, ease: 'back' }); void b.s.hop(34, 0.35) }
     void real.root.hop(40, 0.4); g.sfx('boing', { pitch: 1.2 })
     void g.say(SAY.rustem.awake)
-    await g.wait(0.8)
+    await g.wait(0.7)
   }
   /** Out of the picture and into the hammock: that is where a Rüstem belongs who is not at the wheel. */
   async bed(x: number, y: number) { await this.h.hang.tuckIn(x, y) }
