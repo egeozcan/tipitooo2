@@ -20,7 +20,8 @@ const BEAT = 2.1
 export async function finale(stage: Stage): Promise<void> {
   const { board } = stage
   board.onDrop = () => {}
-  const kernels = new Kernels(stage.g)
+  stage.shop.jarsAway()
+  const kernels = new Kernels(stage.g, stage.shop)
   await openJars(stage, kernels)
   const nuts = lineUp(stage, kernels)
   await makeHimLaugh(stage, nuts)
@@ -43,6 +44,7 @@ async function openJars({ g, board, shop, talk }: Stage, kernels: Kernels): Prom
     void j.sprite.to({ scale: 1.22 }, { d: 0.5, delay: i * 0.12 })
     g.after(i * 0.12, () => void j.sprite.leap(p.x, p.y, { d: 0.55, height: 90 }).then(() => { j.restless = true; g.note('bell', 72 + i * 4, { vol: 0.4 }); g.sfx('thud', { vol: 0.5, pitch: 1.4 }) }))
   })
+  kernels.behindJars()
   await g.wait(0.95)
   const stopLayout = g.onLayout(place)
   talk.task(t.jars)
@@ -72,8 +74,14 @@ class Kernels {
   private onShelf = false
   /** 1 = they dance, 0 = they hold their breath. */
   energy = 1
-  constructor(private g: Game) {
-    g.onLayout(() => this.all.forEach(k => { const p = this.spot(k.i); k.s.at(p.x, p.y) }))
+  /** They are small and stand in pairs: each pair is one thing to touch. */
+  private pairs: Sprite[]
+  constructor(private g: Game, private shop: Shop) {
+    this.pairs = [0, 1, 2, 3].map(k => g.add(''))
+    this.pairs.forEach((p, k) => {
+      g.tap(p, () => this.all.filter(({ i }) => i >> 1 === k).forEach(({ s, i }) => { void s.hop(shop.hush ? 12 : 46, 0.34); if (!shop.hush) g.sfx('chirp', { pitch: 1.15 + i * 0.06, vol: 0.5 }) }))
+    })
+    g.onLayout(() => { this.all.forEach(k => { const p = this.spot(k.i); k.s.at(p.x, p.y) }); this.placePairs() })
     g.tick(() => this.all.forEach(({ s, i }) => {
       const t = g.clock.now * Math.PI * BEAT + (i % 2) * Math.PI
       s.rot = Math.sin(t) * 11 * this.energy
@@ -84,13 +92,22 @@ class Kernels {
     const l = layout(this.g)
     return this.onShelf ? l.finale.kernels[i] : l.finale.dancers[i]
   }
+  /** Above the tray, but never in the way of a jar. */
+  behindJars(): void { for (const p of this.pairs) this.shop.jars[0].sprite.el.before(p.el) }
+  private placePairs(): void {
+    this.pairs.forEach((p, k) => {
+      const a = this.spot(k * 2), b = this.spot(k * 2 + 1), w = Math.abs(a.x - b.x) + 84
+      p.at((a.x + b.x) / 2, (a.y + b.y) / 2).setHit([-w / 2, -82, w, 110])
+      p.touchable = this.all.some(({ i }) => i >> 1 === k)
+    })
+  }
   jump(i: number, from: Pt): void {
     const { g } = this, p = this.spot(i), s = g.add(kernelArt('joy'), { x: from.x, y: from.y, inert: true })
-    this.all.push({ s, i })
+    this.all.push({ s, i }); this.placePairs()
     void s.leap(p.x, p.y, { d: 0.62 + (i % 2) * 0.12, height: 200 }).then(() => g.sfx('chirp', { pitch: 1 + i * 0.06, vol: 0.5 }))
   }
   toShelf(): void {
-    this.onShelf = true
+    this.onShelf = true; this.placePairs(); this.pairs.forEach(p => p.toFront())
     this.all.forEach(({ s, i }) => this.g.after(i * 0.05, () => { const p = this.spot(i); s.toFront(); void s.leap(p.x, p.y, { d: 0.6, height: 120 }) }))
   }
   look(mood: 'awake' | 'joy'): void { this.all.forEach(({ s }) => s.draw(kernelArt(mood))) }
@@ -120,6 +137,9 @@ function lineUp({ g, board, shop }: Stage, kernels: Kernels): Guest[] {
     nuts.push(badem)
     void c.leap(c.x, g.view.y - 200, { d: 0.6, height: 0 }).then(() => twin.remove())
   }
+  // Two walnuts are too wide to stand side by side.
+  const wide = nuts.flatMap((n, i) => (n.kind === 'ceviz' ? [i] : []))
+  if (wide.length === 2 && wide[1] - wide[0] === 1) { const [n] = nuts.splice(wide[1], 1); nuts.splice(wide[0] > 2 ? 0 : 5, 0, n) }
   const guests: Guest[] = nuts.map(nut => ({ nut, pan: null }))
   const sky = { x: g.W / 2, y: -200 }
   guests.forEach(({ nut }, i) => {
@@ -143,9 +163,17 @@ class Pans {
   private pans: Sprite[]
   /** How far each pan has sunk, and the beam's tilt follows from it. */
   readonly sink = [0, 0]
-  constructor(private g: Game, before: Sprite) {
+  /** Somebody sits there: then it is no toy. */
+  readonly used = [false, false]
+  constructor(private g: Game, before: Sprite, shop: Shop) {
     this.beam = g.add('', { inert: true })
-    this.pans = [0, 1].map(() => g.add(panArt(), { inert: true }))
+    this.pans = [0, 1].map(() => g.add(panArt(), { hitRect: [-95, -52, 190, 100] }))
+    this.pans.forEach((p, i) => g.tap(p, () => {
+      void p.wobble(5); if (!shop.hush) g.sfx('ding', { pitch: 0.7 + i * 0.2, vol: 0.7 })
+      if (this.used[i] || this.sink[i] > 1) return
+      const o = { v: 16 }
+      void g.tween(o, { v: 0 }, { d: 0.6, ease: 'elastic', onUpdate: () => { if (!this.used[i]) { this.sink[i] = o.v; this.draw() } } })
+    }))
     for (const s of [this.beam, ...this.pans]) before.el.before(s.el)
     g.onLayout(() => this.draw())
     for (const s of [this.beam, ...this.pans]) { s.alpha = 0; void s.to({ alpha: 1 }, { d: 0.25 }) }
@@ -182,7 +210,7 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
   g.sfx('thud', { pitch: 0.6 }); g.sfx('bell', { pitch: 0.5, vol: 0.6 })
   void perch.squash(0.14)
   guests.forEach(({ nut }) => void nut.sprite.hop(34, 0.34))
-  const pans = new Pans(g, perch)
+  const pans = new Pans(g, perch, shop)
   dede.sprite.touchable = true
 
   let won = false
@@ -198,6 +226,7 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
   const free = () => [0, 1].filter(k => !guests.some(x => x.pan === k))
   const sit = (k: number, down: boolean) => {
     const from = pans.sink[k], o = { v: from }
+    pans.used[k] = down
     void g.tween(o, { v: down ? 26 : 0 }, { d: 0.5, ease: 'elastic', onUpdate: () => {
       pans.sink[k] = o.v; pans.draw()
       for (const x of guests) if (x.pan === k && !x.nut.sprite.held && !g.clock.isTweening(x.nut.sprite)) { const p = onPan(k); x.nut.sprite.at(p.x, p.y) }

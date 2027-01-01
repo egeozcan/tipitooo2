@@ -437,14 +437,14 @@ export class Board {
       if (n.kind === 'ceviz') {
         const rises = laughing > n.pull && laughing === 1
         n.feel(laughing)
-        if (rises && !n.going && n.mood === 'shut') this.g.after(0.5, () => { if (n.pull === 1 && n.mood === 'shut') this.talk.remark(L.ceviz.itch) })
+        if (rises && !n.going && n.mood === 'shut') { const itches = () => n.pull === 1 && n.mood === 'shut' && !n.going; this.g.after(0.5, () => { if (itches()) this.talk.soon(L.ceviz.itch, itches) }) }
       }
       if (n.kind === 'leblebi') {
         const closes = this.mode === 'night' && asleep === 1 && n.pull !== 1 && n.mood === 'laugh'
         n.feel(this.mode === 'night' ? asleep : 0)
-        if (closes) this.talk.remark(L.leblebi.notTired)
+        if (closes) this.talk.soon(L.leblebi.notTired, () => this.mode === 'night' && n.pull === 1 && n.mood === 'laugh')
         const sad = around.some(m => this.mood(m) === 'sad')
-        if (sad && !n.muffled) this.talk.remark(L.leblebi.crying)
+        if (sad && !n.muffled) this.talk.soon(L.leblebi.crying, () => n.muffled)
         n.muffled = sad
       }
       if (n.kind === 'kestane' && this.mood(n) === 'sad') { if (laughing > n.pull) n.weep(true); n.feel(laughing) }
@@ -456,7 +456,7 @@ export class Board {
   }
   private warmed(n: Nut): void {
     this.g.sfx('hmm', { pitch: 0.8, vol: 0.7 })
-    this.g.after(0.35, () => { if (n.mood === 'calm') this.talk.remark(L.kestane.warm, 30) })
+    this.g.after(0.35, () => { if (n.mood === 'calm') this.talk.soon(L.kestane.warm, () => n.mood === 'calm', 30) })
   }
   private tied = ''
   /** Fındık's scarf goes round both while they sit side by side. */
@@ -529,7 +529,7 @@ export class Board {
     const eyes = held ?? (this.focus && this.focus.until > now ? this.focus.at : null)
     const laughers = this.seated.filter(n => this.mood(n) === 'laugh' && n !== this.held)
     for (const n of this.nuts) {
-      if (!n.going && n.mood !== 'calm') n.watch = n === this.held ? null : eyes
+      if (!n.going && n.mood !== 'calm' && now > n.looksRound) n.watch = n === this.held ? null : eyes
       // Kestane peeps at the giggler from inside the scarf.
       if (n.mood === 'calm') { const joker = this.nuts.find(m => m.kind === 'leblebi'); n.watch = joker ? joker.sprite.center() : null }
       const misses = this.mode === 'day' && n.seat < WAITING && n !== this.held && n.mood === 'shut' && !n.going && (n.kind === 'fistik' || n.kind === 'findik') && !this.beside(n).some(m => m.mood === 'laugh')

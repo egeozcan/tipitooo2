@@ -1,4 +1,4 @@
-import type { Game, Pt, Sprite, TweenOpts } from '../../kit'
+import { el, setMarkup, type Game, type Pt, type Sprite, type TweenOpts } from '../../kit'
 import { artOf, nutMarkup, REST, type Kind, type NutArt, type Pose } from './nut-art'
 import { P } from './palette'
 import { WAITING, type Mood } from './rules'
@@ -38,6 +38,8 @@ export class Nut {
   omen: Omen = null
   /** Where the eyes go, in stage units. */
   watch: Pt | null = null
+  /** Until then its eyes are its own. */
+  looksRound = 0
   /** Direction towards the laughter this nut would love to hear, or null. */
   strain: Pt | null = null
   /** Kestane leans on Fındık: direction. */
@@ -80,6 +82,12 @@ export class Nut {
     const off = g.tick(dt => { if (this.sprite.removed) off(); else if (this.sprite.visible) this.step(dt) })
     this.step(0.001)
   }
+  /** Something on its head, moving along with it. '' takes it off. */
+  wear(art: string): void {
+    this.hat ??= el('g', {}, this.root)
+    setMarkup(this.hat, art)
+  }
+  private hat: SVGGElement | null = null
   get stubborn(): boolean { return this.kind === 'ceviz' || this.kind === 'dede' }
 
   /** The resting pose of a mood, with the small differences between the nuts. */
@@ -271,6 +279,7 @@ export class Nut {
   /** Looks left and right for somebody. */
   lookRound(): void {
     const c = this.sprite.center()
+    this.looksRound = this.g.clock.now + 1
     this.watch = { x: c.x - 500, y: c.y }
     this.g.after(0.45, () => { this.watch = { x: c.x + 500, y: c.y } })
     this.g.after(1, () => { this.watch = null })

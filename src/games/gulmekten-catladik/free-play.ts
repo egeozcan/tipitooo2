@@ -27,7 +27,7 @@ export async function freePlay(stage: Stage, opened: OwnTray | null): Promise<vo
   let show: 'trade' | 'chain' = 'chain'
   board.locked = true
   board.free = true
-  shop.setNight(false); shop.face(); shop.watchOnly()
+  shop.setNight(false); shop.face()
   g.music(null)
 
   const queue: Placed[] = GUESTS.map(kind => ({ kind, seat: WAITING }))
@@ -58,7 +58,7 @@ export async function freePlay(stage: Stage, opened: OwnTray | null): Promise<vo
     plays++
     if (plays === 1 && !opened) { talk.task(L.tipi.swap); if (!board.held) void g.showHint() }
     if (plays >= PLAYS_BEFORE_WEIGHT && !weight && !done) {
-      weight = new Weight(g, () => { done = true })
+      weight = new Weight(g, () => { done = true }, () => g.after(0.8, () => { if (!done && !board.held && !g.input.busy) help('chain') }))
       talk.task(L.tipi.chain, [], { after: true, still: () => !done })
       g.hintAfter = Infinity // From here on `help` decides which of the two things the hand shows.
     }
@@ -135,7 +135,8 @@ class Weight {
   private bracket: Sprite
   private links: Sprite
   private drawn = NaN
-  constructor(g: Game, onPulled: () => void) {
+  /** `onShort`: really pulled, but not far enough. */
+  constructor(g: Game, onPulled: () => void, onShort: () => void) {
     this.bracket = g.add(bracketArt(), { inert: true })
     this.links = g.add('', { inert: true })
     this.sprite = g.add(weightArt(), { hit: 62 })
@@ -174,8 +175,9 @@ class Weight {
         g.sfx('thud'); g.sfx('bell', { pitch: 0.5 })
         onPulled()
       },
-      onEnd: () => {
+      onEnd: cancelled => {
         held = false
+        if (!pulled && !cancelled && this.sprite.y > at().y + 26) onShort()
         void this.sprite.to({ y: pulled ? at().y - 190 : at().y }, pulled ? { d: 0.4, ease: 'inBack' } : { d: 0.7, ease: 'elastic' })
         if (pulled) this.leave(); else g.sfx('boing', { vol: 0.6 })
       },

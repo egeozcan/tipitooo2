@@ -2,7 +2,8 @@ import type { Game, Pt, Sprite } from '../../kit'
 import { layout } from './layout'
 import { L } from './lines'
 import { Nut } from './nut'
-import { Jar, throneArt, type Catch } from './props'
+import { Jar, nightcapArt, throneArt, type Catch } from './props'
+import { P } from './palette'
 import { shade, shop, windowArt } from './scenery'
 import { pfff } from './sound'
 import type { Talk } from './speech'
@@ -69,8 +70,8 @@ export class Shop {
     if (!this.dedeDown) { this.perch.at(d.x, d.y); this.perch.scale = d.scale }
   }
   shelfSpot(): Pt & { scale: number } { const l = layout(this.g); return { x: l.dede.x, y: l.shelfY - FOOT * l.dede.scale, scale: l.dede.scale } }
-  /** In the finale and in free play jars and Dede only watch. */
-  watchOnly(): void { this.pairs.forEach(p => { p.touchable = false }); this.dede.sprite.touchable = false }
+  /** In the finale the jars have other things to do. */
+  jarsAway(): void { this.pairs.forEach(p => { p.touchable = false }) }
 
   // ------------------------------------------------------------------ light
 
@@ -80,6 +81,8 @@ export class Shop {
     void this.dim.to({ alpha: on ? 0.62 : 0 }, { d: 0.5 })
     void this.veil.to({ alpha: on ? 0.16 : 0 }, { d: 0.5 })
     this.glass.draw(windowArt(on))
+    // Bedtime can be seen on Dede, too: nobody's words ever hide him.
+    this.dede.wear(on ? `<g transform="translate(4 -65) rotate(-5) scale(1.08)">${nightcapArt(P.moon)}</g>` : '')
     void this.glass.pop(1.08)
     this.g.sfx('click', { pitch: on ? 0.7 : 1.1 })
     if (!on) for (const j of this.jars) j.nightcap(false)

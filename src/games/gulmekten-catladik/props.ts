@@ -17,6 +17,9 @@ export function kernelArt(mood: KernelMood, tint = P.kernel as string): string {
   return `<g class="feet">${line('M-9 -8V0H-15M9 -8V0H15', P.kernelDark, 6)}</g><path d="M2 -64C20 -62 24 -40 22 -24C20 -10 12 -4 0 -4C-14 -4 -23 -14 -22 -30C-21 -48 -14 -64 2 -64Z" fill="${C.ink}" opacity=".15" transform="translate(1 4)"/><path d="M2 -64C20 -62 24 -40 22 -24C20 -10 12 -4 0 -4C-14 -4 -23 -14 -22 -30C-21 -48 -14 -64 2 -64Z" fill="${tint}"/><path d="M2 -64C12 -63 17 -57 20 -49C8 -50 -6 -54 -14 -50C-10 -58 -5 -64 2 -64Z" fill="${P.kernelSkin}" opacity=".75"/><ellipse cx="-15" cy="-27" rx="4.500" ry="3" fill="${C.pink}" opacity=".8"/><ellipse cx="17" cy="-27" rx="4.500" ry="3" fill="${C.pink}" opacity=".8"/>${eyes}${mouth}`
 }
 
+/** Sits on 0,0. */
+export const nightcapArt = (band = '#fff'): string => `${cut.path('M-34 4C-30 -26 -8 -42 18 -40C40 -38 52 -20 50 2C40 -8 32 -12 26 -12C32 -6 34 0 34 4Z', C.ocean, { sh: 4 })}<path d="M-14 -24l6 9M6 -30l4 10" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/><rect x="-40" y="-2" width="80" height="14" rx="7" fill="${band}"/><circle cx="50" cy="6" r="9" fill="${band}"/>`
+
 // ------------------------------------------------------------------------------------------ jars
 
 export type Catch = 'laugh' | 'snore'
@@ -50,7 +53,7 @@ export class Jar {
   nightcap(on: boolean): void {
     this.cap?.remove(); this.cap = null
     if (!on) return
-    this.cap = this.g.add(`<g transform="translate(0 -48)">${cut.path('M-34 4C-30 -26 -8 -42 18 -40C40 -38 52 -20 50 2C40 -8 32 -12 26 -12C32 -6 34 0 34 4Z', C.ocean, { sh: 4 })}<path d="M-14 -24l6 9M6 -30l4 10" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/><rect x="-40" y="-2" width="80" height="14" rx="7" fill="#fff"/><circle cx="50" cy="6" r="9" fill="#fff"/></g>`, { parent: this.sprite, inert: true })
+    this.cap = this.g.add(`<g transform="translate(0 -48)">${nightcapArt()}</g>`, { parent: this.sprite, inert: true })
     void this.cap.pop(1.5)
   }
   private cap: Sprite | null = null

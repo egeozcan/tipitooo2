@@ -39,9 +39,17 @@ export class Talk {
     this.say(line)
     return true
   }
+  private pending = 0
+  /** A remark about something that lasts: while somebody is still talking it waits its turn, as long as it is true, but not for ever. */
+  soon(line: string, still: () => boolean, every = 14): void {
+    const { g } = this, mine = ++this.pending, latest = g.clock.now + 6, over = () => mine !== this.pending || !still() || g.clock.now > latest
+    if (!g.isTalking) { this.remark(line, every); return }
+    void g.until(() => !g.isTalking || over()).then(() => g.wait(0.2)).then(() => { if (!over()) this.remark(line, every) })
+  }
   /** Two stubborn ones answering each other. */
   quarrel(a: string, b: string): boolean {
     if (!this.remark(a, 20)) return false
+    this.pending++
     void this.g.say(b, { queue: true })
     return true
   }
