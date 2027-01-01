@@ -1,11 +1,12 @@
 // node scripts/check-game.mjs <id> [--quick] [--view tablet] [--seed 1] [--no-shots]
+// node scripts/check-game.mjs <id> --wild 20 [--seed 1]   only random play, with 20 different seeds
 // Static rules, then a robot plays the game to its end in every screen shape, then badly, then leaves half-way.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { dice, open, play, ROOT, shutdown, VIEWS } from './lib/harness.mjs'
 
-const args = process.argv.slice(2), id = args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1]?.match(/^--(view|seed)$/) == null)
+const args = process.argv.slice(2), id = args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1]?.match(/^--(view|seed|wild)$/) == null)
 const opt = n => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1] }
 const has = n => args.includes('--' + n)
 if (!id) { console.error('usage: node scripts/check-game.mjs <id> [--quick] [--view <name>] [--seed <n>]'); process.exit(2) }
@@ -65,6 +66,7 @@ const { SHARED } = await import(join(ROOT, 'src/shared-lines.ts'))
 const KIT_LINES = Object.values(SHARED).flat()
 
 // ---------------------------------------------------------------- runs
+let usual = 0 // moves that the robot needs without any trouble
 const summary = (name, r, t) => {
   const ok = r.finished && !t.errors.length
   say(`${ok ? '✓' : '✗'} ${name}: ${r.finished ? 'finished' : 'STUCK: ' + r.stuck}; ${r.gameSec.toFixed(0)} s of game time, ${r.moves} moves ${JSON.stringify(r.kinds)}, longest wait ${r.longestWait.toFixed(1)} s`)
@@ -72,6 +74,7 @@ const summary = (name, r, t) => {
   for (const e of new Set(t.errors)) bad.push(`${name}: ${e}`)
   for (const p of r.problems) warn.push(`${name}: ${p}`)
   for (const w of r.waits) warn.push(`${name}: ${w}`)
+  if (usual && r.finished && r.moves > usual * 2.5 + 15) warn.push(`${name}: needed ${r.moves} moves where ${usual} are usual; does nextMove suggest something that cannot work?`)
 }
 /** Plays normally and keeps a contact sheet of what the screen looked like at each new situation. */
 async function normal(view, { clock = 'manual', seed = Number(opt('seed') ?? 1) } = {}) {
@@ -123,6 +126,28 @@ async function mash(view, seed) {
   }
   const r = await play(t, { maxSec: 1200 })
   summary(`after mashing (${view})`, r, t)
+  await t.close()
+}
+/** Random play on anything that can be touched, for a random time; from wherever that leads, nextMove() must still find the way to the end. */
+async function wild(view, seed) {
+  const t = await open(id, { view, seed }), d = dice(seed * 7919 + 104729)
+  d(); d(); const until = 2 + d() * d() * 90
+  const things = () => t.page.evaluate(() => {
+    const g = window.__tipi.g, out = []
+    for (const r of g.input.regs.values()) if (!r.sprite.removed && (r.tap?.ctl.enabled || r.drag?.ctl.enabled || r.hold?.ctl.enabled)) { const c = r.sprite.center(); if (Number.isFinite(c.x + c.y)) out.push(c) }
+    return out
+  })
+  let s = await t.state()
+  while (s && !s.finished && s.now < until) {
+    const all = await things(), any = () => (all.length && d() < 0.75 ? all[Math.floor(d() * all.length)] : { x: 20 + d() * (s.W - 40), y: 135 + d() * (s.H - 160) }), k = d()
+    if (k < 0.4) { const p = any(); await t.tap(p.x, p.y, { pace: 40 }) }
+    else if (k < 0.85) await t.drag([any(), any()], { pace: 16, cancel: d() < 0.08 })
+    else { const m = await t.move(); if (m) await t.do(m) }
+    await t.advance(d() < 0.3 ? 1200 * d() : 120 * d())
+    s = await t.state()
+  }
+  const r = await play(t, { maxSec: 1200 })
+  summary(`wild play for ${until.toFixed(0)} s (${view}, seed ${seed})`, r, t)
   await t.close()
 }
 /** Turns the screen again and again while playing. */
@@ -183,8 +208,9 @@ staticCheck()
 if (!bad.length) {
   try {
     const known = await lines()
-    if (opt('view')) { const { t } = await normal(opt('view')); await t.close() } else {
+    if (opt('wild')) { for (let s = Number(opt('seed') ?? 1), n = s + Number(opt('wild')); s < n; s++) await wild(s % 3 ? 'tablet' : 'phone-portrait', s) } else if (opt('view')) { const { t } = await normal(opt('view')); await t.close() } else {
       const { t, r } = await normal('tablet')
+      usual = r.moves
       for (const l of new Set(r.said)) if (!known.has(l) && !KIT_LINES.includes(l)) bad.push(`spoken line is not in lines.ts: ${l}`)
       const silent = [...known].filter(l => !r.said.includes(l))
       say(`  spoken: ${r.said.join(' | ')}\n  sounds: ${r.sfx.join(' ')}\n  progress: ${r.progress.join(' ')}`)
@@ -197,8 +223,8 @@ if (!bad.length) {
       if (!has('quick') && !bad.length) {
         const run = async list => { for (const f of list) await f() }
         await Promise.all([
-          run([async () => (await normal('phone-portrait')).t.close(), async () => (await normal('desktop')).t.close(), () => clumsy('tablet-portrait', 3), leaving]),
-          run([async () => (await normal('phone')).t.close(), () => clumsy('tablet', 8), () => mash('phone-portrait', 5), turning]),
+          run([async () => (await normal('phone-portrait')).t.close(), async () => (await normal('desktop')).t.close(), () => clumsy('tablet-portrait', 3), leaving, () => wild('tablet', 11), () => wild('phone-portrait', 12)]),
+          run([async () => (await normal('phone')).t.close(), () => clumsy('tablet', 8), () => mash('phone-portrait', 5), turning, () => wild('tablet', 13), () => wild('tablet', 14)]),
         ])
         const real = await normal('tablet-portrait', { clock: 'real', seed: 6 }); await real.t.close()
       }
