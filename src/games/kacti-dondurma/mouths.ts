@@ -100,7 +100,7 @@ export class Mouths {
     for (const tip of this.tips) {
       const d = Math.abs(steer.progress - tip.s), near = steer.on && d < TIP
       if (near) {
-        tip.who.gape(0.3 + 0.7 * (1 - d / TIP))
+        tip.who.gape(0.3 + 0.7 * (1 - d / TIP), true)
         tip.rest = away(tip.who) < NEAR && this.cone.still > 0 ? tip.rest + dt : 0
         if (tip.rest > (steer.held ? TOO_LONG : LEFT_THERE)) { this.swallow(tip.who); return true }
       } else if (tip.near) this.snap(tip.who)

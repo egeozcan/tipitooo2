@@ -287,9 +287,10 @@ export class Person {
     const hand = () => { const n = nose(); return { x: n.x + from * 40 * this.scale, y: n.y + 26 * this.scale } }
     return { [side < 0 ? 'left' : 'right']: hand, aim: nose, grip: 0.95, look: nose, slide: 0, turn: { x: 0, y: 0.1 }, tilt: from * 5 }
   }
-  /** Mouth opens after the cone: `t` 0…1. The head comes closer, the eyes cross. */
-  gape(t: number): void {
-    this.pose = { ...this.pose, grip: 0 }
+  /** Mouth opens after the cone: `t` 0…1. The head comes closer, the eyes cross. `beside`: the cone stands right in front of the face, so the head looks round it. */
+  gape(t: number, beside = false): void {
+    const side = this.partner ? this.freeSide() : 1
+    this.pose = { ...this.pose, grip: 0, ...(beside ? { slide: side * 14, lean: side * 9, tilt: -side * 9, up: 12 * this.scale } : {}) }
     this.face.set({ eyes: 'wide', mouth: 'gape', open: clamp(0.25 + t, 0, 1) })
   }
 

@@ -19,6 +19,8 @@ export interface Grip { move?: (t: Touch) => void; up?: (t: Touch) => void }
 export interface Touch { p: Pt; start: Pt; /** Sideways and total travel. */ dx: number; d: number; /** Over the last 50 ms, in units per second. */ speed: number }
 
 const FIRE = 30
+/** Height of the jelly with its cherry. */
+const JELLY = 88
 /** A finger that has moved less than this has only tapped. */
 export const TAP = 15
 /** A flick has to be this fast at first; every flick that was too gentle makes it easier. */
@@ -379,6 +381,11 @@ export class Play {
       const d = this.jelly.data
       d.v += (-d.w * 260 - d.v * 5) * dt; d.w += d.v * dt
       this.jelly.at(top.x, top.y + 2); this.jelly.rot = top.rot
+      // As long as the ceiling is whole, it is squashed flat against it rather than passing through.
+      const free = this.room.broken ? 1 : Math.max(0.3, Math.min(1, (top.y - this.layout.ceiling - 6) / (JELLY * (1 + Math.max(0, d.w) * 0.35))))
+      this.jelly.sy = free; this.jelly.sx = 1 + (1 - free) * 0.45
+      if (free < 0.72 && !d.flat) this.g.sfx('squeak', { pitch: 1.5, vol: 0.5 })
+      d.flat = free < (d.flat ? 0.85 : 0.72)
       this.jelly.$('.jelly')?.setAttribute('transform', `skewX(${(d.w * 34).toFixed(1)}) scale(${(1 - Math.abs(d.w) * 0.2).toFixed(3)} ${(1 + d.w * 0.35).toFixed(3)})`)
     }
     if (this.stork) { this.stork.at(top.x, top.y + 16); this.stork.rot = top.rot; this.stork.scale = 0.86 * this.layout.her }

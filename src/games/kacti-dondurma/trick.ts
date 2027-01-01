@@ -100,6 +100,8 @@ function curliest(trail: readonly Pt[]): Trick | null {
 export interface Area { x0: number; x1: number; top: number; bottom: number }
 /** The trick as a ribbon from the seller to the bell: scaled evenly into the path area, with a way in and a way out. */
 export function trickTrack(trick: readonly Pt[], a: Area): Track {
+  const humps = wave(trick, a)
+  if (humps) return new Track(humps)
   const xs = trick.map(p => p.x), ys = trick.map(p => p.y)
   const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys), w = a.x1 - a.x0, h = a.bottom - a.top
   const k = Math.min(1.5, (w - 150) / Math.max(1, r - l), h / Math.max(1, b - t))
@@ -109,6 +111,50 @@ export function trickTrack(trick: readonly Pt[], a: Area): Track {
   const [there, back] = [pts, [...pts].reverse()].map(p => joined(p, a))
   return new Track(twist(there) <= twist(back) ? there : back)
 }
+/** The widest turn that a ribbon this wide can take without lying on itself. */
+const ROUND = 50
+/**
+ * A wave or a zigzag has bends far too tight for the ribbon, and smoothing would leave a flat line. So it is built anew
+ * from its own peaks and dips: fewer of them, if need be, but at their full height. Null for anything that loops.
+ */
+function wave(trick: readonly Pt[], a: Area): Pt[] | null {
+  const from = trick[0], to = trick[trick.length - 1], far = dist(from, to)
+  if (far < 120) return null
+  let ux = (to.x - from.x) / far, uy = (to.y - from.y) / far
+  if (ux < 0) { ux = -ux; uy = -uy }
+  const pts = (to.x < from.x ? [...trick].reverse() : trick).map(p => ({ along: p.x * ux + p.y * uy, deep: p.y * ux - p.x * uy }))
+  let furthest = -Infinity
+  for (const p of pts) { if (p.along < furthest - 40) return null; furthest = Math.max(furthest, p.along) }
+  // Heights of start, peaks, dips and end, one after the other.
+  const turns = [pts[0].deep]
+  let way = 0, last = pts[0].deep
+  for (const { deep } of pts) {
+    if (way && (deep - last) * way > 0) last = deep
+    else if (Math.abs(deep - last) > 30) { if (way) turns.push(last); way = Math.sign(deep - last); last = deep }
+  }
+  turns.push(last)
+  let best: { heights: number[]; much: number } | null = null
+  for (const n of [3, 5]) {
+    const gap = (a.x1 - a.x0) / (n + 1), highest = Math.min(a.bottom - LOW - a.top, (2 * gap * gap * SNAKE ** 2) / (Math.PI ** 2 * ROUND))
+    for (let i = 0; i + n <= turns.length; i++) {
+      const some = turns.slice(i, i + n), top = Math.min(...some), size = Math.max(...some) - top
+      // It climbs to a peak first, and ends on one.
+      if (some[0] > some[1]) continue
+      const k = Math.min(1.3, highest / size), heights = some.map(v => (v - top - size) * k)
+      const much = heights.slice(1).reduce((sum, v, j) => sum + (v - heights[j]) ** 2, 0)
+      if (!best || much > best.much) best = { heights, much }
+    }
+  }
+  if (!best) return null
+  const stops = [a.bottom, ...best.heights.map(v => a.bottom - LOW + v), a.bottom], gap = (a.x1 - a.x0) / (stops.length - 1)
+  // Round at the peaks and steep between them, like a snake.
+  return soften(resample(stops.slice(1).flatMap((y, i) => Array.from({ length: 24 }, (_, j) => {
+    const t = (j + (i ? 1 : 0)) / (i ? 24 : 23)
+    return { x: a.x0 + gap * (i + t + ((SNAKE - 1) * Math.sin(2 * Math.PI * t)) / (2 * Math.PI)), y: stops[i] + ((y - stops[i]) * (1 - Math.cos(Math.PI * t))) / 2 }
+  }))), 2)
+}
+/** How much faster than evenly the wave runs on at its peaks, and how far above the ends of the ribbon its dips lie. */
+const SNAKE = 1.85, LOW = 45
 const twist = (line: readonly Pt[]) => bends(resample(line, GRID)).reduce((a, v) => a + v, 0)
 function joined(pts: readonly Pt[], a: Area): Pt[] {
   const start = { x: a.x0, y: a.bottom }, end = { x: a.x1, y: a.bottom }
