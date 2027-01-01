@@ -92,6 +92,9 @@ export class Kitchen {
   /** Where the basket is, for whoever jumps into it. */
   basket: () => Pt = () => this.pot.mouth
   lastTouch = 0
+  /** When somebody last made music: then the meadow is quiet and listens. */
+  playedAt = -9
+  private hushed = false
   private boils = 0
   /** Degrees the spoon has gone round. */
   spoon = -150
@@ -611,6 +614,9 @@ export class Kitchen {
 
     if (this.show) { this.show.speed += (1 - this.show.speed) * Math.min(1, dt * (Math.abs(this.vel) > 60 ? 0 : 4)); this.show.update(dt) }
     this.serve(dt)
+    if (this.performing || Math.abs(this.vel) > 25) this.playedAt = this.g.clock.now
+    const hush = this.g.clock.now - this.playedAt < 0.9
+    if (hush !== this.hushed) { this.hushed = hush; this.g.musicLevel(hush ? 0 : 1, hush ? 0.15 : 1.4) }
     if (!this.performing) this.mild()
     const back = this.vel < -25
     this.world.update(dt, Math.abs(this.vel) < 25 ? 1 : back ? -1.5 + this.vel / 110 : 1.5 + this.vel / 110)

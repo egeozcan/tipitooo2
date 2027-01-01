@@ -99,6 +99,21 @@ if (missing.length) {
 }
 
 // ------------------------------------------------------------------ pack
+const LINE = 0.107, SOUND = 0.1
+/** What the ear gets from a small loudspeaker: little below 300 Hz, a bit more above 1.5 kHz. A growling giant needs more level than a piping mouse. */
+function heard(x) {
+  const y = new Float32Array(x.length), a = Math.exp(-2 * Math.PI * 300 / RATE), b = Math.exp(-2 * Math.PI * 1500 / RATE)
+  let low = 0, low2 = 0, mid = 0
+  for (let i = 0; i < x.length; i++) {
+    low = x[i] * (1 - a) + low * a
+    const h = x[i] - low
+    low2 = h * (1 - a) + low2 * a
+    const k = h - low2
+    mid = k * (1 - b) + mid * b
+    y[i] = mid + (k - mid) * 1.6
+  }
+  return y
+}
 /** Decode, cut silence at both ends, bring to the same loudness. */
 function clip(j) {
   const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', j.file, '-f', 'f32le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 1 << 28 })
@@ -109,10 +124,14 @@ function clip(j) {
   let a = level.findIndex(v => v > gate), b = level.findLastIndex(v => v > gate)
   if (a < 0) return null
   a = Math.max(0, a - 2) * win; b = Math.min(pcm.length, (b + 8) * win)
-  const cut = pcm.slice(a, b), loud = level.filter(v => v > top * 0.12)
-  const rms = Math.sqrt(loud.reduce((s, v) => s + v * v, 0) / loud.length)
+  const cut = pcm.slice(a, b), ear = heard(cut), loud = []
+  for (let i = 0; i < ear.length; i += win) { let s = 0; for (let k = i; k < Math.min(ear.length, i + win); k++) s += ear[k] ** 2; loud.push(s / win) }
+  const most = Math.max(...loud), mean = list => Math.sqrt(list.reduce((s, v) => s + v, 0) / list.length)
+  const rms = mean(loud.filter(v => v > most * 0.0144)), flat = mean(level.filter(v => v > top * 0.12).map(v => v * v))
   let peak = 0; for (const v of cut) peak = Math.max(peak, Math.abs(v))
-  const gain = Math.min((j.kind === 'line' ? 0.13 : 0.12) / rms, 0.95 / peak * 1.35), fade = Math.round(RATE * 0.006)
+  const line = j.kind === 'line', want = line ? (LINE / rms) ** 0.65 * (0.13 / flat) ** 0.35 : Math.min(SOUND / rms, 0.12 / flat * 1.3)
+  if (process.env.LEVELS) console.log('LEVEL', j.kind, (rms / flat).toFixed(3), (20 * Math.log10(want * flat / (line ? 0.13 : 0.12))).toFixed(1), j.text ?? j.prompt)
+  const gain = Math.min(want, 0.95 / peak * (line ? 1.7 : 1.35)), fade = Math.round(RATE * 0.006)
   for (let i = 0; i < cut.length; i++) {
     const v = cut[i] * gain * Math.min(1, i / fade, (cut.length - 1 - i) / (fade * 4))
     cut[i] = Math.tanh(v * 1.05) // soft limit instead of clipping

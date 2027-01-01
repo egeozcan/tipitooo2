@@ -1,6 +1,6 @@
 {
  "shared": {
-  "file": "shared.mp3?11337b8c",
+  "file": "shared.mp3?5975ffd3",
   "lines": {
    "Başardın!": [
     0.28,
@@ -53,6 +53,86 @@
    "Oyna, çıkartmaları topla!": [
     21.07,
     1.95
+   ],
+   "Bacaklarım nerede? Gören var mı?": [
+    23.3,
+    2.15
+   ],
+   "Çek Perdeyi! İçeride neler oluyor neler!": [
+    25.73,
+    3.33
+   ],
+   "Cumburlop! Kim atlıyor, kim ıslanıyor?": [
+    29.34,
+    2.62
+   ],
+   "Fokur Fokur! Bu çorbada bir iş var!": [
+    32.24,
+    2.85
+   ],
+   "Gülmekten Çatladık! Bakalım ilk kim gülecek?": [
+    35.37,
+    3.74
+   ],
+   "Heykel Oynadı! Işık sönünce kim oynuyor?": [
+    39.39,
+    2.97
+   ],
+   "Hohla Çiz! Cam buğulandı, gel çizelim!": [
+    42.64,
+    3.29
+   ],
+   "Hoppala Kral! Kralı kahvaltıya uçur!": [
+    46.21,
+    3.24
+   ],
+   "İki Burunlu Kamyon! Aynayı it bakalım!": [
+    49.73,
+    2.88
+   ],
+   "Kaçtı Dondurma! Sakın kaptırma!": [
+    52.89,
+    2.53
+   ],
+   "Kaptan Tuvalette! Kâğıt yok mu, kâğıt?": [
+    55.7,
+    2.8
+   ],
+   "Kay Biraz! Bana da yer var mı?": [
+    58.78,
+    2.28
+   ],
+   "Muz, buz, tuz! Harfi değiştir, pof!": [
+    61.34,
+    3.65
+   ],
+   "Patates Hamamı!": [
+    65.27,
+    1.21
+   ],
+   "Sakalda Ne Var? Tara da görelim!": [
+    66.76,
+    2.54
+   ],
+   "Terlik Terlik Simit! Yola ne basalım?": [
+    69.58,
+    4.64
+   ],
+   "Tık tık, kim o? Hadi, çal kapıyı!": [
+    74.5,
+    2.3
+   ],
+   "Yorgan Gitti! Hop diye çek bakalım!": [
+    77.08,
+    2.77
+   ],
+   "Yuvarlan Lokma, yuvarlan! Şapka nerene yapışacak?": [
+    80.13,
+    3.88
+   ],
+   "Zıpla Pehlivan! En yükseğe kim uçacak?": [
+    84.29,
+    3.16
    ]
   },
   "sounds": {}
@@ -1733,7 +1813,7 @@
   }
  },
  "zipla-pehlivan": {
-  "file": "zipla-pehlivan.mp3?c5f82a98",
+  "file": "zipla-pehlivan.mp3?b7525c2a",
   "lines": {
    "Hamuru çek çek… hop, bırak!": [
     0.28,
@@ -1785,128 +1865,128 @@
    ],
    "Öhöm! Pehlivan dediğin ciddi olur!": [
     36.8,
-    3.76
+    4.77
    ],
    "Pehlivan çekilmez, hamur çekilir!": [
-    40.84,
-    4.877
+    41.85,
+    4.12
    ],
    "Ce-eee! Ben buradayım!": [
-    45.997,
-    3.407
+    46.25,
+    4.387
    ],
    "Ah! Neredeyse değiyordum! Azıcık daha!": [
-    49.683,
-    5.118
+    50.917,
+    4.66
    ],
    "Hoppala! Çan kafamda kalmış!": [
-    55.082,
-    3.334
+    55.857,
+    4.36
    ],
    "Hoppaaa! Daha yükseğe!": [
-    58.696,
+    60.497,
     3.081
    ],
    "Bir daha! Bir daha!": [
-    62.057,
+    63.858,
     1.271
    ],
    "Martı dondurmamı kapacak, sakla beni!": [
-    63.608,
+    65.409,
     2.67
    ],
    "Dur, yalama! O benim dondurmam!": [
-    66.558,
+    68.359,
     2.92
    ],
    "Tüh! Bir parmak kaldı!": [
-    69.758,
+    71.559,
     2.17
    ],
    "Ay! Çanı da götürmüşüm!": [
-    72.208,
+    74.009,
     1.79
    ],
    "Ce-eee! Gördün mü beni?": [
-    74.278,
+    76.079,
     2.36
    ],
    "Öhöm! Ben hiç bağırmadım ki!": [
-    76.918,
+    78.719,
     2.58
    ],
    "Beni değil, hamuru çek!": [
-    79.778,
+    81.579,
     1.82
    ],
    "Ce-eee! Ben hep buradaydım ki!": [
-    81.878,
+    83.679,
     3.57
    ],
    "Ce-eee!": [
-    85.728,
+    87.529,
     1.42
    ],
    "Sıkı tutunun, şemsiye bende!": [
-    87.428,
+    89.229,
     2.89
    ],
    "Hay aksi! Az daha tutuyordum!": [
-    90.598,
+    92.399,
     2.66
    ],
    "Aaa! Çan da benimle mi gelmiş?": [
-    93.538,
+    95.339,
     2.73
    ],
    "Öhöm! Kim bağırdı öyle?": [
-    96.548,
+    98.349,
     2.43
    ],
    "Dur dur! Beni değil, hamuru!": [
-    99.258,
+    101.059,
     2.69
    ]
   },
   "sounds": {
    "ciyak": [
-    102.228,
+    104.029,
     1.08
    ],
    "hooo": [
-    103.588,
+    105.389,
     0.95
    ],
    "gluk": [
-    104.818,
+    106.619,
     0.32
    ],
    "gicir": [
-    105.418,
+    107.219,
     0.42
    ],
    "horlama": [
-    106.118,
+    107.919,
     1.22
    ],
    "marti": [
-    107.618,
+    109.419,
     0.63
    ],
    "kahkaha": [
-    108.528,
+    110.329,
     1.56
    ],
    "pufkur": [
-    110.368,
+    112.169,
     0.6
    ],
    "kikir": [
-    111.248,
+    113.049,
     0.83
    ],
    "hup": [
-    112.358,
+    114.159,
     0.81
    ]
   }

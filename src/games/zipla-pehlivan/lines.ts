@@ -7,7 +7,7 @@ import type { Cast } from '../../kit'
  */
 export const CAST: Cast = {
   saziye: { voice: 'woman', style: 'ticket seller with a perfect poker face: bone dry, slow, a little bored, never a smile in the voice' },
-  husmen: { voice: 'giant', style: 'enormous wrestler, terribly solemn and dignified, clearing his throat after an embarrassing squeal' },
+  husmen: { voice: 'giant', style: 'enormous wrestler, terribly solemn and dignified, speaking loudly and clearly, every word distinct' },
   civik: { voice: 'tiny', style: 'a huge man who suddenly squeals like a delighted toddler on a trampoline, breathless and very high' },
   dursun: { voice: 'man', style: 'big worried softie, whining a little, anxious about his lolly' },
   minik: { voice: 'grandpa', style: 'the smallest wrestler with the deepest voice: proud, pompous, pleased with his own surprise' },

@@ -21,5 +21,6 @@
   "stairwell": { "bpm": 72, "key": "D minor", "brief": "the quiet echoing staircase of an old crooked apartment house at night: soft choir-like hum, a few kalimba notes, very sparse, curious and friendly, never spooky, almost no melody" },
   "court": { "bpm": 104, "key": "D major", "brief": "a tiny royal court that takes itself far too seriously: harpsichord, pizzicato strings, recorder and a small drum, pompous and funny baroque dance" },
   "kanto": { "bpm": 112, "key": "D minor", "shift": 2, "brief": "an old Istanbul variety theatre around 1920 (kanto): clarinet, violin pizzicato, oud, walking bass, snare with brushes and darbuka, cheeky and showy, winking" },
-  "barber": { "bpm": 92, "key": "D major", "brief": "a barber shop on a slow day: brushed snare, walking double bass, a few soft guitar chords, cool and relaxed, almost no melody because children make the melody themselves" }
+  "barber": { "bpm": 92, "key": "D major", "brief": "a barber shop on a slow day: brushed snare, walking double bass, a few soft guitar chords, cool and relaxed, almost no melody because children make the melody themselves" },
+  "meadow": { "bpm": 80, "key": "D major", "brief": "an old village woman rests beside her big cauldron on a sunny meadow: soft nylon guitar plucks, double bass, a few kalimba notes and a quiet shaker, sleepy, friendly, a little funny, very simple, lots of space" }
 }

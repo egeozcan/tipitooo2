@@ -20,7 +20,7 @@ export class Baby {
   constructor(private k: Kitchen, readonly recipe: readonly Kind[], readonly size: number, secret = false) {
     this.pot = new Cauldron(k.g, { size, parent: k.layers.meadow, air: k.layers.air, tune: k.tune, little: secret ? { knob: null, band: null } : { knob: recipe[0], band: colourOf(recipe) } })
     this.pot.soupColour(colourOf(recipe)); this.pot.feel('happy')
-    const tick = (dt: number) => { this.show?.update(dt); this.pot.update(dt, k.world.tape, k.spoon * 0.4) }
+    const tick = (dt: number) => { this.show?.update(dt); if (this.performing) k.playedAt = k.g.clock.now; this.pot.update(dt, k.world.tape, k.spoon * 0.4) }
     k.extras.add(tick); this.off = () => k.extras.delete(tick)
   }
   get performing(): boolean { return !!this.show && !this.show.over }

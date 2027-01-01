@@ -1,4 +1,4 @@
-import type { Game } from '../../kit'
+import type { Game, Song } from '../../kit'
 import { hz } from '../../kit'
 import type { Kind } from './ingredient-art'
 
@@ -8,6 +8,8 @@ const PHRASE: Record<Kind, readonly number[]> = {
   trumpet: [62, 62, 69, 69, 74, 69], top: [66, 69, 71, 74, 71, 69], ice: [78, 76, 78, 76, 78, 76], balloon: [62, 66, 69, 74, 78, 81], feather: [76, 74, 78, 71, 74, 69],
 }
 export const NOTES = 6
+/** What the meadow hums to itself while nobody stirs. In D, like everything here. */
+export const MEADOW: Song = { track: 'meadow', bpm: 80, root: 50, scale: [0, 2, 4, 7, 9], chords: [0, 0, 3, 4], bass: 'x.......', arp: '..x...x.', lead: 0.08, insts: { arp: 'kalimba', lead: 'kalimba' }, vol: 0.5 }
 /** One note per so many degrees of stirring. */
 export const NOTE_EVERY = 40
 

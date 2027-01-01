@@ -5,12 +5,14 @@ import { Lid } from './lid'
 import { Sheep } from './people'
 import { deal, keepPot, loadMemory, plan, puzzle, setLevel } from './recipes'
 import { inventRound, newSoup, rascalRound, recipeRound } from './rounds'
+import { MEADOW } from './tune'
 
 /**
  * Fokur Fokur: a cauldron that cooks when it is stirred one way and un-cooks when it is stirred the other way.
  * `kitchen.ts` is the toy, `rounds.ts` and `finale.ts` give it goals, `recipes.ts` decides what is in the soup.
  */
 export default defineGame(async g => {
+  g.music(MEADOW)
   const k = new Kitchen(g), sheep = new Sheep(g, k.layers.meadow, k.layers.air, () => k.l), lid = new Lid(k)
   const memory = loadMemory(g), rounds = plan(memory), earlier = memory.pots
   k.extras.add(dt => sheep.update(dt))
