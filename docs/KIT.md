@@ -57,6 +57,7 @@ On a phone 110 units are about 8 mm: that is the minimum size of anything toucha
 - `g.background(markup | g => markup)`, `g.defs(markup)` (gradients, clip paths; ids start with the game id).
 - `g.add(markup, { x, y, rot, scale, alpha, layer: 'back'|'main'|'front', parent, hit, hitRect, inert, back })` → `Sprite`.
   Draw art centred on 0,0. `hit` = radius of an invisible touch circle (≥ 55). `inert: true` for decoration, so it never blocks touches.
+- `setMarkup()` and `sprite.draw()` always build everything anew. For something that changes in every frame, set a transform or attribute on a part of it, or at least skip the call while the markup is the same.
 - `g.slow` is true while the device shows fewer than 24 frames a second: then paint big canvases only in every second frame. On a device that was slow before, `g.paper` is made coarser by itself (`g.paperShare`; multiply the resolution of canvases of your own by it).
 - `g.paper(w, h, { x, y, scale, res })` → a canvas between `back` and `main` for painting: `paper.c` (2D context, 0…w × 0…h),
   `paper.place(x, y, scale)`, `paper.local(point)`, `paper.clear()`, `paper.remove()`. It survives screen turns; re-`place` it in `onLayout`.

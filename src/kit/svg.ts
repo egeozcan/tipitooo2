@@ -18,7 +18,7 @@ export function fromMarkup(markup: string): SVGGElement {
   t.innerHTML = `<g>${markup}</g>`
   return t.firstElementChild as SVGGElement
 }
-/** Replace the contents of an element with new markup. */
+/** Replace the contents of an element with new markup. It always builds everything anew: for something that is drawn in every frame, remember the last markup and leave it alone while it is the same, or move it with a transform. */
 export function setMarkup(target: Element, markup: string): void {
   target.replaceChildren(...fromMarkup(markup).childNodes)
 }
