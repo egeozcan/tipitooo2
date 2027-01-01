@@ -1,3 +1,5 @@
+/* Fredoka has no ğ Ğ ş Ş İ; scripts/make-font.py builds them from its own parts. */
+@font-face { font-family: 'Fredoka Variable'; src: url('./fonts/fredoka-tr.woff2') format('woff2-variations'); font-weight: 300 700; font-display: swap; unicode-range: U+011E-011F, U+0130, U+015E-015F; }
 :root {
   --ink: #2b2657; --snow: #fffdf7; --marigold: #ffb52e; --tomato: #f2553d; --grass: #3daa6d; --grape: #7a4fbf;
   font-family: 'Fredoka Variable', 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif;
