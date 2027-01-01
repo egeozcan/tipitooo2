@@ -12,6 +12,7 @@ export async function playRound(h: Garage): Promise<void> {
   h.puzzle = p; h.coming = null; h.misses = 0
   g.sfx('toot'); h.drum.hide(true)
   const load = h.customer.load
+  h.ceiling.on = false; void h.ceiling.up()
   void rig.leave(0.3)
   await h.customer.go()
   if (!saved.vehicles.includes(p.start.id)) saved.vehicles.push(p.start.id)
@@ -64,6 +65,7 @@ export async function playRound(h: Garage): Promise<void> {
   saved.top = Math.max(saved.top, saved.level)
   h.save()
   views.forEach(v => v.leave())
+  rig.mood(rig.rest)
   h.puzzle = null; h.nudge = null; h.onChange = null; h.misses = 0
   if (!help) { await h.back() }
   h.drum.hide(false)
@@ -90,21 +92,25 @@ interface Views { door?: Door; cats?: Cats; nap?: Nap; gap?: Gap }
 async function succeed(h: Garage, real: Real, { door, cats, nap, gap }: Views): Promise<void> {
   const { g, usta } = h, L = h.L
   const line = gap ? SAY.gulbahar.fits : nap ? SAY.gulbahar.hush : SAY.gulbahar.done
+  const off = () => { if (real.drivers.length) real.honk({ up: 5 }) }
   if (nap) {
-    await nap.bed(real.root.x, real.root.y - 130 * L.S)
+    void nap.bed(real.root.x, real.root.y - 130 * L.S)
+    await g.wait(0.25)
     // Nobody at the wheel. One finger is enough.
     await usta.go(Math.min(g.W - 30, real.root.x + real.w * L.S + 96), L.gy + 12, 0.34)
     usta.pose({ arm: 'push', look: [1, 0] }); g.sfx('tap', { pitch: 1.4 }); void real.root.to({ rot: -2.5 }, { d: 0.12, delay: 0.12 })
     await g.wait(0.34)
+    void real.root.to({ rot: 0 }, { d: 0.5, ease: 'elastic' })
   } else { real.face({ mood: 'joy' }); real.honk() }
   if (gap) {
-    if (cats) await cats.board(real, 1.15)
-    const directed = nap ? null : g.say(SAY.gulbahar.reverse)
+    const directed = nap ? null : Promise.race([g.say(SAY.gulbahar.reverse), g.wait(1.65)])
     void usta.home(0.5)
+    if (cats) await cats.board(real, 1.15)
     await gap.park(real, directed)
     void g.cheer(line)
-    await g.wait(1)
-    await h.goOut(real, 0.7)
+    await g.wait(nap ? 0.3 : 0.65)
+    void h.goOut(real, 0.7).then(() => { off(); void h.away(real) })
+    await g.wait(0.4)
   } else {
     void usta.home(0.5)
     if (door) {
@@ -122,9 +128,9 @@ async function succeed(h: Garage, real: Real, { door, cats, nap, gap }: Views): 
     } else await h.goOut(real, 0.6)
     if (cats) await cats.board(real, 1.5)
     void g.cheer(line)
-    await g.wait(cats ? 0.5 : 0.25)
+    await g.wait(cats ? 0.3 : 0.25)
+    off()
+    void h.away(real)
+    await g.wait(0.35)
   }
-  if (real.drivers.length) real.honk({ up: 5 })
-  void h.away(real)
-  await g.wait(0.35)
 }

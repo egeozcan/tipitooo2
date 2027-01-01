@@ -1,6 +1,7 @@
 import { cut, el, type Game, type Pt, type Sprite } from '../../kit'
 import type { Carpet } from './carpet'
 import { HEIGHT, places } from './layout'
+import { steps } from './motion'
 import { P, tint } from './palette'
 import { flat, line, oval } from './shapes'
 import type { Size } from './rules'
@@ -13,6 +14,8 @@ const FULL = 220
 const SANK = 15
 /** So long a lift can be held next to a step to compare. */
 const LONGEST = 8
+/** How the tassel lies on the floor, in degrees. */
+const REST = 40
 
 const tasselArt = (): string => {
   const strands = [-26, -17, -8, 1, 10, 19, 27]
@@ -43,14 +46,14 @@ export class Lift {
   private since = 0
   private v = 0
   private vx = 0; private vy = 0; private spin = 0
-  private swing = 62
+  private swing = REST
 
   constructor(private g: Game, private carpet: Carpet) {
     const rope = g.add('', { inert: true })
     this.cordShade = el('path', { fill: 'none', stroke: P.goldDark, 'stroke-width': 11, 'stroke-linecap': 'round' }, rope.art)
     this.cord = el('path', { fill: 'none', stroke: P.goldLight, 'stroke-width': 7, 'stroke-dasharray': '7 8', 'stroke-linecap': 'butt' }, rope.art)
-    this.tassel = g.add(tasselArt(), { inert: true, rot: 62 })
-    g.onLayout(() => { this.cancel(); const { knot } = places(g); this.tassel.at(knot.x, knot.y); this.tassel.rot = this.swing = 62 })
+    this.tassel = g.add(tasselArt(), { inert: true, rot: REST })
+    g.onLayout(() => { this.cancel(); const { knot } = places(g); this.tassel.at(knot.x, knot.y); this.tassel.rot = this.swing = REST })
     g.tick(dt => this.live(dt))
   }
   get active(): boolean { return !!this.from }
@@ -81,9 +84,11 @@ export class Lift {
     const size = this.sizeOf(this.travel)
     if (size !== (this.size ?? 0)) { this.size = size; this.onSize(size) }
   }
-  up(p: Pt): void {
+  up(p: Pt, cancelled = false): void {
     if (!this.from) return
     this.move(p)
+    // The system took a resting thumb away: that was nothing. A lift that it took away is a lift all the same.
+    if (cancelled && this.sizeOf(this.high) === 0) { this.cancel(); return }
     const sank = ((this.high - this.travel) / this.full) * FULL > SANK, size = this.sizeOf(sank ? this.travel : this.high), height = this.carpet.held
     this.cancel()
     if (size === 0) this.onTickle()
@@ -100,27 +105,28 @@ export class Lift {
 
   private live(dt: number): void {
     const { carpet, tassel } = this, { knot, end } = places(this.g)
+    const px = (this.travel / this.full) * FULL, size = this.size ?? 0
     if (this.from) {
       this.since += dt
-      // The end of the carpet snaps to the true height of each size and swells a little in between.
-      const px = (this.travel / this.full) * FULL, size = this.size ?? 0
-      const [lo, hi] = [[0, 20], [20, 100], [100, 170], [170, 260]][size], within = Math.min(1, (px - lo) / (hi - lo))
-      const goal = size === 0 ? HEIGHT[0] * within : HEIGHT[size] + (within - 0.5) * 12
-      this.v += ((goal - carpet.held) * 420 - this.v * 27) * dt
-      carpet.held = Math.max(0, carpet.held + this.v * dt)
       if (this.since > LONGEST) { this.g.input.release(); return }
     }
-    // The tassel hangs on the finger, or lies on the floor at the end of the carpet.
-    const tip = { x: end - 6, y: carpet.top(end) }, held = !!this.from && (this.travel > 4 || Math.abs(this.finger.x - this.from.x) > 4)
-    const goal = held ? { x: this.finger.x, y: Math.min(this.finger.y, tip.y + 8) } : { x: knot.x, y: knot.y }
-    const k = held ? 900 : 260, c = held ? 50 : 15, x0 = tassel.x
-    this.vx += ((goal.x - tassel.x) * k - this.vx * c) * dt; this.vy += ((goal.y - tassel.y) * k - this.vy * c) * dt
-    tassel.at(tassel.x + this.vx * dt, Math.min(tassel.y + this.vy * dt, knot.y + 6))
-    const rest = held ? 0 : 62
-    this.spin += ((rest - this.swing) * (held ? 130 : 110) - this.spin * (held ? 9 : 11) + (tassel.x - x0) * 60) * dt
-    this.swing += this.spin * dt
+    // The end of the carpet snaps to the true height of each size and swells a little in between.
+    const [lo, hi] = [[0, 20], [20, 100], [100, 170], [170, 260], [0, 1]][size], within = Math.min(1, (px - lo) / (hi - lo))
+    const height = size === 0 ? HEIGHT[0] * within : HEIGHT[size] + (within - 0.5) * 12
+    const held = !!this.from && (this.travel > 4 || Math.abs(this.finger.x - this.from.x) > 4)
+    steps(dt, h => {
+      if (this.from) { this.v += ((height - carpet.held) * 420 - this.v * 27) * h; carpet.held = Math.max(0, carpet.held + this.v * h) }
+      // The tassel hangs on the finger, or lies on the floor at the end of the carpet.
+      const goal = held ? { x: this.finger.x, y: Math.min(this.finger.y, carpet.top(end) + 8) } : knot, x0 = tassel.x
+      const k = held ? 900 : 260, c = held ? 50 : 15
+      this.vx += ((goal.x - tassel.x) * k - this.vx * c) * h; this.vy += ((goal.y - tassel.y) * k - this.vy * c) * h
+      tassel.at(tassel.x + this.vx * h, Math.min(tassel.y + this.vy * h, knot.y + 6))
+      this.spin += (((held ? 0 : REST) - this.swing) * 120 - this.spin * 10 + (tassel.x - x0) * 400) * h
+      this.swing += this.spin * h
+    })
     tassel.rot = this.swing
-    const a = { x: tip.x, y: tip.y }, b = { x: tassel.x, y: tassel.y - 10 }, sag = Math.max(0, 46 - Math.hypot(a.x - b.x, a.y - b.y) * 0.3)
+    const tip = { x: end - 6, y: carpet.top(end) }
+    const a = tip, b = { x: tassel.x, y: tassel.y - 10 }, sag = Math.max(0, 46 - Math.hypot(a.x - b.x, a.y - b.y) * 0.3)
     const d = `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${((a.x + b.x) / 2).toFixed(1)} ${((a.y + b.y) / 2 + sag * 0.3).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
     this.cord.setAttribute('d', d); this.cordShade.setAttribute('d', d)
   }

@@ -12,6 +12,8 @@ interface Part {
   group?: Sprite; back: Sprite; front: Sprite; seat?: Sprite; up: number
 }
 const { min } = Math
+/** A motion at `amp` of its strength. */
+const soft = (s: Shift | undefined, amp: number): Required<Shift> => ({ x: (s?.x ?? 0) * amp, y: (s?.y ?? 0) * amp, rot: (s?.rot ?? 0) * amp, sx: 1 + ((s?.sx ?? 1) - 1) * amp, sy: 1 + ((s?.sy ?? 1) - 1) * amp })
 
 /**
  * Anybody or anything on the stage, with any number of tricks going on at once. Things to stand on form a chain
@@ -34,6 +36,8 @@ export class Actor {
   /** How far the eyebrow has lifted this one off the boards. */
   lift = 0
   private floor: Pt = { x: 0, y: 0 }
+  /** A mere thing shows its own trick. */
+  private solo: { id: Thing; t: number; amp: number } | null = null
 
   constructor(private g: Game, parent: Sprite, readonly body: Body, at: Pt & { s?: number }) {
     this.root = g.add('', { parent, scale: at.s ?? 1 })
@@ -49,16 +53,20 @@ export class Actor {
   faceAt(): Pt { return this.faceMark.center() }
   get place(): Pt { return this.floor }
 
-  /** Move to another place on the boards. */
-  stand(p: Pt): void { this.floor = { x: p.x, y: p.y }; this.root.at(p.x, p.y - this.lift) }
+  /** Put it somewhere at once. Whatever movement was going on is over. */
+  stand(p: Pt): void { this.way++; this.g.clock.stop(this.floor); this.put(p) }
+  private way = 0
+  private put(p: Pt): void { this.floor.x = p.x; this.floor.y = p.y; this.raise(this.lift) }
+  raise(lift: number): void { this.lift = lift; this.root.at(this.floor.x, this.floor.y - lift) }
   async walk(p: Pt, d = 0.4, ease: 'out' | 'in' | 'back' | 'inOut' = 'out'): Promise<void> {
-    await this.g.tween(this.floor, { x: p.x, y: p.y }, { d, ease, onUpdate: () => this.root.at(this.floor.x, this.floor.y - this.lift) })
+    this.way++
+    await this.g.tween(this.floor, { x: p.x, y: p.y }, { d, ease, onUpdate: () => this.raise(this.lift) })
   }
   async hopTo(p: Pt, height = 130, d = 0.5): Promise<void> {
-    const from = { ...this.floor }, k = { t: 0 }
-    await this.g.tween(k, { t: 1 }, { d, ease: 'linear', onUpdate: () => this.stand({ x: from.x + (p.x - from.x) * k.t, y: from.y + (p.y - from.y) * k.t - Math.sin(k.t * Math.PI) * height }) })
-    this.floor = { x: p.x, y: p.y }
-    void this.rider.squash(0.22)
+    const way = ++this.way, from = { ...this.floor }, k = { t: 0 }
+    this.g.clock.stop(this.floor)
+    await this.g.tween(k, { t: 1 }, { d, ease: 'linear', onUpdate: () => { if (way === this.way) this.put({ x: from.x + (p.x - from.x) * k.t, y: from.y + (p.y - from.y) * k.t - Math.sin(k.t * Math.PI) * height }) } })
+    if (way === this.way) { this.put(p); void this.rider.squash(0.22) }
   }
 
   // ------------------------------------------------------------------ face
@@ -119,27 +127,35 @@ export class Actor {
     } else for (const s of [p.back, p.front]) void s.to({ alpha: 0, y: -70 }, { d }).then(() => s.remove())
     this.look()
   }
+  /** Somebody without any tricks on him does the one he is good at. */
+  perform(id: Thing): void {
+    const s = (this.solo = { id, t: 0, amp: 1 })
+    JOINS[id].noise(this.g)
+    void this.g.wait(0.9).then(() => this.g.tween(s, { amp: 0 }, { d: 0.35 })).then(() => { if (this.solo === s) this.solo = null })
+  }
   clear(d = 0.15): void { for (const id of this.joins) this.leave(id, d) }
 
   private tick(dt: number): void {
     const worn = { x: 0, y: 0, rot: 0, sx: 1, sy: 1 }
+    const add = (r: Required<Shift>) => { worn.x += r.x; worn.y += r.y; worn.rot += r.rot; worn.sx *= r.sx; worn.sy *= r.sy }
+    if (this.solo) { const m = JOINS[this.solo.id].motion((this.solo.t += dt)); add(soft(m.own, this.solo.amp)); add(soft(m.rider, this.solo.amp)) }
     for (const p of this.parts) {
       const j = JOINS[p.id]
       p.t += dt
       if (p.amp > 0.9 && this.loud && p.t > p.beats * j.beat + 0.06) { p.beats++; j.noise(this.g) }
-      const m = j.motion(p.t), part = (s: Shift | undefined) => ({ x: (s?.x ?? 0) * p.amp, y: (s?.y ?? 0) * p.amp, rot: (s?.rot ?? 0) * p.amp, sx: 1 + ((s?.sx ?? 1) - 1) * p.amp, sy: 1 + ((s?.sy ?? 1) - 1) * p.amp })
-      const r = part(m.rider)
+      const m = j.motion(p.t), r = soft(m.rider, p.amp)
       if (p.group && p.seat) {
-        const o = part(m.own), k = footing(this.body), up = Math.max(0, p.up), at = j.under!.seat
+        const o = soft(m.own, p.amp), k = footing(this.body), up = Math.max(0, p.up), at = j.under!.seat
         p.group.at(o.x, o.y); p.group.rot = o.rot
         for (const s of [p.back, p.front]) { s.sx = k * o.sx * min(1, 0.3 + up * 0.7); s.sy = k * o.sy * Math.max(0.05, up) }
         p.seat.at(at.x * k * up + r.x, at.y * k * o.sy * p.up + r.y); p.seat.rot = r.rot; p.seat.sx = r.sx; p.seat.sy = r.sy
-      } else { worn.x += r.x; worn.y += r.y; worn.rot += r.rot; worn.sx *= r.sx; worn.sy *= r.sy }
+      } else add(r)
     }
     const s = this.rider
     s.at(worn.x, worn.y); s.rot = worn.rot; s.sx = worn.sx; s.sy = worn.sy
   }
 
+  height(): number { return stackHeight(this.body, this.joins) }
   /** Scale at which it fits into a frame together with everything under and on it. */
   fit(w: number, h: number, joins: readonly Thing[] = this.joins): number { return min(w / this.body.w, h / stackHeight(this.body, joins), 1.16) }
   remove(): void { this.root.remove() }

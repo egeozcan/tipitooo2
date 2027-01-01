@@ -25,13 +25,13 @@ export interface Build {
 export const BUILDS: Record<Who, Build> = {
   husmen: {
     skin: '#E39A6C', sash: K.green, hair: '#4A2B22', headR: 52, headY: -88, shoulder: [71, -44], armW: 31, hand: 18, face: 1.2, top: 140, legs: 62, hip: 30,
-    torso: 'M-56 34C-66 6 -94 -14 -88 -44C-82 -70 -44 -74 0 -74C44 -74 82 -70 88 -44C94 -14 66 6 56 34Z',
+    torso: 'M-50 34C-52 12 -96 -12 -88 -46C-82 -70 -44 -74 0 -74C44 -74 82 -70 88 -46C96 -12 52 12 50 34Z',
     belly: 'M-40 20C-56 0 -48 -34 0 -36C48 -34 56 0 40 20Z',
     leaf: 'M-3 -6C10 -20 36 -20 52 -6C58 -1 64 -3 62 -15C76 -4 70 20 50 21C30 22 10 16 -3 9Z',
   },
   dursun: {
     skin: '#F0B085', sash: K.blue, hair: '#A2461F', headR: 47, headY: -103, shoulder: [58, -48], armW: 27, hand: 16, face: 1.1, top: 150, legs: 64, hip: 26,
-    torso: 'M-54 34C-72 4 -80 -24 -70 -50C-62 -72 -30 -78 0 -78C30 -78 62 -72 70 -50C80 -24 72 4 54 34Z',
+    torso: 'M-50 34C-54 10 -84 -18 -71 -50C-62 -72 -30 -78 0 -78C30 -78 62 -72 71 -50C84 -18 54 10 50 34Z',
     belly: 'M-36 22C-52 -4 -42 -40 0 -42C42 -40 52 -4 36 22Z',
     leaf: 'M-3 -6C12 -17 34 -12 42 6C48 20 46 38 38 47C37 31 28 20 15 15C8 12 2 10 -3 9Z',
   },
@@ -137,11 +137,12 @@ export const bodyDefs = (): string => WHO.map(w => `<clipPath id="zipla-pehlivan
 // ------------------------------------------------------------------------------------------- what they carry
 
 /** Dursun's lolly. Its stick is held at 0,0. `bitten`: a gull has been at it. */
-export const lollyArt = (bitten = false): string =>
-  `<rect x="-5" y="-26" width="10" height="36" rx="5" fill="#F3D6A0"/>` +
-  cut.path('M-22 -20V-56C-22 -88 22 -88 22 -56V-20Q22 -14 16 -14H-16Q-22 -14 -22 -20Z', K.umbrella, { sh: 3 }) +
-  `<path d="M-22 -46C-12 -38 -6 -52 4 -44C12 -38 16 -46 22 -46V-56C22 -88 -22 -88 -22 -56Z" fill="#FFF1A8"/><path d="M-12 -58Q-12 -72 -2 -75" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>` +
-  (bitten ? `<path d="M28 -88C2 -92 -2 -74 8 -68C4 -58 16 -52 28 -54Z" fill="var(--sky)"/>` : '')
+export function lollyArt(bitten = false): string {
+  // The bite is missing from the outline, so whatever is behind shows through.
+  const ice = bitten ? 'M-22 -20V-56C-22 -76 -13 -82 -6 -81C-8 -72 2 -68 4 -60C12 -62 14 -52 22 -50V-20Q22 -14 16 -14H-16Q-22 -14 -22 -20Z' : 'M-22 -20V-56C-22 -88 22 -88 22 -56V-20Q22 -14 16 -14H-16Q-22 -14 -22 -20Z'
+  const top = bitten ? 'M-22 -46C-12 -38 -6 -52 4 -44C12 -38 16 -46 22 -46V-50C14 -52 12 -62 4 -60C2 -68 -8 -72 -6 -81C-13 -82 -22 -76 -22 -56Z' : 'M-22 -46C-12 -38 -6 -52 4 -44C12 -38 16 -46 22 -46V-56C22 -88 -22 -88 -22 -56Z'
+  return `<rect x="-5" y="-26" width="10" height="36" rx="5" fill="#F3D6A0"/>` + cut.path(ice, K.umbrella, { sh: 3 }) + `<path d="${top}" fill="#FFF1A8"/><path d="M-12 -52Q-12 -66 ${bitten ? '-10 -68' : '-2 -75'}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`
+}
 
 /** The tiny pink umbrella, held at 0,0. */
 export const umbrellaArt = (open = true): string =>

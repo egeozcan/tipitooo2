@@ -97,3 +97,7 @@ export function garland(w: number): string {
 }
 /** A floating z, drawn rather than written. */
 export const zzz = (s = 1, colour: string = C.snow): string => `<path d="M${-9 * s} ${-10 * s}H${9 * s}L${-9 * s} ${10 * s}H${9 * s}" stroke="${colour}" stroke-width="${6 * s}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+
+/** Two things on the floor that only tall phones show. */
+export const toolbox = `<ellipse cx="0" cy="62" rx="104" ry="13" fill="#2b2657" opacity=".14"/><path d="M-34 -28V-56H34V-28" stroke="${P.dark}" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"/>` + cut.rect(-90, -28, 180, 90, 14, P.lorry, { sh: 5 }) + `<rect x="-90" y="6" width="180" height="12" fill="${shade(P.lorry)}"/>` + cut.rect(-16, -2, 32, 30, 7, P.grip, { sh: 2 }) + `<path d="M-74 -14H-30" stroke="#FF9A8C" stroke-width="8" stroke-linecap="round"/>`
+export const cone = `<ellipse cx="0" cy="48" rx="60" ry="11" fill="#2b2657" opacity=".14"/>` + cut.rect(-50, 30, 100, 18, 8, P.dark, { sh: 3 }) + cut.path('M-34 32L-9 -62Q0 -74 9 -62L34 32Z', '#F58A2E', { sh: 4 }) + `<path d="M-20 -20H20L26 4H-26Z" fill="${P.cream}"/>`

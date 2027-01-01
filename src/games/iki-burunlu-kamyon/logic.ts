@@ -7,7 +7,6 @@ export const KMAX = 1
 export const VEHICLES: readonly VehicleId[] = ['lorry', 'fire', 'tractor']
 const ENDS: readonly End[] = ['nose', 'tail']
 export const HALVES: readonly Half[] = VEHICLES.flatMap(id => ENDS.map(end => ({ id, end })))
-export const sameHalf = (a: Half | null, b: Half | null): boolean => !!a && !!b && a.id === b.id && a.end === b.end
 
 export type TroubleId = 'door' | 'cats' | 'nap' | 'gap'
 /** `n` = how many cats, `k` = the length that fits the gap. Always listed in the order door, cats, nap, gap. */

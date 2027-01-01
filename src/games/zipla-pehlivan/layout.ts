@@ -1,4 +1,4 @@
-import type { Pt } from '../../kit'
+import type { Pt, Rect } from '../../kit'
 
 /** Everything that depends on how the screen is held. Centres, in stage units. */
 export interface Layout {
@@ -19,18 +19,25 @@ export interface Layout {
   organ: Pt & { scale: number }
   /** Finger travel → height of the dough. */
   pull: number
+  /** Rim of a bucket that stands on the boards in front of the wheel's place. */
+  boards: number
 }
 const LAND: Layout = {
   portrait: false, hub: { x: 500, y: 840 }, R: 320, seatX: [310, 500, 690], size: 1,
-  lowBell: [112, 60, 112], highRim: 40, pinAngle: 58,
-  paddle: { x: 90, y: 200, rot: 90 }, saziye: { x: 90, y: 335, scale: 1 }, hook: { x: 90, y: 490 }, organ: { x: 905, y: 470, scale: 1 }, pull: 0.6,
+  lowBell: [116, 72, 116], highRim: 44, pinAngle: 58,
+  paddle: { x: 90, y: 200, rot: 90 }, saziye: { x: 90, y: 335, scale: 1 }, hook: { x: 90, y: 490 }, organ: { x: 905, y: 470, scale: 1 }, pull: 0.6, boards: 592,
 }
 const PORT: Layout = {
   portrait: true, hub: { x: 350, y: 870 }, R: 260, seatX: [185, 350, 515], size: 0.94,
-  lowBell: [200, 150, 200], highRim: 90, pinAngle: 50,
-  paddle: { x: 405, y: 905, rot: 0 }, saziye: { x: 95, y: 870, scale: 1.3 }, hook: { x: 245, y: 870 }, organ: { x: 595, y: 870, scale: 0.78 }, pull: 0.7,
+  lowBell: [200, 155, 200], highRim: 92, pinAngle: 50,
+  paddle: { x: 405, y: 905, rot: 0 }, saziye: { x: 95, y: 870, scale: 1.3 }, hook: { x: 245, y: 870 }, organ: { x: 595, y: 870, scale: 0.78 }, pull: 0.7, boards: 640,
 }
 export const layoutFor = (portrait: boolean): Layout => (portrait ? PORT : LAND)
+/** Tall phones have room above the stage: the bells may hang a little higher there. */
+export function tall(l: Layout, view: Rect): Layout {
+  const up = l.portrait ? Math.max(0, Math.min(58, -view.y * 0.36)) : 0
+  return up ? { ...l, lowBell: [l.lowBell[0] - up, l.lowBell[1] - up, l.lowBell[2] - up], highRim: l.highRim - up } : l
+}
 
 /** Height of a bucket, and of the spring below it. */
 export const BUCKET = 80, SPRING = 24
@@ -45,6 +52,7 @@ export const radiusOf = (l: Layout, p: Pt): number => Math.hypot(p.x - l.hub.x, 
 /** The shortest way from one angle to another, −180…180. */
 export const turnTo = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180
 
-export const seatAngle = (l: Layout, seat: number): number => Math.asin((l.seatX[seat] - l.hub.x) / l.R) / DEG
+/** Where a lump of height `d` has to be for its top to be right below this bucket. Riders go straight up, so high lumps get there nearer to the middle. */
+export const seatAngle = (l: Layout, seat: number, d = 0): number => Math.asin((l.seatX[seat] - l.hub.x) / (l.R + Math.max(0, d))) / DEG
 /** Where the rim of a bucket is while the dough below it is smooth. */
 export const seatY = (l: Layout, seat: number): number => l.hub.y - Math.sqrt(l.R ** 2 - (l.seatX[seat] - l.hub.x) ** 2) - SPRING - BUCKET * l.size

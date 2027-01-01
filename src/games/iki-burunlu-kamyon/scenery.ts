@@ -1,5 +1,5 @@
 import { C, cloud, cut, darken, lighten, type Game } from '../../kit'
-import { type Layout, layout, midDoor } from './layout'
+import { layout, midDoor } from './layout'
 import { P, put } from './palette'
 
 /** What can be seen through the big door: a road winding down the hill, by day or at sunset. */
@@ -26,6 +26,11 @@ const wrench = `<path d="M-7 34V-14a17 17 0 0 1 -7 -24l9 11h10l9 -11a17 17 0 0 1
 const hammer = `<path d="M-5 38V-14H5V38Z" fill="${shape}"/><path d="M-20 -32H12Q24 -30 24 -14H-20Z" fill="${shape}"/>`
 const saw = `<path d="M-34 -8L28 -14V14L-34 2Z" fill="${shape}"/><rect x="26" y="-20" width="24" height="40" rx="10" fill="${shape}"/>`
 
+const dent = darken(P.floor, 0.12), metal = '#AEB3C4'
+const puddle = `<path d="M-64 2Q-66 -14 -30 -13Q-8 -24 18 -13Q62 -14 66 2Q62 16 24 12Q-2 22 -26 12Q-60 14 -64 2Z" fill="${dent}"/><path d="M-40 -3Q-20 -9 0 -7" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".5"/>`
+const nut = `<path d="M-13 0L-7 -10H7L13 0L7 10H-7Z" fill="${metal}"/><ellipse rx="5" ry="4" fill="${darken(P.floor, 0.3)}"/>`
+const screw = `<path d="M-12 0H14" stroke="${metal}" stroke-width="7" stroke-linecap="round"/><path d="M-13 -8V8" stroke="${darken(metal, 0.15)}" stroke-width="8" stroke-linecap="round"/>`
+
 /** The workshop itself: pale concrete, a door frame in hazard stripes, tools on the wall. The doorway is a real hole. */
 export function workshop(g: Game): string {
   const L = layout(g), v = g.view, { x0, x1, y0, y1 } = L.door, X0 = Math.min(v.x, -700), X1 = Math.max(v.x + v.w, 1700), Y0 = Math.min(v.y, -700), Y1 = Math.max(v.y + v.h, 1700)
@@ -37,8 +42,9 @@ export function workshop(g: Game): string {
   let bricks = ''
   const r = (i: number) => { const s = Math.sin(i * 91.7) * 1000; return s - Math.floor(s) }
   for (let i = 0; i < 34; i++) { const x = X0 * 0.45 + r(i) * (X1 - X0) * 0.75, y = y0 - 300 + r(i + 50) * (y1 - y0 + 260); if (x < x0 - 90 || x > x1 + 40 || y < y0 - 60) bricks += `<rect x="${x}" y="${y}" width="58" height="22" rx="6" fill="${P.wallDark}" opacity=".55"/>` }
-  const floorH = Y1 - y1, tiles: string[] = []
-  for (const [a, b] of g.portrait ? [[0.3, 0.52], [0.12, 0.86], [0.74, 0.7]] : [[0.25, 0.45], [0.68, 0.8], [0.9, 0.3]]) tiles.push(`<ellipse cx="${a * g.W}" cy="${y1 + b * (g.H - y1)}" rx="${62}" ry="13" fill="${darken(P.floor, 0.06)}"/>`)
+  const floorH = Y1 - y1, at = (a: number, b: number) => [a * g.W, y1 + b * (g.H - y1)] as const
+  const [p0, p1, p2] = (g.portrait ? [[0.3, 0.62], [0.62, 0.55], [0.44, 0.9]] : [[0.25, 0.72], [0.68, 0.66], [0.5, 0.88]]).map(([a, b]) => at(a, b))
+  const litter = put(...p0, puddle) + put(...p1, nut, { rot: 12 }) + put(p1[0] + 34, p1[1] + 14, screw, { rot: -24 }) + put(...p2, nut, { s: 0.8 }) + put(p2[0] - 30, p2[1] + 16, screw, { rot: 50 })
   const spill = `M${x0} ${y1}H${x1}L${x1 + 70} ${Y1}H${x0 - 70}Z` // daylight on the floor
   const lower = `M${X0} ${y1 - 74}H${x0 - 26}V${y1}H${X0}ZM${x1 + 26} ${y1 - 74}H${X1}V${y1}H${x1 + 26}Z`
   const left = x0 - 26, right = x1 + 26
@@ -47,7 +53,7 @@ export function workshop(g: Game): string {
     ${tool(left - 190, y0 + 110, wrench, 12)}${tool(left - 260, y0 + 120, hammer, -8)}${tool(left - 240, y0 + 230, saw, -6)}${tool(right + 180, y0 + 110, hammer, 10)}${tool(right + 250, y0 + 120, wrench, -14)}${g.portrait ? '' : tool(right + 84, y0 + 62, saw, 90)}
     ${shelf(right + 130, y1 - 150)}${shelf(left - 330, y1 - 150)}
     <rect x="${X0}" y="${y1}" width="${X1 - X0}" height="${floorH}" fill="${P.floor}"/><path d="${spill}" fill="${P.floorLight}"/>
-    <path d="M${X0} ${y1 + 5}H${X1}" stroke="${darken(P.floor, 0.12)}" stroke-width="10"/>${tiles.join('')}
+    <path d="M${X0} ${y1 + 5}H${X1}" stroke="${darken(P.floor, 0.12)}" stroke-width="10"/>${litter}
     <path d="M${X0} ${L.chalk[1] + (g.portrait ? 84 : 78)}H${X1}" stroke="#F3D36A" stroke-width="12" stroke-dasharray="70 46" opacity=".55"/>
     <g clip-path="url(#iki-burunlu-kamyon-frame)"><rect x="${x0 - 26}" y="${y0 - 26}" width="${x1 - x0 + 52}" height="${y1 - y0 + 26}" fill="${P.dark}"/>${stripes}${sides}</g>
     <path d="M${x0} ${y1}V${y0}H${x1}V${y1}" fill="none" stroke="#2b2657" stroke-width="7" opacity=".28"/>

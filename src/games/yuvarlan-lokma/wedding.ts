@@ -62,11 +62,11 @@ class Party {
     g.surface({ down: p => this.down(p), move: (p, q) => this.move(p, q), up: () => this.up() })
     g.onHelp(() => { void g.say(L.tipi.wedding); this.ghost = true; void g.showHint(); this.ghost = false; return true })
     g.hintAfter = 5
-    g.nextMove(() => (this.ready && (this.joke === 'waiting' || this.ghost) ? this.spinMove() : null))
+    g.nextMove(() => (this.ghost || (this.ready && this.joke === 'waiting' && Math.abs(this.speed) < 70) ? this.spinMove() : null))
     this.ready = true
   }
   private ghost = false
-  private spinMove(): Move { const { g } = this, y = g.pos(590, 800); return { drag: [{ x: g.W * 0.22, y }, { x: g.W * 0.78, y }] } }
+  private spinMove(): Move { const { g } = this, y = g.pos(590, 800); const [a, b] = this.speed < 0 ? [0.78, 0.22] : [0.22, 0.78]; return { drag: [{ x: g.W * a, y }, { x: g.W * b, y }] } }
 
   async dance(): Promise<void> {
     const off = this.g.tick(dt => this.tick(dt))

@@ -23,16 +23,17 @@ export class Speech {
   /** As soon as it is quiet, or never. */
   soon(text: string, within = 3, still?: () => boolean): void { this.next = { text, until: this.g.clock.now + within, still } }
   /** What has to be done now. */
-  want(text: string, silent = false): void {
-    this.task = text
-    void this.g.instruct(text, { silent: true })
-    this.owed = silent ? null : text
-  }
+  want(text: string): void { this.set(text); this.owed = text }
+  /** The same without insisting: the first word of the child may cut it off. */
+  invite(text: string): void { this.set(text); this.now(text) }
+  private set(text: string): void { this.task = text; void this.g.instruct(text, { silent: true }) }
+  /** A wish that was talked over the first time comes once more when it is quiet. */
+  owe(): void { if (this.task) this.owed = this.task }
   repeat(): void { if (this.task) this.speak(this.task, true) }
   forget(): void { this.owed = null; this.next = null }
-  get quiet(): boolean { return !this.g.isTalking && !this.next && !this.owed }
+  get quiet(): boolean { return !this.g.isTalking && !this.current && !this.next && !this.owed }
   /** For lines that the kit speaks by itself. */
-  async cheer(text?: string): Promise<void> { this.owed = this.next = null; this.current = { text: text ?? '', task: false }; await this.g.cheer(text) }
+  async cheer(text?: string): Promise<void> { this.owed = this.next = null; this.current = null; await this.g.cheer(text) }
 
   private speak(text: string, task = text === this.owed): void {
     const mine = (this.current = { text, task })
@@ -43,7 +44,7 @@ export class Speech {
     })
   }
   private flush(now: number): void {
-    if (this.g.isTalking) return
+    if (this.g.isTalking || this.current) return
     const n = this.next
     if (n) {
       this.next = null

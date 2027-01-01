@@ -4,7 +4,7 @@ import { usta, type UstaLook } from './people'
 import { ID, put } from './palette'
 import { grip, post } from './props'
 import { shutterArt } from './scenery'
-import { doubleArt, type Double, LEN } from './vehicles'
+import { type Double, doubleArt, sizeOf } from './vehicles'
 
 /** The shop is shut. Gülbahar wonders about all those Rüstems, and the mirror has one more trick. */
 export async function finale(g: Game, kept: Double): Promise<void> {
@@ -12,7 +12,7 @@ export async function finale(g: Game, kept: Double): Promise<void> {
   g.background(g => {
     const v = g.view, x = Math.min(v.x, -700), w = Math.max(v.x + v.w, 1700) - x, y = Math.min(v.y, -700), fl = g.pos(610, 800)
     return `<g transform="translate(${x} ${y})">${shutterArt(w, fl - y, '#3C8F8C')}</g><rect x="${x}" y="${fl}" width="${w}" height="1200" fill="#B9AFC0"/><rect x="${x}" y="${fl}" width="${w}" height="14" fill="#8F85A0"/><ellipse cx="${g.W / 2}" cy="${fl + 70}" rx="${g.W * 0.62}" ry="86" fill="#FFF1C9" opacity=".4"/>` +
-      put(g.pos(905, 600), fl + g.pos(60, 178), doubleArt({ ...kept, flag: false, garland: false }, [{ mood: 'sleepy' }, { mood: 'sleepy' }]), { s: Math.min(150 / (2 * kept.k * LEN), 0.3) })
+      put(g.pos(905, 600), fl + g.pos(60, 178), doubleArt(kept, [{ mood: 'sleepy' }, { mood: 'sleepy' }]), { s: Math.min(150 / sizeOf(kept).w, 72 / sizeOf(kept).h) })
   })
   const size = () => g.pos(1.72, 2.1), her = () => ({ x: g.W * 0.35, y: g.pos(670, 890) }), START = 0.75, MEET = 0.5
   const root = g.add('', { inert: true }), band = g.add(''), pole = g.add('', { inert: true }), handle = g.add(grip(), { hitRect: [-64, -58, 128, 116] })
@@ -68,15 +68,17 @@ export async function finale(g: Game, kept: Double): Promise<void> {
   void pole.to({ y: -1400, rot: 20 }, { d: 0.4, ease: 'in' }); void handle.to({ y: -700 }, { d: 0.4, ease: 'in' })
   root.remove()
   const one = g.add(usta(), { inert: true }), two = g.add(usta(), { inert: true })
-  const stand = () => { const p = her(), k = size(); one.at(g.W * 0.5 - 80 * k, p.y); two.at(g.W * 0.5 + 80 * k, p.y); one.sx = -k; one.sy = two.scale = k }
-  one.at(h.x, h.y); one.sx = -s; one.sy = two.scale = s; two.at(g.W - h.x, h.y)
+  // Half the distance between them, in Gülbahar units.
+  const v = { off: (g.W / 2 - h.x) / s }
+  const stand = () => { const p = her(), k = size(); one.at(g.W / 2 - v.off * k, p.y); two.at(g.W / 2 + v.off * k, p.y); one.sx = -k; one.sy = two.scale = k }
+  g.onLayout(stand)
   g.fx.ring(g.W / 2, h.y - 200 * s, 300, '#fffdf7', 0.5); g.burst(g.W / 2, h.y - 200 * s, { n: 30, shape: ['star', 'paper'], power: 620 })
   void one.hop(30); void two.hop(30)
   await g.wait(0.75)
   one.draw(usta({ look: [-1, 0] })); two.draw(usta({ look: [-1, 0] }))
   // Nose to nose.
-  void one.to({ x: g.W / 2 - 80 * s, rot: 4 }, { d: 0.5, ease: 'inOut' }); await two.to({ x: g.W / 2 + 80 * s, rot: -4 }, { d: 0.5, ease: 'inOut' })
-  g.onLayout(stand)
+  void one.to({ rot: 4 }, { d: 0.5, ease: 'inOut' }); void two.to({ rot: -4 }, { d: 0.5, ease: 'inOut' })
+  await g.tween(v, { off: 80 }, { d: 0.5, ease: 'inOut', onUpdate: stand })
   await g.wait(0.55)
   for (const her of [one, two]) {
     her.draw(usta({ look: [-1, 0], blink: true })); g.sfx('click', { pitch: her === one ? 0.8 : 1 }); g.note('wood', her === one ? 72 : 76, { vol: 0.9 })

@@ -1,5 +1,6 @@
-import { el, type Game, type Pt } from '../../kit'
+import { el, type Game } from '../../kit'
 import { HEIGHT, places } from './layout'
+import { clamp } from './motion'
 import { P } from './palette'
 import type { Size } from './rules'
 
@@ -14,9 +15,9 @@ export interface Hump {
   after: Hump | null
   /** It has done what it could for the king: carried him and set him down, or rolled on without him. */
   spent: boolean
-  /** The size it had when it was let go. */
-  born: Size
   slow: number
+  /** Height of the ground at its left foot, at its right foot, and under its top. */
+  feet: [number, number, number]
 }
 /** What failed waves leave before a step: one fold, or two that make a ramp. */
 export interface Folds { x: number; rise: number; n: number; h: number }
@@ -24,7 +25,6 @@ export interface Folds { x: number; rise: number; n: number; h: number }
 const DEPTH = 25
 /** Seen a little from the left: what lies nearer is drawn further right. */
 const SKEW = 0.48
-const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 
 /** The endless carpet: it knows its ground, its humps and the end that the child holds, and is redrawn on every frame on which it moves. */
 export class Carpet {
@@ -38,7 +38,7 @@ export class Carpet {
   /** Stage x of gold medallions, and where the pattern starts when the view moves. */
   medallions: () => { x: number; glow: number }[] = () => []
   shift = () => 0
-  /** Everything stays up in slow motion while breakfast hangs in the air. */
+  /** An earlier wave has swallowed a later one. */
   onMerge: (big: Hump) => void = () => {}
   private paths: SVGPathElement[]
   private medals: SVGGElement
@@ -63,10 +63,22 @@ export class Carpet {
     const d = Math.abs(x - at) / this.halfWidth(h)
     return d < 1 ? h * Math.cos((d * Math.PI) / 2) ** 2 : 0
   }
+  /** A wave climbs a step with one foot after the other. */
+  private stand(h: Hump): void {
+    const w = this.halfWidth(h.h)
+    let under = 0
+    for (const d of [-60, -30, 0, 30, 60]) under += this.rise(h.x + d * places(this.g).slim) / 5
+    h.feet = [this.rise(h.x - w), this.rise(h.x + w), under]
+  }
   /** Height of the carpet over its ground. */
   lift(x: number): number {
     let y = this.held > 0.5 ? this.bump(Math.max(x, places(this.g).end), places(this.g).end, this.held) : 0
-    for (const h of this.humps) y = Math.max(y, this.bump(x, h.x, h.h))
+    for (const h of this.humps) {
+      const d = Math.abs(x - h.x) / this.halfWidth(h.h)
+      if (d >= 1) continue
+      const foot = h.feet[x < h.x ? 0 : 1], top = h.feet[2] + h.h
+      y = Math.max(y, foot + (top - foot) * Math.cos((d * Math.PI) / 2) ** 2 - this.rise(x))
+    }
     return Math.max(y, this.foldAt(x))
   }
   private foldAt(x: number): number {
@@ -89,7 +101,8 @@ export class Carpet {
   // ------------------------------------------------------------------ waves
 
   send(size: Size, from: number, goal: number = HEIGHT[size]): Hump {
-    const h: Hump = { x: places(this.g).end + 4, size, born: size, h: from, goal, age: 0, after: null, spent: false, slow: 1 }
+    const h: Hump = { x: places(this.g).end + 4, size, h: from, goal, age: 0, after: null, spent: false, slow: 1, feet: [0, 0, 0] }
+    this.stand(h)
     this.humps.push(h)
     return h
   }
@@ -112,6 +125,7 @@ export class Carpet {
           this.onMerge(big)
         }
       }
+      this.stand(h)
       if (h.x > right + 260) this.humps.splice(this.humps.indexOf(h), 1)
     }
   }
@@ -149,7 +163,10 @@ export class Carpet {
       if (Math.abs(m) > 3) continue
       pattern += `M${at(x - 5, y - 10)}L${at(x + 9, y + 9 * m)}L${at(x + 5, y + 10)}L${at(x - 9, y - 9 * m)}Z`
     }
-    const d = [whole, `M${edge(DEPTH, ys).join('L')}L${edge(DEPTH, ground).reverse().join('L')}Z`, whole, light, dark, pattern, `M${edge(-DEPTH + 5, ys).join('L')}`, `M${edge(DEPTH - 4, ys).join('L')}`]
+    // Under the lifted end one sees air, not a wall.
+    const open = ground[0] - ys[0], mouth = open > 6 ? `Q${at(end + DEPTH * SKEW + open * 0.5, ground[0] + DEPTH - open * 0.25)} ${edge(DEPTH, ys)[0]}` : 'Z'
+    const under = ground.map((y, i) => (xs[i] < end + open * 0.55 ? null : at(xs[i] + DEPTH * SKEW, y + DEPTH))).filter(v => v !== null)
+    const d = [whole, `M${edge(DEPTH, ys).join('L')}L${under.reverse().join('L')}${mouth}`, whole, light, dark, pattern, `M${edge(-DEPTH + 5, ys).join('L')}`, `M${edge(DEPTH - 4, ys).join('L')}`]
     d.forEach((v, i) => this.paths[i].setAttribute('d', v))
     this.drawMedallions()
   }

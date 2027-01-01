@@ -17,7 +17,7 @@ function tiles(x: number, y: number, w: number, h: number): string {
 function floor(x: number, y: number, w: number, h: number): string {
   let d = ''
   const s = 130, x0 = Math.floor(x / s) * s
-  for (let r = 0; r * 44 < h; r++) for (let tx = x0 + (r % 2) * (s / 2); tx < x + w + s; tx += s) d += `M${tx} ${y + r * 44 - 8}l${s / 2} 44l${-s / 2} 44l${-s / 2} -44z`
+  for (let ty = y - 8; ty < y + h; ty += 88) for (let tx = x0; tx < x + w + s; tx += s) d += `M${tx} ${ty}l${s / 2} 44l${-s / 2} 44l${-s / 2} -44z`
   return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.floor}"/><path d="${d}" fill="${P.floorDark}" opacity=".55"/></svg>
     <rect x="${x}" y="${y - 20}" width="${w}" height="24" fill="${P.cream}"/><rect x="${x}" y="${y + 4}" width="${w}" height="9" fill="${C.ink}" opacity=".13"/>`
 }

@@ -1,7 +1,6 @@
-import { el, setMarkup, type Game } from '../../kit'
-import { bucketBack, BUILDS, fingerArt, handArt, headArt, leafArt, legArt, lollyArt, noseArt, torsoArt, umbrellaArt, wrestlerFace, type Build, type Mood, type Who } from './body'
+import { C, darken, el, setMarkup, type Game } from '../../kit'
+import { BUILDS, fingerArt, handArt, headArt, leafArt, legArt, lollyArt, noseArt, torsoArt, umbrellaArt, wrestlerFace, type Build, type Mood, type Who } from './body'
 import { MOOD_OF, pose, type Pose, type PoseName } from './poses'
-import { C, darken } from '../../kit'
 
 const f = (v: number) => +v.toFixed(1)
 const group = (parent: Element, markup = '') => { const e = el('g', {}, parent); if (markup) setMarkup(e, markup); return e }
@@ -26,6 +25,10 @@ export class Wrestler {
   legs = 0
   /** Squash and stretch of the whole body around the feet: 1 = none. */
   stretch = { y: 1 }
+  /** Moustache rolled up (0) or out (1). */
+  readonly unrolled = { n: 1 }
+  /** Smaller when he is far away. */
+  size = 1
   /** Shift of the whole puppet inside its bucket (negative = up) and its tilt. */
   at = { x: 0, y: 0, rot: 0 }
   private parts: Record<'legL' | 'legR' | 'body' | 'torso' | 'head' | 'face' | 'leafL' | 'leafR' | 'armL' | 'armR' | 'shL' | 'shR' | 'handL' | 'handR' | 'finger' | 'hold' | 'umb' | 'bub', SVGElement>
@@ -87,13 +90,13 @@ export class Wrestler {
     if (key !== this.drawn) { this.drawn = key; setMarkup(q.face, `<g transform="scale(${b.face})">${wrestlerFace(this.mood, b.skin, b.headR * 0.37)}</g>`) }
     for (const e of q.face.querySelectorAll('.look')) e.setAttribute('transform', `translate(${f(this.look.x * 5)} ${f(this.look.y * 4)})`)
     const sy = this.stretch.y * (1 + breath * 0.012), sx = 1 / Math.sqrt(sy)
-    this.root.setAttribute('transform', `translate(${f(this.at.x + jit)} ${f(this.at.y)}) rotate(${f(this.at.rot)}) translate(0 30) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(0 -30)`)
+    this.root.setAttribute('transform', `translate(${f(this.at.x + jit)} ${f(this.at.y)}) rotate(${f(this.at.rot)}) translate(0 30) scale(${(sx * this.size).toFixed(3)} ${(sy * this.size).toFixed(3)}) translate(0 -30)`)
     move(q.body, 0, p.by + 24, p.lean, ' translate(0 -24)')
     const nod = Math.sin(t * 2.3 - 0.6) * 1.2
     move(q.head, p.hx, b.headY + p.hy + nod, p.hr)
-    const wave = this.flap ? Math.sin(t * 46) * 15 * this.flap : Math.sin(t * 62) * 4 * this.shiver, k = b.face
-    q.leafR.setAttribute('transform', `translate(${3 * k} ${14 * k}) rotate(${f(-p.must - wave)})`)
-    q.leafL.setAttribute('transform', `translate(${-3 * k} ${14 * k}) scale(-1 1) rotate(${f(-p.must + wave * 0.8)})`)
+    const wave = this.flap ? Math.sin(t * 46) * 15 * this.flap : Math.sin(t * 62) * 4 * this.shiver, k = b.face, roll = this.unrolled.n === 1 ? '' : ` scale(${this.unrolled.n.toFixed(3)} ${Math.min(1.1, 0.3 + this.unrolled.n * 0.7).toFixed(3)})`
+    q.leafR.setAttribute('transform', `translate(${3 * k} ${14 * k}) rotate(${f(-p.must - wave)})${roll}`)
+    q.leafL.setAttribute('transform', `translate(${-3 * k} ${14 * k}) scale(-1 1) rotate(${f(-p.must + wave * 0.8)})${roll}`)
     this.arm('L', p.lx, p.ly + this.wag(0), p.lb); this.arm('R', p.rx, p.ry + this.wag(2), p.rb)
     move(q.hold, p.lx, p.ly + this.wag(0), this.holding ? p.lean - 8 + this.flap * Math.sin(t * 20) * 8 : 0)
     const handUp = { x: p.rx, y: p.ry + p.by }
@@ -105,7 +108,7 @@ export class Wrestler {
     }
     // A bubble at the nose of a sleeper
     const sleep = this.mood === 'asleep' ? Math.max(0, Math.sin(t * 2.3)) : 0
-    q.bub.setAttribute('r', f(sleep * b.headR * 0.26)); q.bub.setAttribute('cx', f(-b.headR * 0.28 - sleep * 6)); q.bub.setAttribute('cy', f(12 * k))
+    for (const [a, v] of [['r', sleep * b.headR * 0.26], ['cx', -b.headR * 0.28 - sleep * 6], ['cy', 12 * k]] as const) q.bub.setAttribute(a, String(f(v)))
   }
   private wag(phase: number): number { return this.flap ? Math.sin(this.t * 24 + phase) * 11 * this.flap : 0 }
   private arm(side: 'L' | 'R', x: number, y: number, bend: number): void {
@@ -121,4 +124,3 @@ export class Wrestler {
     if (side === 'R') move(q.finger, x, y, f(rot))
   }
 }
-export { bucketBack }

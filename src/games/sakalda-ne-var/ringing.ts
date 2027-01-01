@@ -53,7 +53,7 @@ async function answer(shop: Shop, t: Loose): Promise<void> {
   void line.squash(0.2); g.sfx('click'); dede.mood('wow', [side() * 0.8, 0])
   shop.receiver = line
   const b: Sprite = g.add(bubble(-side()), { layer: 'front', inert: true, scale: 0 })
-  const off = g.onLayout(() => { const f = layout(g).frame; b.at(f.x - (g.portrait ? 76 : 24), f.y + (g.portrait ? -6 : 24)); b.scale = 1 })
+  const off = g.onLayout(() => { const f = layout(g).frame; b.at(f.x - (g.portrait ? 76 : 54), f.y + (g.portrait ? -6 : 46)); b.scale = 1 })
   b.scale = 0; void b.to({ scale: 1 }, { d: 0.45, ease: 'back' }); g.sfx('bubble')
   const drive = g.tick((_d, now) => b.$('.bus')?.setAttribute('transform', `translate(${(Math.sin(now * 1.6) * 62).toFixed(1)} ${(4 + Math.sin(now * 23) * 1.6).toFixed(1)}) scale(${Math.cos(now * 1.6) < 0 ? -1 : 1} 1)`))
   talk.wait(L.sofor.lost, 2)

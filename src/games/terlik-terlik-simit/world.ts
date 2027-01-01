@@ -34,6 +34,8 @@ export interface Scene extends Partial<RollerEvents> {
   /** The cat was touched. `true`: she stays where she is. */
   catTouched?(): boolean
 }
+/** Seconds of quiet before help comes. */
+export const PATIENCE = 6.5
 interface Finger { x: number; y: number; want: number; far: number; live: boolean; going: boolean; strained: boolean }
 
 /** The whole street with everybody on it, and the hands that play with them. */
@@ -51,8 +53,8 @@ export class World {
   /** How often in a row help was needed, and how many touches there have been. */
   asked = 0
   touches = 0
-  /** Seconds of quiet before help comes. */
-  patience = 6.5
+  /** The same, unless somebody is waiting for something special. */
+  patience = PATIENCE
 
   readonly band: Band
 
@@ -254,6 +256,7 @@ export class World {
     this.g.sfx('whoosh', { pitch: 1.3, vol: 0.5 })
     this.roller.plug(slot, kind, from)
     this.g.hit()
+    if (by === 'child' && this.patience < PATIENCE) this.patience = PATIENCE
     this.scene.plugged?.(slot, kind, by)
   }
   /** Take what is in this slot back to the crate. */

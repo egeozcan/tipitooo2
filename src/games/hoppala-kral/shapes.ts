@@ -1,5 +1,3 @@
-import { cut } from '../../kit'
-
 /** Plain shapes without a shadow, for details that lie on a cut-out. */
 export const rect = (x: number, y: number, w: number, h: number, fill: string, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`
 export const oval = (x: number, y: number, rx: number, ry: number, fill: string, more = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${more}/>`
@@ -24,4 +22,3 @@ export function curls(cx: number, cy: number, rx: number, ry: number, from: numb
     return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, r * (i % 2 ? 0.86 : 1)] as const
   }))
 }
-export const cutFluff = (d: string, fill: string, sh = 4) => cut.path(d, fill, { sh })

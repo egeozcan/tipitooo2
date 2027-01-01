@@ -7,7 +7,7 @@ import { bell, drumCart } from './props'
 import { Real } from './real'
 import { horn } from './rig'
 import { shutterArt, square } from './scenery'
-import { type Double, TALL } from './vehicles'
+import { type Double, sizeOf, TALL } from './vehicles'
 
 const handle = (): string => `<path d="M0 -60V-30" stroke="${P.dark}" stroke-width="12" stroke-linecap="round"/>` + cut.path('M-58 -32H58Q66 -32 64 -22Q56 44 0 46Q-56 44 -64 -22Q-66 -32 -58 -32ZM-34 -10Q-26 20 0 20Q26 20 34 -10Z', P.lorry, { sh: 6, attrs: 'fill-rule="evenodd"' }) + `<path d="M-46 -20H46" stroke="#FF9A8C" stroke-width="8" stroke-linecap="round"/>`
 const lights = (g: Game): string => {
@@ -36,7 +36,7 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
   clear()
   const scene = g.add('', { inert: true })
   const list = rung.slice(-6), dancers: Real[] = [], box = g.add(''), busy = new Set<Real>()
-  const size = (d: Double) => Math.min(286 / (2 * d.k * 420), 150 / (TALL - 20), 0.6)
+  const size = (d: Double) => Math.min(286 / sizeOf(d).w, 150 / sizeOf(d).h, 0.6)
   const gul = g.add(usta({ look: [0.6, -0.6] }), { inert: true }).idle('breathe', 0.5, 4.5)
   const drummers = g.add(drumCart(true) + put(-88, 12, cat(1, 'glad'), { s: 0.62 }), { hit: 90 })
   const gong = g.add(bell(), { hit: 64 })
@@ -103,13 +103,14 @@ export async function parade(g: Game, rung: readonly Double[], clear: () => void
   void (async () => {
     for (const [i, d] of list.entries()) {
       if (closing) return
-      const p = spot(i), r = new Real(g, { ...d, garland: false }, { x: g.W / 2 + (p.x - g.W / 2) * 0.35, y: g.pos(238, 274), scale: size(d) * 0.16, parent: box })
+      const p = spot(i), r = new Real(g, d, { x: g.W / 2 + (p.x - g.W / 2) * 0.35, y: g.pos(238, 274), scale: size(d) * 0.16, parent: box })
       dancers.push(r); busy.add(r)
       r.root.setHit([-Math.max(r.w, 62 / size(d)), -TALL + 10, 2 * Math.max(r.w, 62 / size(d)), TALL + 10])
-      g.tap(r.root, () => tapped(r))
+      const ctl = g.tap(r.root, () => tapped(r))
+      ctl.enabled = false
       horn(g, d.id, 2, { dur: 0.16, vol: 0.14 })
       r.edgeOn()
-      void r.crab({ x: p.x, y: p.y + 62, scale: size(d) }, { sec: 0.8 }).then(() => { busy.delete(r); if (!r.gone) { r.edgeOn(false); r.root.idle(i % 2 ? 'bob' : 'sway', i % 2 ? 1.1 : 0.9, 1.154) } })
+      void r.crab({ x: p.x, y: p.y + 62, scale: size(d) }, { sec: 0.8 }).then(() => { busy.delete(r); if (!r.gone) { ctl.enabled = true; r.edgeOn(false); void r.root.to({ x: spot(i).x, y: spot(i).y + 62 }, { d: 0.15 }); r.root.idle(i % 2 ? 'bob' : 'sway', i % 2 ? 1.1 : 0.9, 1.154) } })
       await g.wait(0.6)
     }
   })()

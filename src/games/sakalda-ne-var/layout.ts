@@ -25,7 +25,12 @@ const PORTRAIT: Layout = {
   shelf: [{ x: 365, y: 900 }, { x: 490, y: 900 }, { x: 615, y: 900 }],
   road: 870,
 }
-export const layout = (g: Game): Layout => g.pos(LANDSCAPE, PORTRAIT)
+export function layout(g: Game): Layout {
+  if (!g.portrait) return LANDSCAPE
+  // Tall phones show more floor: customers come closer and are larger there.
+  const more = Math.max(0, Math.min(160, g.view.y + g.view.h - 1000))
+  return more ? { ...PORTRAIT, customer: { x: 92, y: 990 + more * 0.55, s: 0.7 + more * 0.0011 } } : PORTRAIT
+}
 export const toBeard = (g: Game, p: Pt): Pt => { const b = layout(g).beard; return { x: (p.x - b.x) / b.s, y: (p.y - b.y) / b.s } }
 export const fromBeard = (g: Game, p: Pt): Pt => { const b = layout(g).beard; return { x: b.x + p.x * b.s, y: b.y + p.y * b.s } }
 

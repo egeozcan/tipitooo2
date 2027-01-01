@@ -80,14 +80,14 @@ const happy: Record<string, Act> = {
     void hood.to({ scale: 1 }, { d: 0.3 })
     await hood.leap(f.x, f.y - 26, { d: 0.34, height: 130 }); if (!live()) return
     g.sfx('squish', { pitch: 0.7 }); p.feel('joy'); c.dropBoard()
-    void p.to({ headY: 6, lean: 0, lhx: -58, lhy: -200, rhx: 60, rhy: -96 }, 0.3, 'elastic')
+    void p.to({ headY: 6, lean: 0, lhx: -86, lhy: -206, rhx: 60, rhy: -96 }, 0.3, 'elastic')
     await g.wait(0.45)
     await strideOff(c, 0.95)
   },
   async teyze(c, t, live, shop) {
     const { g, person: p } = c
     hold(c, t, 'behind')
-    void p.to({ lhx: -5, lhy: -176, rhx: 5, rhy: -176 }, 0.2)
+    void p.to({ lhx: -33, lhy: -140, rhx: 33, rhy: -140 }, 0.2)
     await t.sprite.to({ x: 0, y: -262, rot: 0, scale: 1 }, { d: 0.24, ease: 'back' }); if (!live()) return
     g.sfx('thud'); shop.shake(1); p.feel('cheeky')
     const spin = { v: 90 }, off = g.tick(dt => { if (!live() || t.sprite.removed) return off(); t.sprite.rot += spin.v * dt; spin.v = Math.min(620, spin.v + 900 * dt) })
@@ -98,8 +98,8 @@ const happy: Record<string, Act> = {
   async melahat(c, t, live, shop) {
     const { g, person: p } = c
     hold(c, t, 'hands')
-    void p.to({ lhx: 22, lhy: -196, rhx: 78, rhy: -170, headRot: -4 }, 0.2)
-    await t.sprite.to({ x: 84, y: -206, rot: -12, scale: 0.72 }, { d: 0.24, ease: 'back' }); if (!live()) return
+    void p.to({ lhx: 34, lhy: -140, rhx: 92, rhy: -122, headRot: -4 }, 0.2)
+    await t.sprite.to({ x: 92, y: -166, rot: -12, scale: 0.72 }, { d: 0.24, ease: 'back' }); if (!live()) return
     p.feel('wow')
     void p.to({ lean: -5 }, 0.15)
     await g.wait(0.16); if (!live()) return
@@ -108,7 +108,7 @@ const happy: Record<string, Act> = {
     void p.to({ lean: 8 }, 0.5)
     for (let i = 0; i < 6; i++) g.after(i * 0.12, () => {
       const l = layout(g).customer
-      void t.sprite.pop(1.14); g.burst(l.x + 150 * l.s, l.y - 270 * l.s, { n: 3, shape: 'note', colors: [C.snow, C.lemon, C.pink], angle: -50, spread: 70, power: 420, gravity: -60, size: 30, life: 1.2 })
+      void t.sprite.pop(1.14); g.burst(l.x + 150 * l.s, l.y - 235 * l.s, { n: 3, shape: 'note', colors: [C.snow, C.lemon, C.pink], angle: -50, spread: 70, power: 420, gravity: -60, size: 30, life: 1.2 })
     })
     await g.wait(1.15); if (!live()) return
     p.feel('joy'); void p.to({ lean: 0, lhx: -58, lhy: -210 }, 0.3)
@@ -149,15 +149,15 @@ const silly: Record<string, Act> = {
     g.burst(layout(g).customer.x, layout(g).customer.y - 100 * c.scale, { n: 9, colors: [C.snow, P.dough], shape: 'dot', power: 210, size: 15 })
     const b = c.extra(biscuitArt(t.id), c.hands)
     b.at(0, -104); b.sy = 0.2
-    void t.sprite.to({ x: -4, y: -290, scale: 0.5, rot: -14 }, { d: 0.25 }); void p.to({ lhx: -26, lhy: -262, rhx: 30, rhy: -128 }, 0.25)
-    await b.to({ y: -128, sx: 1, sy: 1 }, { d: 0.45, ease: 'elastic' }); if (!live()) return
+    void t.sprite.to({ x: 92, y: -206, scale: 0.5, rot: 16 }, { d: 0.25 }); void p.to({ lhx: -46, lhy: -98, rhx: 74, rhy: -176 }, 0.25)
+    await b.to({ y: -108, sx: 1, sy: 1 }, { d: 0.45, ease: 'elastic' }); if (!live()) return
     p.feel('wow', [0.4, 0.6])
     await g.wait(0.35)
   },
   async teyze(c, t, live) {
     const { g, person: p } = c
     hold(c, t, 'behind')
-    void p.to({ lhx: -5, lhy: -176, rhx: 5, rhy: -176 }, 0.2)
+    void p.to({ lhx: -33, lhy: -140, rhx: 33, rhy: -140 }, 0.2)
     await t.sprite.to({ x: 0, y: -250, rot: 0, scale: 0.9 }, { d: 0.24, ease: 'back' }); if (!live()) return
     p.feel('wow', [0, 0.6]); g.sfx('slideUp', { pitch: 0.8 })
     const kick = g.tick((_dt, now) => { if (!live()) return kick(); p.pose.lfx = -11 + Math.sin(now * 19) * 9; p.pose.rfx = 11 - Math.sin(now * 19) * 9; p.pose.lfy = p.pose.rfy = 4 })
@@ -171,14 +171,14 @@ const silly: Record<string, Act> = {
   async melahat(c, t, live) {
     const { g, person: p } = c
     hold(c, t, 'hands')
-    void p.to({ lhx: 22, lhy: -196, rhx: 78, rhy: -170 }, 0.2)
-    await t.sprite.to({ x: 84, y: -206, rot: -12, scale: 0.72 }, { d: 0.24, ease: 'back' }); if (!live()) return
+    void p.to({ lhx: 34, lhy: -140, rhx: 92, rhy: -122 }, 0.2)
+    await t.sprite.to({ x: 92, y: -166, rot: -12, scale: 0.72 }, { d: 0.24, ease: 'back' }); if (!live()) return
     p.feel('wow'); void p.to({ lean: -6 }, 0.16)
     await g.wait(0.18); if (!live()) return
     g.tone({ wave: 'sawtooth', from: 300, to: 130, dur: 0.75, vol: 0.2, vib: [11, 0.12], lp: 1500 })
     void t.sprite.shake(22); void p.to({ lean: 8, headRot: 24 }, 0.6, 'elastic')
     const l = layout(g).customer
-    g.burst(l.x + 150 * l.s, l.y - 250 * l.s, { n: 1, shape: 'note', colors: ['#8d86a8'], power: 90, gravity: 420, size: 34, life: 1 })
+    g.burst(l.x + 150 * l.s, l.y - 220 * l.s, { n: 1, shape: 'note', colors: ['#8d86a8'], power: 90, gravity: 420, size: 34, life: 1 })
     await g.wait(0.75)
   },
 }
@@ -200,6 +200,7 @@ async function compare(c: Customer, t: Loose, live: () => boolean): Promise<void
 export const triumph = (c: Customer, t: Loose, live: () => boolean, shop: Stage): Promise<void> => happy[c.who](c, t, live, shop)
 /** The gag and the silent beat after it. Resolves false when something else came in between. */
 export async function mistake(c: Customer, t: Loose, live: () => boolean, shop: Stage, onShrug: () => void): Promise<boolean> {
+  c.raiseCard()
   await silly[c.who](c, t, live, shop); if (!live()) return false
   onShrug()
   await compare(c, t, live)

@@ -9,7 +9,7 @@ import { OwnRoad } from './own'
 import { preload, Round } from './round'
 import { keyOf, makeTask } from './rules'
 import { addCat, CAT_CELL, layOwn, layRound, travel } from './show'
-import { World } from './world'
+import { PATIENCE, World } from './world'
 
 const ROUNDS = 3, BEADS = ROUNDS + 2
 /** Cells from one road to the next. */
@@ -41,21 +41,15 @@ export default defineGame(async g => {
     }
 
     w.sluice.put(base + OLD)
-    const first = r === 0 && !own
     const change = () => { roller.rebuild(task.slots); tray.set(task.tray) }
-    if (first) { change(); roller.begin(base + OLD); void w.barrier.close(base + OLD + WET) } else {
-      roller.slots.forEach((_, i) => w.sendHome(i))
-      w.scene = { move: () => null }
-      g.after(0.5, change)
-      await travel(w, base)
-      void w.barrier.close(base + OLD + WET)
-    }
+    if (r === 0 && !own) { change(); roller.begin(base + OLD) } else await goTo(base, change)
+    void w.barrier.close(base + OLD + WET)
     if (step === 1) for (let i = 0; i < 3; i++) w.jumpIn(i, 'terlik')
     else if (fresh) preload(w, task.unit)
     if (step === 5 && fresh) round.markHop()
     roller.parked = false
     w.scene = round
-    w.patience = memory.session === 1 && r === 1 ? 2.5 : 6.5
+    w.patience = memory.session === 1 && r === 1 ? 2.5 : PATIENCE
     introduce(round)
 
     await round.play()
@@ -68,34 +62,38 @@ export default defineGame(async g => {
   memory.roundsDone(helped)
 
   // The child's own road, for as long as it likes.
-  const ownBase = ROUNDS * STRIDE, all: Kind[] = memory.gift ? [memory.gift, ...g.rnd.sample(memory.kinds, 3)] : g.rnd.sample(memory.kinds, 4)
+  const ownBase = ROUNDS * STRIDE, kinds: Kind[] = memory.gift ? [memory.gift, ...g.rnd.sample(memory.kinds, 3)] : g.rnd.sample(memory.kinds, 4)
   layOwn(w, ownBase); addCat(w, ownBase + OLD + CAT_CELL)
-  w.scene = { move: () => null }
-  roller.slots.forEach((_, i) => w.sendHome(i))
-  g.after(0.5, () => { roller.rebuild(3); tray.set(all, memory.gift) })
-  await travel(w, ownBase)
+  await goTo(ownBase, () => { roller.rebuild(3); tray.set(kinds, memory.gift) })
   void w.barrier.close(ownBase + OLD + WET)
   const road = new OwnRoad(w, ownBase)
-  w.scene = road; roller.parked = false; w.patience = 6.5
+  w.scene = road; roller.parked = false; w.patience = PATIENCE
   const end = await road.play()
   g.progress(ROUNDS + 1, BEADS)
 
   const finale = new Finale(w, end)
   layFinale(w, end)
-  roller.slots.forEach((_, i) => w.sendHome(i))
-  await travel(w, end)
+  await goTo(end, () => {})
   w.scene = finale
   await finale.play()
   g.progress(BEADS, BEADS)
   g.finish()
 
+  /** Empty the drum and drive to the next road. `change` happens on the way. */
+  async function goTo(base: number, change: () => void): Promise<void> {
+    w.scene = { move: () => null, open: () => false }
+    roller.slots.forEach((_, i) => w.sendHome(i))
+    g.after(0.5, change)
+    await travel(w, base)
+  }
   /** What Tipi or Dudu Hanım says to a new road, while the old prints hop one after the other. */
   function introduce(round: Round): void {
     const { step, fresh } = round.task, base = round.base
     const line = step === 1 ? L.tipi.push : memory.session === 1 && step === 2 ? L.tipi.plug : L.tipi.goOn
-    if (step === 6 && fresh) { void g.say(L.dudu.small, { queue: true }); void g.instruct(L.tipi.plug, { silent: true }) } else { void g.instruct(line, { queue: step !== 1 }); if (step === 5 && fresh) void g.say(L.tipi.hop, { queue: true }) }
+    if (step === 6 && fresh) { void g.say(L.dudu.small, { queue: true }); void g.instruct(line, { silent: true }) } else void g.instruct(line, { queue: step !== 1 })
+    if (step === 5 && fresh) void g.say(L.tipi.hop, { queue: true })
     if (step === 1) { g.after(0.5, () => { if (!w.touches) void g.showHint() }); return }
     const before = w.touches
-    Array.from({ length: SPAN - WET }, (_, i) => (i < OLD ? i : i + WET)).forEach((c, n) => g.after(0.2 + n * 0.4, () => { if (w.touches === before) street.sing(base + c) }))
+    for (let n = 0; n < SPAN - WET; n++) g.after(0.2 + n * 0.4, () => { if (w.touches === before) street.sing(base + (n < OLD ? n : n + WET)) })
   }
 })

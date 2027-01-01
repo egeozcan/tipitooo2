@@ -27,7 +27,7 @@ export function pose(name: PoseName, b: Build, lolly = false): Pose {
   const over: Record<PoseName, Partial<Pose>> = {
     rest: {},
     low: { ...rimL, rx: sx * 1.02, ry: hy - r - 8, rb: 0.1, hr: 5, hy: -2 },
-    high: { lx: -r - 16, ly: hy - r - 20, lb: -0.05, rx: r + 16, ry: hy - r - 20, rb: 0.05, by: -13, hy: -5, must: 6 },
+    high: { lx: -r - 32, ly: hy - r - 18, lb: -0.12, rx: r + 32, ry: hy - r - 18, rb: 0.12, by: -13, hy: -5, must: 6 },
     hush: { ...rimL, rx: r * 0.06, ry: hy + r * 0.72, rb: 0.7, hy: 2, must: -4 },
     afraid: { lx: -sx * 0.5, ly: sy + 34, lb: -0.6, rx: r * 0.5, ry: hy - r * 0.86, rb: 0.5, hy: 13, by: 10, must: -12 },
     hang: { ...rimL, ...rimR, hy: 2 },

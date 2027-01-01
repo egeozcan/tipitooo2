@@ -1,10 +1,12 @@
-import type { Game, Pt, Sprite } from '../../kit'
+import type { Control, DragControl, Game, Pt, Sprite } from '../../kit'
 import { thingArt, type ThingId } from './things'
 
 /** A thing outside the beard: in the air, with a customer, on the shelf or in Dede's hand. */
 export class Loose {
   readonly sprite: Sprite
   place: 'air' | 'customer' | 'shelf' | 'hand' = 'air'
+  tap: Control | null = null
+  drag: DragControl | null = null
   /** `which` end it showed last, and its old spot in the beard. */
   constructor(private g: Game, readonly id: ThingId, public which: number, public home: Pt) {
     this.sprite = g.add(thingArt(id), { layer: 'front', inert: true })
@@ -25,6 +27,12 @@ export class Loose {
     // Whatever somebody turned around looks the right way again.
     const size = (Math.abs(s.sx) * was.k) / k
     s.scale = size
+  }
+  /** Can it be tapped, and can it be dragged? */
+  touch(tap: boolean, drag = tap): void {
+    this.sprite.touchable = tap
+    if (this.tap) this.tap.enabled = tap
+    if (this.drag) this.drag.enabled = drag
   }
   remove(): void { this.sprite.remove() }
 }

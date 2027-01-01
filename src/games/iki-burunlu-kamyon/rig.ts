@@ -28,6 +28,9 @@ export class Rig {
   private fx = { turn: 0, up: 0, flat: 0, slide: 0, glass: 1, quake: 0 }
   private clip!: SVGRectElement; private whirlG!: SVGGElement; private twin!: SVGUseElement
   private pane!: SVGRectElement; private glare!: SVGGElement; private glareClip!: SVGRectElement
+  /** Height of the ceiling mirror's face above the ground (negative), while it is down. */
+  sky: number | null = null
+  private lid!: SVGRectElement; private upper!: SVGGElement; private upperPane!: SVGRectElement
   private look: RustemLook = {}
   private moodOff: (() => void) | null = null
 
@@ -50,11 +53,14 @@ export class Rig {
     const of = (...kinds: Part['kind'][]) => v.parts.map((p, i) => (kinds.includes(p.kind) ? group(p, i) : '')).join('')
     this.root.draw(`<clipPath id="${ID}-fold"><rect class="clip" ${box} width="10"/></clipPath><clipPath id="${ID}-pane"><rect class="paneclip" y="${-TALL - 22}" height="${TALL + 44}" rx="26"/></clipPath>
       <rect class="pane" y="${-TALL - 22}" height="${TALL + 44}" rx="26" fill="#C9F0FF" stroke="#F4FDFF" stroke-width="6"/>
-      <g id="${ID}-half" clip-path="url(#${ID}-fold)"><rect x="4" y="-8" width="600" height="17" rx="8" fill="#2b2657" opacity=".16"/><g class="whirl"><g ${this.half.end === 'tail' ? `transform="translate(${LEN} 0) scale(-1 1)"` : ''}>${of('ladder', 'load', 'pipe')}${v.body}${of('driver')}${of('wheel')}</g></g></g>
-      <use class="twin" href="#${ID}-half"/>
+      <clipPath id="${ID}-sky"><rect class="lid" x="-700" width="2400"/></clipPath><rect class="skypane" x="-24" rx="26" fill="#C9F0FF" stroke="#F4FDFF" stroke-width="6" opacity=".62"/>
+      <g id="${ID}-deck" clip-path="url(#${ID}-sky)"><g id="${ID}-half" clip-path="url(#${ID}-fold)"><rect x="4" y="-8" width="600" height="17" rx="8" fill="#2b2657" opacity=".16"/><g class="whirl"><g ${this.half.end === 'tail' ? `transform="translate(${LEN} 0) scale(-1 1)"` : ''}>${of('ladder', 'load', 'pipe')}${v.body}${of('driver')}${of('wheel')}</g></g></g>
+      <use class="twin" href="#${ID}-half"/></g>
+      <g class="upper"><use href="#${ID}-deck"/></g>
       <g clip-path="url(#${ID}-pane)"><g class="glare"><path d="M40 -300L110 -300L-30 40L-100 40ZM136 -300L160 -300L20 40L-4 40Z" fill="#fff" opacity=".34"/></g></g>`)
     const q = <T extends SVGElement>(s: string) => this.root.$<T>(s)!
     this.clip = q('.clip'); this.whirlG = q('.whirl'); this.twin = q('.twin'); this.pane = q('.pane'); this.glare = q('.glare'); this.glareClip = q('.paneclip')
+    this.lid = q('.lid'); this.upper = q('.upper'); this.upperPane = q('.skypane')
     const fold = this.k * LEN
     this.live = v.parts.map((part, i) => {
       const u = fromOuter(part, this.half.end), on = Math.abs(fold - u) <= part.half
@@ -97,6 +103,11 @@ export class Rig {
     const c = w / 2, s = Math.cos(f.turn), purr = Math.sin(now * 23) * 0.7 * f.quake
     this.whirlG.setAttribute('transform', `translate(${n2(c)} ${n2(-f.up + purr)}) scale(${n2(Math.sign(s || 1) * Math.max(0.04, Math.abs(s)) * (1 + f.flat * 0.3))} ${n2(1 - f.flat)}) translate(${n2(-c)} 0)`)
     this.twin.setAttribute('transform', `translate(${n2(w * 2)} 0) scale(-1 1)`)
+    const sky = this.sky ?? -900, up = this.sky == null ? 'none' : ''
+    this.lid.setAttribute('y', String(n2(sky))); this.lid.setAttribute('height', String(n2(80 - sky)))
+    this.upper.setAttribute('transform', `translate(0 ${n2(2 * sky)}) scale(1 -1)`)
+    this.upper.style.display = this.upperPane.style.display = up
+    this.upperPane.setAttribute('y', String(n2(2 * sky - 22))); this.upperPane.setAttribute('width', String(n2(2 * w + 48))); this.upperPane.setAttribute('height', String(n2(22 - sky)))
     for (const r of [this.pane, this.glareClip]) { r.setAttribute('x', String(n2(w))); r.setAttribute('width', String(n2(w + 26))) }
     this.pane.setAttribute('opacity', String(0.62 * f.glass))
     this.glare.setAttribute('transform', `translate(${n2(w * 1.35 + 150 + Math.sin(now * 0.7) * 26)} 0)`)
@@ -149,10 +160,11 @@ export class Rig {
   settle(): void { this.fx.slide = 0; this.fx.glass = 1; this.fx.up = 0; this.fx.turn = 0; this.place() }
   thump(): void { this.fx.flat = 0.12; void this.g.tween(this.fx, { flat: 0 }, { d: 0.6, ease: 'elastic' }) }
 
-  /** What lies under this stage point, on either side of the mirror. */
+  /** What lies under this stage point, on either side of the mirrors. */
   partAt(p: { x: number; y: number }): Live | 'body' | null {
-    const L = this.L, w = this.k * LEN, y = (p.y - L.gy) / L.S
-    let x = (p.x - L.ox) / L.S
+    const L = this.L, w = this.k * LEN
+    let x = (p.x - L.ox) / L.S, y = (p.y - L.gy) / L.S
+    if (this.sky != null && y < this.sky) y = 2 * this.sky - y
     if (x > w) x = 2 * w - x
     if (x < -20 || y > 20) return null
     const hit = (l: Live) => {

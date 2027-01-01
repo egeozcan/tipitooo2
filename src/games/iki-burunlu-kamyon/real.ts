@@ -1,10 +1,12 @@
-import { type Game, type Pt, type Sprite } from '../../kit'
+import { type Game, type Sprite } from '../../kit'
+import type { Place } from './layout'
 import { type RustemLook } from './people'
-import { P } from './palette'
+import { ID, P } from './palette'
 import { horn, loadSound } from './rig'
-import { type Double, doubleBody, FLAG, LEN, type Part, placed, vehicle } from './vehicles'
+import { type Double, doubleArt, doubleBody, FLAG, LEN, type Part, placed, SKY, skyClip, vehicle } from './vehicles'
 import { garland } from './props'
 
+let decks = 0
 interface Bit { part: Part; x: number; flip: 1 | -1; s: Sprite }
 /** A finished double vehicle: no mirror any more, so every wheel, ladder and Rüstem moves for himself. */
 export class Real {
@@ -12,21 +14,50 @@ export class Real {
   readonly bits: Bit[]
   private flag: Sprite | null = null
   private wreath: Sprite | null = null
+  /** What the parts sit in: the root itself, or the lower deck of a vehicle that the ceiling mirror has doubled as well. */
+  private deck: Sprite
+  /** Turns about the middle of both decks. */
+  private hub: Sprite | null = null
+  private upper: Sprite | null = null
   gone = false
 
   /** Stands with its middle on x, y. */
   constructor(private g: Game, readonly d: Double, o: { x: number; y: number; scale: number; parent?: Sprite }) {
-    this.root = g.add('', { x: o.x, y: o.y, scale: o.scale, parent: o.parent })
-    const body = () => g.add(doubleBody(d), { parent: this.root, inert: true })
+    this.root = this.deck = g.add('', { x: o.x, y: o.y, scale: o.scale, parent: o.parent })
+    g.add(`<rect x="${4 - this.w}" y="-8" width="${2 * this.w - 8}" height="17" rx="8" fill="#2b2657" opacity=".16"/>`, { parent: this.root, inert: true })
+    if (d.sky) {
+      const id = `${ID}-deck${++decks}`
+      this.hub = g.add('', { parent: this.root, y: SKY })
+      this.upper = g.add('', { parent: this.hub, inert: true, sy: -1 })
+      this.deck = g.add(skyClip(id), { parent: this.hub, y: -SKY })
+      this.deck.el.setAttribute('clip-path', `url(#${id})`)
+      this.topDeck()
+    }
+    const body = () => g.add(doubleBody(d), { parent: this.deck, inert: true })
     const all = placed(d).map(b => ({ ...b, s: null as unknown as Sprite }))
     const add = (...kinds: Part['kind'][]) => all.filter(b => kinds.includes(b.part.kind)).forEach(b => {
-      b.s = g.add(b.part.art(b.part.kind === 'driver' ? {} : undefined), { parent: this.root, inert: true, x: b.x, y: b.part.y, sx: b.flip, sy: 1 })
+      b.s = g.add(b.part.art(b.part.kind === 'driver' ? {} : undefined), { parent: this.deck, inert: true, x: b.x, y: b.part.y, sx: b.flip, sy: 1 })
     })
-    g.add(`<rect x="${4 - this.w}" y="-8" width="${2 * this.w - 8}" height="17" rx="8" fill="#2b2657" opacity=".16"/>`, { parent: this.root, inert: true })
     add('ladder', 'load', 'pipe'); body(); add('driver'); add('wheel')
     this.bits = all.sort((a, b) => a.x - b.x)
     if (d.flag) this.wave()
-    if (d.garland) this.adorn()
+  }
+  /** The mirrored upper half, upside down. */
+  private topDeck(looks?: RustemLook[]): void {
+    const id = `${ID}-deck${++decks}`
+    this.upper?.draw(`${skyClip(id)}<g transform="translate(0 ${-SKY})"><g clip-path="url(#${id})">${doubleArt({ ...this.d, sky: false }, looks)}</g></g>`)
+  }
+  /** Turns of the screen so far. A drive that is under way goes on along the turned path. */
+  private turns: ((p: Place) => Place)[] = []
+  turn(map: (p: Place) => Place): void {
+    this.turns.push(map)
+    const c = this.root, p = map({ x: c.x, y: c.y, scale: c.scale })
+    c.stop().at(p.x, p.y); c.scale = p.scale
+  }
+  /** A path from here to there, as a function of 0…1. */
+  private path(to: Place): (t: number) => Place {
+    const c = this.root, x0 = c.x, y0 = c.y, s0 = c.scale, n = this.turns.length
+    return t => this.turns.slice(n).reduce((p, map) => map(p), { x: x0 + (to.x - x0) * t, y: y0 + (to.y - y0) * t, scale: s0 + (to.scale - s0) * t })
   }
   private of = (k: Part['kind']) => this.bits.filter(b => b.part.kind === k)
   get drivers(): Bit[] { return this.of('driver') }
@@ -46,12 +77,14 @@ export class Real {
     if (!on) { this.wreath?.remove(); this.wreath = null; return }
     if (this.wreath) return
     const w = Math.max(150, this.w * 1.5)
-    this.wreath = this.g.add(garland(w), { parent: this.root, inert: true, y: -96, scale: 0 })
+    this.wreath = this.g.add(garland(w), { parent: this.deck, inert: true, y: -96, scale: 0 })
     void this.wreath.to({ scale: 1 }, { d: 0.6, ease: 'elastic' })
   }
   /** Changes the face of one Rüstem (from the left), or of all. */
   face(look: RustemLook | RustemLook[]): void {
-    this.drivers.forEach((b, i) => b.s.draw(b.part.art(Array.isArray(look) ? look[i] ?? look[0] : look)))
+    const looks = this.drivers.map((_, i) => (Array.isArray(look) ? look[i] ?? look[0] : look))
+    this.drivers.forEach((b, i) => b.s.draw(b.part.art(looks[i])))
+    this.topDeck(looks)
   }
   honk(o: { dur?: number; up?: number } = {}): void {
     horn(this.g, this.d.id, Math.max(1, this.drivers.length), o)
@@ -85,16 +118,28 @@ export class Real {
     this.g.sfx('fren', { pitch: 1.3, vol: 0.5 })
   }
   /** Sideways hops to a place. Short ones scurry, long ones lumber, and the last wheel always comes late. */
-  async crab(to: Pt & { scale: number }, o: { sec?: number; alive?: () => boolean } = {}): Promise<boolean> {
-    const short = this.d.k < 0.5, step = short ? 0.11 : 0.26, sec = o.sec ?? (short ? 1.1 : 1.3), n = Math.max(1, Math.round(sec / step)), c = this.root
-    const x0 = c.x, y0 = c.y, s0 = c.scale
+  async crab(to: Place, o: { sec?: number; alive?: () => boolean } = {}): Promise<boolean> {
+    const short = this.d.k < 0.5, step = short ? 0.11 : 0.26, sec = o.sec ?? (short ? 1.1 : 1.3), n = Math.max(1, Math.round(sec / step)), c = this.root, path = this.path(to)
     for (let i = 1; i <= n; i++) {
-      const t = i / n, last = this.wheels.at(-1)
-      void c.to({ scale: s0 + (to.scale - s0) * t, rot: (i % 2 ? 1 : -1) * (short ? 4 : 2.6) * (i === n ? 0 : 1) }, { d: step, ease: 'linear' })
+      const p = path(i / n), last = this.wheels.at(-1)
+      void c.to({ scale: p.scale, rot: (i % 2 ? 1 : -1) * (short ? 4 : 2.6) * (i === n ? 0 : 1) }, { d: step, ease: 'linear' })
       if (last) this.g.after(step * 0.5, () => { if (!last.s.removed) void last.s.hop(short ? 14 : 20, step) })
-      await c.leap(x0 + (to.x - x0) * t, y0 + (to.y - y0) * t, { d: step, height: (short ? 20 : 42) * (s0 + (to.scale - s0) * t) })
+      await c.leap(p.x, p.y, { d: step, height: (short ? 20 : 42) * p.scale })
       this.g.note('wood', 62 + (i % 2) * 5 + (short ? 7 : 0), { vol: 0.5 })
       if (o.alive && !o.alive()) return false
+    }
+    return true
+  }
+  /** Head over wheels to a place: what stands on two decks of wheels cannot fall over. */
+  async tumble(to: Place, n: number, alive: () => boolean = () => true): Promise<boolean> {
+    const c = this.root, hub = this.hub!, r0 = hub.rot, path = this.path(to)
+    for (let i = 1; i <= n; i++) {
+      const p = path(i / n)
+      void hub.to({ rot: r0 + 180 * i }, { d: 0.4, ease: 'inOut' }); void c.to({ scale: p.scale }, { d: 0.4 })
+      this.g.sfx('boing', { pitch: 0.8 + i * 0.12, vol: 0.5 })
+      await c.leap(p.x, p.y, { d: 0.4, height: 130 * c.scale })
+      this.g.sfx('thud', { pitch: 1.3, vol: 0.5 })
+      if (!alive()) return false
     }
     return true
   }

@@ -57,7 +57,7 @@ export class BrowToy {
     if (this.peep) return this.peep
     if (!this.on) return { x: this.sprite.x, y: this.sprite.y }
     const f = this.on.faceAt(), { body } = this.on, k = this.on.root.scale * body.face.s
-    return { x: f.x, y: Math.max(40, f.y - 24 * k) }
+    return { x: f.x, y: Math.max(40, f.y - 21 * k - 27 * (this.width() / 300)) }
   }
   private follow(): void {
     const s = this.sprite
@@ -74,13 +74,11 @@ export class BrowToy {
 
   /** The very first time: out of the sky, whistling. */
   async fall(onto: Actor, l: Lay): Promise<void> {
-    const { g, sprite: s } = this
+    const { sprite: s } = this
     this.flying = true
     this.on = onto
     const p = this.spot()
     s.visible = true; s.scale = this.width() / 300; s.at(p.x, Math.min(-140, -l.H * 0.25)); s.rot = -12
-    const goal = { y: s.y }
-    await g.tween(goal, { y: 0 }, { d: 0.01 })
     await s.to({ y: p.y, rot: 0 }, { d: 0.42, ease: 'in' })
     this.land(onto, true)
   }

@@ -1,6 +1,6 @@
 import type { Game, Pt } from '../../kit'
 import { ART, features, freshLook, handArt, mistOf, parasol, type Look, type Who } from './heads'
-import { paint, path } from './shapes'
+import { paint } from './shapes'
 import type { Place } from './reading'
 import { GH, GW } from './glass'
 

@@ -1,4 +1,4 @@
-import { C, type Game, type Pt, type Sprite } from '../../kit'
+import { C, cut, type Game, type Pt, type Sprite } from '../../kit'
 import { Actor } from './actor'
 import { put, type Body } from './body'
 import { Bubble } from './bubble'
@@ -18,21 +18,22 @@ import { THINGS } from './things'
 import { isLump, wordOf, type Letter, type Lump, type Thing, type Who, type Word } from './words'
 import { ZUHTU } from './zuhtu'
 
-/** What happens to a word is decided by the part of the evening: a round with a wish, or the free stage. */
+/** What happens to a word is decided by the part of the evening: a round with a guest, or the free stage. */
 export interface Mode {
   /** The letter has left the gap or was replaced. */
   gone: () => void
   /** POF. */
   word: (w: Word) => void
+  /** Somebody is waiting for exactly this. */
+  needs: (w: Word) => boolean
   /** The reel was touched. */
   ending: () => void
   /** Seconds an empty AY waits before the moon comes down, or null for never. */
   moonAfter: () => number | null
   tapPile: () => void
   tapGuest: () => void
-  tapSide: () => void
 }
-const NOBODY: Mode = { gone: () => {}, word: () => {}, ending: () => {}, moonAfter: () => null, tapPile: () => {}, tapGuest: () => {}, tapSide: () => {} }
+const NOBODY: Mode = { gone: () => {}, word: () => {}, needs: () => false, ending: () => {}, moonAfter: () => null, tapPile: () => {}, tapGuest: () => {} }
 
 /** The theatre with everybody in it. Rounds and the free stage play on it; where things stand always follows from its state. */
 export class World {
@@ -54,9 +55,11 @@ export class World {
   side: Actor | null = null
   /** Changes with every swap of a letter: whatever was going on for the word before must stop. */
   version = 0
-  onCurtain: () => void = () => {}
-  onPoster: (p: Poster, s: Sprite) => void = () => {}
+  /** The sign or the blocks were touched while the curtain is down. */
+  onSign: () => void = () => {}
   onCord: () => void = () => {}
+  /** True: this touch is used up, somebody has finished the job for the child. */
+  helped: () => boolean = () => false
   private boards: Sprite
   private podium: Sprite
   private hole: Sprite
@@ -66,6 +69,8 @@ export class World {
   private empty = 0
   /** Seconds since the last touch during which nothing moved and nobody spoke. */
   quiet = 0
+  /** Seconds since the last touch, whatever goes on. */
+  sinceTouch = 0
   touches = 0
   private results = 0
   private lifts: number[] = []
@@ -91,20 +96,21 @@ export class World {
     this.zuhtu = new Actor(g, this.crew, ZUHTU, this.l.zuhtu)
     this.zuhtu.rider.idle('breathe')
     const velvet = g.add('')
-    this.curtain = new Curtain(g, velvet, this.snd, () => { this.touch(); this.onCurtain() }, (p, s) => this.onPoster(p, s))
+    this.curtain = new Curtain(g, velvet, this.snd, () => { this.touch(); this.ripple() }, p => this.encore(p))
     const front = g.add('')
     this.cord = new Cord(g, front, { pulled: () => this.onCord(), tugged: () => void this.curtain.dip(), touch: () => this.touch() })
     this.machine = new Machine(g, front, this.snd, {
       swap: (letter, sec) => this.swap(letter, sec),
       tapEnding: () => this.mode.ending(),
-      touch: () => this.touch(),
+      touch: () => { this.touch(); if (this.curtain.closed) this.onSign(); return this.helped() },
+      held: () => { this.touch(); g.sfx('drumroll', { vol: 0.35 }) },
       hat: () => ({ x: this.zuhtu.place.x, y: this.zuhtu.place.y - 262 }),
     })
     const top = g.add('')
     this.brow = new BrowToy(g, top, {
       wearers: () => this.wearers(), lift: up => this.lift(up), drop: up => this.onDrop(up), landed: (a, hard) => this.browLanded(a, hard), touch: () => this.touch(),
     })
-    this.tappable(this.zuhtu, () => this.tapZuhtu())
+    g.tap(this.zuhtu.root, () => { this.touch(); this.tapZuhtu() })
     g.tap(this.bubble.sprite, () => { this.touch(); this.mode.tapGuest() })
     g.onLayout(() => this.relayout())
     g.tick(dt => this.tick(dt))
@@ -117,28 +123,54 @@ export class World {
     this.podium.at(l.podium.x, l.podium.y); this.hole.at(l.podium.x, l.podium.y)
     this.machine.relayout(l); this.bubble.relayout(l); this.curtain.relayout(l); this.cord.relayout(l)
     if (this.brow.peep) { this.brow.peep = l.peep; this.brow.sprite.stop().at(l.peep.x, l.peep.y) }
-    for (const [a, at] of [[this.zuhtu, l.zuhtu], [this.guest, l.guest], [this.pile, l.podium], [this.side, l.side]] as const) if (a) { this.g.clock.stop(a.place); a.stand(at) }
-    this.zuhtu.root.scale = l.zuhtu.s
-    if (this.guest) this.guest.root.scale = l.guest.s
+    for (const [a, at] of [[this.zuhtu, l.zuhtu], [this.guest, l.guest], [this.pile, l.podium], [this.side, l.side]] as const) a?.stand(at)
+    this.zuhtu.root.stop(); this.zuhtu.root.scale = l.zuhtu.s; this.zuhtu.root.rot = 0
+    if (this.guest) this.guest.root.scale = this.guestSize(this.guest.body)
     this.refit(0)
   }
-  /** Pile and side pile shrink or grow into their frames. */
+  /** 0, 1 or 2: how far the pile has been blown up by tapping it. */
+  private blown = 0
+  /** Pile and side pile shrink or grow into their frames. A blown-up one gets fat rather than tall and elbows Zühtü aside. */
   refit(d = 0.3): void {
-    const { l } = this, size = (a: Actor | null, w: number, h: number) => { if (a) { const s = a.fit(w, h); if (d) void a.root.to({ scale: s }, { d }); else { a.root.stop(); a.root.scale = s } } }
-    size(this.pile, l.pile.w, l.pile.h); size(this.side, l.side.w, l.side.h)
+    const { l, pile, side, blown } = this
+    const fit = (a: Actor, at: Pt, sx: number, sy: number) => { if (d) { void a.root.to({ sx, sy }, { d, ease: 'back' }); void a.walk(at, d) } else { a.root.stop(); a.root.sx = sx; a.root.sy = sy; a.stand(at) } }
+    if (side) { const s = side.fit(l.side.w, l.side.h); fit(side, l.side, s, s) }
+    if (!pile) return
+    const s = pile.fit(l.pile.w, l.pile.h), f = [1, 1.25, 1.5][blown], tall = s * pile.height()
+    fit(pile, { x: l.podium.x - blown * 24, y: l.podium.y }, s * f, Math.min(s * f, (s * Math.max(tall, l.podium.y - 24)) / tall))
+    if (this.zuhtu.place.x > 0) { void this.zuhtu.root.to({ sx: l.zuhtu.s * (1 - blown * 0.16), sy: l.zuhtu.s * (1 + blown * 0.05) }, { d: d || 0.01 }); if (d) void this.zuhtu.walk({ x: l.zuhtu.x - blown * (l.portrait ? 12 : 26), y: l.zuhtu.y }, d) }
+  }
+  /** Tapped: bigger, bigger still, and pıt, back to normal. */
+  blow(): void {
+    const { pile, g } = this
+    if (!pile) return
+    this.blown = (this.blown + 1) % 3
+    this.refit(0.28)
+    if (!this.blown) { g.sfx('pop', { pitch: 1.6 }); void pile.rider.squash(0.3); return }
+    g.sfx('slideUp', { pitch: 1 + this.blown * 0.2, vol: 0.6 })
+    void this.zuhtu.rider.wobble(-9)
+    if (this.blown === 2) this.zuhtu.setMood('wow'); else this.zuhtu.setMood(null)
+    this.show(pile)
+  }
+  private deflate(): void { if (!this.blown) return; this.blown = 0; this.zuhtu.setMood(null); this.refit(0.2) }
+  /** Does all its tricks once more. */
+  show(a: Actor): void {
+    for (const j of a.joins) a.again(j, 1.4)
+    const word = a.root.data.word as Word
+    if (a.joins.length || word === 'kaş') return
+    if (isLump(word)) { this.g.sfx('squeak', { pitch: 0.7 }); void a.rider.squash(0.4) } else a.perform(word)
   }
   busy(sec: number): void { this.busyUntil = Math.max(this.busyUntil, this.g.clock.now + sec) }
+  private sinceWord = 9
+  /** The newest thing has had its entrance: time for the next idea. */
+  get settled(): boolean { return !this.pending && !this.machine.spinning && this.sinceWord > 2.2 }
   get isBusy(): boolean { return this.g.clock.now < this.busyUntil || this.machine.spinning }
-  /** A finger has touched something. Returns true if the touch is used up already (it opened the curtain). */
-  touch = (): boolean => {
-    this.quiet = 0; this.touches++
-    if (!this.curtain.closed) return false
-    this.onCurtain()
-    return false
-  }
+  touch(): void { this.quiet = this.sinceTouch = 0; this.touches++ }
   private tick(dt: number): void {
     const { g } = this
-    if (g.input.busy || g.isTalking || this.isBusy) this.quiet = Math.min(this.quiet, g.input.busy ? 0 : this.quiet); else this.quiet += dt
+    this.sinceWord += dt
+    if (g.input.busy) this.sinceTouch = 0; else this.sinceTouch += dt
+    if (g.input.busy) this.quiet = 0; else if (!g.isTalking && !this.isBusy) this.quiet += dt
     // AY is a word without any letter: after a while the moon comes down by itself.
     const wait = this.mode.moonAfter()
     if (this.machine.letter || this.machine.ending !== 'AY' || wait == null || this.machine.held || this.machine.spinning || this.pending) this.empty = 0
@@ -147,7 +179,7 @@ export class World {
     this.lifts.unshift(this.raised); this.lifts.length = Math.min(this.lifts.length, 60)
     const late = (i: number) => this.lifts[Math.min(this.lifts.length - 1, Math.round((i * 0.06) / Math.max(0.008, dt)))] ?? 0
     if (this.raised > 0 || this.lifts.some(v => v > 0)) {
-      this.order().forEach((a, i) => { a.lift = late(i) * 100; a.stand(a.place) })
+      this.order().forEach((a, i) => a.raise(late(i) * 100))
       this.podium.y = this.l.podium.y - late(1) * 60
     }
   }
@@ -173,11 +205,11 @@ export class World {
     this.pending = g.after(at, () => { this.pending = null; if (v === this.version) this.reveal(word) })
   }
   private reveal(word: Word): void {
-    this.lastPof = this.g.clock.now
+    this.lastPof = this.g.clock.now; this.sinceWord = 0
     this.machine.lights(1)
     this.snd.rhyme(this.machine.letter, this.machine.ending)
     const v = this.version
-    if (word !== 'kaş') this.say.word(L.tipi.words[word], () => v === this.version)
+    if (this.mode.needs(word)) { this.say.forget(); this.say.now(L.tipi.words[word]) } else if (word !== 'kaş') this.say.word(L.tipi.words[word], () => v === this.version)
     this.mode.word(word)
   }
   wordNow(): Word | null { return wordOf(this.machine.letter, this.machine.ending) }
@@ -194,19 +226,20 @@ export class World {
       void s.to({ scale: 1.1 }, { d: 0.16 }).then(() => s.to({ scale: 0 }, { d: 0.36, ease: 'in' })).then(() => s.remove())
     }
   }
-  /** POF: something new stands on the podium. */
-  pof(word: Thing | Lump): Actor {
-    const { g, l } = this, body: Body = isLump(word) ? LUMPS[word] : THINGS[word]
-    this.sink()
-    const a = (this.pile = new Actor(g, this.things, body, { ...l.podium, s: 0 }))
+  /** POF: something new stands on the podium, or beside it while the podium is taken. */
+  pof(word: Thing | Lump, aside = false): Actor {
+    const { g, l } = this, body: Body = isLump(word) ? LUMPS[word] : THINGS[word], at = aside ? l.side : l.podium, frame = aside ? l.side : l.pile
+    this.deflate()
+    if (aside) this.sweep(); else this.sink()
+    const a = new Actor(g, aside ? this.sides : this.things, body, { ...at, s: 0 }), s = a.fit(frame.w, frame.h), k = aside ? 0.7 : 1
+    if (aside) this.side = a; else this.pile = a
     a.root.data.word = word
-    const s = a.fit(l.pile.w, l.pile.h)
     this.snd.pof()
-    this.puff({ x: l.podium.x, y: l.podium.y - 110 }, 1.15)
-    g.burst(l.podium.x, l.podium.y - 130, { n: 12, colors: SPARKS, shape: ['star', 'paper'], power: 460, life: 0.7 })
+    this.puff({ x: at.x, y: at.y - 110 * k }, 1.15 * k)
+    g.burst(at.x, at.y - 130 * k, { n: 12, colors: SPARKS, shape: ['star', 'paper'], power: 460 * k, life: 0.7 })
     a.root.sx = s * 0.5
-    void a.root.to({ sx: s * 1.12, sy: s * 1.2 }, { d: 0.17, ease: 'out' }).then(() => { if (this.pile === a) void a.root.to({ scale: s }, { d: 0.42, ease: 'elastic' }) })
-    this.tappable(a, () => { if (a === this.pile) this.mode.tapPile(); else if (a === this.side) this.mode.tapSide() })
+    void a.root.to({ sx: s * 1.12, sy: s * 1.2 }, { d: 0.17, ease: 'out' }).then(() => { if (this.pile === a || this.side === a) void a.root.to({ scale: s }, { d: 0.42, ease: 'elastic' }) })
+    g.tap(a.root, () => { this.touch(); if (a === this.pile) this.mode.tapPile(); else this.show(a) })
     this.snd.land(word, 0.6)
     this.stir()
     return a
@@ -221,7 +254,8 @@ export class World {
   sink(d = 0.2): void {
     const a = this.pile
     if (!a) return
-    this.pile = null
+    this.brow.desert(a, this.zuhtu)
+    this.pile = null; this.blown = 0
     a.loud = false
     a.root.stop(); a.root.moveTo(this.hole)
     a.lift = 0; a.stand({ x: 0, y: 0 })
@@ -229,9 +263,36 @@ export class World {
     void a.root.to({ sx: a.root.sx * 1.12, sy: a.root.sy * 0.8 }, { d: d * 0.5 })
     this.g.sfx('slideDown', { pitch: 1.5, vol: 0.35 })
   }
-  tappable(a: Actor, fn: () => void): void { this.g.tap(a.root, () => { this.touch(); fn() }); a.root.data.tap = fn }
+  /** What stood at the side is gone in a puff. */
+  sweep(): void {
+    const a = this.side
+    if (!a) return
+    this.brow.desert(a, this.zuhtu)
+    this.side = null
+    this.puff({ x: a.place.x, y: a.place.y - 70 }, 0.5, 5)
+    void a.root.to({ sx: 0, sy: 0 }, { d: 0.16, ease: 'in' }).then(() => a.remove())
+  }
+  /** The podium is full: everybody off to the side stage. Who stood there takes a bow and leaves. */
+  clearPodium(): void {
+    const { g, l, pile, side: old } = this
+    if (old) {
+      this.brow.desert(old, this.zuhtu)
+      old.loud = false
+      void old.rider.to({ rot: 14 }, { d: 0.16 })
+      void old.walk({ x: -330, y: old.place.y }, 0.5, 'in').then(() => old.remove())
+    }
+    this.side = pile; this.pile = null; this.blown = 0
+    if (!pile) return
+    pile.loud = false
+    pile.root.moveTo(this.sides)
+    const s = pile.fit(l.side.w, l.side.h)
+    void pile.root.to({ scale: s }, { d: 0.5 })
+    void pile.hopTo(l.side, 150, 0.5)
+    g.sfx('boing', { pitch: 0.9 })
+    g.after(0.5, () => this.snd.pat(0.6))
+  }
   /** The podium gets a knock from below. */
-  jolt(): void { void this.podium.squash(0.12); void this.machine.endingSprite }
+  jolt(): void { void this.podium.squash(0.12) }
 
   // ------------------------------------------------------------------ people
 
@@ -251,11 +312,12 @@ export class World {
     g.after(1.3, () => { if (v === this.version && !this.zuhtu.joins.length) this.zuhtu.setPose('idle') })
   }
   /** What a thing does to somebody. A little one flies over first, so that everybody sees where it comes from. */
-  async fly(id: Thing, to: Actor): Promise<void> {
-    const { g } = this, j = JOINS[id], from = { x: this.l.podium.x, y: this.l.podium.y - 90 }, k = to.root.scale
+  async fly(id: Thing, to: Actor, hover = 0): Promise<void> {
+    const { g, l } = this, j = JOINS[id], at = this.side?.root.data.word === id ? l.side : l.podium, from = { x: at.x, y: at.y - 90 }, k = to.root.scale
     const s = g.add(j.under ? put(0, 20, j.under.back + (j.under.front ?? ''), 'scale(.6)') : put(0, 40, THINGS[id].draw(null, 'idle'), 'scale(.4)'), { parent: this.smoke, x: from.x, y: from.y, scale: 0.4 })
     void s.to({ scale: 1, rot: to.place.x < from.x ? -360 : 360 }, { d: 0.26, ease: 'linear' })
     g.sfx('swish')
+    if (hover) { this.puff({ x: from.x, y: from.y - 60 }, 0.7, 5); s.y = from.y - to.height() * k - 30; await g.wait(hover) }
     await s.leap(to.place.x, to.place.y - (j.under ? 20 : to.body.h * k * 0.92), { d: 0.28, height: 60 })
     s.remove()
   }
@@ -264,7 +326,7 @@ export class World {
     const { g, zuhtu: z, l } = this, v = this.version, over = () => v !== this.version
     this.busy(2.9)
     await g.wait(0.42); if (over()) return
-    if (id === 'buz') {
+    if (id === 'buz' && this.pile?.root.data.word === 'buz') {
       await this.slideOffIce(over)
     } else {
       await this.fly(id, z); if (over()) return
@@ -284,10 +346,10 @@ export class World {
   }
   /** He leans on the big cube, oh so casually, and slides off: vıjjt … pat. */
   private async slideOffIce(over: () => boolean): Promise<void> {
-    const { g, zuhtu: z, l } = this, home = l.zuhtu, edge = { x: l.podium.x - 152, y: l.podium.y + 22 }
+    const { g, zuhtu: z, l } = this, home = l.zuhtu, edge = { x: l.podium.x - 190, y: l.podium.y + 30 }
     z.setPose('proud')
-    await z.hopTo({ x: edge.x, y: edge.y }, 50, 0.3); if (over()) return this.back()
-    await z.rider.to({ rot: 17 }, { d: 0.2, ease: 'back' }); await g.wait(0.12); if (over()) return this.back()
+    await z.hopTo(edge, 50, 0.3); if (over()) return this.back()
+    await z.rider.to({ rot: 15 }, { d: 0.2, ease: 'back' }); await g.wait(0.12); if (over()) return this.back()
     z.setPose('shocked'); this.flipHat()
     g.noise({ type: 'highpass', from: 1400, to: 5600, dur: 0.5, vol: 0.16, attack: 0.1 }); g.sfx('slideDown', { vol: 0.7 })
     void z.walk({ x: home.x - 6, y: home.y + 8 }, 0.42, 'in')
@@ -305,7 +367,7 @@ export class World {
   }
   /** Nobody knows what a Fuz is. It bows, pops, and its letter falls out. */
   async lump(id: Lump): Promise<void> {
-    const { g, zuhtu: z } = this, v = this.version, over = () => v !== this.version, a = this.pile
+    const { g, zuhtu: z } = this, v = this.version, over = () => v !== this.version, a = this.side?.root.data.word === id ? this.side : this.pile
     this.busy(3.1)
     g.sfx('vahvah', { vol: 0.9 })
     a?.rider.idle(id === 'vil' ? 'sway' : 'breathe', id === 'day' ? 2.4 : 3.2, id === 'vil' ? 0.24 : 0.7)
@@ -313,9 +375,9 @@ export class World {
     a.setMood('happy'); void a.rider.to({ rot: 24 }, { d: 0.25 }).then(() => a.rider.to({ rot: 0 }, { d: 0.3, ease: 'back' }))
     z.setPose('proud'); this.say.soon(L.zuhtu.lump, 0.7)
     await g.wait(1.25); if (over()) return
-    this.pile = null
+    if (a === this.side) this.side = null; else this.pile = null
     g.sfx('pop', { pitch: 0.7 })
-    this.puff({ x: this.l.podium.x, y: this.l.podium.y - 90 }, 0.8, 6)
+    this.puff({ x: a.place.x, y: a.place.y - 90 }, 0.8, 6)
     void a.root.to({ sx: 1.5, sy: 1.5, alpha: 0 }, { d: 0.14 }).then(() => a.remove())
     this.machine.eject(true)
     z.setPose('idle')
@@ -323,13 +385,15 @@ export class World {
 
   // ------------------------------------------------------------------ guests
 
+  /** Tall hats stay below the bubble. */
+  private guestSize(b: Body): number { return this.l.guest.s * Math.min(1, 234 / b.h) }
   async enter(who: Who): Promise<Actor> {
     const { g, l } = this
     await this.leave()
     this.who = who
-    const a = (this.guest = new Actor(g, this.crew, GUESTS[who], { x: l.W + 330, y: l.guest.y, s: l.guest.s }))
+    const a = (this.guest = new Actor(g, this.crew, GUESTS[who], { x: l.W + 330, y: l.guest.y, s: this.guestSize(GUESTS[who]) }))
     a.setPose('want'); a.rider.idle('breathe')
-    this.tappable(a, () => this.mode.tapGuest())
+    g.tap(a.root, () => { this.touch(); this.mode.tapGuest() })
     g.sfx('swish', { pitch: 0.8 })
     void a.rider.wobble(-16)
     await a.walk(l.guest, 0.45, 'back')
@@ -345,6 +409,24 @@ export class World {
     a.remove()
   }
 
+  /** The frog with a spring under him leaves the picture at the top, and comes back. */
+  async outOfSight(a: Actor): Promise<void> {
+    const { g, l } = this
+    await g.wait(0.7); if (a !== this.guest) return
+    g.sfx('slideUp', { pitch: 0.8 })
+    await a.walk({ x: l.guest.x, y: -260 }, 0.38, 'out'); await g.wait(0.3); if (a !== this.guest) return
+    g.sfx('islik', { pitch: 1.4, vol: 0.6 })
+    await a.walk(l.guest, 0.34, 'in')
+    void a.rider.squash(0.4); this.snd.pat()
+  }
+  giggle(): void {
+    const a = this.guest
+    if (!a) return
+    for (const j of a.joins) a.again(j, 1.2)
+    void a.rider.hop(26, 0.34); void a.rider.wobble(7)
+    this.g.sfx('giggle', { pitch: 1 + this.g.rnd.float(-0.15, 0.2) })
+  }
+
   // ------------------------------------------------------------------ eyebrow and floor
 
   private wearers(): Wearer[] {
@@ -354,14 +436,12 @@ export class World {
     if (this.side) out.push({ who: this.side, width: l.browOff * 0.8, cap: l.portrait ? 195 : 150 })
     return out
   }
-  onLift: (up: number) => void = () => {}
   onDrop: (up: number) => void = () => {}
   browLanded: (a: Actor, hard: boolean) => void = () => {}
   private lift(up: number): void {
-    if (this.curtain.closed) { this.onLift(up); return }
+    if (this.curtain.closed) { this.curtain.set(up * 0.45); return }
     if (up > 0.08 && this.raised <= 0.08) { for (const a of this.order()) if (a !== this.brow.on) a.setMood('wow'); this.g.sfx('slideUp', { pitch: 0.7, vol: 0.6 }) }
     this.raised = up
-    this.onLift(up)
   }
   /** Everything comes down again, one after the other, each with its own noise. Returns when the last one has landed. */
   async dropAll(): Promise<void> {
@@ -371,8 +451,8 @@ export class World {
     void g.tween(k, { v: 0 }, { d: 0.26, ease: 'in', onUpdate: () => { this.podium.y = this.l.podium.y - k.v * 60 } })
     await Promise.all(all.map(async (a, i) => {
       const h = { v: a.lift }
-      await g.tween(h, { v: 0 }, { d: 0.26, delay: i * 0.07, ease: 'in', onUpdate: () => { a.lift = h.v; a.stand(a.place) } })
-      a.lift = 0; a.stand(a.place)
+      await g.tween(h, { v: 0 }, { d: 0.26, delay: i * 0.07, ease: 'in', onUpdate: () => a.raise(h.v) })
+      a.raise(0)
       void a.rider.squash(0.34)
       if (a !== this.brow.on) a.setMood(null)
       if (a === this.zuhtu) this.flipHat()
@@ -381,6 +461,30 @@ export class World {
     }))
     this.snd.gum()
     void this.boards.squash(0.015)
+  }
+  private ripple(): void { const { g } = this; g.sfx('rustle', { pitch: 0.7 }); void this.curtain.sheet.squash(0.012) }
+  /** A poster performs: everybody on it makes his noise once more. */
+  private encore(p: Poster): void { if (p.star) [p.star, ...p.joins].forEach((t, i) => this.g.after(i * 0.28, () => this.snd.land(t))); else this.snd.fis() }
+  /** Something is coming down on him: its shadow grows. */
+  shadowOn(a: Actor, sec: number): void {
+    const s = this.g.add(`<ellipse rx="150" ry="26" fill="${C.ink}"/>`, { parent: this.sides, x: a.place.x, y: a.place.y, scale: 0.2, alpha: 0, inert: true })
+    void s.to({ scale: 1, alpha: 0.38 }, { d: sec, ease: 'in' }).then(() => s.to({ alpha: 0 }, { d: 0.3 })).then(() => s.remove())
+  }
+  /** The whole theatre shakes. */
+  quake(): void { void this.boards.shake(16); void this.machine.signSprite.shake(10); this.snd.gum(); this.g.burst(this.zuhtu.place.x, this.zuhtu.place.y, { n: 14, colors: ['#E8CDAA', P.smoke], shape: 'dot', power: 320, angle: -90, spread: 170, gravity: 300, life: 0.7, size: 17 }) }
+  /** Tuzla buz: the ice flies to pieces, and the pieces dance. */
+  shatter(): void {
+    const { g, l } = this
+    g.sfx('sangir')
+    for (let i = 0; i < 11; i++) {
+      const r = g.rnd.float(13, 27), a = (i / 11) * Math.PI - Math.PI, x = l.podium.x + Math.cos(a) * g.rnd.float(120, 205), y = l.podium.y + g.rnd.float(-6, 26)
+      const s = g.add(cut.poly([[-r, r * 0.5], [-r * 0.4, -r], [r * 0.8, -r * 0.6], [r, r * 0.7]], i % 3 ? P.ice : P.iceLight, 3, { sh: 3 }), { parent: this.smoke, x: l.podium.x, y: l.podium.y - 90, scale: 0.4 })
+      void s.to({ scale: 1, rot: g.rnd.float(-200, 200) }, { d: 0.5 })
+      void s.leap(x, y, { d: g.rnd.float(0.45, 0.65), height: g.rnd.float(120, 230) }).then(async () => {
+        for (let k = 0; k < 4; k++) { void s.to({ rot: s.rot + 70 }, { d: 0.3 }); await s.hop(36 - k * 6, 0.3) }
+        await s.to({ scale: 0 }, { d: 0.2 }); s.remove()
+      })
+    }
   }
   private tapScenery(p: Pt): void {
     const { l, g } = this

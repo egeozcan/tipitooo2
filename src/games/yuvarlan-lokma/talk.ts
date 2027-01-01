@@ -1,5 +1,4 @@
 import type { Game } from '../../kit'
-import { L } from './lines'
 
 /** One line at a time: a gag beats a wish, a wish beats Tipi. What loses waits, unless it is stale by then. */
 const RANK = { tipi: 1, wish: 2, gag: 3 } as const
@@ -30,4 +29,3 @@ export class Talk {
 }
 /** Roughly how long a line takes, to keep a gag going while it is spoken. */
 export const lasts = (text: string): number => Math.min(2.8, 0.4 + text.length * 0.066)
-export const wishLine = L.misafir.wish

@@ -1,4 +1,4 @@
-import { C, type DragControl, type Move, type Pt, type Sprite } from '../../kit'
+import { C, type Move, type Pt, type Sprite } from '../../kit'
 import type { Customer } from './customer'
 import { fromBeard, layout, toBeard } from './layout'
 import { inBeard } from './hair'
@@ -12,8 +12,8 @@ import type { Shop } from './shop'
 import { voiceOf } from './sound'
 import type { ThingId } from './things'
 
-/** How much larger the frame is when it is held around Dede. */
-const BIG = 2.7
+/** How much larger the frame is when it is held around Dede, and how wide its gold is then. */
+const BIG = 4.4, GOLD = 8
 /** Where the ghost hand hides things: two different places first. */
 const HINTS: readonly Pt[] = [{ x: -130, y: 250 }, { x: 150, y: 300 }, { x: 0, y: 360 }, { x: -210, y: 300 }]
 
@@ -41,7 +41,7 @@ export class Play {
     shop.taker = t => { this.pulls++; this.save(); void shop.toShelf(t) }
     shelf.onTap = t => this.touchThing(t)
     shelf.onLand = t => this.letDrag(t)
-    for (const t of shelf.things) if (t.place === 'shelf') this.letDrag(t)
+    for (const t of shelf.things) if (t.place === 'shelf') { this.letDrag(t); t.touch(true) }
     combing.onTouch = b => this.touchHair(b)
     combing.onStroke = () => this.stroke()
     shop.onFrame = () => this.touchFrame()
@@ -71,8 +71,8 @@ export class Play {
   }
   private letDrag(t: Loose): void {
     const { shop } = this, { g } = shop, s = t.sprite
-    if (s.data.drag) { (s.data.drag as DragControl).enabled = true; (s.data.drag as DragControl).home = undefined; return }
-    s.data.drag = g.drag(s, {
+    if (t.drag) { t.drag.home = undefined; return }
+    t.drag = g.drag(s, {
       lift: 1.5,
       targets: () => { const c = shop.at({ x: 0, y: 250 }); return [{ ...c, r: 330 * layout(g).beard.s }] },
       onGrab: () => this.liftFrame(),
@@ -93,7 +93,6 @@ export class Play {
     this.liftFrame()
     const slot = shop.shelf.slots.indexOf(t), before = this.held
     shop.shelf.take(t)
-    ;(t.sprite.data.drag as DragControl).enabled = false
     this.held = t
     if (before) void shop.shelf.put(before)
     else {
@@ -106,7 +105,7 @@ export class Play {
     voiceOf(shop.g, t.id)
     void t.fly(() => this.handPlace(), { d: 0.4, height: 110, scale: 0.5, rot: 8 }).then(() => {
       if (this.held !== t) return
-      t.place = 'hand'; t.sprite.touchable = true; t.sprite.setHit(120)
+      t.place = 'hand'; t.touch(true, false); t.sprite.setHit(120)
       t.sprite.idle('bob', 0.7, 1.4); shop.g.sfx('snap')
     })
   }
@@ -122,7 +121,7 @@ export class Play {
     const t = this.held
     if (!t) return
     this.held = null
-    t.sprite.calm(); t.sprite.touchable = false
+    t.sprite.calm(); t.touch(false)
     this.takeComb()
     void this.shop.shelf.put(t)
   }
@@ -131,8 +130,7 @@ export class Play {
     const { shop } = this, { g, nest, hair } = shop, to = roomFor(b, nest.items)
     this.hides++
     const h = nest.add(t.id, t.which, to)
-    t.sprite.calm(); t.sprite.touchable = false; t.sprite.setHit(null)
-    if (t.sprite.data.drag) (t.sprite.data.drag as DragControl).off()
+    t.sprite.calm(); t.touch(false); t.sprite.setHit(null)
     this.save()
     await t.fly(() => shop.at(to), { d: 0.3, height: 50, scale: 0.34 })
     g.sfx('squish', { pitch: 0.8 }); g.sfx('bubble', { pitch: 0.7 })
@@ -198,7 +196,7 @@ export class Play {
   private get worth(): boolean { return this.strokes >= 3 || this.hides >= 1 }
   /** Time to mention the frame: not in the first minute. */
   private get ripe(): boolean { return this.worth && this.shop.g.clock.now - this.since > 60 }
-  private around(): Pt { const b = layout(this.shop.g).beard; return { x: b.x, y: b.y + 18 * b.s } }
+  private around(): Pt { const { g } = this.shop, b = layout(g).beard; return { x: b.x, y: b.y + (g.portrait ? 145 : 110) } }
   private touchFrame(): void {
     const { g, frame, dede, talk } = this.shop
     this.touched()
@@ -208,9 +206,9 @@ export class Play {
     if (this.held) this.putBack()
     this.frame = 'down'; this.still = 0
     frame.data.down = true
-    frame.draw(frameRim(1)).toFront()
+    frame.draw(frameRim(GOLD)).toFront()
     // Only the lower edge can be touched now; the beard inside is still for combing.
-    frame.setHit([-75, 40, 150, 62])
+    frame.setHit([-75, 64, 150, 24])
     const p = this.around()
     void frame.to({ x: p.x, y: p.y, scale: BIG }, { d: 0.5, ease: 'back' })
     g.sfx('whoosh', { pitch: 0.8 })
@@ -227,7 +225,7 @@ export class Play {
     g.sfx('swish'); dede.mood('smile')
   }
   private hang(): void {
-    const { g, frame, hair, dede, nest, talk } = this.shop, l = layout(g).frame, p = this.guest.person
+    const { g, frame, hair, dede, talk } = this.shop, l = layout(g).frame, p = this.guest.person
     this.frame = 'hung'
     talk.clear()
     this.save(true)
@@ -238,7 +236,6 @@ export class Play {
     g.burst(frame.x, frame.y, { n: 18, shape: 'star', colors: [P.goldLight, C.snow, P.gold], power: 520 })
     void frame.to({ x: l.x, y: l.y, scale: 1.25 }, { d: 0.6, ease: 'inOut' }).then(() => { g.sfx('knock'); void frame.to({ scale: 1 }, { d: 0.3, ease: 'back' }); void frame.wobble(9) })
     dede.laugh(1.3)
-    void nest
     p.openHands(false); p.feel('joy'); void p.to({ ...p.reach(p.top + 6, 34), headRot: 0 }, 0.3)
     g.after(1.2, () => this.done())
   }
@@ -273,7 +270,7 @@ export class Play {
   private next(): Move | null {
     const { shop } = this, { shelf, nest, frame } = shop, acts = this.strokes + this.hides + this.pulls
     if (this.frame === 'hung') return null
-    if (this.frame === 'down') return frame.scale > BIG * 0.97 ? { tap: { x: frame.x, y: frame.y + 72 * BIG } } : null
+    if (this.frame === 'down') return frame.scale > BIG * 0.97 ? { tap: { x: frame.x, y: frame.y + 76 * BIG } } : null
     if (this.held) return this.held.place === 'hand' ? { tap: shop.at(HINTS[this.hides % HINTS.length]) } : null
     if (this.ripe && (this.idleHints >= 2 || acts >= 10)) return { tap: frame }
     const t: Sprite | undefined = shelf.things.find(x => x.place === 'shelf')?.sprite

@@ -1,3 +1,6 @@
-import { C, type GameMeta } from '../../kit'
-const meta: GameMeta = { id: 'sakalda-ne-var', title: 'Sakalda Ne Var?', say: 'x', skill: 'x', color: '#2F8FB8', icon: `<rect width="300" height="300" fill="${C.sky}"/>`, sticker: '' }
+import type { GameMeta } from '../../kit'
+import { icon, sticker } from './art'
+import { P } from './palette'
+
+const meta: GameMeta = { id: 'sakalda-ne-var', title: 'Sakalda Ne Var?', say: 'Sakalda Ne Var? Tara da görelim!', skill: 'Parçadan bütünü tanıma', color: P.tile, icon, sticker }
 export default meta

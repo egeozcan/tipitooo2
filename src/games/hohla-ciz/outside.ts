@@ -1,18 +1,18 @@
-import { ease, lighten, type Game, type Pt } from '../../kit'
+import { ease, type Game, type Pt } from '../../kit'
 import { GH, GW } from './glass'
 import { P, ROCKETS } from './palette'
-import { circle, paint, path, ring, sheet, type Shape } from './shapes'
+import { circle, paint, path, sheet, type Shape } from './shapes'
 import { bayPicture, carPicture, CARS, LOOP, SPEED, stripPicture, UMBRELLA, umbrellaPicture, type Car, type District, type Pattern } from './street'
 
 /** An open umbrella behind the glass: whoever holds it, its pattern shows through every line. */
 export interface Umbrella { pattern: Pattern; x: number; y: number; rot: number }
 interface Burst { x: number; y: number; r: number; t: number; a: string; b: string; seed: number; stamped: boolean }
-/** The last burst: colours that stay clean behind the fog. */
-const WHEEL = ['#FF4FA0', '#6CCBEE', '#FF7A3D', '#8C5CFF', '#35E0D0', '#FF9FC4', '#5B7BFF', '#FFC21A']
 interface Rocket { x: number; y: number; t: number; r: number }
 /** A burst grows, stays, fades; never faster than the eye likes. */
 const GROW = 0.35, FADE_AT = 0.75, LIFE = 1.7, RISE = 0.42
 const NIGHT_GAP = 0.5
+/** The last burst: colours that stay clean behind the fog. */
+const WHEEL = ['#FF4FA0', '#6CCBEE', '#FF7A3D', '#8C5CFF', '#35E0D0', '#FF9FC4', '#5B7BFF', '#FFC21A']
 
 const petals = (b: Pick<Burst, 'a' | 'b' | 'seed'>): Shape[] => {
   const n = 12, out: Shape[] = [circle(0, 0, 0.8, b.a)]

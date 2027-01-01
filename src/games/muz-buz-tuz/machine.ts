@@ -20,6 +20,8 @@ export interface MachineEvents {
   tapEnding: () => void
   /** Anything of the machine was touched. True: the touch is used up. */
   touch: () => boolean
+  /** A block is being carried. */
+  held: () => void
   /** Where a block lands that is dropped on the magician. */
   hat: () => Pt
 }
@@ -50,10 +52,10 @@ export class Machine {
     this.window = g.add(reelWindow(), { parent, hitRect: [-130, -65, 260, 130] })
     const r = REEL
     g.defs(`<clipPath id="muz-buz-tuz-reel"><rect x="${-r.w / 2}" y="${-r.h / 2}" width="${r.w}" height="${r.h}" rx="15"/></clipPath>`)
+    g.add(reelShade(), { parent: this.window, inert: true })
     const clip = g.add('', { parent: this.window })
     clip.el.setAttribute('clip-path', 'url(#muz-buz-tuz-reel)')
     this.strip = g.add(endingArt(this.ending), { parent: clip })
-    g.add(reelShade(), { parent: this.window, inert: true })
     g.tap(this.gap, () => this.tapGap())
     g.tap(this.window, () => { if (!this.on.touch()) this.on.tapEnding() })
     for (let i = 0; i < 4; i++) {
@@ -80,6 +82,7 @@ export class Machine {
   }
   block(l: Letter): Sprite { return this.make(l).sprite }
   get gapSprite(): Sprite { return this.letter ? this.block(this.letter) : this.gap }
+  get signSprite(): Sprite { return this.sign }
   get endingSprite(): Sprite { return this.window }
   get held(): boolean { return [...this.blocks.values()].some(b => b.sprite.held) }
 
@@ -91,6 +94,7 @@ export class Machine {
     const { g } = this, r = BLOCK / 2 + 2
     const sprite = g.add(blockArt(letter), { parent: this.parent, hitRect: [-r, -r, 2 * r, 2 * r], x: this.l.row.x + g.rnd.float(-200, 200), y: this.l.H + 420 })
     const b: Block = { letter, sprite, onHat: false, back: false, drag: null! }
+    let carried = false
     g.tap(sprite, () => this.tapBlock(b))
     b.drag = g.drag(sprite, {
       home: false, keep: true, lift: 1.08,
@@ -99,7 +103,8 @@ export class Machine {
         const half = Math.hypot(home.x - this.l.gap.x, home.y - this.l.gap.y) / 2
         return [{ ...this.l.gap, r: inGap ? 76 : Math.max(130, half), hat: false }, { ...this.on.hat(), y: this.on.hat().y + 70, r: 95, hat: true }]
       },
-      onGrab: () => { this.face(b, false); this.snd.letter(letter) },
+      onGrab: () => { carried = false; this.face(b, false); this.snd.letter(letter) },
+      onMove: () => { const p = this.placeOf(b); if (!carried && Math.hypot(sprite.x - p.x, sprite.y - p.y) > 45) { carried = true; this.on.held() } },
       onEnd: () => this.settle(b, 0.18),
       onDrop: t => { if (this.nudged(b)) return true; if (t.hat) void this.balance(b); else if (this.letter !== letter && !this.on.touch()) this.insert(letter, 0.13); return true },
       onMiss: () => {
@@ -168,8 +173,7 @@ export class Machine {
     const b = this.make(this.letter)
     this.letter = null
     if (falls) {
-      const p = this.placeOf(b)
-      void b.sprite.to({ rot: 26 }, { d: 0.12 }).then(() => { if (this.letter === b.letter || b.sprite.held) return; void b.sprite.to({ x: p.x, y: p.y, rot: 0, scale: p.s }, { d: 0.45, ease: 'bounce' }); this.g.after(0.18, () => this.snd.tok()) })
+      void b.sprite.to({ rot: 26 }, { d: 0.12 }).then(() => { if (this.letter === b.letter || b.sprite.held) return; const p = this.placeOf(b); void b.sprite.to({ x: p.x, y: p.y, rot: 0, scale: p.s }, { d: 0.45, ease: 'bounce' }); this.g.after(0.18, () => this.snd.tok()) })
     } else this.goHome(b)
     this.on.swap(null, 0)
   }

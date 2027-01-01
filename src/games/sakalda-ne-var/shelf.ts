@@ -30,19 +30,20 @@ export class Shelf {
     await t.fly(() => this.spot(i), { d: o.d ?? 0.5, height: o.height ?? 140, scale: SMALL })
     if (this.slots[i] !== t || s.removed) return
     t.place = 'shelf'
-    s.moveTo(this.g.layers.main); s.touchable = true
+    s.moveTo(this.g.layers.main)
     const at = this.spot(i); s.at(at.x, at.y); s.scale = SMALL
     s.setHit([-155, -160, 310, 320])
     void s.squash(0.22); this.g.sfx('drop', { pitch: 0.9 + i * 0.12 })
+    t.tap ??= this.g.tap(s, () => this.onTap(t))
     this.onLand(t)
-    if (!t.sprite.data.tap) t.sprite.data.tap = this.g.tap(s, () => { this.onTap(t) })
+    t.touch(true)
   }
   /** Off the shelf. */
   take(t: Loose): void {
     const i = this.slots.indexOf(t)
     if (i >= 0) this.slots[i] = null
     this.order = this.order.filter(x => x !== t)
-    t.sprite.touchable = false; t.sprite.setHit(null)
+    t.touch(false); t.sprite.setHit(null)
     t.sprite.moveTo(this.g.layers.front)
   }
 }

@@ -32,7 +32,7 @@ function mountOf(part: Part, id: ThingId): Mount {
   const { h, flat } = THING_SIZE[id]
   if (part === 'feet' && id === 'shoes') return { out: 26, h: 26, flat: 24, soleOut: true }
   if (part === 'face' && id === 'glasses') return { out: 0, h: 0, flat: 6, onFace: [0, 36, 0.9] }
-  if (part === 'face' && id === 'moustache') return { out: 0, h: 0, flat: 6, onFace: [20, 30, 0.92] }
+  if (part === 'face' && id === 'moustache') return { out: 0, h: 0, flat: 6, onFace: [12, 66, 0.82] }
   if (part === 'popo' && id === 'glasses') return { out: -18, h: h - 18, flat: 22 }
   if (part === 'head' && id === 'moustache') return { out: -18, h: h - 18, flat }
   return { out: OUT[part], h: h + Math.max(0, OUT[part]), flat }
@@ -75,7 +75,7 @@ export class Guest {
 
   constructor(private g: Game, readonly who: PastryId, parent?: Sprite) {
     const p = (this.pastry = PASTRY[who])
-    this.sprite = g.add('', { parent, inert: true })
+    this.sprite = g.add('', { parent, inert: true, x: -3000 })
     const root = this.sprite.art, group = (to: Element, markup = '') => { const e = el('g', {}, to); if (markup) setMarkup(e, markup); return e }
     const threads = group(root), body = group(root)
     const shade = group(body, `<path d="${p.outline}" fill="#2b2657" opacity=".16"/>`), under = group(body), far = group(under)
@@ -201,7 +201,7 @@ export class Guest {
     const d = awayFromDown(part, this.pose.dir, turn)
     if (part === 'feet' && a.plant) {
       // The feet wander along the rim so that they stay underneath.
-      const back = -a.turn * this.pose.dir * a.plant * RAD, x = ax
+      const back = -((((turn % 360) + 540) % 360) - 180) * this.pose.dir * a.plant * RAD, x = ax
       ax = x * Math.cos(back) - ay * Math.sin(back); ay = x * Math.sin(back) + ay * Math.cos(back); rot += back / RAD
     }
     if (part === 'feet' && this.kicking) rot += Math.sin(this.time * 17) * 20 * this.kicking

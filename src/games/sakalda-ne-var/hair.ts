@@ -1,4 +1,4 @@
-import { darken, mix, type Game, type Paper, type Pt } from '../../kit'
+import { darken, mix, smooth, type Game, type Paper, type Pt } from '../../kit'
 import { layout } from './layout'
 import { P } from './palette'
 
@@ -59,6 +59,7 @@ export class Hair {
   private frames = 0
   private moving = 1
   private inner = new Path2D(); private innerHair = new Path2D()
+  private locks: { layer: number; path: Path2D }[] = []
 
   constructor(private g: Game) {
     for (let s = 0; s < STRANDS; s++) {
@@ -83,22 +84,22 @@ export class Hair {
     g.tick(dt => this.step(dt))
   }
 
-  /** What is seen where the hair is parted: a dark cave with a few deeper strands. */
+  /** What is seen where the hair is parted: a dark cave with a few deeper strands, or a second layer of locks. */
   private cutInside(): void {
     const side = (k: number) => { const pts: [number, number][] = []; for (let y = -30; y <= 210; y += 30) pts.push([k * (halfWidth(y) * 0.92 - 16), y]); return pts }
-    const right = side(1), left = side(-1).reverse(), n = 15, from = right[right.length - 1][0]
-    // The lower edge hangs down in tufts.
-    let d = `M${left[left.length - 1]}L${right.map(p => p.join(' ')).join('L')}`
-    for (let i = 0; i < n; i++) {
-      const at = (t: number, up: number) => { const x = from - (2 * from * t) / n; return `${x.toFixed(1)} ${(tipY(x * 0.9) - up).toFixed(1)}` }
-      d += `Q${at(i + 0.1, 96)} ${at(i + 0.5 + (hash(i, 13) - 0.5) * 0.3, 52 + 22 * hash(i, 14))}Q${at(i + 0.9, 96)} ${i < n - 1 ? at(i + 1, 112) : left[0].join(' ')}`
-    }
-    this.inner = new Path2D(`${d}L${left.map(p => p.join(' ')).join('L')}Z`)
+    const bottom: [number, number][] = []
+    for (let x = 250; x >= -250; x -= 50) bottom.push([x, tipY(x) - 78])
+    this.inner = new Path2D(smooth([...side(1), ...bottom, ...side(-1).reverse()]))
     for (let i = 0; i < 17; i++) {
       const u = (i / 16) * 1.7 - 0.85, end = tipY(u * 310) - 110 - 60 * hash(i, 11)
       this.innerHair.moveTo(u * 105, 0)
       this.innerHair.bezierCurveTo(u * 210, 60, u * 300 + 22, end * 0.55, u * 285 + (hash(i, 12) - 0.5) * 50, end)
     }
+    const n = 26
+    this.locks = Array.from({ length: n }, (_, i) => ({ u: ((i + 0.5) / n) * 1.8 - 0.9, r: hash(i, 13), q: hash(i, 14) })).map(({ u, r, q }, i) => {
+      const end = tipY(u * 310) - 34 - 52 * r, x = u * 296 + (q - 0.5) * 34, w = 17 + 6 * q, sway = (r - 0.5) * 34
+      return { layer: i % 2 ? 1 : 0, path: new Path2D(`M${u * 105 - 9} 0C${u * 200 - w} 60 ${u * 292 - w + sway} ${end * 0.45} ${u * 290 - w} ${end * 0.68}Q${x - w * 0.9} ${end * 0.86} ${x + sway * 0.4} ${end}Q${x + w} ${end * 0.84} ${u * 290 + w} ${end * 0.66}C${u * 292 + w + sway} ${end * 0.43} ${u * 200 + w} 60 ${u * 105 + 9} 0Z`) }
+    })
   }
 
   // ------------------------------------------------------------------ what the comb does
@@ -113,7 +114,7 @@ export class Hair {
       // Near the chin the strands fan out; a full opening there would tangle them.
       const s = (k / NODES) | 0, need = half * (1 - ramp(reach * 0.45, reach * 1.5, dy)) * ramp(0, 130, y)
       const x = this.bx[k] + this.sx[k] + this.held(k), off = x - cx
-      if (Math.abs(off) < half + 26 && dy < reach * 0.8) this.fluffTo[k] = 0
+      if ((off / (half + 30)) ** 2 + (dy / reach) ** 2 < 1) this.fluffTo[k] = 0
       if (k % NODES === 0 || Math.abs(off) >= need) continue
       // In a groove a strand stays on the side where the comb first met it.
       let side = off > 0 || (!off && s % 2) ? 1 : -1
@@ -318,7 +319,10 @@ export class Hair {
     this.paper.clear()
     c.save(); c.translate(OX, OY)
     c.fillStyle = this.deep; c.fill(this.inner)
-    c.strokeStyle = mix(P.under, P.liningLight, this.lining); c.lineWidth = 13 + this.lining * 7; c.lineCap = 'round'; c.stroke(this.innerHair)
+    if (this.lining) {
+      const fill = mix(P.under, P.liningLight, this.lining), edge = mix(P.inside, P.liningDark, this.lining)
+      for (const layer of [0, 1]) for (const l of this.locks) if (l.layer === layer) { c.save(); c.translate(2.5, 3); c.fillStyle = edge; c.fill(l.path); c.restore(); c.fillStyle = layer ? fill : this.deep; c.fill(l.path) }
+    } else { c.strokeStyle = P.under; c.lineWidth = 13; c.lineCap = 'round'; c.stroke(this.innerHair) }
     for (const s of this.order) {
       const { tone } = this.look[s]
       c.fillStyle = this.paint(c, s, EDGES[tone]); this.lock(c, s, 2.6, 3)

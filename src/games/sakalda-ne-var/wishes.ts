@@ -40,7 +40,9 @@ export async function wishRound(shop: Shop, w: Wish, o: { opening: boolean; firs
   }
   combing.onStroke = () => { if (o.opening && !explained && !solved && combing.strokes > 0) { explained = true; talk.wait(L.tipi.pull, 3) } }
   shop.hint = () => {
-    if (c.state !== 'waiting' || solved) return null
+    if (solved) return null
+    // While somebody is still walking in, there is time to comb.
+    if (c.state === 'coming') return wanted()?.poke ? null : shop.seek(w.want)
     return o.opening && !combing.strokes && wanted() ? shop.column(wanted()!.x, 90) : shop.seek(w.want)
   }
   const nudge = g.every(1.5, () => {
@@ -78,9 +80,8 @@ export async function wishRound(shop: Shop, w: Wish, o: { opening: boolean; firs
       if (clean) g.after(0.5, () => dede.setCurls(dede.curls + 1))
       talk.wait(lines.right, 1.2)
       c.dropCard()
-      let left = false
-      c.onExit = () => { if (left) return; left = true; shop.pof(); done() }
-      void triumph(c, t, live, shop).then(() => { c.onExit(); c.leave() })
+      c.onExit = () => shop.pof()
+      void triumph(c, t, live, shop).then(() => { c.leave(); done() })
     }
     shop.taker = (t, sure) => void give(t, sure)
     shelf.onTap = t => {

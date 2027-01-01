@@ -9,7 +9,8 @@ export const P = {
   rifki: '#3C2A3E', rifkiLight: '#5C4460', guard: '#2F7F79', guardDark: '#22625E',
   skin: '#F8CDA6', skinDark: '#EBB085', beard: '#8C4A2B', beardDark: '#6F3820', beardLight: '#A9603B',
   tea: '#C4441C', glass: '#DDF1F5',
-  stone: '#EADCC6', stoneDark: '#CDB99B', stoneLight: '#F8EFDF',
+  floor: '#EFE3CE', floorLight: '#F7EEDE',
+  stone: '#DCC3A0', stoneDark: '#B99C78', stoneLight: '#EFDDC0',
   nagme: '#B0478E', nagmeDark: '#8D3272', wood: '#9A5B36',
 } as const
 

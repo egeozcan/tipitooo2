@@ -1,4 +1,4 @@
-import { C, type Game, type Pt, type Sprite } from '../../kit'
+import { C, type Control, type Game, type Pt, type Sprite } from '../../kit'
 import type { Garage } from './garage'
 import { midDoor } from './layout'
 import { L as SAY } from './lines'
@@ -9,7 +9,7 @@ import { hammockBack, hammockFront, hoist, lamppost, smallCar, zzz } from './pro
 import type { Real } from './real'
 import { horn } from './rig'
 import { shutterArt } from './scenery'
-import { type Double, doubleArt, LEN } from './vehicles'
+import { type Double, doubleArt, LEN, sizeOf } from './vehicles'
 
 /** One thing that is wrong with a customer's trip, as the child sees it. */
 export interface TroubleView {
@@ -89,8 +89,10 @@ export class Cats implements TroubleView {
   private off: () => void
   private stops: (() => void)[] = []
   readonly n: 1 | 2
-  /** Cats that have left their lampposts. */
+  private taps: Control[] = []
+  /** They have left their lampposts, and are too busy to be stroked. */
   private boarded = false
+  private aboard() { this.boarded = true; this.taps.forEach(t => { t.enabled = false }) }
   constructor(private h: Garage, readonly t: Trouble) {
     const { g } = h
     this.n = t.n ?? 1
@@ -98,7 +100,7 @@ export class Cats implements TroubleView {
     for (let i = 0; i < this.n; i++) {
       this.posts.push(g.add('', { parent: h.yard, inert: true }))
       const s = g.add(cat(i as 0 | 1), { parent: h.yard, hit: 62 }).idle('sway', 0.8, 2.6)
-      g.tap(s, () => { h.touched(); g.sfx('miyav', { pitch: i ? 0.8 : 1.1 }); void s.squash(-0.18); void s.wobble(8) })
+      this.taps.push(g.tap(s, () => { h.touched(); g.sfx('miyav', { pitch: i ? 0.8 : 1.1 }); void s.squash(-0.18); void s.wobble(8) }))
       this.cats.push(s)
     }
     // Paws that feel for a rung which is not there.
@@ -156,7 +158,7 @@ export class Cats implements TroubleView {
   /** Each cat leaps to the top of a ladder of its own, slides down it and stays aboard. */
   async board(real: Real, grow: number) {
     const { g } = this.h
-    this.boarded = true
+    this.aboard()
     real.grow(grow, 0.25)
     g.sfx('slideUp', { pitch: 1.2, vol: 0.6 })
     await g.wait(0.22)
@@ -165,20 +167,19 @@ export class Cats implements TroubleView {
       const c = this.cats[i], x = real.root.x + b.x * s, top = real.root.y + (b.part.y - (b.part.y < -140 ? 98 : 124) * grow) * s, size = 0.8 * s
       await g.wait(i * 0.12)
       this.mood('ride', i); c.calm()
-      c.touchable = false
       void c.to({ scale: size }, { d: 0.3 })
       await c.leap(x, top - 30 * size, { d: 0.32, height: 50 })
       g.sfx('slideDown', { pitch: 1.5 + i * 0.25, vol: 0.7 })
       await c.to({ y: real.root.y + (b.part.y - 46) * s }, { d: 0.3, ease: 'in' })
       if (real.gone || c.removed) return
-      c.moveTo(real.root); c.at((c.x - real.root.x) / s, b.part.y - 46); c.scale = 0.8
+      c.moveTo(real.root); c.at(b.x, b.part.y - 46); c.scale = 0.8
       void c.squash(0.3); g.sfx('miyav', { pitch: 1.3 + i * 0.2 })
     }))
     real.grow(1)
   }
   async lifted() {
     const { g } = this.h, u = this.h.usta
-    this.boarded = true
+    this.aboard()
     await Promise.all(this.cats.map(async (c, i) => { await g.wait(i * 0.15); this.mood('ride', i); g.sfx('miyav', { pitch: 1.3 }); void c.to({ scale: 0.6 }, { d: 0.4 }); await c.leap(u.s.x + (i ? 34 : -34), u.s.y - 320 * u.s.scale, { d: 0.45, height: 60 }) }))
     await g.wait(0.25)
     await Promise.all(this.cats.map(c => c.to({ scale: 0, y: c.y - 30 }, { d: 0.25, ease: 'inBack' })))
@@ -281,7 +282,7 @@ export class Gap implements TroubleView {
     this.chalk = g.add('', { inert: true })
     h.underVehicle(this.chalk)
     for (const i of [0, 1]) {
-      const s = g.add(this.carArt(i), { hitRect: [-68, -96, 136, 108] })
+      const s = g.add(this.carArt(i))
       h.beforeMirror(s)
       g.tap(s, () => { h.touched(); g.sfx('toot', { pitch: i ? 1.7 : 1.5, vol: 0.6 }); void s.squash(0.2); void s.hop(16, 0.3) })
       this.cars.push(s)
@@ -293,7 +294,7 @@ export class Gap implements TroubleView {
   private carArt(i: number, mood: 'calm' | 'wow' | 'glad' = 'calm'): string {
     const f = this.favs[i]
     if (!f) return put(0, 0, smallCar(['#FF8A70', '#7A4FBF'][i], mood), { sx: i ? -1 : 1, sy: 1 })
-    return put(0, 0, doubleArt({ ...f, flag: false, garland: false }, [{ mood: mood === 'glad' ? 'joy' : mood === 'wow' ? 'wow' : 'happy' }, { mood: mood === 'wow' ? 'wow' : 'cheeky' }]), { s: Math.min(130 / (2 * f.k * LEN), 88 / 260) })
+    return put(0, 0, doubleArt(f, [{ mood: mood === 'glad' ? 'joy' : mood === 'wow' ? 'wow' : 'happy' }, { mood: mood === 'wow' ? 'wow' : 'cheeky' }]), { s: Math.min(130 / sizeOf(f).w, 88 / sizeOf(f).h) })
   }
   mood(m: 'calm' | 'wow' | 'glad') { this.cars.forEach((s, i) => s.draw(this.carArt(i, m))) }
   /** Left and right end of the chalk box, in stage units. */
@@ -301,7 +302,7 @@ export class Gap implements TroubleView {
   private place = () => {
     const L = this.h.L, [a, b] = this.ends, w = b - a, [y0, y1] = L.chalk, away = (1 - this.v.in) * 340 + this.v.out * 1200, half = 69 * L.car.s
     this.cars[0].at(a - half - away, L.car.y); this.cars[1].at(b + half + away, L.car.y)
-    this.cars.forEach(s => { s.scale = L.car.s })
+    this.cars.forEach(s => { s.scale = L.car.s; s.setHit([-68, 12 - 104 / L.car.s, 136, 104 / L.car.s]) })
     const d = `M${a} ${y1}L${a + 12} ${y0}H${b - 12}L${b} ${y1}Z`, len = (w + 60) * 2
     this.chalk.draw(`<path d="${d}" fill="#fff" opacity="${0.16 * this.v.in}"/><path d="${d}" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" stroke-dasharray="${this.v.in >= 1 ? '26 15' : `${len * this.v.in} ${len}`}"/>`)
   }
@@ -345,7 +346,7 @@ export class Gap implements TroubleView {
     await real.crab({ x: mid, y: L.chalk[1] - 46 * L.S, scale: L.S }, { sec: 0.4 })
     if (directed) {
       let busy = true
-      void Promise.race([directed, g.wait(1.5)]).then(() => { busy = false })
+      void directed.then(() => { busy = false })
       for (let i = 0; busy; i++) {
         const t = (i % 2 ? -1 : 1) * Math.max(6, 18 - i * 5)
         g.sfx('squeak', { pitch: 1 + i * 0.1, vol: 0.5 }); void this.cars[i % 2 ? 0 : 1].squash(0.1)

@@ -50,7 +50,7 @@ export class Sound {
     const own: Partial<Record<Thing, () => void>> = {
       muz: () => g.sfx('squish', { vol }), buz: () => { g.note('bell', 'G6', { vol: 0.2 * vol }); g.sfx('crunch', { pitch: 1.5, vol: 0.4 * vol }) }, tuz: () => g.noise({ type: 'highpass', from: 5000, dur: 0.24, vol: 0.2 * vol }),
       fil: () => g.sfx('fil', { vol }), zil: () => { g.note('bell', 'E6', { vol: 0.24 * vol }); g.note('bell', 'E6', { vol: 0.2 * vol, delay: 0.1 }) }, pil: () => g.sfx('cizz', { vol }), ay: () => g.sfx('sparkle', { vol: 0.6 * vol }),
-      tay: () => [0, 0.09, 0.18].forEach(d => g.note('wood', 'D4', { vol: 0.7 * vol, delay: d })), çay: () => g.note('bell', 'B5', { vol: 0.3 * vol }), yay: () => g.sfx('boing', { vol }), bal: () => g.sfx('squish', { pitch: 0.65, vol }),
+      tay: () => { [0, 0.09, 0.18].forEach(d => g.note('wood', 'D4', { vol: 0.7 * vol, delay: d })); g.sfx('kisneme', { vol: 0.8 * vol }) }, çay: () => g.note('bell', 'B5', { vol: 0.3 * vol }), yay: () => g.sfx('boing', { vol }), bal: () => g.sfx('squish', { pitch: 0.65, vol }),
       sal: () => g.sfx('splash', { vol: 0.6 * vol }), şal: () => g.sfx('rustle', { vol }), taş: () => this.gum(),
     }
     own[w as Thing]?.()

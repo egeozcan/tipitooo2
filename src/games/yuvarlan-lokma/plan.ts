@@ -18,6 +18,8 @@ export interface Serving {
   wishes: number
   /** Do the prints stay where they are? */
   prints: boolean
+  /** Tipi explains the golden sieve. */
+  explain: boolean
 }
 const TOP = 4
 /** Up to this many wishes the prints stay and show where everything will stick. */
@@ -55,7 +57,7 @@ export function planGuest(g: Game, turn: number, who: PastryId, wishes: number, 
   const slots = pickSlots(rnd, pose, waiting, wanted, count, !!first)
   const things = ids.map((id, i) => ({ id, slot: first ? (i ? slots[i - 1] : 1) : slots[i], wish: wanted.get(id) ?? null }))
   const enter = turn === 0 ? 'drop' : prints ? 'roll' : 'hop'
-  return { who, pose, enter, end: turn === 0 ? 0 : prints ? 4 : rnd.pick([0, 4] as const), hello: who === 'lokma' ? null : L[who].hello, first, things, wishes, prints }
+  return { who, pose, enter, end: turn === 0 ? 0 : prints ? 4 : rnd.pick([0, 4] as const), hello: who === 'lokma' ? null : L[who].hello, first, things, wishes, prints, explain: turn === 1 && wishes < 3 }
 }
 /** Which thing should go on which part: jokes this child has not seen yet come first. */
 function pickWishes(rnd: Rnd, ids: ThingId[], free: readonly Part[], n: number, seen: Set<string>, gentle: boolean): Map<ThingId, Part> {

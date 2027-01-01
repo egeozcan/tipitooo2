@@ -1,0 +1,105 @@
+import type { Move } from '../../kit'
+import { THINGS } from './things'
+import { framed } from './still'
+import { spell, type Thing } from './words'
+import type { World } from './world'
+
+/** What the child is being led to: one letter in the gap, another word ending, or no letter at all. */
+export type Goal = { do: 'letter'; word: Thing } | { do: 'ending' } | { do: 'empty' }
+export interface Led {
+  goal: () => Goal | null
+  /** What the ghost hand shows and the line that goes with it. */
+  move: () => Move | null
+  line: () => string | null
+  /** Gives the helper of a riddle away, faintly. True if there was something to tell. */
+  tell?: () => boolean
+  /** Nobody waits for anything: only the hand may help, nothing turns round. */
+  loose?: boolean
+  /** A block had to be turned round. */
+  turned?: () => void
+  /** Seconds of quiet before the hand comes. */
+  after?: () => number
+}
+
+/** Helps in steps: the hand, the picture on the back of the right block, and at last the next touch does it. */
+export class Guide {
+  private led: Led | null = null
+  /** 0 nothing, 1 the hand has been shown, 2 the block has turned round, 3 it leans over the gap. */
+  private level = 0
+  private turns = 0
+  private since = 0
+  private others = 0
+  private counted = false
+  private key = ''
+  private nextTurn = 0
+  constructor(private w: World) {
+    const { g } = w
+    g.hintAfter = Infinity
+    g.tick(dt => this.tick(dt))
+    g.onHelp(() => { this.stronger(); return true })
+    w.helped = () => this.finish()
+  }
+  lead(led: Led | null): void { this.led = led; this.reset(); this.turns = 0; this.counted = false }
+  private reset(): void { this.level = 0; this.since = 0; this.others = 0; this.nextTurn = 0 }
+  /** A word has come up. `wanted`: it was a step in the right direction. */
+  word(wanted: boolean): void { this.since = 0; if (wanted) this.reset(); else this.others++ }
+
+  private tick(dt: number): void {
+    const { w, led } = this, goal = led?.goal()
+    if (!led || !goal) { this.key = ''; return }
+    const key = goal.do + (goal.do === 'letter' ? goal.word : '')
+    if (key !== this.key) { this.key = key; this.level = Math.min(this.level, 1); this.nextTurn = 0 }
+    if (w.isBusy || w.g.input.busy) return
+    if (!w.g.isTalking) this.since += dt
+    const first = led.after?.() ?? 6
+    if (this.level < 1 && w.quiet > first) { this.hand(); return }
+    if (led.loose) { if (w.quiet > first + 8) { w.quiet = 0; this.level = 0 } return }
+    if (this.level < 2 && (w.quiet > 12 || this.since > 20 || this.others >= 2)) { this.stronger(); return }
+    if (this.level >= 2) { this.nextTurn -= dt; if (this.nextTurn <= 0) this.turn(goal) }
+  }
+  private hand(): void {
+    this.level = Math.max(1, this.level)
+    const line = this.led?.line()
+    if (line && this.w.say.quiet) this.w.say.now(line)
+    void this.w.g.showHint()
+  }
+  /** Tipi was tapped, or the hand was not enough. */
+  private stronger(): void {
+    const { led, w } = this, goal = led?.goal()
+    if (!led || !goal) { w.say.repeat(); return }
+    if (this.level < 1 || led.loose) { this.level = 1; w.say.repeat(); void w.g.showHint(); return }
+    if (led.tell?.()) { this.since = 0; this.others = 0; w.quiet = 0; void w.g.showHint(); return }
+    if (this.level < 2) { this.level = 2; this.nextTurn = 0; return }
+    w.say.repeat(); this.nextTurn = 0
+  }
+  /** One step of the strong help, every six seconds. */
+  private turn(goal: Goal): void {
+    const { w, led } = this, { g, machine } = w
+    this.nextTurn = 6
+    if (goal.do === 'ending') { void machine.endingSprite.pop(1.1); void g.showHint(); if (w.say.quiet) w.say.soon(led!.line() ?? '', 1); return }
+    this.turns++
+    if (!this.counted) { this.counted = true; led!.turned?.() }
+    if (this.turns > 2) this.level = 3
+    if (goal.do === 'empty') {
+      const s = machine.gapSprite
+      void s.to({ rot: this.level > 2 ? 24 : 0 }, { d: 0.3, ease: 'back' }); void s.wobble(18); w.snd.tok(0.5)
+      if (this.level < 3) void g.showHint()
+      return
+    }
+    const letter = spell(goal.word).letter!
+    w.snd.letter(letter)
+    if (this.level > 2) { machine.lean(letter); return }
+    machine.showBack(letter, framed(THINGS[goal.word], [], 88, 88))
+    g.after(2, () => machine.showBack(letter, null))
+  }
+  /** The block hangs over the gap: whatever is touched now lets it drop. */
+  private finish(): boolean {
+    const goal = this.led?.goal()
+    if (this.level < 3 || !goal || goal.do === 'ending') return false
+    const { machine } = this.w
+    this.reset()
+    if (goal.do === 'empty') machine.eject(true)
+    else { const l = spell(goal.word).letter!; if (machine.letter !== l) machine.insert(l, 0.2) }
+    return true
+  }
+}

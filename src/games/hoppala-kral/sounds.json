@@ -1,0 +1,12 @@
+{
+  "gicirt": { "prompt": "heavy old carpet and wooden floor creak while being lifted, short comic creak, single", "sec": 0.5, "like": "creak" },
+  "firt": { "prompt": "thick cloth snapped like a whip and whooshing away fast, comic, single", "sec": 0.6, "like": "whoosh" },
+  "gurul": { "prompt": "big hungry stomach rumbling and gurgling, cartoon, friendly", "sec": 1.5, "like": "bubble" },
+  "dan": { "prompt": "hollow wooden bonk of a soft head against a hanging board, cartoon, single", "sec": 0.5, "like": "knock" },
+  "kikir": { "prompt": "grown man giggling like a happy baby being tickled, short", "sec": 1.2, "like": "giggle" },
+  "hup": { "prompt": "long noisy slurp of hot tea from a small glass followed by a tiny satisfied breath", "sec": 1.5, "like": "slideUp" },
+  "sangir": { "prompt": "breakfast table crashing down, plates, cups and spoons clattering, comic, no screams", "sec": 2, "like": "crunch" },
+  "tangir": { "prompt": "empty suit of armour landing, tinny metal pieces clattering one after the other", "sec": 1, "like": "rustle" },
+  "pat": { "prompt": "one big soft person landing on a thick carpet on his bottom, comic pat", "sec": 0.3, "like": "thud" },
+  "vin": { "prompt": "small toy propeller spinning up and down quickly, buzzing whirr", "sec": 1.6, "like": "zip" }
+}

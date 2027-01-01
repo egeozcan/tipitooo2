@@ -14,6 +14,7 @@ export class Barrier {
   /** Street cell where the stretch in front of it ends. */
   cell = 9
   private up = 0
+  private shut = false
   private kick = 0
   constructor(private g: Game, private street: Street, private roller: Roller, layer: Sprite) {
     this.root = g.add('', { parent: layer, hitRect: [-64, -88, 118, 112] })
@@ -33,10 +34,10 @@ export class Barrier {
     void this.g.tween(this as unknown as { kick: number }, { kick: 0 }, { d: strong ? 1.1 : 0.7, ease: 'elastic' })
     void this.board.wobble(strong ? 16 : 9)
   }
-  open(): void { this.root.touchable = false; this.g.sfx('whoosh', { pitch: 1.2 }); void this.g.tween(this as unknown as { up: number }, { up: 1 }, { d: 0.4, ease: 'inBack' }) }
+  open(): void { if (!this.shut) return; this.shut = this.root.touchable = false; this.g.sfx('whoosh', { pitch: 1.2 }); void this.g.tween(this as unknown as { up: number }, { up: 1 }, { d: 0.4, ease: 'inBack' }) }
   /** A new one drops in at the end of the next stretch. */
   async close(cell: number): Promise<void> {
-    this.cell = cell; this.up = 1; this.root.touchable = true
+    this.cell = cell; this.up = 1; this.shut = this.root.touchable = true
     await this.g.tween(this as unknown as { up: number }, { up: 0 }, { d: 0.55, ease: 'bounce' })
     this.boing()
   }
@@ -140,7 +141,7 @@ export class Glow {
   private ring: Sprite; private frame: Sprite
   private slot: number | null = null; private cell = 0
   private left = 0
-  constructor(private g: Game, private street: Street, private roller: Roller, above: Sprite) {
+  constructor(g: Game, private street: Street, private roller: Roller, above: Sprite) {
     this.ring = g.add(`<circle r="46" fill="none" stroke="${C.marigold}" stroke-width="9"/><circle r="46" fill="${C.marigold}" opacity=".22"/>`, { parent: above, inert: true, alpha: 0 }).idle('pulse', 1.4, 0.9)
     this.frame = g.add('', { layer: 'back', inert: true, alpha: 0 })
     g.onLayout(() => { const q = geo(g), w = q.cell - 6, h = q.bottom - q.top - 12; this.frame.draw(`<rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="14" fill="${C.marigold}" fill-opacity=".25" stroke="${C.marigold}" stroke-width="7"/>`) })

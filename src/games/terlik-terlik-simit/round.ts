@@ -1,8 +1,8 @@
-import { type Move } from '../../kit'
+import type { Move } from '../../kit'
 import { geo, OLD, SPAN, WET } from './layout'
 import { L } from './lines'
-import { PAINT, type Kind, type Load } from './objects'
-import { bestOffset, chantFor, expected, goodCells, misfits, type Need, needOf, type Task, unitAt } from './rules'
+import { PAINT, type Kind } from './objects'
+import { bestOffset, chantFor, expected, goodCells, misfits, type Need, needOf, type Task, type Unit, unitAt } from './rules'
 import { flood, makeWay, Show } from './show'
 import type { Scene, World } from './world'
 
@@ -18,7 +18,9 @@ export class Round implements Scene {
   private tries = 0
   /** Drum too small for the pattern: objects have to be swapped on the way. */
   private readonly small: boolean
+  /** The cell before which the machine has braked, and whether it has ever done so. */
   private stopped = -1
+  private braking = false
   private wrongHere = false
   private finished: () => void = () => {}
   private smoothed = false
@@ -50,7 +52,7 @@ export class Round implements Scene {
   /** After everything that changes drum or road. */
   private refresh(): void {
     const { w } = this, needs: Need[] = [], loads = [...w.roller.loads]
-    for (let n = this.need(); n && !needs.some(m => m.slot === n!.slot); n = needOf(this.task.unit, loads, this.offset, w.roller.done)) { needs.push(n); loads[n.slot] = n.kind }
+    for (let n = this.need(); n; n = needOf(this.task.unit, loads, this.offset, w.roller.done)) { needs.push(n); loads[n.slot] = n.kind }
     w.tray.wanted = new Set(this.tries >= 2 && this.state === 'open' ? needs.map(n => n.kind) : [])
     if (!needs.length) void w.g.instruct(L.tipi.push, { silent: true })
   }
@@ -106,9 +108,8 @@ export class Round implements Scene {
     if (roller.slots[slot]) w.sendHome(slot)
     void g.instruct(first ? L.tipi.swap : L.tipi.empty)
     w.glow.show(slot, roller.origin + cell, 2.2)
-    this.rescue()
+    void this.rescue()
   }
-  private braking = false
 
   // ------------------------------------------------------------------ the end of the road
 
@@ -174,15 +175,17 @@ export class Round implements Scene {
   /** The empty slot is the question. */
   private ask(): void {
     const { g, roller, glow } = this.w, need = this.need()
-    if (need) { void g.instruct(L.tipi.empty, { queue: true }); glow.show(need.slot, roller.origin + need.cell, 2.5) } else if (this.task.step === 5) void g.say(L.tipi.hop, { queue: true })
-    this.refresh()
-    this.rescue()
+    if (need) {
+      void g.instruct(L.tipi.empty, { queue: true })
+      glow.show(need.slot, roller.origin + need.cell, 2.5)
+    } else if (this.task.step === 5) void g.say(L.tipi.hop, { queue: true })
+    void this.rescue()
   }
   /** After the third try the right objects jump in by themselves. */
   private async rescue(): Promise<void> {
     if (this.tries < 3) { this.refresh(); return }
     this.helped = true; this.tries = 2
-    for (let n = this.need(); n && this.state === 'open'; n = this.need()) { this.w.jumpIn(n.slot, n.kind); await this.w.g.wait(0.28); if (this.small) break }
+    for (let n = this.need(); n && this.state === 'open'; n = this.small ? null : this.need()) { this.w.jumpIn(n.slot, n.kind); await this.w.g.wait(0.28) }
     this.refresh()
   }
 
@@ -195,7 +198,7 @@ export class Round implements Scene {
   nudge(): void { const n = this.need(); if (n) this.w.jumpIn(n.slot, n.kind); else if (this.pushed()) this.w.roller.step() }
 }
 /** One object is already in the drum when a step is new: the first one the road asks for. */
-export function preload(w: World, unit: Task['unit']): void {
-  const i = Array.from({ length: WET }, (_, k) => k).find(k => expected(unit, k)), kind: Load | null = i === undefined ? null : expected(unit, i)
-  if (i !== undefined && kind) w.jumpIn(w.roller.slotFor(i), kind as Kind)
+export function preload(w: World, unit: Unit): void {
+  const first = needOf(unit, w.roller.loads, w.roller.offset, 0)
+  if (first) w.jumpIn(first.slot, first.kind)
 }

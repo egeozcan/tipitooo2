@@ -8,20 +8,22 @@ const STROKES: Record<string, string> = {
   M: 'M-35 41V-39L0 9L35 -39V41', B: 'M-25 0H5A20 20 0 0 0 5 -40H-25V41H8A20.500 20.500 0 0 0 8 0', T: 'M-34 -40H34M0 -40V41', F: 'M-22 41V-40H28M-22 0H18',
   S: 'M28 -27C20 -46 -27 -47 -27 -21C-27 4 29 -4 29 21C29 47 -22 47 -30 26', Z: 'M-29 -40H29L-29 41H31', P: 'M-23 41V-40H5A23 23 0 0 1 5 6H-23', V: 'M-34 -40L0 41L34 -40',
   C: 'M30 -23C17 -49 -33 -47 -33 0C-33 48 17 49 30 24', Y: 'M-33 -40L0 1L33 -40M0 1V41', D: 'M-26 -40V41H-7C43 41 43 -40 -7 -40Z', K: 'M-25 -40V41M28 -40L-23 8M-5 -7L29 41',
-  U: 'M-30 -40V9C-30 51 30 51 30 9V-40', A: 'M-33 41L0 -40L33 41M-20 14H20', L: 'M-22 -40V41H28', İ: 'M0 -13V41',
+  U: 'M-30 -40V9C-30 51 30 51 30 9V-40', A: 'M-33 41L0 -40L33 41M-20 14H20', L: 'M-22 -40V41H28', İ: 'M0 -18V41',
+  /** L beside İ: as low as its neighbour, so that the dot has room above both. */
+  l: 'M-21 -18V41H27',
 }
 const glyph = (l: string, color: string, w: number): string => {
   const s = (d: string, width = w) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`
   // The hook dangles on a thread of its own, so that S and Ş are told apart at a glance.
   if (l === 'Ş' || l === 'Ç') return `<g transform="translate(0 -11) scale(.88)">${s(STROKES[l === 'Ş' ? 'S' : 'C'])}</g><g class="hook">${s(HOOK, w * 0.62)}</g>`
-  return s(STROKES[l]) + (l === 'İ' ? `<circle cy="-42" r="${w * 0.62}" fill="${color}"/>` : '')
+  return s(STROKES[l]) + (l === 'İ' ? `<circle cy="-49" r="${w * 0.6}" fill="${color}"/>` : '')
 }
 export const letterArt = (l: Letter, size = 1, color: string = P.letter): string => `<g transform="scale(${size})">${glyph(l, color, 21)}</g>`
 
 /** A word ending, two letters as one piece. */
 export const endingArt = (e: Ending, color: string = P.letter): string => {
-  const [a, b] = [...e], wide = (l: string) => (l === 'İ' ? 30 : 86), gap = 6, w = wide(a) + wide(b) + gap
-  return `<g transform="scale(.94)"><g transform="translate(${-w / 2 + wide(a) / 2} 0)">${glyph(a, color, 21)}</g><g transform="translate(${w / 2 - wide(b) / 2} 0)">${glyph(b, color, 21)}</g></g>`
+  const [a, b] = e === 'İL' ? ['İ', 'l'] : [...e], wide = (l: string) => (l === 'İ' ? 30 : 86), gap = 6, w = wide(a) + wide(b) + gap, low = e === 'İL' ? 4 : 0
+  return `<g transform="scale(.88)"><g transform="translate(${-w / 2 + wide(a) / 2} ${low})">${glyph(a, color, 21)}</g><g transform="translate(${w / 2 - wide(b) / 2} ${low})">${glyph(b, color, 21)}</g></g>`
 }
 
 /** Wooden block, 124 × 124. `inside` is a letter, or the picture on its back. */

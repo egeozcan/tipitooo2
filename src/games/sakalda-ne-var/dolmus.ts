@@ -50,6 +50,7 @@ export async function chase(shop: Shop, fast: boolean): Promise<void> {
 
   // It brakes, and its bumper pushes through the hair.
   g.sfx('fren'); hair.glow = null
+  nest.cover()
   const h = nest.add('bumper', 0, { x: Math.max(-130, Math.min(130, lamp.x)), y: ROAD + 10 }, true)
   hair.kick(h, 500); nest.show(h)
   shop.dede.mood('wow', [0, 1])

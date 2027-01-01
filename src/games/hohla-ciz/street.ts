@@ -1,4 +1,4 @@
-import { blob, C, darken, lighten, mix, roundPoly, star } from '../../kit'
+import { blob, darken, lighten, mix, roundPoly, star } from '../../kit'
 import { INK, P } from './palette'
 import { cast, circle, line, oval, paint, path, rect, ring, sheet, type Shape } from './shapes'
 

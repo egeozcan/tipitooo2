@@ -17,13 +17,18 @@ import type { ThingId } from './things'
 /** `rest`: at an end of the counter. `coast`: rolls on by himself. `air`: hangs from the finger. */
 type Mode = 'away' | 'enter' | 'rest' | 'held' | 'coast' | 'air' | 'fall'
 type Aim = { at: 'part'; part: Part } | { at: 'spot'; i: number } | { at: 'shelf' }
+/** A place of the finger and when it was there. */
+type Trace = Pt & { t: number }
 type Touch =
-  | { kind: 'guest'; start: Pt; u: number; moved: number; trail: Pt[]; grab: Pt; onHim: boolean }
-  | { kind: 'tug'; start: Pt; part: Part; thing: Thing; onBody: boolean; moved: number }
+  /** `lens`: what he wears on his face, right under the finger. */
+  | { kind: 'guest'; start: Pt; u: number; moved: number; trail: Trace[]; grab: Pt; onHim: boolean; lens?: { part: Part; thing: Thing } }
+  | { kind: 'tug'; start: Pt; part: Part; thing: Thing; onBody: boolean; free?: boolean; moved: number }
   | { kind: 'thing'; start: Pt; thing: Thing; moved: number }
   | { kind: 'other' }
 /** One roll from end to end; for gold it has to do everything at once. */
 interface Run { from: number; stuck: number; clean: boolean; shelf: boolean }
+export type IdeaName = 'push' | 'tug' | 'carry' | 'lift'
+interface Idea { name: IdeaName; line: string; move: Move }
 export interface Outcome { guest: Guest; gold: boolean; granted: number }
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
@@ -62,10 +67,14 @@ export class Bench {
   private fresh: Thing[] = []
   private rock = { a: 0, t: 0 }
   private swing = { v: 0 }
+  private now = 0
+  /** Already on his way to the wedding. */
+  private left = false
   private wishIn = 5
   private wishTurn = 0
   private nextGag = 0
   private missedSaid = false
+  private explain = false
   private aimKey = ''
   private done: ((o: Outcome) => void) | null = null
 
@@ -88,8 +97,9 @@ export class Bench {
   async serve(s: Serving): Promise<Outcome> {
     const { g } = this
     this.serving = s
-    this.rolled = this.shelfReady = this.gold = this.missedSaid = false
+    this.rolled = this.shelfReady = this.gold = this.missedSaid = this.left = false
     this.fresh = []; this.run = null; this.wishIn = 5; this.wishTurn = 0; this.nextGag = 0
+    this.hints.tugShown = false; this.explain = s.explain
     this.counter.wipe()
     this.shelf.setSlots(s.things.length)
     const guest = (this.guest = new Guest(g, s.who))
@@ -97,14 +107,15 @@ export class Bench {
     guest.setFace('smile')
     const first = s.first && new Thing(g, s.first.id, { at: 'spot', i: s.first.spot })
     this.things = first ? [first] : []
-    if (first) { first.rest(this.home(first.place)); this.counter.strew(1); this.talk.say('tipi', L.tipi.start) }
+    if (first) { first.rest(this.home(first.place)); this.talk.say('tipi', L.tipi.start) }
     const out = new Promise<Outcome>(res => { this.done = res })
     await this.enter(s)
     if (first) {
       this.hints.start(1.7)
-      while (first.place.at !== 'worn' || this.mode !== 'rest' || this.act) await g.wait(0.1)
+      // The shelf comes down while he is still showing it off.
+      while (!this.left && (first.place.at !== 'worn' || this.mode !== 'rest' || (this.act && this.hints.busy < 2.3))) await g.wait(0.1)
     }
-    await this.fillShelf(s)
+    if (!this.left) await this.fillShelf(s)
     return out
   }
   private async enter(s: Serving): Promise<void> {
@@ -121,7 +132,7 @@ export class Bench {
     const end = s.end, from = s.enter === 'drop' ? 0 : end ? 1 : -1
     this.u = end; this.mode = 'fall'
     guest.standAt(end); guest.up = 420
-    const p = { t: 0 }, x = this.l.spots[end] + from * 420
+    const p = { t: 0 }, { view } = g, x = from ? (from < 0 ? view.x - 130 : view.x + view.w + 130) : this.l.spots[end]
     if (from) { guest.up = 0; if (s.hello) this.talk.say('gag', s.hello) }
     await g.tween(p, { t: 1 }, {
       d: from ? 0.62 : 0.42, ease: from ? 'linear' : 'in',
@@ -139,10 +150,12 @@ export class Bench {
     for (const t of s.things) {
       if (this.things.some(o => o.id === t.id)) continue
       const thing = new Thing(this.g, t.id, { at: 'shelf', slot: t.slot }, t.wish)
+      thing.rest(this.home(thing.place))
       this.things.push(thing)
     }
     this.front()
     await this.shelf.lower()
+    if (this.left) return
     for (const [i, t] of this.onShelf.entries()) this.g.after(i * 0.07, () => t.hop())
     this.shelfReady = true
     this.updateSieve()
@@ -164,7 +177,8 @@ export class Bench {
   private freeSpot(x: number, t: Thing, not = -1): number | null {
     const here = this.mode === 'rest' || this.mode === 'fall' ? this.end : -1
     const free = [0, 1, 2, 3, 4].filter(i => i !== here && i !== not && !this.thingAt(i)).sort((a, b) => Math.abs(this.l.spots[a] - x) - Math.abs(this.l.spots[b] - x))
-    return free.find(i => !t.wished || partAt(this.serving.pose, i) !== t.wish) ?? free[0] ?? null
+    const wrong = free.filter(i => !t.wished || partAt(this.serving.pose, i) !== t.wish)
+    return wrong.find(i => !this.guest.wears(partAt(this.serving.pose, i))) ?? wrong[0] ?? free[0] ?? null
   }
   private freeSlot(x: number): number {
     const taken = new Set(this.onShelf.map(t => (t.place as { slot: number }).slot)), xs = this.l.shelf.slots(this.shelf.slots)
@@ -197,6 +211,7 @@ export class Bench {
 
   private tick(dt: number): void {
     if (!this.guest) return
+    this.now += dt
     const { guest, l } = this
     if (this.mode !== 'away') { guest.ground = l.ground; guest.k = l.k }
     if (this.mode === 'coast' || this.mode === 'enter') {
@@ -345,13 +360,15 @@ export class Bench {
     for (const f of stand.couple) f.mood('joy')
     guest.setFace('joy')
     void act.to({ arms: 1 }, 0.3)
-    const top = guest.centre().y - 190 * l.k
+    const top = guest.centre().y - 246 * l.k
     void sieve.to({ scale: 1.15 * l.k }, { d: 0.45 })
     void sieve.leap(guest.x, top, { d: 0.45, height: 60 })
     g.after(0.5, () => {
       g.sfx('altin'); void sieve.to({ rot: 10 }, { d: 0.1 })
       let n = 0
       const stop = g.every(0.05, () => {
+        const c = guest.centre()
+        sieve.at(sieve.x + (c.x - sieve.x) * 0.3, sieve.y + (Math.max(60, c.y - 246 * l.k) - sieve.y) * 0.3)
         sieve.rot = Math.sin(n * 2.2) * 9
         if (n === 6) guest.gild()
         g.burst(sieve.x + g.rnd.float(-46, 46) * l.k, sieve.y + 64 * l.k, { n: 4, shape: ['dot', 'star'], colors: [P.gold, P.gold2, '#fff'], power: 60, gravity: 900, life: 0.75, size: 12 })
@@ -373,6 +390,10 @@ export class Bench {
   private wishes(dt: number): void {
     const open = this.things.filter(t => t.wished && (t.place.at === 'shelf' || t.place.at === 'spot'))
     if (!this.shelfReady || !open.length || !this.idle || this.act) return
+    if (this.explain && this.wishTurn && this.stand.hasSieve && !this.talk.busy) {
+      this.explain = false; this.stand.shakeSieve(); this.g.sfx('sparkle', { vol: 0.6 })
+      this.talk.say('tipi', L.tipi.gold)
+    }
     this.wishIn -= dt
     if (this.wishIn > 0) return
     const t = open[this.wishTurn % open.length], act = this.start(), { g, guest } = this
@@ -415,16 +436,22 @@ export class Bench {
       const near = guest.worn.map(w => ({ ...w, d: dist(p, guest.thingPoint(w.part)) })).filter(w => w.d < 66 * k).sort((a, b) => a.d - b.d)[0]
       // His middle always rolls him, whatever he wears in front of it.
       if (near && at === 'rest' && !(dist(p, c) < 64 * k) && (near.d < dist(p, c) || !onBody)) return { kind: 'tug', start: p, part: near.part, thing: near.thing as Thing, onBody, moved: 0 }
-      if (guest.inside(p, at === 'coast' ? 45 : 16)) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [p], grab: { x: c.x - p.x, y: c.y - p.y }, onHim: true }
+      if (guest.inside(p, at === 'coast' ? 45 : 16)) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [this.trace(p)], grab: { x: c.x - p.x, y: c.y - p.y }, onHim: true, lens: at === 'rest' ? this.lensAt(p) : undefined }
     }
     const loose = this.things.filter(t => (t.place.at === 'shelf' && this.shelfReady) || t.place.at === 'spot').map(t => ({ t, m: { x: t.sprite.x, y: t.sprite.y + t.size.mid * t.sprite.sx } }))
       .filter(({ t, m }) => Math.abs(p.x - m.x) < (t.place.at === 'spot' ? l.gap / 2 : 62) && p.y > m.y - 74 && p.y < m.y + (t.place.at === 'spot' ? 110 : 70)).sort((a, b) => dist(p, a.m) - dist(p, b.m))[0]
     if (loose) return { kind: 'thing', start: p, thing: loose.t, moved: 0 }
     const s = { x: (p.x - stand.group.x) / stand.group.scale, y: (p.y - stand.group.y) / stand.group.scale }
     if (Math.abs(s.x) < 400 && s.y > -380 && s.y < 150) { this.tapStand(); return { kind: 'other' } }
-    if (alive && p.y > l.counter.back - 150 * k) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [p], grab: { x: 0, y: 0 }, onHim: false }
+    if (alive && p.y > l.counter.back - 150 * k) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [this.trace(p)], grab: { x: 0, y: 0 }, onHim: false }
     g.fx.ring(p.x, p.y, 46, '#fff', 0.35); g.sfx('toy', { pitch: 0.8 + g.rnd.next() * 0.5, vol: 0.5 })
     return { kind: 'other' }
+  }
+  private trace(p: Pt): Trace { return { ...p, t: this.now } }
+  /** Glasses and moustaches lie in the middle of him, where a push belongs to him. */
+  private lensAt(p: Pt): { part: Part; thing: Thing } | undefined {
+    const thing = this.guest.wears('face') as Thing | null
+    return thing && (thing.id === 'glasses' || thing.id === 'moustache') && dist(p, this.guest.thingPoint('face')) < 52 * this.l.k ? { part: 'face', thing } : undefined
   }
   private tapStand(): void {
     this.stand.tinkle()
@@ -439,14 +466,19 @@ export class Bench {
     if (!t || t.kind === 'other') return
     t.moved += dist(p, prev)
     if (t.kind === 'guest') {
-      if (this.mode === 'rest' && t.moved > 12 && Math.abs(p.x - t.start.x) + Math.abs(p.y - t.start.y) > 10) {
+      const dx = p.x - t.start.x, dy = p.y - t.start.y
+      // Sideways he rolls, upwards he is lifted: what is left takes the glasses off.
+      if (t.lens && this.mode === 'rest' && Math.hypot(dx, dy) > 18 && (dy > Math.abs(dx) || (this.end ? dx : -dx) > Math.abs(dy))) {
+        this.touch = { kind: 'tug', start: t.start, ...t.lens, onBody: true, free: true, moved: t.moved }
+        return
+      }
+      if (this.mode === 'rest' && t.moved > 12 && Math.abs(dx) + Math.abs(dy) > (t.lens ? 18 : 10)) {
         // A finger that moves takes him out of whatever he is doing.
         this.interrupt(); this.talk.drop()
         this.mode = 'held'; t.u = this.u
-        t.start = { ...t.start }
       }
       if (this.mode !== 'held') return
-      t.trail.push(p)
+      t.trail.push(this.trace(p))
       // Only the last stretch counts: steep enough upwards means "up with him", however far he has been rolled before.
       let way = 0, i = t.trail.length - 1
       while (i > 0 && way < 190) { way += dist(t.trail[i], t.trail[i - 1]); i-- }
@@ -470,10 +502,10 @@ export class Bench {
     const { guest, g } = this, o = guest.partPoint(t.part, 60), c = guest.partPoint(t.part, 0), len = dist(o, c) || 1
     const n = { x: (o.x - c.x) / len, y: (o.y - c.y) / len }, m = { x: p.x - t.start.x, y: p.y - t.start.y }, d = Math.hypot(m.x, m.y), out = m.x * n.x + m.y * n.y
     // Across or into the body is a push; only away from it peels something off.
-    if (d > 18 && (out < -0.75 * d || (t.onBody && out < 0.7 * d))) {
+    if (d > 18 && !t.free && (out < -0.75 * d || (t.onBody && out < 0.7 * d))) {
       const gc = guest.centre()
       this.interrupt(); this.talk.drop()
-      this.touch = { kind: 'guest', start: p, u: this.u, moved: 20, trail: [t.start, p], grab: { x: gc.x - p.x, y: gc.y - p.y }, onHim: true }
+      this.touch = { kind: 'guest', start: p, u: this.u, moved: 20, trail: [this.trace(t.start), this.trace(p)], grab: { x: gc.x - p.x, y: gc.y - p.y }, onHim: true }
       this.mode = 'held'
       return
     }
@@ -512,12 +544,12 @@ export class Bench {
     }
     if (t.kind === 'tug') { this.guest.settle(0.2); return this.showOff(t.thing) }
     if (this.mode === 'air') return this.letGo(p)
-    if (this.mode === 'rest') { if (t.onHim || t.moved < 14) { if (t.onHim) this.tapGuest() } return }
+    if (this.mode === 'rest') { if (t.lens) this.showOff(t.lens.thing); else if (t.onHim) this.tapGuest(); return }
     if (this.mode !== 'held') return
     if (t.moved < 14) { this.mode = 'coast'; return }
     // He rolls on by himself to the end he was heading for.
-    const a = t.trail[0], far = dist(a, p), n = Math.max(1, t.trail.length - 1)
-    this.speed = clamp((far / n / this.l.gap) * 42, SLOW, FAST)
+    const a = t.trail[0]
+    this.speed = clamp((dist(a, p) / this.l.gap / Math.max(0.05, this.now - a.t)) * 0.9, SLOW, FAST)
     this.mode = 'coast'
     void this.g.tween(this.guest.anim, { sx: 1, sy: 1 }, { d: 0.3, ease: 'elastic' })
   }
@@ -611,7 +643,7 @@ export class Bench {
       guest.focus = part
       const act = this.start()
       void act.to({ push: 1 }, 0.3, 'elastic').then(() => act.to({ push: 0 }, 0.3)).then(() => { if (this.act === act) this.act = null })
-      this.hints.start(2.5)
+      this.hints.start(2.5, 'push')
       return
     }
     // No print, no idea: a shrug, and the thing lands just anywhere.
@@ -698,7 +730,7 @@ export class Bench {
   /** Off to the wedding: the threads snap, sugar puffs up, the couple clap. */
   private leave(): void {
     const { guest, g, stand } = this, seat = stand.guests.length, k0 = guest.k, c = guest.centre(), q = { t: 0 }, a0 = (((guest.angle % 360) + 540) % 360) - 180
-    this.mode = 'away'; this.shelfReady = false
+    this.mode = 'away'; this.left = true; this.shelfReady = false
     stand.showSieve(false); this.counter.hideSprinkles()
     guest.setFace('joy'); guest.anim.arms = 1
     g.sfx('tinn'); g.sfx('whoosh')
@@ -732,33 +764,41 @@ export class Bench {
   // ------------------------------------------------------------------ what to do next
 
   /** Everything that makes sense right now, best first, each with the line that goes with it. */
-  ideas(): { name: 'push' | 'tug' | 'carry' | 'lift'; line: string; move: Move }[] {
+  ideas(): Idea[] {
     if (this.mode !== 'rest' || this.closed || (this.rolled && !this.shelfReady && !this.lying.length)) return []
     const { guest, l, lying, onShelf } = this, c = guest.centre(), far = this.end ? 0 : 4
-    const out: ReturnType<Bench['ideas']> = [], pose = guest.pose
-    const push = { name: 'push' as const, line: lying.length ? L.tipi.roll : this.serving.prints ? L.tipi.start : L.tipi.noPrints, move: { drag: [c, { x: l.spots[far], y: c.y }] } }
+    const out: Idea[] = [], pose = guest.pose
+    const push: Idea = { name: 'push', line: lying.length ? L.tipi.roll : this.serving.prints ? L.tipi.start : L.tipi.noPrints, move: { drag: [c, { x: l.spots[far], y: c.y }] } }
     const shelf = this.shelfReady ? onShelf.find(t => t.wished) ?? onShelf[0] : undefined
-    const carry = () => {
+    const carry = (): Idea => {
       const t = shelf!, m = { x: t.sprite.x, y: t.sprite.y + t.size.mid * t.sprite.sx }
       const wishes = new Set(this.things.filter(o => o.wished && o !== t).map(o => o.wish))
       const free = [1, 2, 3, far].filter(i => !this.thingAt(i)), own = t.wished ? spotsOf(pose, t.wish!).find(i => i !== this.end) : undefined
       const i = own ?? free.find(i => !wishes.has(partAt(pose, i)) && !guest.wears(partAt(pose, i))) ?? free[0] ?? 2
-      return { name: 'carry' as const, line: L.tipi.shelf, move: { drag: [m, { x: l.spots[i], y: l.ground - 24 }] } }
+      return { name: 'carry', line: L.tipi.shelf, move: { drag: [m, { x: l.spots[i], y: l.ground - 24 }] } }
     }
     const first = this.stand.hasSieve && shelf
     if (first) out.push(carry())
     if (lying.length || (!this.rolled && !guest.worn.length)) out.push(push)
     const wrong = guest.worn.find(w => (w.thing as Thing).wished)
     if (wrong && !this.hints.tugShown) {
-      const a = guest.thingPoint(wrong.part), o = guest.partPoint(wrong.part, 190), i = spotsOf(pose, (wrong.thing as Thing).wish!).find(i => i !== this.end) ?? far, safe = (p: Pt) => ({ x: clamp(p.x, 12, this.g.W - 12), y: clamp(p.y, 132, this.g.H - 12) })
-      out.push({ name: 'tug', line: L.tipi.tug, move: { drag: [safe(a), safe(o), { x: l.spots[i], y: l.ground - 24 }] } })
+      const i = spotsOf(pose, (wrong.thing as Thing).wish!).find(i => i !== this.end) ?? far
+      out.push({ name: 'tug', line: L.tipi.tug, move: { drag: [...this.pullOff(wrong.part), { x: l.spots[i], y: l.ground - 24 }] } })
     }
     if (shelf && !first) out.push(carry())
     if (guest.worn.length && this.shelfReady) out.push(this.liftIdea(c))
     if (!out.length) out.push(push)
     return out
   }
-  liftIdea(c = this.guest.centre()): { name: 'lift'; line: string; move: Move } {
+  /** From a worn thing to where it has come off: away from him, or up when the edge of the stage is in the way. */
+  pullOff(part: Part): Pt[] {
+    const { guest, g } = this, a = guest.thingPoint(part), o = guest.partPoint(part, 190), in_ = (p: Pt) => ({ x: clamp(p.x, 14, g.W - 14), y: clamp(p.y, 132, g.H - 14) })
+    const from = in_(a), id = guest.wears(part)!.id
+    if (part === 'face' && (id === 'glasses' || id === 'moustache')) return [from, in_({ x: a.x, y: a.y + 84 })]
+    const to = in_(o)
+    return dist(from, to) > 84 ? [from, to] : [from, in_({ x: from.x, y: from.y - 110 })]
+  }
+  liftIdea(c = this.guest.centre()): Idea {
     const s = this.stand.group
     return { name: 'lift', line: L.tipi.lift, move: { drag: [c, { x: c.x, y: this.l.catchY - 30 }, { x: s.x, y: s.y - 10 }] } }
   }

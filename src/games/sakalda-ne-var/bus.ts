@@ -10,15 +10,15 @@ const windowClip = (i: number) => `sakalda-ne-var-window-${i}`
 export const busDefs = WINDOWS.map(([x, y, w], i) => `<clipPath id="${windowClip(i)}"><rect x="${x}" y="${y}" width="${w}" height="62" rx="13"/></clipPath>`).join('')
 
 const wheel = (x: number) => `<g transform="translate(${x} 68)"><path d="M-36 0A36 36 0 0 1 36 0Z" fill="${darken(B, 0.45)}"/>${cut.circle(0, 2, 27, C.ink, { sh: 3 })}<circle cy="2" r="14" fill="${P.chrome}"/><circle cy="2" r="6" fill="${C.tomato}"/></g>`
-const back = `${WINDOWS.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="62" rx="13" fill="#3C5A78"/>`).join('')}<rect x="-8" y="-76" width="66" height="146" rx="12" fill="#33304F"/><path d="M-8 52H58V70H-8Z" fill="${P.chromeDark}"/>`
+const top = 'M-164 2C-166 -60 -160 -96 -132 -98H98C124 -96 142 -46 148 2Z', low = 'M-164 0H148C162 4 166 20 166 40V64Q166 76 154 76H-154Q-166 76 -166 64Z'
+const back = `<path d="${top}${low}" fill="${C.ink}" opacity=".16" transform="translate(3 8)"/>${WINDOWS.map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="62" rx="13" fill="#3C5A78"/>`).join('')}<rect x="-8" y="-76" width="66" height="146" rx="12" fill="#33304F"/><path d="M-8 52H58V70H-8Z" fill="${P.chromeDark}"/>`
 /** The body with holes where the windows and the door are. */
 const body = () => {
   const hole = (x: number, y: number, w: number, h: number, r: number) => `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`
-  const holes = WINDOWS.map(([x, y, w]) => hole(x, y, w, 62, 13)).join('') + hole(-8, -76, 66, 146, 12)
-  const top = 'M-164 2C-166 -60 -160 -96 -132 -98H98C124 -96 142 -46 148 2Z', low = 'M-164 0H148C162 4 166 20 166 40V64Q166 76 154 76H-154Q-166 76 -166 64Z'
-  return `<path d="${top}${low}" fill="${C.ink}" opacity=".16" transform="translate(3 8)"/><path d="${top}${holes}" fill="${P.busRoof}" fill-rule="evenodd"/><path d="${low}${holes}" fill="${B}" fill-rule="evenodd"/>
+  const windows = WINDOWS.map(([x, y, w]) => hole(x, y, w, 62, 13)).join('') + 'M-8 2V-64Q-8 -76 4 -76H46Q58 -76 58 -64V2Z', step = 'M-8 0H58V58Q58 70 46 70H4Q-8 70 -8 58Z'
+  return `<path d="${top}${windows}" fill="${P.busRoof}" fill-rule="evenodd"/><path d="${low}${step}" fill="${B}" fill-rule="evenodd"/>
     <path d="M-166 44H-8V54H-166ZM58 44H166V54H58Z" fill="${C.snow}"/><path d="M-166 56H-8V76H-154Q-166 76 -166 64ZM58 56H166V64Q166 76 154 76H58Z" fill="${BD}"/><path d="M-128 -88H84" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-    <g transform="translate(-86 22)">${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-9" rx="6.5" ry="9" fill="${C.snow}" transform="rotate(${a})"/>`).join('')}<circle r="5.500" fill="${C.marigold}"/></g>`
+    <g transform="translate(-86 22)">${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-9" rx="6.5" ry="9" fill="${C.snow}" transform="rotate(${a})"/>`).join('')}<circle r="5.5" fill="${C.marigold}"/></g>`
 }
 const front = `${cut.rect(140, 58, 38, 17, 8, P.chrome, { sh: 3 })}${cut.rect(-180, 58, 38, 17, 8, P.chrome, { sh: 3 })}${wheel(-98)}${wheel(104)}
   ${cut.circle(152, 24, 20, P.chrome, { sh: 3 })}<circle cx="153" cy="24" r="14" fill="#FFF3B8"/><path d="M172 6L250 -22V78L172 42Z" fill="#FFF0A8" opacity=".5"/>`
@@ -74,4 +74,4 @@ export const bumperArt = (): string => {
     <rect x="-34" y="-74" width="68" height="36" rx="10" fill="${BD}"/><path d="M-26 -64H26M-26 -56H26M-26 -48H26" stroke="${P.chrome}" stroke-width="4" stroke-linecap="round"/>${lamp(-74)}${lamp(74)}${cut.rect(-132, -24, 264, 26, 13, P.chrome, { sh: 4 })}<rect x="-118" y="-18" width="200" height="6" rx="3" fill="#fff"/>`
 }
 /** A tiny one for the speech bubble. */
-export const toyBus = (): string => `<g transform="scale(.3)">${back}<g transform="translate(95 -30) scale(.62)">${driver}</g>${body()}${door}${front}</g>`
+export const toyBus = (): string => `<g transform="scale(.3)">${back}<g transform="translate(95 -30) scale(.62)">${driver}</g><g transform="translate(-112 -34) scale(.56)">${hen}</g>${body()}${door}${front}</g>`

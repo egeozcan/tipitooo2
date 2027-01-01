@@ -1,19 +1,20 @@
 import { type Game, type Move, type Pt, type Sprite } from '../../kit'
+import { Ceiling } from './ceiling'
 import { testDrive } from './drives'
 import { Sleeper } from './hill'
-import { foldX, type Layout, layout, midDoor } from './layout'
+import { foldX, type Layout, layout, midDoor, turned } from './layout'
 import { L as SAY } from './lines'
 import { can, KMAX, KMIN, type Memory, nextPuzzle, type Puzzle, solves, VEHICLES } from './logic'
 import { Mirror } from './mirror'
 import { ID } from './palette'
-import { bell, tyres } from './props'
+import { bell, cone, toolbox, tyres } from './props'
 import { Real } from './real'
 import { Rig } from './rig'
 import { playRound } from './rounds'
 import { outside, workshop } from './scenery'
 import { Hang } from './troubles'
 import { Usta } from './usta'
-import { type Double, type Half, LEN, type VehicleId } from './vehicles'
+import { type Double, type Half, LEN, LOAD_NAMES, type VehicleId } from './vehicles'
 
 /** What the shop remembers between visits. */
 export interface Saved {
@@ -41,6 +42,7 @@ export class Garage {
   readonly hang: Hang
   readonly usta: Usta
   readonly rig: Rig
+  readonly ceiling: Ceiling
   readonly mirror: Mirror
   readonly bell: Sprite
   readonly tyres: Sprite
@@ -49,6 +51,7 @@ export class Garage {
   /** Where finished vehicles stand, in front of the wall. */
   readonly stand: Sprite
   private floor: Sprite
+  private extras: Sprite[] = []
   private evening: Sprite
   private walls: Sprite
   /** Invisible: pushes the mirror from anywhere across the vehicle. */
@@ -71,6 +74,8 @@ export class Garage {
   talks = 0
   /** Every vehicle rung during this visit, for the parade. */
   readonly rung: Double[] = []
+  /** Finished vehicles that are still about. */
+  private reals: Real[] = []
   puzzle: Puzzle | null = null
   misses = 0
   /** Set by the round: points at the unmet trouble, without giving the answer away. */
@@ -80,6 +85,8 @@ export class Garage {
   /** Cart and customer take turns in the hints. */
   private cartTurn = true
   private idle = 0
+  /** Hints in a row that nobody answered: the pauses between them grow. */
+  private unheeded = 0
   private hints = 0
   private told = { bell: -9, noses: false, bottoms: false }
   private served0: number
@@ -99,13 +106,21 @@ export class Garage {
     this.hang = new Hang(this)
     this.usta = new Usta(g, () => { this.touched(); this.usta.look(this.puzzle ? 'up' : 'bell'); g.sfx('tap', { pitch: 0.5 }) })
     this.floor = g.add('', { inert: true })
+    for (const [art, x, y, rattle] of [[toolbox, 205, 1105, 'can'], [cone, 500, 1120, 'boing']] as const) {
+      const s = g.add(art, { hitRect: [-90, -76, 180, 146] })
+      g.onLayout(() => { s.at(x, y); s.visible = g.portrait })
+      g.tap(s, () => { this.touched(); void s.hop(26); void s.wobble(6); g.sfx(rattle, { pitch: 1.4, vol: 0.5 }) })
+      this.extras.push(s)
+    }
     const band = (this.band = g.add(''))
     this.stand = g.add('', { inert: true })
     this.rig = new Rig(g)
+    this.ceiling = new Ceiling(g, this.rig)
     this.mirror = new Mirror(g)
     this.tyres = g.add(tyres(), { hitRect: [-60, -64, 120, 128] })
     this.tyres.visible = false
     this.bell = g.add(bell(), { hit: 64 })
+    let was = this.L
     g.onLayout(() => {
       if (this.phase === 'over') return
       const L = this.L, { x0, x1, y0, y1 } = L.door, r = g.root.ownerDocument.querySelector(`.${ID}-doorway`)!
@@ -115,6 +130,8 @@ export class Garage {
       this.tyres.stop().at(L.tyres.x, L.tyres.y)
       band.setHit([g.view.x, L.band[0], g.view.w, L.band[1] - L.band[0]])
       this.rig.place(); this.follow()
+      if (L !== was) { this.reals = this.reals.filter(r => !r.gone); this.reals.forEach(r => r.turn(turned(was, L))) }
+      was = L
     })
     this.controls(band)
     g.tick(dt => this.watch(dt))
@@ -140,7 +157,7 @@ export class Garage {
     if (saved.rings) void this.mirror.dropCrank(true)
     if (saved.served) this.showTyres(true)
     if (fav) rig.show(fav, fav.k, fav.load)
-    else rig.show({ id: 'lorry', end: 'nose' }, 0.9, g.rnd.pick(['melons', 'bass']))
+    else rig.show({ id: 'lorry', end: 'nose' }, 0.9, g.rnd.pick(LOAD_NAMES))
     this.follow()
     void g.instruct(fav ? SAY.tipi.favourite : SAY.tipi.push)
     if (fav) { void g.instruct(SAY.tipi.push, { silent: true }); g.after(0.25, () => rig.thump()) }
@@ -156,8 +173,8 @@ export class Garage {
   }
   /** Clears the floor for the parade. */
   close(): void {
-    for (const s of [this.yard, this.shutters, this.hang.s, this.usta.s, this.floor, this.band, this.stand, this.rig.root, this.tyres, this.bell, this.customer.s, this.drum.s]) s.remove()
-    this.mirror.remove()
+    for (const s of [...this.extras, this.yard, this.shutters, this.hang.s, this.usta.s, this.floor, this.band, this.stand, this.rig.root, this.tyres, this.bell, this.customer.s, this.drum.s]) s.remove()
+    this.mirror.remove(); this.ceiling.remove()
     this.evening.remove(); this.walls.remove()
   }
   next(): Promise<Wish> { return new Promise(r => { this.want = r }) }
@@ -177,24 +194,26 @@ export class Garage {
     let on = true
     await Promise.race([testDrive(this, real, () => on), new Promise<void>(r => { this.cut = r })])
     const cutShort = this.cut === null
-    on = false; this.cut = null
-    if (cutShort) { void real.root.to({ alpha: 0, scale: real.root.scale * 0.7, y: real.root.y - 60 }, { d: 0.2 }).then(() => real.remove()); void this.usta.home(0.3) }
+    this.cut = null
+    if (cutShort) { on = false; void real.root.to({ alpha: 0, scale: real.root.scale * 0.7, y: real.root.y - 60 }, { d: 0.2 }).then(() => real.remove()); void this.usta.home(0.3) }
     await this.back(cutShort)
     this.newcomers()
   }
   /** ÇANG, POF! The picture turns real. */
   async ring(): Promise<Real> {
     const { g, rig, mirror, L } = this, x = rig.foldX
+    this.slide.on = false
     this.bells++; this.saved.rings++; this.save()
     g.progress(Math.min(6, this.bells), 7)
     this.strike(); g.sfx('can')
     void mirror.post.shake(7); void mirror.grip.squash(0.2)
     await g.wait(0.1)
-    const d: Double = { ...rig.half, k: rig.k, load: rig.load }
+    const d: Double = { ...rig.half, k: rig.k, load: rig.load, ...(this.ceiling.on && { sky: true }) }
     this.rung.push(d)
     const real = new Real(g, d, { x, y: L.gy, scale: L.S, parent: this.stand })
+    this.reals.push(real)
     rig.visible = false
-    void mirror.fly(); mirror.cover(false)
+    void mirror.fly(); void this.ceiling.up(); mirror.cover(false)
     g.sfx('pop', { pitch: 0.5 }); g.sfx('magic', { vol: 0.7 })
     g.fx.ring(x, L.gy - 110 * L.S, 240 * L.S, '#fffdf7', 0.5)
     g.burst(x, L.gy - 130 * L.S, { n: 26, shape: ['star', 'paper'], power: 560 })
@@ -208,6 +227,7 @@ export class Garage {
   async back(quick = false): Promise<void> {
     const { rig, mirror } = this
     rig.settle(); rig.rebuild(); this.follow()
+    if (this.ceiling.on) void this.ceiling.down()
     if (quick) { rig.visible = true; rig.thump(); await mirror.land(0.14); return }
     const a = rig.arrive(0.45)
     await this.g.wait(0.16)
@@ -227,7 +247,7 @@ export class Garage {
   }
   private async nextCustomer(): Promise<void> {
     const p = (this.coming = nextPuzzle(this.g.rnd, this.saved.level, this.saved.top, this.saved.seen, 0.08, this.saved.level >= 8 && this.served0 % 2 === (this.saved.served + 1) % 2))
-    await this.customer.come(p.start.id, this.g.rnd.pick(['melons', 'bass']))
+    await this.customer.come(p.start.id, this.g.rnd.pick(LOAD_NAMES))
     if (!this.saved.served && this.phase === 'free' && !this.g.isTalking) void this.g.instruct(SAY.tipi.customer)
   }
   /** What the customer out there has on his mind. */
@@ -238,20 +258,21 @@ export class Garage {
     tyres.visible = true
     if (quiet) return
     const L = this.L
-    this.news.tyres = true
     tyres.at(L.tyres.x - 260, L.tyres.y); tyres.rot = -300
     void tyres.to({ rot: 0 }, { d: 0.6 })
-    void tyres.leap(L.tyres.x, L.tyres.y, { d: 0.6, height: 130 }).then(() => { g.sfx('boing'); void g.instruct(SAY.tipi.tyres) })
+    void tyres.leap(L.tyres.x, L.tyres.y, { d: 0.6, height: 130 }).then(() => { this.news.tyres = true; g.sfx('boing'); void g.instruct(SAY.tipi.tyres) })
   }
 
   // ------------------------------------------------------------ touch
 
   /** Every touch of the child ends the wait for the next hint. */
-  touched(): void { this.idle = 0 }
-  follow(nudge = 0): void { this.mirror.place(this.rig.foldX, nudge) }
+  touched(): void { this.idle = this.unheeded = 0 }
+  follow(nudge = 0): void { this.mirror.place(this.rig.foldX, nudge); this.ceiling.place() }
+  /** The push that is going on. A bell rung meanwhile with another finger ends it. */
+  private slide = { on: false, k0: 0, moved: false, stop: false }
   private controls(band: Sprite): void {
     const { g, mirror } = this
-    const slide = { on: false, x0: 0, k0: 0, moved: false, stop: false }
+    const slide = this.slide
     let whistle: ReturnType<Game['steady']> | null = null, quiet = 0, squeak = 0
     const begin = () => {
       this.touched()
@@ -343,7 +364,7 @@ export class Garage {
     if (this.deaf || !this.canPlay) return
     this.news.tyres = false
     const list = VEHICLES.filter(v => this.saved.vehicles.includes(v) || v === rig.half.id), id = list[(list.indexOf(rig.half.id) + 1) % list.length]
-    void this.turnOver(rig.swap(id, g.rnd.pick(['melons', 'bass'])))
+    void this.turnOver(rig.swap(id, g.rnd.pick(LOAD_NAMES)))
   }
   /** Crank and tyres stay deaf until 0.4 s after the landing, so that mashing shows every result for a moment. */
   private async turnOver(act: Promise<void>, then?: () => void): Promise<void> {
@@ -366,8 +387,13 @@ export class Garage {
     if (this.whirling) { this.bellAgain = true; return }
     if (!this.wish('bell')) { void this.bell.squash(0.12); this.g.sfx('ding', { pitch: 0.7, vol: 0.5 }) }
   }
-  /** The hoist's secret is not for the middle of a round. */
-  onHoist(): void {}
+  /** The hoist's secret: a second mirror from above. Not while somebody is waiting. */
+  onHoist(): void {
+    if (this.phase !== 'free') return
+    this.ceiling.on = !this.ceiling.on
+    this.usta.look('up')
+    void (this.ceiling.on ? this.ceiling.down() : this.ceiling.up())
+  }
 
   // ------------------------------------------------------------ what next?
 
@@ -391,10 +417,10 @@ export class Garage {
       const cart = drum.ready && (this.saved.level > 3 || this.saved.served >= 3) && (this.cartTurn || !customer.here)
       if (cart) return { tap: drum.s }
       if (customer.ready) return { tap: customer.s }
-      if (customer.here && customer.awake) return null
       if (drum.ready && !customer.here) return { tap: drum.s }
     }
-    if (!this.pushed) return this.slideTo(this.rig.k > 0.6 ? 0.36 : 0.84)
+    // While a customer is still rolling in, there is always the mirror.
+    if (!this.pushed || (visitors && customer.here)) return this.slideTo(this.rig.k > 0.6 ? 0.36 : 0.84)
     return { tap: this.bell }
   }
   private move(): Move | null {
@@ -423,7 +449,7 @@ export class Garage {
     if (!this.move() || this.g.input.busy) { this.idle = 0; return }
     this.idle += dt
     const led = this.phase === 'round' && this.misses >= 2
-    if (this.idle > (led ? (this.ledOnce ? 2.2 : 0.5) : this.phase === 'round' ? 8 : 6.5)) { this.idle = led ? -4 : -3; this.ledOnce = true; this.help() }
+    if (this.idle > (led ? (this.ledOnce ? 2.2 : 0.5) : this.phase === 'round' ? 8 : 6.5)) { this.idle = -3 * Math.min(4, ++this.unheeded); this.ledOnce = true; this.help() }
   }
   private ledOnce = false
   /** A new vehicle stands at the mirror. */
@@ -436,14 +462,15 @@ export class Garage {
   async goOut(real: Real, sec?: number, alive?: () => boolean): Promise<boolean> {
     const L = this.L
     real.edgeOn()
-    const ok = await real.crab({ x: midDoor(L), y: L.yard, scale: 0.68 * L.S }, { sec, alive })
+    const to = { x: midDoor(L), y: L.yard, scale: 0.68 * L.S }, ok = await (real.d.sky ? real.tumble(to, 4, alive) : real.crab(to, { sec, alive }))
     if (ok && !real.gone) real.root.moveTo(this.yard)
     return ok
   }
   /** On up the hill until it is a dot. Nobody waits for it. */
   async away(real: Real): Promise<void> {
     const d = this.L.door, x = this.g.pos(400, midDoor(this.L)), x2 = this.g.pos(300, midDoor(this.L)), top = this.g.pos(262, 384)
-    await real.crab({ x, y: (this.L.yard + top) / 2 + 8, scale: real.root.scale * 0.5 }, { sec: 0.9 })
+    const half = { x, y: (this.L.yard + top) / 2 + 8, scale: real.root.scale * 0.5 }
+    await (real.d.sky ? real.tumble(half, 2) : real.crab(half, { sec: 0.9 }))
     if (real.gone) return
     void real.root.to({ alpha: 0 }, { d: 0.35, delay: 0.3 })
     await real.crab({ x: x2, y: Math.max(top, d.y0 + 60), scale: real.root.scale * 0.35 }, { sec: 0.6 })

@@ -35,7 +35,7 @@ export class Tray {
     this.wanted.clear()
     this.items = kinds.map((kind, n) => this.make(kind, n, kind === gift))
     this.layout()
-    this.items.forEach((i, n) => { i.art.scale = 0; void i.art.to({ scale: geo(this.g).tray.scale }, { d: 0.5, ease: 'back', delay: 0.1 + n * 0.07 }) })
+    this.items.forEach((i, n) => this.arrive(i, 30 + n * 14))
   }
   private make(kind: Kind, n: number, gift: boolean): Item {
     const { g } = this, art = g.add(objectArt(kind), { parent: this.layer, hitRect: [-81, -69, 162, 138] })
@@ -54,8 +54,13 @@ export class Tray {
   /** The next one of the same kind pops up. */
   private another(i: Item): void {
     const h = this.spot(this.items.indexOf(i))
-    i.art.stop().at(h.x, h.y); i.art.scale = 0
-    void i.art.to({ scale: geo(this.g).tray.scale }, { d: 0.45, ease: 'back', delay: 0.05 })
+    i.art.stop().at(h.x, h.y); i.art.scale = geo(this.g).tray.scale
+    this.arrive(i, 0)
+  }
+  /** At full size from the start: a finger that grabs it at once must neither miss it nor keep it small. */
+  private arrive(i: Item, height: number): void {
+    void i.art.squash(0.55)
+    if (height) void i.art.hop(height, 0.4)
   }
   private spot(n: number): Pt { const t = geo(this.g).tray; return { x: (this.items.length > 3 ? t.four : t.three)[n], y: t.y } }
   private layout(): void {

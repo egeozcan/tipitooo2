@@ -67,7 +67,7 @@ const scallops = (x0: number, x1: number, y: number, n: number, colours: string[
 // ---------------------------------------------------------------- the three of them
 
 /** Heaped watermelons, or a double bass lying on its back: what the lorry carries, standing on the bed. */
-export const LOADS = {
+const LOADS = {
   melons: (): string => {
     const melon = (x: number, y: number, r: number, rot: number) => put(x, y, cut.ellipse(0, 0, r * 1.14, r, '#2F8F4E', { sh: 4 }) +
       `<path d="M${-r * 0.62} ${-r * 0.8}Q${-r * 0.95} 0 ${-r * 0.62} ${r * 0.8}M${-r * 0.1} ${-r * 0.96}Q${-r * 0.26} 0 ${-r * 0.1} ${r * 0.96}M${r * 0.45} ${-r * 0.88}Q${r * 0.5} 0 ${r * 0.45} ${r * 0.88}" stroke="#1E6A3A" stroke-width="${r * 0.2}" fill="none" stroke-linecap="round"/><ellipse cx="${-r * 0.35}" cy="${-r * 0.5}" rx="${r * 0.24}" ry="${r * 0.13}" fill="#8FD19E" transform="rotate(-30 ${-r * 0.35} ${-r * 0.5})"/>`, { rot })
@@ -78,6 +78,7 @@ export const LOADS = {
     cut.path('M28 -42L82 -52L84 -40L30 -24Z', '#5A2A18', { sh: 2 }) + cut.circle(88, -48, 11, '#5A2A18', { sh: 2 }) + `<path d="M-50 -27L84 -47M-50 -33L84 -50" stroke="#FFE9B8" stroke-width="2.200"/>`,
 } as const
 export type Load = keyof typeof LOADS
+export const LOAD_NAMES: readonly Load[] = ['melons', 'bass']
 
 const panel = (x: number, fill: string, art: string): string => `<rect x="${x}" y="-116" width="80" height="62" rx="12" fill="${P.grip}"/><rect x="${x + 6}" y="-110" width="68" height="50" rx="8" fill="${fill}"/>${put(x + 40, -85, art)}`
 const lorry = (load: Load): Vehicle => ({
@@ -154,7 +155,15 @@ export const fromOuter = (p: Part, end: End): number => (end === 'nose' ? p.at :
 
 export interface Half { id: VehicleId; end: End }
 /** Everything needed to draw one finished double vehicle again. */
-export interface Double extends Half { k: number; load: Load; flag?: boolean; garland?: boolean }
+export interface Double extends Half {
+  k: number; load: Load; flag?: boolean
+  /** Doubled upwards too, by the mirror under the ceiling. */
+  sky?: boolean
+}
+/** Where the ceiling mirror hangs, measured from the ground. */
+export const SKY = -TALL * 0.7
+/** Height and width of a finished double, in its own units. */
+export const sizeOf = (d: Double): { w: number; h: number } => ({ w: 2 * d.k * LEN, h: d.sky ? -2 * SKY : TALL - 20 })
 
 /** Where the uncut parts of a double stand, measured from the fold (left is negative), and which way they face. */
 export function placed(d: Double): { part: Part; x: number; flip: 1 | -1 }[] {
@@ -181,5 +190,10 @@ export function doubleArt(d: Double, looks: RustemLook[] = []): string {
     const look = p.part.kind === 'driver' ? looks[n++] ?? {} : undefined
     return put(p.x, p.part.y, p.part.art(look), { sx: p.flip, sy: 1 })
   }).join('')
-  return draw(['ladder', 'load', 'pipe']) + doubleBody(d) + draw(['driver']) + draw(['wheel'])
+  const low = draw(['ladder', 'load', 'pipe']) + doubleBody(d) + draw(['driver']) + draw(['wheel'])
+  if (!d.sky) return low
+  const id = `${ID}-sky${++clips}`
+  return `${skyClip(id)}<g id="${id}-low" clip-path="url(#${id})">${low}</g><use href="#${id}-low" transform="translate(0 ${2 * SKY}) scale(1 -1)"/>`
 }
+/** Everything below the ceiling mirror. */
+export const skyClip = (id: string): string => `<clipPath id="${id}"><rect x="-700" y="${SKY - 1}" width="1400" height="${80 - SKY}"/></clipPath>`

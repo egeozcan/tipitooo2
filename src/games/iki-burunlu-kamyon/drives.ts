@@ -5,12 +5,12 @@ import { rustemPushing } from './people'
 import type { Real } from './real'
 
 type Alive = () => boolean
-/** A spin round the yard without any customer. Resolves when it is out of the door; the rest happens by itself. */
+/** A spin round the yard without any customer. Resolves when it is nearly out of the door; the rest happens by itself. */
 export async function testDrive(h: Garage, real: Real, alive: Alive): Promise<void> {
   const n = real.drivers.length
-  if (!(await (n === 2 ? twoDrivers : n === 1 ? oneDriver : nobody)(h, real, alive))) return
-  if (!(await h.goOut(real, undefined, alive)) || !alive()) return
-  void h.away(real)
+  if (!(await (real.d.sky ? twoDecks : n === 2 ? twoDrivers : n === 1 ? oneDriver : nobody)(h, real, alive))) return
+  const out = h.goOut(real, undefined, alive).then(ok => { if (ok && alive()) void h.away(real) })
+  await Promise.race([out, h.g.wait(real.d.sky ? 1.2 : 0.85)])
 }
 /** "Bu yana!" "O yana!" Each wants to go his own way, so they go neither: sideways it is. */
 async function twoDrivers(h: Garage, real: Real, alive: Alive): Promise<boolean> {
@@ -21,7 +21,7 @@ async function twoDrivers(h: Garage, real: Real, alive: Alive): Promise<boolean>
     void g.say(SAY.rustem.twin)
     real.face([{ mood: 'wow', look: [1, 0] }, { mood: 'cheeky' }])
     void real.drivers[1].s.hop(18, 0.3)
-    await g.wait(1.25); if (!alive()) return false
+    await g.wait(1); if (!alive()) return false
   } else real.face([{ mood: 'happy' }, { mood: 'cheeky' }])
   const d = words ? 0.62 : 0.35
   for (const side of [0, 1]) {
@@ -36,6 +36,14 @@ async function twoDrivers(h: Garage, real: Real, alive: Alive): Promise<boolean>
   void root.to({ rot: 0, x }, { d: 0.16 })
   real.face({ mood: 'joy' }); real.honk({ dur: 0.35 })
   void g.say(words ? SAY.rustem.sideways : SAY.gulbahar.done)
+  return true
+}
+/** Wheels below and wheels above: this one rolls out head over heels. */
+async function twoDecks(h: Garage, real: Real, alive: Alive): Promise<boolean> {
+  real.face({ mood: 'wow' })
+  void real.root.squash(0.2); real.honk()
+  await h.g.wait(0.4); if (!alive()) return false
+  real.face({ mood: 'joy' }); void h.g.say(SAY.gulbahar.done)
   return true
 }
 /** All alone at the wheel: a look to the left, a look to the right, a shrug. */
@@ -54,9 +62,12 @@ async function oneDriver(h: Garage, real: Real, alive: Alive): Promise<boolean> 
 async function nobody(h: Garage, real: Real, alive: Alive): Promise<boolean> {
   const { g, usta } = h, L = h.L, root = real.root, half = real.w * L.S, me = g.add(rustemPushing({ mood: 'grumpy', hat: 'cap' }), { x: root.x - half - 300, y: L.gy + 22, scale: L.S, parent: h.stand, inert: true })
   const over = () => { if (!me.removed) void me.to({ alpha: 0 }, { d: 0.15 }).then(() => me.remove()) }
+  // A short one is shoved a little way in first, so that both pushers can be seen.
+  const shove = Math.max(0, Math.min(50, g.W - 130 - root.x - half)), x = root.x + shove
   void g.say(SAY.gulbahar.pushAll)
-  void me.to({ x: root.x - half - 46 * L.S }, { d: 0.3 })
-  void usta.go(Math.min(g.W - 20, root.x + half + 92), L.gy + 14, 0.34).then(() => { if (alive()) usta.pose({ arm: 'push', look: [1, 0] }) })
+  void me.to({ x: x - half - 46 * L.S }, { d: 0.3 })
+  void root.to({ x }, { d: 0.2, delay: 0.12 })
+  void usta.go(Math.min(g.W - 20, x + half + 92), L.gy + 14, 0.34).then(() => { if (alive()) usta.pose({ arm: 'push', look: [1, 0] }) })
   await g.wait(0.45); if (!alive()) { over(); return false }
   g.sfx('creak'); void root.to({ sx: root.sy * 0.93, sy: root.sy * 1.05 }, { d: 0.2, ease: 'back' })
   for (let i = 0; i < 4; i++) { void root.shake(5); void me.squash(0.08); await g.wait(0.14); if (!alive()) { over(); return false } }

@@ -27,9 +27,9 @@ export class Customer {
 
   constructor(readonly g: Game, readonly who: PersonId, readonly want: ThingId | null, which = 0, nibbled: Nibbled = 0, onTap: () => void = () => {}) {
     this.stand = g.add('')
-    this.behind = g.add('', { parent: this.stand, inert: true })
     this.pole = g.add('', { parent: this.stand, inert: true })
     this.card = want ? new Card(g, this.stand, want, which, nibbled) : null
+    this.behind = g.add('', { parent: this.stand, inert: true })
     this.person = new Person(g, who, this.stand)
     if (who === 'hamdi') this.board = g.add(boardArt(), { parent: this.person.holding, inert: true })
     const h = this.person.top + 20
@@ -46,7 +46,7 @@ export class Customer {
     if (this.state === 'gone') return
     const l = layout(this.g), c = l.customer
     this.stand.at(c.x, c.y); this.stand.scale = c.s
-    this.card?.sprite.at((l.card.x - c.x) / c.s, (l.card.y - c.y) / c.s)
+    this.card?.sprite.at((l.card.x - c.x) / c.s, this.cardY)
     if (this.card) this.card.sprite.scale = 1 / c.s
   }
   private drawPole(): void {
@@ -64,7 +64,11 @@ export class Customer {
     if (this.board) { r.lhx = -46; r.lhy = -98 }
     if (d) void p.to(r, d); else Object.assign(p.pose, r)
     p.feel('smile')
+    if (d && !this.g.portrait) void this.card?.sprite.to({ y: this.cardY }, { d })
   }
+  private get cardY(): number { const l = layout(this.g); return (l.card.y - l.customer.y) / l.customer.s }
+  /** Makes room for a head that comes up: somebody sits on something. */
+  raiseCard(): void { if (!this.g.portrait) void this.card?.sprite.to({ y: this.cardY - 48 }, { d: 0.25, ease: 'back' }) }
   async enter(): Promise<void> {
     const p = this.person.root
     this.behind.x = 0

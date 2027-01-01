@@ -1,6 +1,6 @@
-import { cut, face, type FaceOpts, type Mood } from '../../kit'
+import { cut, face, type Mood } from '../../kit'
 import { P, shade, tint } from './palette'
-import { curls, flat, fluff, group, line, oval, puffs } from './shapes'
+import { curls, flat, fluff, group, line, oval } from './shapes'
 
 /**
  * Kral Pofuduk in pieces. Origin of the whole king: the middle of his bottom on the carpet; he is about 150 wide and 178 high.
@@ -45,8 +45,8 @@ export const head = (): string =>
   flat(curls(0, 6, 37, 33, 8, 172, 9, 11.5), P.beard) + flat(curls(0, 8, 37, 31, 30, 120, 4, 5), P.beardLight) +
   // Three hairs for the days without a crown.
   line('M-7 -45q-9 -11 -1 -17q7 -4 8 3M5 -46q-2 -12 8 -14q8 0 5 7', P.beard, 4.5)
-export const kingFace = (mood: Mood, o: FaceOpts = {}): string =>
-  group('translate(0 -4)', face(mood, 0.95, { gap: 20, cheeks: '#FF8C8C', ...o })) + cut.ellipse(0, -8, 7, 5.5, '#F0A07C', { sh: 1.5 })
+export const kingFace = (mood: Mood): string =>
+  group('translate(0 -4)', face(mood, 0.95, { gap: 20, cheeks: '#FF8C8C' })) + cut.ellipse(0, -8, 7, 5.5, '#F0A07C', { sh: 1.5 })
 
 /** The crown sits on a spring of its own. `stretch` 1 = at rest. Origin: top of the head. */
 export const coil = (): string => line('M-13 0Q0 5 13 -3M13 -3Q0 2 -13 -7M-13 -7Q0 -2 13 -10M13 -10Q0 -5 -13 -14', P.goldDark, 4)
@@ -61,4 +61,3 @@ export const crown = (): string =>
 
 /** A crown that moves by itself must be easy to spot: the loose one on the carpet stands on its spring. */
 export const looseCrown = (): string => group('translate(0 2)', coil()) + group('translate(0 -14)', crown())
-export const sparkles = (r: number): string => puffs([[0, -r, 4], [r * 0.9, -r * 0.3, 3], [-r * 0.9, -r * 0.3, 3]])

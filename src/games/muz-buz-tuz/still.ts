@@ -26,7 +26,7 @@ export function still(b: Body, joins: readonly Thing[], o: { marks?: boolean; br
   const k = footing(b), ons = joins.filter(j => JOINS[j].on), worn = ons.map(j => JOINS[j].on!(b, !!o.marks))
   const mood = o.brow ? 'grumpy' : o.mood !== undefined ? o.mood : moodOf(joins)
   const doze = joins.includes('ay') ? 'rotate(8)' : ''
-  let art = `<g transform="${doze}">${worn.map(w => w.back ?? '').join('')}${b.draw(mood, o.pose ?? 'idle')}${worn.map(w => w.front).join('')}${o.brow ? put(b.face.x, b.face.y - 20 * b.face.s, browArt(), `scale(${(b.face.s * 0.62).toFixed(2)})`) : ''}</g>`
+  let art = `<g transform="${doze}">${worn.map(w => w.back ?? '').join('')}${b.draw(mood, o.pose ?? 'idle')}${worn.map(w => w.front).join('')}${o.brow ? put(b.face.x, b.face.y - 37 * b.face.s, browArt(), `scale(${(b.face.s * 0.62).toFixed(2)})`) : ''}</g>`
   for (const j of joins) {
     const u = JOINS[j].under
     if (!u) continue

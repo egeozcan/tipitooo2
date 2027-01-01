@@ -16,6 +16,8 @@ export interface Lump {
   served: Set<number>
   /** How much of it the rolling pin has left, 0…1. */
   rest: number
+  /** Has it made a wish come true since it was shaped? A fresh object for every shape, so that it can still be asked when the pin is through. */
+  luck: { lucky: boolean }
 }
 interface Hold {
   lump: Lump
@@ -32,10 +34,13 @@ export type Release = { lump: Lump; kind: 'tap' | 'shape' | 'turn' }
 const STEP = 45
 /** The wheel of dough: shapes, drawing and the finger on it. Who rides on it, and when it turns, is decided by `Show`. */
 export class Wheel {
-  readonly lumps: Lump[] = Array.from({ length: 8 }, (_, i) => ({ i, d: 0, v: 0, shape: null, ridden: false, served: new Set<number>(), rest: 1 }))
+  readonly lumps: Lump[] = Array.from({ length: 8 }, (_, i) => ({ i, d: 0, v: 0, shape: null, ridden: false, served: new Set<number>(), rest: 1, luck: { lucky: false } }))
   /** Degrees; the button of lump i is at `rot + 45 i`. */
   rot = -STEP + 2
   hold: Hold | null = null
+  /** Degrees it has turned in the last frame. */
+  turned = 0
+  private before = this.rot
   /** 0 raw … 1 golden. */
   baked = 0
   /** Shown instead of the real dough while the wheel is taken out of its place, 0…1. */
@@ -63,12 +68,25 @@ export class Wheel {
     for (const l of this.lumps) if (Math.abs(l.d) > 0.5) h += profile(turnTo(this.angle(l), deg), l.d)
     return h
   }
+  /** How much higher than on a smooth wheel the dough is, straight above or below its rim at `x`. */
+  risen(x: number): number {
+    const { hub, R } = this.l, dx = x - hub.x, rest = Math.sqrt(R ** 2 - dx ** 2), depth = (up: number) => Math.hypot(dx, up) - R - this.height(Math.atan2(dx, up) / (Math.PI / 180))
+    let up = rest + 150, out = depth(up)
+    while (up > rest - 90) {
+      const next = depth(up - 8)
+      if (next <= 0) return up - (8 * out) / (out - next) - rest
+      up -= 8; out = next
+    }
+    return -90
+  }
   /** The button that a touch at this angle takes. */
   nearest(deg: number): Lump { return this.lumps.reduce((a, b) => (Math.abs(turnTo(this.angle(b), deg)) < Math.abs(turnTo(this.angle(a), deg)) ? b : a)) }
   knob(l: Lump): Pt { return onWheel(this.l, this.angle(l), this.l.R + l.d - 27) }
   get shapes(): (Shape | null)[] { return this.lumps.map(l => l.shape) }
 
-  /** Is this point on the dough, or close enough to it for a small finger? */
+  /** Is this point on the dough itself, or at most `near` outside? */
+  inside(p: Pt, near = 4): boolean { return radiusOf(this.l, p) < this.l.R + this.height(angleOf(this.l, p)) + near }
+  /** Close enough to the dough for a small finger. */
   owns(p: Pt): boolean { return radiusOf(this.l, p) < this.l.R + Math.max(0, this.height(angleOf(this.l, p))) + 60 }
   grab(p: Pt): Lump {
     const a = angleOf(this.l, p), lump = this.nearest(a), now = this.g.clock.now
@@ -100,7 +118,7 @@ export class Wheel {
   private swing = 0
   /** Still swinging back after a pull. */
   get swinging(): boolean { return Math.abs(this.swing) > 0.3 }
-  shape(l: Lump, s: Shape | null): void { l.shape = s; l.ridden = false; l.rest = 1; l.served.clear() }
+  shape(l: Lump, s: Shape | null): void { l.shape = s; l.ridden = false; l.rest = 1; l.luck = { lucky: false }; l.served.clear() }
   poke(l: Lump, amount = 1): void { this.pokes[l.i] = amount; l.v += amount * 160 }
 
   tick(dt: number): void {
@@ -120,6 +138,7 @@ export class Wheel {
         for (let n = 0; n < 2; n++) { l.v += ((goal - l.d) * 420 - l.v * 15) * (dt / 2); l.d += l.v * (dt / 2) }
       }
     }
+    this.turned = this.rot - this.before; this.before = this.rot
     this.draw(dt)
   }
   private draw(dt: number): void {
@@ -130,7 +149,7 @@ export class Wheel {
     this.edge.setAttribute('d', d); this.shade.setAttribute('d', d)
     const inner = rimPath(R - 11, h)
     this.rim.setAttribute('d', inner); this.gold.setAttribute('d', inner)
-    this.gold.setAttribute('opacity', String(this.baked))
+    this.gold.setAttribute('opacity', String(this.baked)); this.spin.querySelector('.crumb')?.setAttribute('opacity', String(this.baked))
     if (this.swirlFor !== R) { this.swirlFor = R; setMarkup(this.spin, wheelFace(R)) }
     this.spin.setAttribute('transform', `rotate(${this.rot.toFixed(2)})`)
     this.lumps.forEach((lump, i) => {
@@ -139,11 +158,13 @@ export class Wheel {
       this.knobs[i].setAttribute('transform', `rotate(${this.angle(lump).toFixed(2)}) translate(0 ${(-R - lump.d + 27).toFixed(1)}) scale(${k.toFixed(3)})`)
     })
   }
+  /** Into another layer, for the flight to the hook. */
+  moveTo(layer: Element): void { layer.append(this.root) }
   set visible(v: boolean) { this.root.style.display = v ? '' : 'none' }
 }
 const wheelFace = (R: number): string => {
   let specks = ''
   for (let i = 0; i < 26; i++) { const a = i * 137.5, r = R * (0.2 + 0.68 * Math.sqrt(i / 26)); specks += `<ellipse cx="${(Math.cos(a) * r).toFixed(0)}" cy="${(Math.sin(a) * r).toFixed(0)}" rx="5" ry="3" fill="#FFF7E6" opacity=".8" transform="rotate(${i * 40} ${(Math.cos(a) * r).toFixed(0)} ${(Math.sin(a) * r).toFixed(0)})"/>` }
-  return `<circle r="${R * 0.84}" fill="${lighten(K.dough, 0.25)}"/><path d="${swirlPath(R * 0.76)}" fill="none" stroke="#C93030" stroke-width="${R * 0.105}" stroke-linecap="round" transform="translate(0 4)" opacity=".35"/><path d="${swirlPath(R * 0.76)}" fill="none" stroke="${K.red}" stroke-width="${R * 0.1}" stroke-linecap="round"/>${specks}` +
+  return `<circle r="${R * 0.84}" fill="${lighten(K.dough, 0.25)}"/><circle class="crumb" r="${R * 0.84}" fill="#F5C36E" opacity="0"/><path d="${swirlPath(R * 0.76)}" fill="none" stroke="#C93030" stroke-width="${R * 0.105}" stroke-linecap="round" transform="translate(0 4)" opacity=".35"/><path d="${swirlPath(R * 0.76)}" fill="none" stroke="${K.red}" stroke-width="${R * 0.1}" stroke-linecap="round"/>${specks}` +
     cut.circle(0, 0, R * 0.09, K.brass, { sh: 3 })
 }

@@ -50,20 +50,28 @@ export function shop(g: Game): string {
   const awning = range(n * 2 + 1).map(i => { const x = cx + (i - n - 0.5) * step, h = land ? 42 : 62; return cut.path(`M${x} ${awningY}H${x + step}V${awningY + h}A${step / 2} ${step * 0.36} 0 0 1 ${x} ${awningY + h}Z`, i % 2 ? P.mint : P.cream, { sh: 4 }) }).join('')
   const sill = cut.rect(cx - half - 46, l.sill, half * 2 + 92, 20, 8, P.wood, { sh: 7 }) + rect(cx - half - 40, l.sill + 3, half * 2 + 80, 5, '#9a6650', 2.5)
   const lamps = land ? lamp(-96, 96, 400) + lamp(1096, 96, 400) : ''
-  return wall + sides + nightWindow(l, cx, half, top) + tiles + sill + lamps + awning + counterFront(l, g, back, front)
+  return wall + sides + nightWindow(l, cx, half, top) + tiles + sill + lamps + awning + counterFront(g, back, front)
 }
-/** Marble slab with flour on it, and the chocolate brown front with its mint panels. */
-function counterFront(l: Layout, g: Game, back: number, front: number): string {
+/** What lies in the display case under the counter: a macaron, a cupcake, a ring, a roll. Dimmed, because nobody can have it. */
+function treat(kind: number, x: number, y: number): string {
+  const a = '#e3ab98', b = '#f0cdb6', c = '#c98474', s = { sh: 3 }, at = (art: string) => `<g transform="translate(${x} ${y})">${art}</g>`
+  if (kind === 0) return at(cut.path('M-28 -26C-28 -46 28 -46 28 -26Z', a, s) + rect(-30, -26, 60, 10, b, 5) + cut.path('M-28 -16H28C28 2 -28 2 -28 -16Z', a, s))
+  if (kind === 1) return at(cut.path('M-20 0L-27 -28H27L20 0Z', c, s) + line('M-10 -4L-13 -24M10 -4L13 -24M0 -4V-24', a, 4) + cut.path('M-31 -28C-36 -44 -18 -48 -14 -52C-10 -66 10 -66 14 -52C18 -48 36 -44 31 -28Z', b, s) + dot(0, -66, 8, P.cherry2, 'opacity=".8"'))
+  if (kind === 2) return at(cut.circle(0, -28, 28, a, s) + dot(0, -28, 23, b) + dot(0, -28, 9, '#7d4c3f') + [[-14, -36], [4, -45], [15, -30], [8, -13], [-12, -17]].map(([u, v]) => dot(u, v, 3.4, c)).join(''))
+  return at(cut.circle(0, -27, 27, c, s) + line('M0 -26C-8 -34 12 -40 13 -25C14 -10 -16 -8 -17 -27C-17 -46 20 -48 24 -28', b, 7))
+}
+/** Marble slab with flour on it, and below it the glass front of the display case. */
+function counterFront(g: Game, back: number, front: number): string {
   const cx = g.W / 2, panelW = 218, low = front + 46
   const panels = range(13).map(i => {
     const x = cx + (i - 6) * (panelW + 22) - panelW / 2
-    return cut.rect(x, low, panelW, 400, 24, P.choco2, { sh: 0 }) + rect(x + 14, low + 14, panelW - 28, 372, '#845441', 16) +
-      `<path d="${heart(34)}" transform="translate(${x + panelW / 2} ${low + 96})" fill="${P.choco2}"/>` + line(`M${x + 46} ${low + 176}Q${x + panelW / 2} ${low + 210} ${x + panelW - 46} ${low + 176}`, P.choco2, 9)
+    return cut.rect(x, low, panelW, 268, 24, P.choco2, { sh: 0 }) + rect(x + 13, low + 13, panelW - 26, 242, '#6c4032', 16) +
+      [0, 1].map(row => range(3).map(j => treat((i * 2 + j + row * 3) % 4, x + 48 + j * 61, low + 112 + row * 116)).join('') + rect(x + 13, low + 112 + row * 116, panelW - 26, 9, '#946050')).join('') +
+      `<path d="M${x + 30} ${low + 13}H${x + 92}L${x + 29} ${low + 190}H${x + 13}V${low + 62}Z" fill="#fff" opacity=".09"/>`
   }).join('')
   const lace = range(42).map(i => `<path d="M${cx - 1176 + i * 56} ${front + 12}h56a28 24 0 0 1 -56 0Z" fill="${i % 2 ? P.cream : '#fbe3dc'}"/>`).join('')
   const flour = [[-460, 0.5, 120], [-250, 0.2, 90], [-60, 0.62, 150], [190, 0.26, 110], [380, 0.6, 130], [-640, 0.5, 110], [640, 0.4, 130]].map(([x, t, w]) => `<ellipse cx="${cx + x}" cy="${back + (front - back) * t}" rx="${w}" ry="${w * 0.15}" fill="${P.flour}"/>`).join('')
   const specks = range(34).map(i => dot(cx - 700 + ((i * 211) % 1400), back + 14 + ((i * 47) % (front - back - 26)), 2 + (i % 3), '#fff')).join('')
-  void l
   return rect(WIDE.x, front, WIDE.w, 1200, P.chocolate) + panels + lace + cut.rect(WIDE.x, back, WIDE.w, front - back + 14, 0, P.marble2, { sh: 9 }) + rect(WIDE.x, back + 6, WIDE.w, front - back - 8, P.marble) +
     line(`M${cx - 520} ${front - 20}Q${cx - 430} ${front - 50} ${cx - 340} ${front - 18}M${cx + 250} ${back + 26}Q${cx + 330} ${back + 44} ${cx + 420} ${back + 20}M${cx - 820} ${back + 40}Q${cx - 760} ${back + 20} ${cx - 660} ${back + 34}M${cx + 620} ${front - 30}Q${cx + 700} ${front - 48} ${cx + 800} ${front - 24}`, P.marble2, 5) + flour + specks
 }
@@ -82,5 +90,13 @@ export function hall(g: Game, golden: boolean): string {
   }
   return rect(WIDE.x, -700, WIDE.w, 2600, `url(#${ID}-hall)`) + dot(cx, moonY, land ? 310 : 360, '#fff3c9', 'opacity=".09"') + dot(cx, moonY, land ? 258 : 306, '#fff3c9', 'opacity=".12"') + dot(cx, moonY, land ? 212 : 258, golden ? P.gold2 : '#ffe9b0') +
     dot(cx - 92, moonY - 84, 30, '#f8da92') + dot(cx + 108, moonY + 42, 22, '#f8da92') + dot(cx + 62, moonY - 122, 15, '#f8da92') + stars + roofs + string(y0 + 64, 44, 0) + string(y0 + (land ? 16 : 30), 30, 2) +
-    range(9).map(i => `<ellipse cx="${cx - 880 + i * 220}" cy="${land ? 712 : 1010}" rx="190" ry="${land ? 64 : 90}" fill="${golden ? '#ffe7a6' : '#fdf3f7'}"/>`).join('') + rect(WIDE.x, land ? 716 : 1016, WIDE.w, 900, golden ? '#ffe7a6' : '#fdf3f7')
+    range(9).map(i => `<ellipse cx="${cx - 880 + i * 220}" cy="${land ? 712 : 1010}" rx="190" ry="${land ? 64 : 90}" fill="${golden ? '#ffe7a6' : '#fdf3f7'}"/>`).join('') + rect(WIDE.x, land ? 716 : 1016, WIDE.w, 900, golden ? '#ffe7a6' : '#fdf3f7') + (land ? '' : party(cx, golden))
+}
+/** Candles and macarons in the sugar, where a tall screen has room for them. */
+function party(cx: number, golden: boolean): string {
+  const shade = golden ? '#f5d27c' : '#eadcec', colors = ['#ff9fb9', '#a6e3c8', '#c3b2ec', P.gold2]
+  const candle = (x: number, y: number, h: number, c: string) => `<g transform="translate(${x} ${y})"><ellipse rx="34" ry="9" fill="${shade}"/>${dot(0, -h - 26, 46, '#ffe08a', 'opacity=".28"')}${cut.rect(-13, -h, 26, h, 8, c, { sh: 3 })}${line(`M-8 -${h - 18}L8 -${h - 8}M-8 -${h - 42}L8 -${h - 32}`, '#fff', 5, 'opacity=".7"')}<path d="M0 -${h + 46}C14 -${h + 26} 12 -${h + 6} 0 -${h + 6}S-14 -${h + 26} 0 -${h + 46}Z" fill="#ffb02e"/><path d="M0 -${h + 28}C6 -${h + 18} 6 -${h + 9} 0 -${h + 9}S-6 -${h + 18} 0 -${h + 28}Z" fill="#fff3c9"/></g>`
+  const macaron = (x: number, y: number, c: string, turn: number) => `<g transform="translate(${x} ${y})"><ellipse cy="2" rx="46" ry="10" fill="${shade}"/><g transform="rotate(${turn})">${cut.path('M-36 -32C-36 -60 36 -60 36 -32Z', c, { sh: 3 })}${rect(-39, -34, 78, 13, '#fffaf0', 6)}${cut.path('M-36 -21H36C36 4 -36 4 -36 -21Z', c, { sh: 3 })}${line('M-20 -44Q-8 -51 6 -50', '#fff', 5, 'opacity=".7"')}</g></g>`
+  return candle(cx - 262, 1012, 78, colors[0]) + candle(cx + 268, 1020, 92, colors[1]) + candle(cx - 196, 1046, 52, colors[3]) +
+    macaron(cx + 184, 1058, colors[2], -7) + macaron(cx - 292, 1104, colors[1], 8) + macaron(cx - 46, 1100, colors[0], 4) + candle(cx + 92, 1126, 60, colors[2]) + macaron(cx + 262, 1130, colors[3], 10)
 }

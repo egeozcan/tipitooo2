@@ -17,6 +17,7 @@ export default defineGame(async g => {
   g.background(scenery)
   const shop = new Shop(g), { nest } = shop
   g.music(BRUSHES)
+  ;(window as unknown as { shop: Shop }).shop = shop // DEBUG
 
   // Dede comes back with the hair he left with, and his last portrait hangs on the wall.
   if (memory.style) {

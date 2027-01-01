@@ -21,10 +21,10 @@ export const cologneArt = (): string => `${cut.path('M-8 -36C-34 -60 -56 -48 -52
 
 /** The golden frame, 150 × 160, around whatever `inside` draws. Hangs on a nail. */
 export const frameArt = (inside = ''): string => `<path d="M-46 -74L0 -104L46 -74" stroke="${darken(P.tile, 0.4)}" stroke-width="5" fill="none"/><circle cy="-104" r="6" fill="${P.chrome}"/>
-  ${cut.rect(-64, -69, 128, 138, 6, '#CFE9EE', { sh: 8 })}${inside}${frameRim(1)}`
-/** Just the gold, so that it can also be held around Dede. */
-export const frameRim = (k: number): string => {
-  const w = 75 * k, h = 80 * k, t = 17 * k, knob = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="${13 * k}" fill="${P.goldLight}"/><circle cx="${x}" cy="${y}" r="${6 * k}" fill="${P.goldDark}"/>`
+  ${cut.rect(-64, -69, 128, 138, 6, '#CFE9EE', { sh: 8 })}${inside}${frameRim()}`
+/** Just the gold, `t` wide; thinner when it is held around the whole of Dede. */
+export const frameRim = (t = 17): string => {
+  const w = 75, h = 80, k = t / 17, knob = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="${13 * k}" fill="${P.goldLight}"/><circle cx="${x}" cy="${y}" r="${6 * k}" fill="${P.goldDark}"/>`
   const ring = (a: number, b: number, c: number, d: number) => `M${-a} ${-b}H${a}V${b}H${-a}ZM${-c} ${-d}V${d}H${c}V${-d}Z`
   return `<path d="${ring(w, h, w - t, h - t)}" fill="${C.ink}" opacity=".16" transform="translate(${3 * k} ${7 * k})"/><path d="${ring(w, h, w - t, h - t)}" fill="${P.gold}"/><path d="${ring(w - t * 0.3, h - t * 0.3, w - t * 0.62, h - t * 0.62)}" fill="${P.goldLight}"/><path d="${ring(w - t * 0.84, h - t * 0.84, w - t, h - t)}" fill="${P.goldDark}"/>
     ${[[-w, -h], [w, -h], [-w, h], [w, h]].map(([x, y]) => knob(x + Math.sign(-x) * t * 0.5, y + Math.sign(-y) * t * 0.5)).join('')}`

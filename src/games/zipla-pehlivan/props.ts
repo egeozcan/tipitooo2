@@ -37,7 +37,7 @@ export function bakedWheel(shapes: readonly (Shape | null)[], r: number): string
 
 const socket = (x: number, y: number, r: number) =>
   `<g class="bulb" transform="translate(${x} ${y})"><circle r="${r * 1.32}" fill="#4A3558"/><circle class="glass" r="${r}" fill="#8C86A8"/><path d="M${-r * 0.5} ${-r * 0.1}Q${-r * 0.42} ${-r * 0.56} ${r * 0.06} ${-r * 0.58}" fill="none" stroke="#fff" stroke-width="${r * 0.24}" stroke-linecap="round" opacity=".8"/></g>`
-export const halo = (r: number): string => `<path d="${star(r, 14, 0.8)}" fill="${K.bulb}" opacity=".5"/><circle r="${r * 0.7}" fill="#FFF0B8" opacity=".75"/>`
+export const halo = (r: number): string => `<path d="${star(r, 14, 0.8)}" fill="#FFE182" opacity=".75"/><circle r="${r * 0.72}" fill="#FFF6CF" opacity=".85"/>`
 
 /** Hangs from 0,0, the knot of its rope; the lower rim is at y = 88. */
 export const bellArt = (): string =>
@@ -127,13 +127,13 @@ export function saziyeFace(m: SaziyeMood): string {
 }
 /** Bust for the ticket window, chin at about y = 20, bun up to −78; the counter covers her from y = 62. */
 export const saziyeArt = (): string =>
-  cut.path('M-52 76C-54 46 -34 34 0 34C34 34 54 46 52 76Z', '#7E4FA8', { sh: 4 }) + [[-30, 58], [0, 66], [32, 58], [-12, 48], [16, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#C9A3E8"/>`).join('') +
+  cut.path('M-52 60C-52 42 -34 34 0 34C34 34 52 42 52 60Z', '#7E4FA8', { sh: 4 }) + [[-32, 52], [32, 53], [-12, 46], [16, 47]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#C9A3E8"/>`).join('') +
   `<g class="head"><g class="bun">${cut.path(blob(30, 24, 7, 0.06, 2), '#E8722C', { sh: 4, attrs: 'transform="translate(0 -44)"' })}${cut.path(blob(24, 19, 7, 0.06, 3), '#F28A3C', { sh: 3, attrs: 'transform="translate(2 -66)"' })}${cut.path(blob(16, 13, 7, 0.05, 4), '#E8722C', { sh: 2, attrs: 'transform="translate(-1 -84)"' })}<path d="M-14 -46Q0 -36 16 -48M-10 -68Q2 -60 14 -70" fill="none" stroke="#FFC08A" stroke-width="4" stroke-linecap="round"/><g class="curl"></g></g>` +
   cut.path('M-44 4C-48 -40 48 -40 44 4C50 14 44 24 38 22C40 -6 20 -18 0 -18C-20 -18 -40 -6 -38 22C-44 24 -50 14 -44 4Z', '#E8722C', { sh: 0 }) +
   cut.path('M-38 -4C-38 -30 38 -30 38 -4C38 24 22 38 0 38C-22 38 -38 24 -38 -4Z', '#FBD3B4', { sh: 4 }) +
   `<path d="M-38 -8C-34 -28 -14 -32 0 -24C14 -32 34 -28 38 -8C24 -20 8 -20 0 -18C-8 -20 -24 -20 -38 -8Z" fill="#F28A3C"/><ellipse cx="-27" cy="12" rx="8" ry="5.500" fill="${C.pink}" opacity=".75"/><ellipse cx="27" cy="12" rx="8" ry="5.500" fill="${C.pink}" opacity=".75"/><circle cx="18" cy="21" r="2.600" fill="#7A3B2A"/>` +
   `<circle cx="-40" cy="22" r="6" fill="${K.bulb}"/><circle cx="40" cy="22" r="6" fill="${K.bulb}"/><g class="face">${saziyeFace('poker')}</g></g>` +
-  `<g class="tickets">${[[-34, 46, -38], [-20, 57, -22], [0, 62, 0], [20, 57, 22], [34, 46, 38]].map(([x, y, r], i) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-9" y="-6" width="18" height="12" rx="2.500" fill="${i % 2 ? K.umbrella : K.bulb}"/><path d="M0 -4V4" stroke="#fff" stroke-width="2" stroke-dasharray="2 2"/></g>`).join('')}</g>`
+  `<g class="tickets">${[[-35, 42, -38], [-20, 50, -20], [0, 53, 0], [20, 50, 20], [35, 42, 38]].map(([x, y, r], i) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-9" y="-6" width="18" height="12" rx="2.500" fill="${i % 2 ? K.umbrella : K.bulb}"/><path d="M0 -4V4" stroke="#fff" stroke-width="2" stroke-dasharray="2 2"/></g>`).join('')}</g>`
 /** The curl that springs out of her bun, drawn to a length of 0…1. */
 export function curlArt(len: number): string {
   const pts: [number, number][] = []

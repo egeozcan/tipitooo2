@@ -95,12 +95,16 @@ export function holes(f: Field): Hole[] {
   const big = Math.max(0, ...out.map(h => h.cells))
   return out.filter(h => h.cells > big * 0.12)
 }
-/** Two holes a face could look through. */
+/** The best two holes for a face to look through: side by side, alike, and as large as possible. */
 export function glasses(hs: Hole[]): [Hole, Hole] | null {
-  const small = hs.filter(h => h.w < 230 && h.h < 230)
-  if (small.length !== 2) return null
-  const [a, b] = small.sort((p, q) => p.x - q.x), d = b.x - a.x
-  return d >= 70 && d <= 260 && Math.abs(a.y - b.y) <= 60 ? [a, b] : null
+  const small = hs.filter(h => h.w < 230 && h.h < 230).sort((p, q) => p.x - q.x)
+  let best: [Hole, Hole] | null = null, score = 0
+  for (const [i, a] of small.entries()) for (const b of small.slice(i + 1)) {
+    const d = b.x - a.x, little = Math.min(a.cells, b.cells), alike = little / Math.max(a.cells, b.cells)
+    if (d < 70 || d > 260 || Math.abs(a.y - b.y) > 60 || alike < 0.35 || little * alike <= score) continue
+    best = [a, b]; score = little * alike
+  }
+  return best
 }
 /**
  * The largest ring, as the circle that fits into it. Marks inside are ignored: a ring with two dots and

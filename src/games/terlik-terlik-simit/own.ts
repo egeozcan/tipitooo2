@@ -4,7 +4,7 @@ import { L } from './lines'
 import type { Saved } from './memory'
 import { Rope } from './props'
 import { handMade } from './rules'
-import { addCat, CAT_CELL, flood, layOwn, makeWay, Show, travel } from './show'
+import { addCat, CAT_CELL, flood, layOwn, liftCat, makeWay, Show, travel } from './show'
 import type { Scene, World } from './world'
 
 /** Painted stretches before the rope comes down; stretches before Tipi says what it is for. */
@@ -68,7 +68,7 @@ export class OwnRoad implements Scene {
 
   private marks(n: number): Saved[] { return Array.from({ length: WET }, (_, i) => (i < n ? this.w.street.at(this.base + OLD + i).mark ?? null : null)) }
   private async paint(cells: number): Promise<void> {
-    const { w } = this, { g, street } = w, from = this.base + OLD
+    const { w } = this, { g } = w, from = this.base + OLD
     this.painting = true
     const show = (this.show = new Show(g)), marks = this.marks(cells)
     w.letGo(); w.barrier.open(); w.street.mood('joy', 2, true); g.sfx('splash', { vol: 0.7 })
@@ -105,7 +105,8 @@ export class OwnRoad implements Scene {
     const { w } = this, n = w.roller.done, painting = this.painting
     this.over = true
     w.letGo(); w.roller.settle(); w.roller.parked = true; w.roller.steam(14, 220); w.roller.jolt(18)
-    w.street.mood('wow', 1.6)
+    w.street.mood('wow', 1.6); w.barrier.open()
+    for (const c of w.cats) liftCat(w, c)
     void this.rope?.away().then(() => { w.rope = null })
     this.show.skip()
     if (n > 0 && !painting) { await w.g.wait(0.25); this.painting = false; await this.paint(n) } else await w.g.wait(0.6)

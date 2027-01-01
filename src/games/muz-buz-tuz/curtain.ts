@@ -14,14 +14,17 @@ import { ZUHTU } from './zuhtu'
 export interface Poster { star: Thing | null; joins: Thing[]; wearer: 'pile' | 'zuhtu' | Who }
 
 const SHEETS = [C.lemon, '#FFB9A3', C.mint, '#BFE3F7', '#E3CCF7'] as const
+/** The theatre's own pelmet, printed along the top of every sheet. */
+const SWAG = fill('M-84 -104H84V-82Q70 -66 56 -82Q42 -66 28 -82Q14 -66 0 -82Q-14 -66 -28 -82Q-42 -66 -56 -82Q-70 -66 -84 -82Z', P.velvet) + line('M-84 -82Q-70 -66 -56 -82Q-42 -66 -28 -82Q-14 -66 0 -82Q14 -66 28 -82Q42 -66 56 -82Q70 -66 84 -82', P.gold, 5)
 /** One sheet, 190 × 230 around 0,0. */
 export function posterArt(p: Poster, sheet = 0): string {
   const tint = SHEETS[sheet % SHEETS.length], clip = `muz-buz-tuz-sheet${sheet}`, body: Body | null = p.wearer === 'zuhtu' ? ZUHTU : p.wearer === 'pile' ? null : GUESTS[p.wearer]
   let rays = ''
   for (let i = 0; i < 16; i += 2) { const a = (i / 16) * Math.PI * 2; rays += `M0 20L${(Math.cos(a) * 230).toFixed(0)} ${(20 + Math.sin(a) * 230).toFixed(0)}L${(Math.cos(a + 0.39) * 230).toFixed(0)} ${(20 + Math.sin(a + 0.39) * 230).toFixed(0)}Z` }
-  const pile = p.star && THINGS[p.star] ? put(body ? -18 : 0, 6, pileArt({ star: p.star, joins: p.joins }, body ? 124 : 150, 172, { brow: p.wearer === 'pile' })) : ''
-  const who = body ? put(pile ? 52 : 0, pile ? 46 : 8, framed(body, [], pile ? 84 : 150, pile ? 104 : 172, { brow: true })) : ''
-  return cut.rect(-95, -115, 190, 230, 8, P.paper, { sh: 5 }) + `<clipPath id="${clip}"><rect x="-84" y="-104" width="168" height="208" rx="5"/></clipPath><g clip-path="url(#${clip})"><rect x="-84" y="-104" width="168" height="208" fill="${tint}"/>${fill(rays, lighten(tint, 0.4))}${oval(0, 104, 120, 26, darken(tint, 0.16))}${pile}${who}</g>` +
+  const pile = p.star && THINGS[p.star] ? put(body ? 20 : 0, 8, pileArt({ star: p.star, joins: p.joins }, body ? 132 : 152, 168, { brow: p.wearer === 'pile' })) : ''
+  // on the left, because elephant and foal look to the right
+  const who = body ? put(pile ? -44 : 0, pile ? 36 : 8, framed(body, [], pile ? 98 : 150, pile ? 124 : 168, { brow: true })) : ''
+  return cut.rect(-95, -115, 190, 230, 8, P.paper, { sh: 5 }) + `<clipPath id="${clip}"><rect x="-84" y="-104" width="168" height="208" rx="5"/></clipPath><g clip-path="url(#${clip})"><rect x="-84" y="-104" width="168" height="208" fill="${tint}"/>${fill(rays, lighten(tint, 0.4))}${oval(0, 106, 124, 30, darken(tint, 0.16))}${SWAG}${pile}${who}</g>` +
     [[-84, -104], [84, -104]].map(([x, y]) => put(x, y, fill('M-13 -5L13 -5L10 6L-10 6Z', '#fff', 'opacity=".75"'), `rotate(${x > 0 ? 42 : -42})`)).join('')
 }
 const brush = (): string => put(0, 0, cut.rect(-9, -4, 18, 128, 9, P.woodDark, { sh: 4 }) + cut.rect(-44, -26, 88, 30, 8, C.tomato, { sh: 4 }) + cut.path('M-42 -26H42L36 -62Q0 -74 -36 -62Z', P.smoke, { sh: 3 }) + line('M-22 -34V-58M0 -34V-62M22 -34V-58', P.woodLight, 5))
@@ -46,7 +49,7 @@ export class Curtain {
   private l!: Lay
   /** 0 is closed, 1 is out of sight. */
   private up = 1
-  constructor(private g: Game, parent: Sprite, private snd: Sound, private onTouch: () => void, private onPoster: (p: Poster, s: Sprite) => void) {
+  constructor(private g: Game, parent: Sprite, private snd: Sound, private onTouch: () => void, private onPoster: (p: Poster) => void) {
     this.sheet = g.add('', { parent })
     g.tap(this.sheet, () => this.onTouch())
   }
@@ -73,7 +76,7 @@ export class Curtain {
   private stick(data: Poster, today: boolean, sheet: number): Sprite {
     const sprite = this.g.add(posterArt(data, sheet), { parent: this.sheet }), p = { sprite, data, today }
     this.posters.push(p); this.put(p)
-    this.g.tap(sprite, () => { this.onTouch(); this.onPoster(data, sprite) })
+    this.g.tap(sprite, () => { this.onTouch(); void sprite.pop(1.14); void sprite.wobble(today ? 7 : 12); this.onPoster(data) })
     return sprite
   }
   /** Slap: a wet brush, and today's poster is up. */

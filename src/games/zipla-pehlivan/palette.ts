@@ -14,12 +14,12 @@ export const SKIES = ['#FFC79E', '#FFAE8A', '#F58A7A', '#8E5A86', '#33265A'] as 
 export function evening(t: number): Record<string, string> {
   const i = Math.min(SKIES.length - 2, Math.floor(t)), sky = mix(SKIES[i], SKIES[i + 1], t - i), late = t / (SKIES.length - 1)
   return {
-    '--sky': sky,
-    '--glow': mix(sky, '#FFE9C0', 0.55 - late * 0.35),
-    '--far': mix(sky, '#9A4F78', 0.22 + late * 0.1),
-    '--mid': mix(sky, '#6B3566', 0.42 + late * 0.06),
-    '--ground': mix(sky, '#4A2A55', 0.62),
-    '--ground2': darken(mix(sky, '#4A2A55', 0.62), 0.22),
-    '--stars': String(Math.max(0, late * 2 - 1)),
+    '--zp-sky': sky,
+    '--zp-glow': mix(sky, '#FFE9C0', 0.55 - late * 0.35),
+    '--zp-far': mix(sky, '#9A4F78', 0.22 + late * 0.1),
+    '--zp-mid': mix(sky, '#6B3566', 0.42 + late * 0.06),
+    '--zp-ground': mix(sky, '#4A2A55', 0.62),
+    '--zp-ground2': darken(mix(sky, '#4A2A55', 0.62), 0.22),
+    '--zp-stars': String(Math.max(0, late * 2 - 1)),
   }
 }

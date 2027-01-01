@@ -12,7 +12,7 @@ const glove = (x: number, y: number, rot = 0): string =>
 const wand = (x: number, y: number, rot: number): string =>
   put(x, y, cut.line([[0, 24], [0, -50]], P.woodLight, 8, { sh: 2 }) + cut.ellipse(0, -54, 8.5, 12, C.tomato, { sh: 0 }) + oval(-2, -58, 2.500, 4, lighten(C.tomato, 0.5)), `rotate(${rot})`)
 
-const hat = (): string =>
+export const hatArt = (): string =>
   cut.path('M-31 -2L-39 -70Q0 -84 39 -70L31 -2Z', C.ink) + fill('M12 -76Q28 -75 39 -70L31 -2H14Z', darken(C.ink, 0.5), 'opacity=".55"') + fill('M-39 -70Q0 -84 39 -70Q0 -58 -39 -70Z', lighten(C.ink, 0.14)) +
   fill('M-33 -20Q0 -12 33 -20L31 -2H-31Z', C.tomato) + fill(star(12), P.gold, 'transform="translate(0 -12)"') + cut.ellipse(0, 0, 54, 11, C.ink, { sh: 4 }) + oval(0, -3, 32, 5.500, darken(C.ink, 0.4))
 
@@ -42,7 +42,7 @@ const FACES: Record<Pose, { mood: Mood; look: [number, number] }> = {
 function draw(mood: Mood | null, pose: Pose): string {
   const f = FACES[pose], up = pose === 'shocked', proud = pose === 'proud', magic = pose === 'magic'
   const face0 = put(0, -196, head(mood ?? f.mood, f.look), (proud ? 'rotate(-9) ' : up ? 'translate(0 -6) ' : '') + 'scale(1.34)')
-  const top = put(proud ? -10 : 0, up ? -258 : -250, `<g class="hat">${hat()}</g>`, (proud ? 'rotate(-11) ' : '') + 'scale(1.26)')
+  const top = put(proud ? -10 : 0, up ? -258 : -250, `<g class="hat">${hatArt()}</g>`, (proud ? 'rotate(-11) ' : '') + 'scale(1.26)')
   return shoes() + (up ? wing(-1) + wing(1) : '') + capeBody() + starry(STARS) + collar() + face0 + top +
     (up ? '' : magic ? wand(104, -214, 24) + sleeve('M26 -140C54 -140 78 -158 96 -188L112 -176C100 -140 70 -106 34 -98Z') + glove(102, -186, 30)
       : proud ? sleeve('M34 -138C58 -128 64 -104 40 -94L6 -104L8 -122Z') + glove(2, -112, -70) + wand(-76, -92, -28) + sleeve('M-28 -140C-54 -130 -72 -112 -82 -92L-64 -78C-50 -84 -34 -92 -24 -104Z') + glove(-74, -84, -30)

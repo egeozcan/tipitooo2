@@ -67,7 +67,11 @@ function pelmet(l: Lay, v: Rect): string {
   }
   return fill(shade, C.ink, 'opacity=".16" transform="translate(4 34)"') + back + front
 }
-export const scenery = (g: Game, l: Lay): string => cloth(l) + boards(l) + walls(l) + drapes(l) + apron(l) + pelmet(l, g.view)
+/** Upright there is no room beside Zühtü: the side stage is a small balcony above him. */
+const balcony = ({ x, y, w }: { x: number; y: number; w: number }): string =>
+  cut.path(`M${x - w / 2 + 6} ${y}H${x + w / 2 - 6}L${x + w / 2 - 22} ${y + 40}Q${x} ${y + 54} ${x - w / 2 + 22} ${y + 40}Z`, C.tomato, { sh: 8 }) + [-48, 0, 48].map(d => fill(star(8), P.goldLight, `transform="translate(${x + d} ${y + 24})"`)).join('') + cut.rect(x - w / 2 - 6, y - 7, w + 12, 16, 8, P.gold, { sh: 3 })
+
+export const scenery = (g: Game, l: Lay): string => cloth(l) + boards(l) + walls(l) + drapes(l) + (l.portrait ? balcony(l.side) : '') + apron(l) + pelmet(l, g.view)
 
 // ------------------------------------------------------------------ furniture
 

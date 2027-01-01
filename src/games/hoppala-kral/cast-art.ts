@@ -1,6 +1,6 @@
 import { C, cut, face, type Mood } from '../../kit'
-import { P, shade, tint } from './palette'
-import { curls, flat, fluff, group, line, oval, puffs, rect } from './shapes'
+import { P } from './palette'
+import { flat, fluff, group, line, oval, rect } from './shapes'
 
 // Everybody stands on 0,0. Parts that move by themselves are separate pieces.
 
@@ -41,8 +41,8 @@ export const rifkiBody = (): string => tails() +
   cut.stroke('M31 -132Q50 -112 34 -92', P.rifki, 17, { sh: 3 }) + coat()
 /** Sitting with his legs crossed, whether there is a chair or not. Seat at 0,-62. */
 export const rifkiSeated = (): string => tails() + coat() +
-  cut.stroke('M-16 -76Q-38 -62 -32 -14', '#6B6070', 21, { sh: 3 }) + cut.path('M-50 -4Q-52 -16 -36 -17L-22 -15V0H-48Z', C.ink, { sh: 3 }) +
-  cut.stroke('M16 -76Q-16 -58 -42 -66', '#82768A', 21, { sh: 4 }) + cut.path('M-44 -78Q-62 -84 -72 -98Q-64 -106 -56 -98L-38 -58Q-46 -52 -50 -58Z', C.ink, { sh: 3 })
+  cut.stroke('M-10 -74Q12 -60 14 -14', '#6B6070', 21, { sh: 3 }) + cut.path('M4 -17H26V-2H-14Q-14 -14 4 -17Z', C.ink, { sh: 3 }) +
+  cut.stroke('M18 -76Q-16 -76 -24 -62T-38 -32', '#82768A', 21, { sh: 4 }) + cut.path('M-50 -35L-29 -26Q-30 -10 -40 -9Q-62 -6 -74 -16Q-72 -26 -58 -26Z', C.ink, { sh: 3 }) + line('M-48 -33L-31 -26', '#FFFFFF', 4)
 /** Joint: the shoulder. The flat hand is at -32,-30. */
 export const trayArm = (): string => cut.stroke('M0 0Q-22 22 -32 -16', P.rifki, 17, { sh: 3 }) + cut.ellipse(-33, -24, 12, 8, C.snow, { sh: 2 })
 
@@ -117,4 +117,3 @@ export const fish = (): string => cut.path('M14 0L34 -14Q38 0 34 14Z', '#F2772B'
 
 /** Steam from breakfast: three lazy curls. */
 export const steam = (): string => [[-20, 0, 1], [0, -14, 1.2], [20, 2, 0.95]].map(([x, y, k]) => group(`translate(${x} ${y}) scale(${k})`, line('M0 0C-14 -14 12 -24 0 -40C-8 -50 4 -58 6 -60', '#FFFFFF', 8, 'opacity=".75"'))).join('')
-export const hairCurls = (fill: string): string => cut.path(curls(0, 0, 20, 14, 180, 360, 5, 8), fill) + flat(puffs([[0, 0, 6]]), tint(fill, 0.2)) + line('M0 0', shade(fill), 1)

@@ -41,7 +41,7 @@ export class Sleeper {
     this.sleep(true)
   }
   sleep(force = false): void {
-    if (!this.here || (!this.awake && !force)) return
+    if (!this.here || (!force && !(this.awake && this.s.touchable))) return
     this.awake = false; this.eager = false
     this.redraw()
     this.s.idle('breathe', 1.5, 3)
@@ -69,17 +69,17 @@ export class Sleeper {
       return
     }
     void this.s.pop(1.2)
-    if (this.g.clock.now - this.wokeAt >= 0.6) return this.fetch()
+    if (this.g.clock.now - this.wokeAt >= 0.6) return this.callOver()
     // A fast double tap on a customer is meant: it just starts a moment later. The drum cart ends the free play, so it wants a clear second tap.
     if (this.kind === 'customer' && !this.eager) {
       this.eager = true
-      this.g.after(0.6 - (this.g.clock.now - this.wokeAt), () => { if (this.eager && this.awake) this.fetch() })
+      this.g.after(0.6 - (this.g.clock.now - this.wokeAt), () => { if (this.eager && this.awake) this.callOver() })
     }
   }
   private sound(): void {
     if (this.kind === 'drum') { this.g.note('darbuka', 90, { vol: 0.9 }); this.g.note('tom', 41, { vol: 0.9 }) } else this.g.sfx('toot', { pitch: this.id === 'tractor' ? 0.7 : this.id === 'fire' ? 1.2 : 0.9, vol: 0.8 })
   }
-  private fetch(): void { if (this.here) { this.eager = false; this.onFetch() } }
+  private callOver(): void { if (this.here) { this.eager = false; this.onFetch() } }
   get ready(): boolean { return this.here && this.s.visible && (!this.awake || this.g.clock.now - this.wokeAt >= 0.62) && !this.g.clock.isTweening(this.s) }
   /** Rolls towards us and out of sight behind the wall. */
   async go(): Promise<void> {
