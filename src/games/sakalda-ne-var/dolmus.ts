@@ -70,7 +70,7 @@ export async function chase(shop: Shop, fast: boolean): Promise<void> {
   })
 
   // It brakes, and its bumper pushes through the hair.
-  g.sfx('fren'); hair.glow = null
+  g.sfx('fren', { vol: 0.6 }); hair.glow = null
   nest.cover()
   const h = nest.add('bumper', 0, { x: Math.max(-130, Math.min(130, lamp.x)), y: ROAD + 10 }, true)
   hair.kick(h, 500); nest.show(h)
@@ -94,7 +94,7 @@ export async function arrival(shop: Shop, who: PersonId, onTap: () => void): Pro
   const { g, hair, dede, talk, shelf } = shop
   talk.clear()
   shop.hint = () => null
-  g.sfx('dat'); g.sfx('boyoyoyng', { pitch: 0.7 }); g.sfx('motor')
+  g.sfx('dat'); g.sfx('boyoyoyng', { pitch: 0.7 }); g.sfx('motor', { vol: 0.6 })
   hair.kick({ x: 0, y: 200 }, 1400)
   void g.tween(hair, { curtain: 1 }, { d: 0.9, ease: 'out' })
   rain(shop)
@@ -109,7 +109,7 @@ export async function arrival(shop: Shop, who: PersonId, onTap: () => void): Pro
   await g.tween(way, { t: 1 }, { d: 1.15, ease: 'inOut', onUpdate: roll })
   shaking()
   const offLayout = g.onLayout(() => { const to = stop(); s.stop(); s.at(to.x, to.y); s.scale = 1 })
-  g.sfx('fren'); bus.brake()
+  g.sfx('fren', { vol: 0.6 }); bus.brake()
   g.burst(s.x + 170, s.y + 90, { n: 8, shape: 'dot', colors: [P.floorDark, C.snow], power: 200, angle: -30, spread: 60, size: 24, gravity: -20, life: 0.5 })
   dede.mood('joy')
 
@@ -141,7 +141,7 @@ export async function arrival(shop: Shop, who: PersonId, onTap: () => void): Pro
   c.person.stride = 0; c.state = 'happy'
   shelf.rest(false)
   bus.shut(); offLayout()
-  g.sfx('dat'); g.sfx('motor')
+  g.sfx('dat'); g.sfx('motor', { vol: 0.6 })
   void s.to({ x: g.view.x + g.view.w + 260 }, { d: 0.85, ease: 'in' }).then(() => s.remove())
   void g.tween(hair, { curtain: 0 }, { d: 0.5, ease: 'inOut' })
   return c
