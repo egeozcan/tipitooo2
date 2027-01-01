@@ -14,6 +14,8 @@ export interface BallHandler {
   /** The door has been opened, so the way up is free. */
   free: () => boolean
   touch: () => void
+  /** Only tapped, as if it were a button. */
+  poke: () => void
   /** Let go too early, or the way is not free yet. */
   back: () => void
   climb: () => void
@@ -47,6 +49,8 @@ export class House {
   private aim: () => Spot = () => ({ x: 0, y: 0 })
   private hand: Sprite
   private handRun = 0
+  /** The hand is showing how to push, from its arrival to the end of its stroke. */
+  private showing = false
 
   constructor(private g: Game, private tilt: number) {
     this.world = g.add('')
@@ -58,7 +62,7 @@ export class House {
     this.ballTap = g.tap(this.ball, () => {
       g.tone({ from: 1250, dur: 0.16, vol: 0.2 }); g.tone({ from: 2900, dur: 0.07, vol: 0.06 })
       void this.ball.hop(16, 0.26)
-      this.handler?.touch()
+      this.handler?.poke()
     })
     this.ballDrag = this.makeBall()
     g.onLayout(() => this.layout())
@@ -120,6 +124,7 @@ export class House {
   /** New storeys go behind the ones below them: each covers the wall of the next. */
   host(): Sprite { const s = this.g.add('', { parent: this.cam, back: true }); s.visible = false; return s }
   enter(floor: Floor): void { this.current = floor; this.scroll() }
+  /** The storey above, as soon as there is one: whenever the screen changes, it has to change as well, although nobody sees it yet. */
   prepare(next: Floor): void { this.next = next; this.scroll() }
 
   // ------------------------------------------------------------------ one helping hand at a time
@@ -145,9 +150,11 @@ export class House {
         this.push = Math.min(most, Math.max(0, ((p.x - low.x) * dx + (p.y - low.y) * dy) / len ** 2))
         return { x: low.x + dx * this.push, y: low.y + dy * this.push }
       },
-      onGrab: () => { this.hideHand(); this.push = 0; this.handler?.touch(); g.sfx('grab', { pitch: 0.8 }); roll = g.steady({ wave: 'triangle', pitch: 130, vol: 0.05 }) },
+      onGrab: () => { this.push = 0; this.handler?.touch(); g.sfx('grab', { pitch: 0.8 }); roll = g.steady({ wave: 'triangle', pitch: 130, vol: 0.05 }) },
       onMove: () => {
         roll?.set({ pitch: 130 + this.push * 240 })
+        // A finger that only taps lets the hand go on showing how; one that pushes knows already.
+        if (this.showing && this.push > 0.04) this.hideHand()
         if (!this.handler?.free()) return
         g.clock.stop(this.up)
         this.up.t = this.push * 0.5; this.scroll()
@@ -185,27 +192,44 @@ export class House {
   /** Where the ball has to go, for the hint and the test robot. */
   get ballGoal(): Pt { return this.stage(this.rail.high) }
 
-  /** A paper hand pushes the ball a third of the way up; it rolls back. */
+  /** Part of the way up the rail. */
+  private along(t: number): Spot { const { low, high } = this.rail; return { x: low.x + (high.x - low.x) * t, y: low.y + (high.y - low.y) * t } }
+  /** The ball is tapped and not pushed: it rolls up a little by itself, and back. */
+  async nudge(): Promise<void> {
+    const { g, ball } = this
+    // The kit sets it down after the tap; only then it can roll.
+    await g.wait(0.02)
+    if (ball.held || this.showing) return
+    g.tone({ wave: 'triangle', from: 130, to: 220, dur: 0.24, vol: 0.12 })
+    await ball.to(this.along(0.34), { d: 0.26 })
+    if (ball.held || this.showing) return
+    g.tone({ wave: 'triangle', from: 230, to: 90, dur: 0.35, vol: 0.1 })
+    void ball.to(this.along(0), { d: 0.5, ease: 'bounce' })
+  }
+  /** A paper hand pushes the ball a third of the way up; it rolls back. A hand that is already at it goes on. */
   async showPush(): Promise<void> {
+    if (this.showing) return
+    this.showing = true
     this.hideFist()
-    const { g, hand: h, ball } = this, run = ++this.handRun, { low, high } = this.rail
-    const at = (t: number): Spot => ({ x: low.x + (high.x - low.x) * t, y: low.y + (high.y - low.y) * t }), gone = () => run !== this.handRun
-    h.at(low.x + 60, low.y + 90); h.scale = 1.1
+    const { g, hand: h, ball } = this, run = ++this.handRun, low = this.along(0), gone = () => run !== this.handRun
+    h.toFront(); h.at(low.x + 60, low.y + 90); h.scale = 1.1
     void h.to({ alpha: 0.95 }, { d: 0.2 })
     await h.to({ x: low.x, y: low.y + 10 }, { d: 0.4, ease: 'inOut' })
     if (gone()) return
-    const up = at(0.42)
+    const up = this.along(0.42)
     void h.to({ scale: 1 }, { d: 0.12 })
-    void h.to({ x: up.x, y: up.y + 10 }, { d: 0.65, ease: 'inOut' })
-    await ball.to(up, { d: 0.65, ease: 'inOut' })
+    if (!ball.held) void ball.to(up, { d: 0.65, ease: 'inOut' })
+    await h.to({ x: up.x, y: up.y + 10 }, { d: 0.65, ease: 'inOut' })
     if (gone()) return
+    this.showing = false
     void h.to({ alpha: 0, x: up.x + 50, y: up.y + 50 }, { d: 0.3 })
+    if (ball.held) return
     g.tone({ wave: 'triangle', from: 230, to: 90, dur: 0.35, vol: 0.1 })
     void ball.to(low, { d: 0.45, ease: 'bounce' })
   }
   get pushing(): boolean { return this.hand.alpha > 0 }
   private hideHand(): void {
-    this.handRun++
+    this.handRun++; this.showing = false
     if (this.hand.alpha > 0) void this.hand.to({ alpha: 0 }, { d: 0.1 })
   }
 

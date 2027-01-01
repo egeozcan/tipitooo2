@@ -7,7 +7,7 @@ import { Wrestler } from './wrestler'
 
 export type Wish = 'low' | 'high' | 'tray' | 'gull'
 /** What a seated wrestler should make a face about. */
-export interface Situation {
+interface Situation {
   /** What the dough under the child's finger would become. */
   gauge: Shape | null
   /** The lump that gets to him next: how close it is, 0 (far) … 1 (here). */

@@ -20,7 +20,7 @@ export class Saziye {
   place(): void {
     const { saziye: s } = layoutFor(this.g.portrait), b = booth(this.g)
     setMarkup(this.back, b.back); setMarkup(this.front, b.front)
-    this.sprite.at(s.x, s.y + 22 * s.scale); this.sprite.scale = s.scale * 0.9
+    this.sprite.at(s.x, s.y + 15 * s.scale); this.sprite.scale = s.scale * 0.9
   }
   private face(m: SaziyeMood): void { const f = this.sprite.$('.face'); if (f) setMarkup(f, saziyeFace(m)) }
   /** Puts on a face for a while; a newer one wins. */
@@ -43,7 +43,9 @@ export class Saziye {
   }
   /** The better the evening, the harder it gets to keep a straight face: 1 a snort, 2 a curl jumps out, 3 a belly laugh. */
   async crack(level: number): Promise<void> {
-    const { g, sprite } = this, mine = ++this.busy
+    const { g, sprite } = this, mine = ++this.busy, size = sprite.scale
+    // She leans out of her window, or nobody would notice.
+    void sprite.to({ scale: size * 1.28, y: sprite.y - 20 * size }, { d: 0.35, ease: 'back' })
     const shaking = g.every(0.07, () => { void sprite.shake(3) })
     this.face('snort')
     await g.wait(0.45)
@@ -61,5 +63,6 @@ export class Saziye {
     await g.wait(level === 3 ? 0.3 : 0.9)
     if (curl) setMarkup(curl, '')
     if (mine === this.busy) this.face('poker')
+    this.place()
   }
 }

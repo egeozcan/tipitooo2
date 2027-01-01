@@ -73,15 +73,14 @@ export class Wrestler {
     this.holding = true
     setMarkup(this.parts.hold, `<g transform="scale(.9)">${lollyArt(bitten)}</g>`)
   }
-  umbrella(state: 'open' | 'shut' | null, size = 1): void { setMarkup(this.parts.umb, state ? `<g transform="scale(${size})">${umbrellaArt(state === 'open')}</g>` : '') }
+  /** Opens the umbrella in his right hand, or puts it away (0). */
+  umbrella(size: number): void { setMarkup(this.parts.umb, size ? `<g transform="scale(${size})">${umbrellaArt()}</g>` : '') }
   /** Put on somebody's moustache. */
   moustache(from: Who): void { for (const l of [this.parts.leafL, this.parts.leafR]) setMarkup(l, leafArt(from)) }
 
   /** A point of the body in the puppet's own units. */
   get mouth() { return { x: this.at.x + this.p.hx, y: this.at.y + this.b.headY + this.p.hy + this.p.by + 20 } }
   get lollyPoint() { return { x: this.at.x + this.p.lx, y: this.at.y + this.p.ly + this.p.by - 44 } }
-  /** Top of the head above the rim, standing still. */
-  get crown() { return this.b.top }
 
   tick(dt: number): void {
     this.t += dt

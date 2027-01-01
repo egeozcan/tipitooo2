@@ -106,7 +106,7 @@ export function organArt(): string {
 }
 /** The crank turns around 0,0; its knob hangs at (0, 46). */
 export const crankArt = (): string =>
-  `<g class="halo" opacity="0">${halo(74)}</g>` + cut.line([[0, 0], [0, 44]], '#5A4568', 12, { sh: 3 }) + cut.circle(0, 0, 15, K.brass, { sh: 3 }) + `<circle r="6" fill="#5A4568"/>` + cut.circle(0, 46, 19, K.red, { sh: 4 }) + `<path d="M-10 42Q-8 33 2 33" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`
+  `<g class="halo" opacity="0" transform="translate(0 30)">${halo(54)}</g>` + cut.line([[0, 0], [0, 44]], '#5A4568', 12, { sh: 3 }) + cut.circle(0, 0, 15, K.brass, { sh: 3 }) + `<circle r="6" fill="#5A4568"/>` + cut.circle(0, 46, 19, K.red, { sh: 4 }) + `<path d="M-10 42Q-8 33 2 33" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>`
 
 // ------------------------------------------------------------------------------------------- Şaziye
 

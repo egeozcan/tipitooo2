@@ -6,6 +6,8 @@ export type Part = (typeof PARTS)[number]
 export const PART_COLOR: Record<Part, string> = { head: '#ffc23d', face: '#ff7fa5', popo: '#8e7cc3', feet: '#58b7a6' }
 export const PART_DARK: Record<Part, string> = { head: '#d9940f', face: '#d94f7c', popo: '#6a58a3', feet: '#37907f' }
 
+/** The same angle between -180 and 180. */
+export const wrap = (deg: number): number => (((deg % 360) + 540) % 360) - 180
 const mod4 = (n: number) => ((n % 4) + 4) % 4
 
 /** How a guest rests at the ends of the counter: on which part, and looking right (1) or left (-1). */
@@ -24,6 +26,5 @@ export const OUTWARD: Record<Part, { x: number; y: number; rot: number }> = {
 }
 /** How far (degrees, 0…180) a part is from being exactly underneath when the body is turned by `angle`. */
 export function awayFromDown(part: Part, dir: 1 | -1, angle: number): number {
-  const down = 90 * dir * PARTS.indexOf(part), d = Math.abs((((angle - down) % 360) + 540) % 360 - 180)
-  return d
+  return Math.abs(wrap(angle - 90 * dir * PARTS.indexOf(part)))
 }

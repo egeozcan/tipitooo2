@@ -1,4 +1,4 @@
-import { type Game, type Pt, type Sprite } from '../../kit'
+import type { Game, Sprite } from '../../kit'
 import { type Layout, layoutOf } from './layout'
 import { P } from './palette'
 import { PART_COLOR, type Part } from './parts'
@@ -83,11 +83,10 @@ export class Counter {
     })
   }
   /** Which print the thing in the child's hand would land on. */
-  glow(at: number): void { this.printSprites.forEach((s, i) => { const on = i === at; if (on === !!s.data.lit) return; s.data.lit = on; if (on) { void s.pop(1.25); s.idle('pulse', 1.6, 0.7); this.g.fx.ring(s.x, s.y, 80, this.prints[i] ? PART_COLOR[this.prints[i]] : P.cream2, 0.45) } else s.calm() }) }
+  glow(at: number): void { this.printSprites.forEach((s, i) => { const on = i === at; if (on === !!s.data.lit) return; s.data.lit = on; if (on) { void s.pop(1.25); s.idle('pulse', 1.6, 0.7); this.g.fx.ring(s.x, s.y, 80, this.shown[i] && this.prints[i] ? PART_COLOR[this.prints[i]] : P.cream2, 0.45) } else s.calm() }) }
   wipe(): void {
     this.prints = [null, null, null, null, null]; this.shown = [0, 0, 0, 0, 0]
     for (const s of this.printSprites) void s.to({ alpha: 0 }, { d: 0.3 })
   }
   hideSprinkles(): void { for (const s of this.sprinkles) void s.sprite.to({ alpha: 0 }, { d: 0.3 }) }
-  printPoint(i: number): Pt { return { x: this.l.spots[i], y: this.l.printY } }
 }

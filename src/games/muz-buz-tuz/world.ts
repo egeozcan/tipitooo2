@@ -324,7 +324,7 @@ export class World {
   /** Zühtü gets it. Cut short whenever a new letter comes. */
   async trick(id: Thing): Promise<void> {
     const { g, zuhtu: z, l } = this, v = this.version, over = () => v !== this.version
-    this.busy(2.9)
+    this.busy(2.7)
     await g.wait(0.42); if (over()) return
     if (id === 'buz' && this.pile?.root.data.word === 'buz') {
       await this.slideOffIce(over)

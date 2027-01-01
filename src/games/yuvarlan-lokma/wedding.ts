@@ -79,14 +79,17 @@ class Party {
   // ------------------------------------------------------------------ every frame
 
   private tick(dt: number): void {
-    const { stand, g } = this
+    const { stand } = this
     this.time += dt; this.since += dt; this.quiet += dt
-    if (!this.finger) {
-      const rest = this.joke === 'on' || this.over ? 0 : DRIFT * (this.speed < 0 ? -1 : 1)
-      this.speed += (rest - this.speed) * (1 - Math.exp(-dt * (this.joke === 'on' ? 6 : 0.9)))
+    if (this.joke === 'on') {
+      this.speed = 0
+      stand.turn += (this.frontTurn() - stand.turn) * Math.min(1, dt * 6)
+    } else if (this.finger) this.speed *= Math.exp(-dt * 8)
+    else {
+      const rest = this.over ? 0 : DRIFT * (this.speed < 0 ? -1 : 1)
+      this.speed += (rest - this.speed) * (1 - Math.exp(-dt * 0.9))
       stand.turn += this.speed * dt
-      if (this.joke === 'on') stand.turn += (this.frontTurn() - stand.turn) * Math.min(1, dt * 6)
-    } else this.speed *= Math.exp(-dt * 8)
+    }
     const fast = Math.min(1, Math.abs(this.speed) / 260)
     this.play(dt, fast); this.snow(dt, fast); this.sway(fast)
     if (this.joke === 'on' || this.over) return
@@ -94,13 +97,13 @@ class Party {
     if (front >= 0 && front !== this.inFront) {
       this.inFront = front
       const guest = stand.guests[front]
-      if (this.joke === 'waiting' && this.since > JOKE_FROM && Math.abs(this.speed) < 240 && (this.sillyOn(guest) || this.since > JOKE_LATEST)) return void this.tellJoke(guest)
+      if (this.joke === 'waiting' && this.since > JOKE_FROM && Math.abs(this.speed) < 240 && this.sillyOn(guest)) return void this.tellJoke(guest)
       if (Math.abs(this.speed) < 170) this.show(guest)
     }
-    if (this.joke === 'waiting' && this.since > JOKE_LATEST + 3 && front >= 0 && !this.finger) void this.tellJoke(stand.guests[front])
+    if (this.joke === 'waiting' && this.since > JOKE_LATEST && !this.finger) void this.tellJoke(stand.guests.find(s => this.sillyOn(s)) ?? stand.guests[Math.max(0, front)])
   }
-  /** The turn that puts the guest who is being copied exactly in front. */
-  private frontTurn(): number { const want = -120 * this.inFront; return want + Math.round((this.stand.turn - want) / 360) * 360 }
+  /** The turn that puts the guest who is being copied to the left of the couple, so that nobody stands in front of them. */
+  private frontTurn(): number { const want = -62 - 120 * this.inFront; return want + Math.round((this.stand.turn - want) / 360) * 360 }
   /** The wedding tune in 9/8, as fast as the plate. */
   private play(dt: number, fast: number): void {
     const { g, stand } = this, before = this.step
@@ -134,7 +137,11 @@ class Party {
 
   // ------------------------------------------------------------------ gags
 
-  private sillyOn(s: Guest): Part | null { return s.worn.find(w => isSilly(w.thing.id, w.part))?.part ?? null }
+  /** What the couple could copy: something in a silly place. Their own hats are on their heads already, so that would be no news. */
+  private sillyOn(s: Guest): Part | null {
+    const parts = s.worn.filter(w => w.part !== 'head' && isSilly(w.thing.id, w.part)).map(w => w.part)
+    return parts.includes('popo') ? 'popo' : parts[0] ?? null
+  }
   private show(s: Guest, part?: Part): Promise<void> {
     const list = s.worn, n = this.nextGag.get(s) ?? 0, w = part ? list.find(w => w.part === part) : list[n % list.length]
     this.nextGag.set(s, n + 1)
@@ -147,8 +154,9 @@ class Party {
   }
   /** The couple stare at the guest in front, and a moment later this is the fashion. */
   private async tellJoke(guest: Guest): Promise<void> {
-    const { g, stand } = this, part = this.sillyOn(guest) ?? guest.worn[0]?.part ?? 'popo'
+    const { g, stand } = this, part = this.sillyOn(guest) ?? guest.worn[guest.worn.length - 1].part
     this.joke = 'on'; this.inFront = stand.guests.indexOf(guest)
+    stand.spotlight(true)
     for (const f of stand.couple) { f.mood('wow'); void f.sprite.squash(0.16) }
     g.sfx('hmm', { pitch: 1.4 })
     void this.show(guest, part)
@@ -163,9 +171,10 @@ class Party {
       f.wear(part); g.sfx('sap', { pitch: 1.3 })
     }))
     await g.wait(0.15)
-    await Promise.all(stand.couple.map(f => f.copy(part)))
+    for (const f of stand.couple) await f.copy(part)
     g.sfx('alkis'); g.burst(g.W / 2, stand.toStage({ x: 0, y: -250 }).y, { n: 24, shape: ['heart', 'star'], colors: ['#ff9fb9', P.gold2, '#fff'], power: 420, size: 20 })
     for (const s of stand.guests) if (s !== guest) s.flash('joy', 1.5)
+    stand.spotlight(false)
     this.joke = 'told'; this.quiet = Math.min(this.quiet, 4); this.speed = DRIFT * 2
     g.progress(4, 4)
   }
@@ -174,7 +183,10 @@ class Party {
     const { g, stand } = this
     for (const a of this.acts.values()) a.stop()
     const acts = stand.guests.map(s => { const a = new Act(g, s); this.acts.set(s, a); s.settle(0.1); s.setFace('joy'); return a })
-    await g.wait(0.12)
+    // One in front, two at the sides: everybody can be seen.
+    this.speed = 0
+    void g.tween(stand, { turn: Math.round(stand.turn / 120) * 120 }, { d: 0.6, ease: 'inOut' })
+    await g.wait(0.45)
     for (let i = 0; i < 2; i++) {
       for (const f of stand.couple) void f.sprite.to({ x: f.side * 84, rot: 0 }, { d: 0.22 })
       await Promise.all(acts.map(a => a.to({ turn: 46, plant: 1, up: 0, sy: 0.92, sx: 1.05, arms: 0.4 }, 0.26, 'back')))

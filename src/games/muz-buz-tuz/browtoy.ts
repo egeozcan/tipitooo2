@@ -31,7 +31,7 @@ export class BrowToy {
   peep: Pt | null = null
 
   constructor(private g: Game, parent: Sprite, private ev: BrowEvents) {
-    this.sprite = g.add(browArt(), { parent, hitRect: [-155, -68, 310, 136] })
+    this.sprite = g.add(browArt(), { parent, hitRect: [-155, -93, 310, 186] })
     this.sprite.visible = false
     g.tap(this.sprite, () => { if (this.free()) { this.ev.touch(); this.ev.drop(0) } })
     this.drag = g.drag(this.sprite, {

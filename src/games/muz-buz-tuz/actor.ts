@@ -157,6 +157,10 @@ export class Actor {
 
   height(): number { return stackHeight(this.body, this.joins) }
   /** Scale at which it fits into a frame together with everything under and on it. */
-  fit(w: number, h: number, joins: readonly Thing[] = this.joins): number { return min(w / this.body.w, h / stackHeight(this.body, joins), 1.16) }
+  fit(w: number, h: number, joins: readonly Thing[] = this.joins): number {
+    const s = min(w / this.body.w, h / stackHeight(this.body, joins), 1.16), palm = 112 / s
+    this.root.setHit([-palm / 2, -palm, palm, palm])
+    return s
+  }
   remove(): void { this.root.remove() }
 }

@@ -15,7 +15,7 @@ const tent = (x: number, y: number, w: number, h: number, a: string, b: string):
 const ferris = (x: number, y: number, r: number, c: string): string => {
   let s = `<circle r="${r}" fill="none" stroke="${c}" stroke-width="7"/><circle r="${r * 0.62}" fill="none" stroke="${c}" stroke-width="4"/>`
   for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, px = Math.cos(a) * r, py = Math.sin(a) * r; s += `<path d="M0 0L${px.toFixed(0)} ${py.toFixed(0)}" stroke="${c}" stroke-width="4"/><path d="M${(px - 15).toFixed(0)} ${(py + 2).toFixed(0)}h30q-2 22 -15 22t-15 -22Z" fill="${c}"/>` }
-  return `<g transform="translate(${x} ${y})"><path d="M0 0L${-r * 0.5} ${r * 1.5}M0 0L${r * 0.5} ${r * 1.5}" stroke="${c}" stroke-width="9"/>${s}<circle r="11" fill="${c}"/><g style="opacity:${v('stars')}">${Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return `<circle cx="${(Math.cos(a) * r).toFixed(0)}" cy="${(Math.sin(a) * r).toFixed(0)}" r="5" fill="${i % 2 ? K.umbrella : K.bulb}"/>` }).join('')}<circle r="8" fill="${K.bulb}"/></g></g>`
+  return `<g transform="translate(${x} ${y})"><path d="M0 0L${-r * 0.65} ${r * 2}M0 0L${r * 0.65} ${r * 2}" stroke="${c}" stroke-width="9"/>${s}<circle r="11" fill="${c}"/><g style="opacity:${v('stars')}">${Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return `<circle cx="${(Math.cos(a) * r).toFixed(0)}" cy="${(Math.sin(a) * r).toFixed(0)}" r="5" fill="${i % 2 ? K.umbrella : K.bulb}"/>` }).join('')}<circle r="8" fill="${K.bulb}"/></g></g>`
 }
 /** A sagging string of little lamps. */
 const lamps = (x0: number, y0: number, x1: number, y1: number, sag: number, n: number): string => {

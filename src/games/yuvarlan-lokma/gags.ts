@@ -1,7 +1,8 @@
 import type { EaseName, Game } from '../../kit'
 import type { Anim, Guest } from './guest'
+import { L } from './lines'
 import { P } from './palette'
-import type { Part } from './parts'
+import { type Part, wrap } from './parts'
 import type { ThingId } from './things'
 
 /** A flow of movements that can be cut at any moment: after `stop` no `await` in it ever returns, so nothing stacks. */
@@ -283,8 +284,8 @@ async function blink(c: Cue, sec: number): Promise<void> {
 }
 
 /** Shortest turn that puts him on his feet; a headstand falls towards the middle of the counter. */
-export function upright(angle: number, towards: number): number {
-  const r = (((angle % 360) + 540) % 360) - 180
+function upright(angle: number, towards: number): number {
+  const r = wrap(angle)
   return Math.abs(Math.abs(r) - 180) < 1 ? 180 * (towards >= 0 ? 1 : -1) : -r
 }
 /** He stands up, shows what the thing on `part` can do, and flops back into his pose. */
@@ -304,4 +305,9 @@ export async function perform(a: Act, o: { part: Part; id: ThingId; sec: number;
     await a.to({ turn: 0 }, 0.24, 'in'); g.sfx('lap', { vol: 0.8 })
     guest.anim.sy = 0.86; guest.anim.sx = 1.1; await a.to({ sy: 1, sx: 1 }, 0.22, 'back')
   }
+}
+/** What he says while he shows something off: most of it is about his popo. */
+export function gagLine(id: ThingId, part: Part): string | null {
+  const { gag } = L.misafir
+  return part === 'popo' ? gag[id] : part === 'head' && id === 'shoes' ? gag.shoesOnHead : null
 }

@@ -145,12 +145,10 @@ export function lollyArt(bitten = false): string {
 }
 
 /** The tiny pink umbrella, held at 0,0. */
-export const umbrellaArt = (open = true): string =>
+export const umbrellaArt = (): string =>
   `<path d="M0 6V-58" stroke="${darken(K.wood, 0.25)}" stroke-width="5" stroke-linecap="round"/><path d="M0 4q0 11 9 9" fill="none" stroke="${darken(K.wood, 0.25)}" stroke-width="5" stroke-linecap="round"/>` +
-  (open
-    ? cut.path('M-46 -50C-44 -84 -18 -96 0 -96C18 -96 44 -84 46 -50Q34 -60 23 -50Q11 -60 0 -50Q-11 -60 -23 -50Q-34 -60 -46 -50Z', K.umbrella, { sh: 4 }) +
-      `<path d="M-23 -50C-20 -78 -8 -92 0 -96C8 -92 20 -78 23 -50Q11 -60 0 -50Q-11 -60 -23 -50Z" fill="${lighten(K.umbrella, 0.4)}"/><circle cx="0" cy="-97" r="5" fill="${K.bulb}"/>`
-    : cut.path('M-9 -38L0 -96L9 -38Q0 -32 -9 -38Z', K.umbrella, { sh: 2 }))
+  cut.path('M-46 -50C-44 -84 -18 -96 0 -96C18 -96 44 -84 46 -50Q34 -60 23 -50Q11 -60 0 -50Q-11 -60 -23 -50Q-34 -60 -46 -50Z', K.umbrella, { sh: 4 }) +
+  `<path d="M-23 -50C-20 -78 -8 -92 0 -96C8 -92 20 -78 23 -50Q11 -60 0 -50Q-11 -60 -23 -50Z" fill="${lighten(K.umbrella, 0.4)}"/><circle cx="0" cy="-97" r="5" fill="${K.bulb}"/>`
 
 // ------------------------------------------------------------------------------------------- buckets
 

@@ -1,6 +1,6 @@
 import type { Game, Sprite } from '../../kit'
 import { ownSound } from './band'
-import { chick, CHICK_POSES, kamilFoam, ROLES, type Who } from './cast'
+import { chick, chickPoses, kamilFoam, ROLES, type Who } from './cast'
 import { visage, type Look } from './palette'
 import { Puppet, type Pose } from './puppet'
 
@@ -78,16 +78,18 @@ export class Chick implements Dancer {
   readonly body: Sprite
   private puppet: Puppet
   private side = false
+  private poses
   constructor(private g: Game, who: Who, parent: Sprite) {
     this.at = g.add('', { parent })
     this.body = g.add('', { parent: this.at })
+    this.poses = chickPoses(who)
     this.puppet = new Puppet(g, this.body, chick(who))
     this.puppet.sprite.idle('breathe', 1.2, 1.4)
     this.mood('happy')
   }
   mood(look: Look, gaze: [number, number] = [0, 0]): void { this.puppet.draw('face', visage(look, 0.8, gaze)) }
-  beat(amp = 1): void { this.side = !this.side; this.puppet.pose(CHICK_POSES[this.side ? 'a' : 'b'], amp) }
-  flourish(): void { this.puppet.pose(CHICK_POSES.flourish); this.puppet.jump(46) }
+  beat(amp = 1): void { this.side = !this.side; this.puppet.pose(this.poses[this.side ? 'a' : 'b'], amp) }
+  flourish(): void { this.puppet.pose(this.poses.flourish); this.puppet.jump(46) }
   bounce(strength = 1): void { this.puppet.kick('body', { y: 300 * strength }) }
   rest(): void { this.puppet.pose({}) }
   jump(height: number): void { this.puppet.jump(height) }

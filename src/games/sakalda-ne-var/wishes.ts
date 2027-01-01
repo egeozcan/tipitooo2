@@ -13,7 +13,7 @@ export async function wishRound(shop: Shop, w: Wish, o: { opening: boolean; firs
   let clean = true, wrongs = 0, solved = false
   const c: Customer = new Customer(g, w.who, w.want, w.which, w.nibbled, () => {
     if (c.state !== 'waiting') return
-    void c.card?.sprite.pop(1.35); voiceOf(g, w.want); c.person.feel('happy'); g.after(0.8, () => { if (!c.trying && c.state === 'waiting') c.person.feel('smile') })
+    void c.card?.sprite.pop(1.35); voiceOf(g, w.want); talk.say(lines.wish); c.person.feel('happy'); g.after(0.8, () => { if (!c.trying && c.state === 'waiting') c.person.feel('smile') })
   })
   shop.customer = c
   const wanted = () => nest.find(w.want), onShelf = () => shelf.find(w.want)?.place === 'shelf'

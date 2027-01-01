@@ -35,14 +35,23 @@ async function exit(show: Show, r: Rider): Promise<void> {
   await g.tween(t, { n: 1 }, { d: 0.7, ease: 'linear', onUpdate: () => { r.off.x = far * t.n; r.off.y = t.n * 160 - Math.sin(t.n * Math.PI) * 260; r.off.rot = side * t.n * 60 } })
   show.dropRider(r)
 }
-export function wishFor(show: Show, r: Rider, s: Seat): void {
+function wishFor(show: Show, r: Rider, s: Seat): void {
   if (!s.wish) return
   const goal: Goal = s.wish === 'gull' ? new Gull(show, r, s.need ?? 1) : s.wish === 'tray' ? new Tray(show, r, s.need ?? 1) : new Bell(show, s.wish === 'high', r)
   show.goals.push(goal)
 }
 
-/** One round from fresh dough to payoff. `fresh`: the dough of the last round is smooth again. */
-export async function playRound(show: Show, round: Round, index: number, fresh: Promise<void>): Promise<void> {
+export interface Turn {
+  index: number
+  /** The night comes next, and nobody has to change seats for it. */
+  last: boolean
+  /** For children who know it all: somebody changes his mind once his bell has rung. */
+  twist: boolean
+  /** The dough of the last round is smooth again. */
+  fresh: Promise<void>
+}
+/** One round from fresh dough to payoff. */
+export async function playRound(show: Show, round: Round, { index, last, twist, fresh }: Turn): Promise<void> {
   const { g } = show, first = show.visit === 0, helper = new Helper(show)
   show.met = round.met; show.messes = 0; show.misses = 0; show.lastLit = null
   show.lullaby = first && index === 2
@@ -64,6 +73,7 @@ export async function playRound(show: Show, round: Round, index: number, fresh: 
   if (first && index === 0) g.after(1, () => { if (!show.touches) void g.showHint() })
   const calls = speak(show, round, index, turned)
   const crossing = round.crossing ? watchCrossing(show) : null
+  if (twist) secondThoughts(show)
 
   if (first && index === 0) {
     // Hüsmen first. Dursun only squeezes in when the lump that served Hüsmen has been rolled flat, so the child pulls again.
@@ -82,6 +92,9 @@ export async function playRound(show: Show, round: Round, index: number, fresh: 
   await Promise.race([g.until(() => !lump || !lump.shape || show.forward(show.wheel.angle(lump)) > show.end(lump.shape) + 2), g.wait(2.2)])
   show.live = false
   await payoff(show, goal, first)
+  if (last && !show.goals.some(x => x instanceof Bell && x.gone)) return
+  // Nobody is left in the air, and a bell that has been carried off is back on its rope.
+  await Promise.race([g.until(() => show.riders.every(r => !r.airborne) && !show.goals.some(x => x instanceof Bell && x.gone)), g.wait(4)])
 }
 
 /** Everybody to his seat: who stays hops across, who is new comes in from the side. */
@@ -92,7 +105,7 @@ async function seatAll(show: Show, round: Round, index: number, husmenOnly: bool
   show.goals = []
   for (const r of [...show.riders]) if (!wanted.some(i => round.seats[i]!.who === r.who)) void exit(show, r)
   for (const i of wanted) {
-    const s = round.seats[i]!, have = show.riders.find(r => r.who === s.who && !r.busy), r = have ?? (index ? enter(show, s.who, i) : show.addRider(s.who, i))
+    const s = round.seats[i]!, have = show.rider(s.who), r = have ?? (index ? enter(show, s.who, i) : show.addRider(s.who, i))
     if (have) void hopTo(show, have, i)
     // In the first visit nobody knows yet who lives below the tray.
     if (show.visit === 0 && s.wish === 'tray') { r.depth = r.puppet.at.y = r.puppet.b.top + 6; r.puppet.unrolled.n = 0.04 }
@@ -156,12 +169,29 @@ function watchCrossing(show: Show): () => void {
   return () => { off(); show.waiting = null; show.tapHint = null }
 }
 
+/** The first whose bell has rung looks up, shrugs and wants the other kind of bell, so the dough has to come round again. */
+function secondThoughts(show: Show): void {
+  const { g } = show
+  const off = g.tick(() => {
+    const had = show.goals.find(x => x instanceof Bell && x.lit && !x.gone && !x.rider.airborne && !x.rider.busy)
+    if (show.allLit) off()
+    if (!had || show.allLit) return
+    off()
+    const { rider } = had
+    had.leave()
+    show.goals = [...show.goals.filter(x => x !== had), new Bell(show, had.wish === 'low', rider)]
+    rider.puppet.take('shrug', 'baffled'); rider.keep(1)
+    g.sfx('hmm', { pitch: 0.8 })
+    void g.instruct(L.tipi.who, { silent: true })
+  })
+}
+
 // ------------------------------------------------------------------------------------------- payoffs
 
 /** The wish that came true last ends the round in its own way, in about two seconds. */
 async function payoff(show: Show, goal: Goal, first: boolean): Promise<void> {
   const { g } = show
-  if (goal instanceof Gull) { await Promise.race([goal.giveUp(), g.wait(2.1)]); await g.cheer(); return }
+  if (goal instanceof Gull) { void goal.giveUp(); await g.wait(1.3); await g.cheer(); return }
   if (goal instanceof Tray) return teaTime(show, goal, first)
   if ((goal as Bell).high) return allUp(show, goal.rider)
   return handshake(show)
@@ -193,9 +223,8 @@ async function allUp(show: Show, last: Rider): Promise<void> {
   void g.cheer()
   sitting.forEach((r, i) => g.after(i * 0.16, () => void fly(show, r)))
   const off = g.every(0.34, () => { const empty = show.riders.filter(r => r.airborne); if (empty.length) { g.rnd.pick(empty).kick(g.rnd.float(120, 260)); g.sfx('squeak', { pitch: g.rnd.float(0.6, 1), vol: 0.35 }) } })
-  await g.wait(1.2)
-  await g.until(() => show.riders.every(r => !r.airborne))
-  off()
+  await g.wait(1.4)
+  void g.until(() => show.riders.every(r => !r.airborne)).then(off)
 }
 async function fly(show: Show, r: Rider): Promise<void> {
   const { g } = show, p = r.puppet, up = { n: 0 }, far = (r.home.y - g.view.y + 190) / show.l.size

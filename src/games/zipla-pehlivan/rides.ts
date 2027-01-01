@@ -105,7 +105,7 @@ async function bump(show: Show, r: Rider, goal: Goal | null): Promise<void> {
 
 /** Out of sight. Silence. Pıt! And back he sails below a tiny pink umbrella. */
 async function spike(show: Show, r: Rider, goal: Goal | null): Promise<void> {
-  const { g, l } = show, p = r.puppet, b = p.b
+  const { g, l } = show, p = r.puppet
   r.backIn = show.open ? 1.5 : 3.9
   await leave(show, r)
   squeal(show, r, 1, 1.25); g.sfx('whoosh')
@@ -148,7 +148,7 @@ async function spike(show: Show, r: Rider, goal: Goal | null): Promise<void> {
 /** Down from `height` (in the puppet's units) on an umbrella, swaying. */
 export async function sail(show: Show, r: Rider, sec: number, height: number): Promise<void> {
   const { g } = show, p = r.puppet, t = { n: 1 }, side = r.seat === 0 ? -1 : 1
-  p.take('umbrella', 'solemn', 0.01); p.umbrella('open', r.who === 'minik' ? 0.8 : 1)
+  p.take('umbrella', 'solemn', 0.01); p.umbrella(r.who === 'minik' ? 0.8 : 1)
   p.legs = 1
   await g.tween(t, { n: 0 }, {
     d: sec, ease: 'linear',
@@ -158,7 +158,7 @@ export async function sail(show: Show, r: Rider, sec: number, height: number): P
       p.flap = 0.12
     },
   })
-  p.umbrella(null)
+  p.umbrella(0)
 }
 function steal(show: Show, r: Rider, bell: Bell): void {
   bell.take(); setHat(r, true)
@@ -166,7 +166,7 @@ function steal(show: Show, r: Rider, bell: Bell): void {
   show.mess()
 }
 /** The stolen bell sits on his head like a cap. */
-function setHat(r: Rider, on: boolean): void { setMarkup(r.puppet.hat, on ? `<g transform="translate(4 -66) rotate(9 0 60) scale(.98)">${bellArt()}</g>` : '') }
+function setHat(r: Rider, on: boolean): void { setMarkup(r.puppet.hat, on ? `<g transform="translate(4 ${r.who === 'minik' ? -64 : -66}) rotate(9 0 60) scale(${r.who === 'minik' ? 0.82 : 0.98})">${bellArt()}</g>` : '') }
 
 /** Minik carries the tray: hills are good for it, everything higher ends in everybody's mouth. */
 async function trayRide(show: Show, r: Rider, tray: Tray, shape: Shape): Promise<void> {

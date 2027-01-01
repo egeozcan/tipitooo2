@@ -25,7 +25,10 @@ let cards = 0
 const cardArt = (want: ThingId, which: number, n: Nibbled): string => {
   const id = `sakalda-ne-var-bite-${++cards}`, paper = `${cut.rect(-75, -70, 150, 140, 16, C.snow, { sh: 7 })}<rect x="-64" y="-59" width="128" height="118" rx="10" fill="#D6EFF4"/>`
   const body = paper + (n === 3 ? note : `<g transform="scale(${K})">${thingArt(want)}</g>`)
-  return n ? `<mask id="${id}" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="190">${leftOver(want, which, n)}</mask><g mask="url(#${id})">${body}</g><rect x="-75" y="-70" width="150" height="140" fill="transparent"/>` : body
+  if (!n) return body
+  // A single end that is left over is shown larger, in the middle.
+  const e = ENDS[want][1 - which].bite, closer = n === 2 ? `transform="scale(1.5) translate(${-e.x * K} ${-e.y * K})"` : ''
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="190">${leftOver(want, which, n)}</mask><g ${closer}><g mask="url(#${id})">${body}</g></g><rect x="-75" y="-70" width="150" height="140" fill="transparent"/>`
 }
 
 /** The picture of what somebody has lost, on a pole. */

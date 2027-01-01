@@ -28,7 +28,7 @@ export const passes = (plan: Plan, what: 'arch' | 'step', size: number): boolean
   what === 'arch' ? size <= (plan.arch!.high ? 2 : 1) : size > plan.step!.rise
 export const isStairs = (plan: Plan): boolean => plan.step?.rise === 3
 
-export interface Outcome { state: State; missed: Trouble[]; through: Trouble | null }
+interface Outcome { state: State; missed: Trouble[]; through: Trouble | null }
 /** One ride from where he sits. */
 export function ride(plan: Plan, before: State, size: number): Outcome {
   const s = copy(before), from = s.pos, goal = Math.min(DOOR, from + size), missed: Trouble[] = []
@@ -57,12 +57,12 @@ export function ride(plan: Plan, before: State, size: number): Outcome {
 export const arrived = (s: State): boolean => s.pos === DOOR && !s.crown
 
 const key = (s: State) => `${s.pos}${s.crown}${Math.min(3, s.misses.arch)}${Math.min(3, s.misses.step)}${Math.min(3, s.misses.crown)}`
-export interface Way { sizes: Size[]; lifts: number; misses: number }
+interface Way { sizes: Size[]; lifts: number; misses: number }
 /**
  * All shortest ways to the door, by breadth-first search. A super wave takes two lifts and only matters for stairs;
  * otherwise merging does not count.
  */
-export function shortestWays(plan: Plan, from: State): Way[] {
+function shortestWays(plan: Plan, from: State): Way[] {
   const options: [Size, number][] = isStairs(plan) ? [[1, 1], [2, 1], [3, 1], [4, 2]] : [[1, 1], [2, 1], [3, 1]]
   const found: Way[] = [], seen = new Map<string, number>([[key(from), 0]])
   let front = [{ state: from, way: { sizes: [], lifts: 0, misses: 0 } as Way }]

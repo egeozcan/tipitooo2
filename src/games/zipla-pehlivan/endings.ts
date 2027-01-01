@@ -43,7 +43,7 @@ async function oneUmbrella(show: Show): Promise<void> {
   // For this scene they all live in the middle bucket; the lowest is drawn in front.
   for (const r of line) { mid.inside.append(r.puppet.root); r.puppet.at.x = r.puppet.at.y = r.puppet.at.rot = 0; r.puppet.flap = 0.1 }
   const [minik, husmen, dursun] = line.map(r => r.puppet)
-  minik.take('umbrella', 'proud', 0.01); minik.umbrella('open', 0.86)
+  minik.take('umbrella', 'proud', 0.01); minik.umbrella(0.86)
   husmen.take('hangOn', 'wide', 0.01); dursun.take('hangOn', 'sorry', 0.01)
   g.sfx('pop', { pitch: 1.8 })
   show.talk.say(L.minik.umbrella, 3)
@@ -57,7 +57,7 @@ async function oneUmbrella(show: Show): Promise<void> {
   }
   await g.tween(t, { n: 1 }, { d: 2.4, ease: 'out', onUpdate: () => chain(t.n) })
   // KÜT! One bucket, three moustaches.
-  minik.umbrella(null)
+  minik.umbrella(0)
   const from = line.map(r => r.puppet.at.y), to = [-186, -98, 0], s = { n: 0 }
   for (const p of [minik, husmen, dursun]) { p.take('hang', 'baffled', 0.12); p.legs = 0; p.flap = 0; p.at.rot = 0 }
   for (const [i, pitch] of [1.2, 1, 0.8].entries()) g.after(0.05 + i * 0.07, () => { g.sfx('thud', { pitch }); mid.kick(-420) })

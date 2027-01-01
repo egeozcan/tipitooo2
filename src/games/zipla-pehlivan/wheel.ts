@@ -29,7 +29,7 @@ interface Hold {
   pull: number
   moved: boolean
 }
-export type Release = { lump: Lump; kind: 'tap' | 'shape' | 'turn' }
+type Release = { lump: Lump; kind: 'tap' | 'shape' | 'turn' }
 
 const STEP = 45
 /** The wheel of dough: shapes, drawing and the finger on it. Who rides on it, and when it turns, is decided by `Show`. */

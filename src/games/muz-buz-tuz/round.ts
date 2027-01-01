@@ -15,6 +15,9 @@ export function pileLine(newest: Thing, all: readonly Thing[]): string {
   return piles[newest]
 }
 
+/** So many words in one round mean tapping at random: then the right one counts at once, without having to stand for a while. */
+const HASTY = 8
+
 /**
  * One guest with one need. A single thing is a wish; two or three things from different word endings are an act, and they
  * stay on the podium until all are there. Everything else happens to Zühtü.
@@ -53,14 +56,14 @@ export class Round implements Mode {
       await this.tryOut()
       if (m.letter) m.eject(true)
       w.sink()
-      await g.wait(0.35)
+      await g.wait(0.2)
     }
     await this.ask()
     await g.until(() => this.over)
     guide.lead(null)
     await this.untried()
   }
-  private lead(): void { this.guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), tell: () => this.tell(), turned: () => this.mem.turned++ }) }
+  private lead(): void { this.guide.lead({ goal: () => this.goal(), move: () => this.move(), line: () => this.line(), tell: () => this.tell(), spin: () => this.ending(), turned: () => this.mem.turned++ }) }
   /** Until nobody holds a block. */
   private async letGo(): Promise<void> { const { w } = this; if (w.machine.held) await w.g.until(() => !w.machine.held) }
 
@@ -69,7 +72,7 @@ export class Round implements Mode {
     const { w, plan } = this, { g } = w, began = g.clock.now, all = plan.letters(plan.act.endings[0]).length
     let waited = 0, off = () => {}
     off = g.tick(dt => { waited = this.seen.size >= all && !w.isBusy && !g.input.busy ? waited + dt : 0 })
-    await g.until(() => !w.machine.held && ((this.seen.size >= all && waited > 0.8 && w.sinceTouch > 2) || this.swaps >= 6 || (g.clock.now - began > 26 && this.seen.size > 0)))
+    await g.until(() => !w.machine.held && ((this.seen.size >= all && waited > 0.3 && w.sinceTouch > 1.6) || this.swaps >= 6 || (g.clock.now - began > 26 && this.seen.size > 0)))
     off()
   }
   /** The guest slides in and thinks of what he needs. */
@@ -139,16 +142,17 @@ export class Round implements Mode {
     }
     w.zuhtu.setPose('idle')
     const last = missing(o).length === 1, stand = o.got.length ? 1.5 : 1
-    w.busy(stand + (last ? 1 : 0.1))
-    g.after(stand, () => {
-      if (v !== w.version || !this.needs(word)) return
+    const counts = () => {
+      if (!this.needs(word)) return
       this.trial = null
       o.got.push(word)
       w.bubble.got()
       g.sfx('ding', { pitch: o.got.length > 1 ? 1.25 : 1 })
       if (!missing(o).length) void this.grant(word)
       else if (!o.riddle) w.say.soon(L.tipi.piles[word], 1)
-    })
+    }
+    w.busy(stand + (last ? 1 : 0.1))
+    if (this.swaps >= HASTY) counts(); else g.after(stand, () => { if (v === w.version) counts() })
   }
 
   /** The guest gets the trick, and Zühtü takes the bow. */
@@ -235,17 +239,18 @@ export class Round implements Mode {
   /** The best thing to do now. Before anybody wants anything, that is a letter which has not been tried. */
   move(): Move | null {
     const { w } = this, { machine: m } = w, at = w.l.gap
-    if (this.tickle) return this.tickle.touches === w.touches && !this.tickle.who.root.removed ? { tap: this.tickle.who.root } : null
+    if (this.tickle) { const { who, touches } = this.tickle; return touches === w.touches && !who.root.removed && who.place.y > 0 ? { tap: who.root } : null }
     if (!w.settled || this.trial) return null
     if (!this.order) {
       if (!this.plan.play) return null
       const l = m.letters.find(x => m.letter !== x && ![...this.seen].some(word => spell(word).letter === x))
-      return l ? { drag: [m.block(l), at] } : null
+      return l && m.ready(l) ? { drag: [m.block(l), at] } : null
     }
     const goal = this.goal()
     if (!goal) return null
     if (goal.do === 'ending') return { tap: m.endingSprite }
     if (goal.do === 'empty') return { tap: m.gapSprite }
-    return { drag: [m.block(spell(goal.word).letter!), at] }
+    const l = spell(goal.word).letter!
+    return m.ready(l) ? { drag: [m.block(l), at] } : null
   }
 }

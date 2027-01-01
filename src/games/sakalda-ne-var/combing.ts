@@ -93,7 +93,7 @@ export class Combing {
     if (!this.styling) this.hair.open(b.x, b.y, HOLE, undefined, 74)
     this.hair.kick(b, 160)
     this.sound(b)
-    this.pass(b, true, true)
+    this.pass(b, false, true)
   }
   private move(p: Pt, prev: Pt): void {
     const b = toBeard(this.g, p), a = toBeard(this.g, prev), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy)
@@ -120,6 +120,8 @@ export class Combing {
     this.quiet()
     if (grip) this.letGo(grip)
     else if (near && !this.onPull(near, true)) this.hold(near)
+    // It was a tap: what it has uncovered stays out.
+    if (!grip && !near && this.finger && this.travelled < 16) this.nest.stay(toBeard(this.g, this.finger), 80)
     if (this.travelled > 50) { this.strokes++; this.onStroke(this.travelled) }
     if (this.finger) { this.finger = null; if (!this.combAway) this.rest() }
   }

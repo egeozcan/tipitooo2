@@ -1,7 +1,7 @@
 import { C, el, type Mood, type Pt, type Sprite } from '../../kit'
 import { Furniture, Guard, Rifki, type Actor } from './actors'
 import type { Hump } from './carpet'
-import { teaGlass } from './cast-art'
+import { teaGlass, tray } from './cast-art'
 import { airborne, CHECKS, cloth, doorway, egg, hoop, leaf, plate, simit, splat, table, teapot, throne } from './feast-art'
 import { looseCrown } from './king-art'
 import { HUGE } from './layout'
@@ -12,7 +12,7 @@ import { P, WALLS } from './palette'
 import type { Ride } from './ride'
 import type { Size } from './rules'
 import { DISHES, store, type Dish, type Saved } from './saved'
-import { roomArt } from './scenery'
+import { gallery, roomArt } from './scenery'
 import { group, oval } from './shapes'
 
 /** Who can wear something. The order is the order on the stage, from left to right. */
@@ -39,13 +39,15 @@ const perched = (d: Dish, on: number): { art: string; up: number; far?: string }
   if (d === 'egg') return { art: splat(), up: top }
   if (d === 'cloth') return { art: group(`scale(${on === GUARD ? 1 : 1.25})`, cloth.hung()), up: top + 4 }
   if (on === THRONE) return { art: group('translate(0 26)', simit()), up: top - 4 }
-  const r = on === GUARD ? 56 : 72, up = on === GUARD ? 200 : 46
+  const r = on === GUARD ? 56 : 72, up = on === GUARD ? 210 : 46
   return { art: hoop(r, true), up, far: hoop(r, false) }
 }
 /** The perfect table, before anybody lifts anything. */
 const SET: Record<Dish, { x: number; art: () => string }> = {
   cloth: { x: 0, art: cloth.laid }, simit: { x: 62, art: () => group('translate(0 -56) scale(.94)', simit()) }, egg: { x: 6, art: () => group('translate(0 6) scale(.9)', egg()) }, teapot: { x: -60, art: teapot },
 }
+
+const ownGlass = (full: number): string => tray() + teaGlass(full)
 
 /** Somebody who is thrown up and stays up. */
 class Flyer {
@@ -158,6 +160,7 @@ export class Feast implements Scene {
   private order: Dish[]
   private phase: 'table' | 'rising' | 'air' | 'falling' | 'muddle' = 'table'
   private dx = 0
+  private quake = { y: 0 }
   private active = false
   private act = 0
   private waves = 0
@@ -169,7 +172,9 @@ export class Feast implements Scene {
   private onThrone = false
   private flights = 0
   private sips = 0
-  private sunny: Sprite | null = null
+  /** The child's own glass of tea, while it waits to be drunk. */
+  private own: Sprite | null = null
+  private treated = false
   // The door.
   private door = { open: 1 }
   private over = false
@@ -192,7 +197,7 @@ export class Feast implements Scene {
     this.table = new Furniture(g, carpet, x(TABLE), this.mid, table(), 59, 130)
     this.guard = new Guard(g, carpet, x(GUARD), this.mid)
     this.rifki = new Rifki(g, carpet, () => (this.onThrone ? this.w.p.feast.x[THRONE] : this.w.p.feast.rifki.x) + this.dx, this.mid)
-    this.rifki.onLanded = () => { if (this.active) w.talk.remark(L.rifki.hop, 12) }
+    this.rifki.onLanded = () => { if (this.active && this.still) w.talk.remark(L.rifki.hop, 12) }
     this.actors = [this.throne, this.table, this.guard, this.rifki]
     this.plates = [-88, 88].map(px => g.add(plate(), { parent: this.top, scale: w.p.cast, x: px }))
     this.pieces = (['cloth', 'simit', 'egg', 'teapot'] as const).map(k => new Piece(w, k, this.top, this.shade))
@@ -227,10 +232,10 @@ export class Feast implements Scene {
   medallions(): { x: number; glow: number }[] { return [] }
   layout(): void {
     const { g, p } = this.w, v = g.view, tall = g.portrait, size = tall ? { w: 170, h: 360, up: 190 } : { w: 170, h: 270, up: 138 }, xs = tall ? [150, 400] : [235, 655]
-    const windows = xs.map(x => ({ x, ...size })), pictures = [{ x: tall ? 275 : 445, y: tall ? 400 : 250 }]
+    const windows = xs.map(x => ({ x, ...size }))
     for (let x = -140; x > v.x - 90; x -= 250) windows.push({ x, ...size })
     for (let x = p.door.x + 220; x < v.x + v.w + 90; x += 250) windows.push({ x, ...size })
-    this.back.draw(`<defs>${CHECKS}</defs>` + roomArt(v, p, {}, { wall: WALLS.feast, sun: 1, windows, pictures, door: false }) + group(`translate(${p.door.x} ${p.line - 44})`, doorway(p.door.w, p.door.h)))
+    this.back.draw(`<defs>${CHECKS}</defs>` + roomArt(v, p, {}, { wall: WALLS.feast, sun: 1, windows, ...gallery(v, null), door: false }) + group(`translate(${p.door.x} ${p.line - 44})`, doorway(p.door.w, p.door.h)))
     this.leaf.draw(leaf(p.door.w, p.door.h))
     for (const a of this.actors) a.layout()
     if (this.phase === 'rising' && !this.w.carpet.humps.length) this.wave = null
@@ -239,13 +244,13 @@ export class Feast implements Scene {
   shift(dx: number): void {
     const { p } = this.w
     this.dx = dx
-    this.back.at(dx, 0); this.leaf.at(p.door.x + p.door.w / 2 + dx, p.line - 44)
+    this.back.at(dx, this.quake.y); this.leaf.at(p.door.x + p.door.w / 2 + dx, p.line - 44 + this.quake.y)
   }
   remove(): void { this.stop(); for (const s of [this.back, this.leaf, this.mid, this.top]) s.remove(); this.w.king.wear(null); this.w.focus = () => null }
 
   things(): Thing[] {
     const { p, g, king } = this.w, out: Thing[] = []
-    if (this.sunny?.touchable) out.push({ x: this.sunny.x, y: this.sunny.y - 20, w: 140, h: 150, first: true, tap: () => void this.ownTea() })
+    if (this.own?.touchable) out.push({ x: this.own.x, y: this.own.y - 20, w: 140, h: 150, first: true, tap: () => void this.ownTea() })
     if (this.phase === 'air') {
       const size = g.portrait ? 110 : 124
       this.pieces.forEach(d => {
@@ -335,7 +340,7 @@ export class Feast implements Scene {
     h.after = null; h.size = 4; h.goal = HUGE; h.slow = 1.55; h.spent = true
     g.musicLevel(0, 0.25)
     w.sound.release(4); g.tone({ from: 60, to: 130, dur: 1.5, vol: 0.28, wave: 'triangle' }); g.noise({ type: 'lowpass', from: 200, to: 900, dur: 1.4, vol: 0.2, attack: 0.5 })
-    if (this.sunny) { const s = this.sunny; this.sunny = null; void s.to({ alpha: 0 }, { d: 0.3 }).then(() => s.remove()) }
+    if (this.own) { const s = this.own; this.own = null; void s.to({ alpha: 0 }, { d: 0.3 }).then(() => s.remove()) }
   }
   private liftOff(i: number): void {
     const { w, g } = this, { king } = w, f = this.flyers[i]
@@ -465,7 +470,7 @@ export class Feast implements Scene {
     g.sfx('sangir'); g.sfx('thud', { pitch: 0.6 }); g.tone({ from: 110, to: 38, dur: 0.5, vol: 0.35 }); g.after(0.14, () => g.sfx('tangir', { pitch: 1.2, vol: 0.6 }))
     for (const x of p.feast.x) g.burst(x, p.line, { n: 8, shape: 'dot', colors: [P.ivory, P.stoneLight, P.goldLight], power: 260, angle: -90, spread: 150, gravity: 420, size: 20, life: 0.8 })
     for (const s of this.plates) if (s.visible) g.burst(s.x, p.line - 10, { n: 7, shape: 'paper', colors: [P.fluff, '#DDE8EC'], power: 330, gravity: 900, size: 13, life: 0.8 })
-    void this.back.hop(16); void this.leaf.hop(16); void this.mid.hop(-10)
+    this.quake.y = 15; void g.tween(this.quake, { y: 0 }, { d: 0.55, ease: 'elastic', onUpdate: () => this.shift(this.dx) })
   }
   /** It spins like a coin, slower and slower, and settles on the teapot: tınnn. */
   private async crownDown(): Promise<void> {
@@ -492,14 +497,15 @@ export class Feast implements Scene {
     await rifki.drink(); if (act !== this.act) return
     if (explains) w.talk.remark(wears, 0, true)
     w.king.express(MOODS[this.order[0]], 2)
-    if (nr === 0 && this.o.treat) await this.offer(act)
+    if (this.o.treat && !this.treated) await this.offer(act)
   }
   /** All three sugar sums were right: this tea is for the child. */
   private async offer(act: number): Promise<void> {
     const { g, w, rifki } = this
     await g.wait(0.6); if (act !== this.act) return
+    this.treated = true
     void g.say(L.rifki.reward, { queue: true })
-    const from = rifki.teaAt, s = this.sunny = g.add(oval(0, 6, 34, 8, P.goldLight) + teaGlass(1), { parent: this.top, x: from.x, y: from.y, scale: w.p.cast })
+    const from = rifki.teaAt, s = this.own = g.add(ownGlass(1), { parent: this.top, x: from.x, y: from.y, scale: w.p.cast })
     s.touchable = false
     void s.to({ scale: 2 }, { d: 0.7, ease: 'back' })
     const to = this.treatAt
@@ -509,12 +515,12 @@ export class Feast implements Scene {
   }
   private get treatAt(): Pt { const { p } = this.w; return { x: (p.feast.x[GUARD] + p.feast.x[TABLE]) / 2, y: p.line - 330 } }
   private async ownTea(): Promise<void> {
-    const { g } = this, s = this.sunny
+    const { g } = this, s = this.own
     if (!s) return
-    this.sunny = null; s.calm()
+    this.own = null; s.calm()
     g.sfx('hup', { pitch: 1.15 })
     void s.to({ rot: -38 }, { d: 0.3 })
-    for (const v of [0.8, 0.6, 0.4, 0.2, 0]) { await g.wait(0.16); s.draw(oval(0, 6, 34, 8, P.goldLight) + teaGlass(v)) }
+    for (const v of [0.8, 0.6, 0.4, 0.2, 0]) { await g.wait(0.16); s.draw(ownGlass(v)) }
     g.burst(s.x, s.y - 30, { n: 14, shape: ['star', 'heart'], colors: [P.goldLight, P.rubyLight, P.ivory], power: 320, size: 20 })
     g.sfx('good'); await s.to({ rot: 0, scale: 0 }, { d: 0.35, ease: 'inBack' })
     s.remove()
@@ -571,7 +577,7 @@ export class Feast implements Scene {
     this.glow()
     const s = this.leaf; s.sx = 1 - 0.75 * this.door.open
     if (this.phase === 'air') this.wait()
-    if (this.still && this.sips && !this.over && !this.mentioned && (w.quiet > 10 || this.sips > 1) && !g.isTalking && w.lift.enabled) { this.mentioned = this.showDoor = true; w.talk.instruct(L.tipi.exit); void g.showHint() }
+    if (this.still && this.sips && !this.over && !this.mentioned && (w.quiet > 10 || this.sips > 1) && !g.isTalking && w.lift.enabled) { this.mentioned = this.showDoor = true; g.hintAfter = 20; w.talk.instruct(L.tipi.exit); void g.showHint() }
   }
   private riseAll(): void {
     const { w } = this, h = this.wave, { feast } = w.p, xs = [...feast.x, this.onThrone ? feast.x[THRONE] + 20 : feast.rifki.x], gone = !h || !w.carpet.humps.includes(h)

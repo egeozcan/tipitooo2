@@ -1,6 +1,6 @@
 import { type Game, type Mood, type Pt, Sprite, setMarkup, el } from '../../kit'
 import { P } from './palette'
-import { angleAt, awayFromDown, OUTWARD, PARTS, type Part, type Pose } from './parts'
+import { angleAt, awayFromDown, OUTWARD, PARTS, type Part, type Pose, wrap } from './parts'
 import { ballLight, guestFace, partArt, PASTRY, type FaceMood, type Pastry, type PastryId } from './pastries'
 import { THING_SIZE, type ThingId } from './things'
 
@@ -201,7 +201,7 @@ export class Guest {
     const d = awayFromDown(part, this.pose.dir, turn)
     if (part === 'feet' && a.plant) {
       // The feet wander along the rim so that they stay underneath.
-      const back = -((((turn % 360) + 540) % 360) - 180) * this.pose.dir * a.plant * RAD, x = ax
+      const back = -wrap(turn) * this.pose.dir * a.plant * RAD, x = ax
       ax = x * Math.cos(back) - ay * Math.sin(back); ay = x * Math.sin(back) + ay * Math.cos(back); rot += back / RAD
     }
     if (part === 'feet' && this.kicking) rot += Math.sin(this.time * 17) * 20 * this.kicking
@@ -319,7 +319,7 @@ export class Guest {
   /** Every gag channel back to rest. */
   settle(d = 0.15): void {
     const a = this.anim
-    a.turn = ((((a.turn + 180) % 360) + 360) % 360) - 180
+    a.turn = wrap(a.turn)
     a.spin %= 360; a.beat %= 2
     void this.g.tween(a, { ...STILL }, { d })
   }

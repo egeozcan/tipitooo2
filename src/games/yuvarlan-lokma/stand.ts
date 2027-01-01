@@ -20,7 +20,7 @@ function plateArt(ry: number, golden: boolean, foot: number): string {
     `<g transform="translate(0 6)">${scallops}</g><ellipse cy="14" rx="${RX + 14}" ry="${ry + 12}" fill="${dark}"/><ellipse rx="${RX + 14}" ry="${ry + 12}" fill="${base}"/><ellipse rx="${RX - 16}" ry="${ry - 5}" fill="none" stroke="${rim}" stroke-width="6"/>`
 }
 /** The cake in the middle; taller (`tiers` 2) where there is room above it. */
-export function cakeArt(tiers: number, golden: boolean): string {
+function cakeArt(tiers: number, golden: boolean): string {
   const icing = golden ? P.gold2 : '#fffdf8', soft = golden ? P.gold : '#ffd3dd', under = golden ? P.gold3 : '#f6b3c3'
   const tier = (y: number, w: number, h: number) => {
     const n = 7, step = (w * 2) / n
@@ -32,15 +32,16 @@ export function cakeArt(tiers: number, golden: boolean): string {
   }
   return tiers > 1 ? tier(0, 168, 84) + tier(-88, 118, 80) : tier(0, 140, 92)
 }
-export const CAKE_TOP = (tiers: number) => (tiers > 1 ? -164 : -90)
+const CAKE_TOP = (tiers: number) => (tiers > 1 ? -164 : -90)
 
 /** Open at the front, so that her face looks out. */
-export const veilArt = (): string => `<path d="M-46 2C-62 30 -66 72 -58 104C-46 96 -40 102 -30 94C-38 74 -42 46 -34 24C-24 2 24 2 34 24C42 46 38 74 30 94C40 102 46 96 58 104C66 72 62 30 46 2C30 -24 -30 -24 -46 2Z" fill="#fff" opacity=".94"/>` +
+const veilArt = (): string => `<path d="M-46 2C-62 30 -66 72 -58 104C-46 96 -40 102 -30 94C-38 74 -42 46 -34 24C-24 2 24 2 34 24C42 46 38 74 30 94C40 102 46 96 58 104C66 72 62 30 46 2C30 -24 -30 -24 -46 2Z" fill="#fff" opacity=".94"/>` +
   line('M-50 84L-38 80M50 84L38 80', '#dfe6fb', 4) + [-32, -11, 11, 32].map((x, i) => cut.circle(x, -6 - (i === 1 || i === 2 ? 9 : 0), 12, i % 2 ? '#ff9fb9' : P.gold2, { sh: 2 })).join('')
-export const topHatArt = (): string => cut.path('M-34 0C-30 -24 -38 -52 -36 -66Q0 -78 36 -66C38 -52 30 -24 34 0Z', P.liquorice, { sh: 4 }) + `<path d="M-34 -4C-32 -12 -32 -18 -33 -24Q0 -16 33 -24C32 -18 32 -12 34 -4Z" fill="${P.cherry}"/>` + cut.ellipse(0, 0, 56, 11, P.liquorice, { sh: 4 }) + line('M-24 -58C-22 -50 -22 -44 -23 -36', P.liquorice2, 6)
+const topHatArt = (): string => cut.path('M-34 0C-30 -24 -38 -52 -36 -66Q0 -78 36 -66C38 -52 30 -24 34 0Z', P.liquorice, { sh: 4 }) + `<path d="M-34 -4C-32 -12 -32 -18 -33 -24Q0 -16 33 -24C32 -18 32 -12 34 -4Z" fill="${P.cherry}"/>` + cut.ellipse(0, 0, 56, 11, P.liquorice, { sh: 4 }) + line('M-24 -58C-22 -50 -22 -44 -23 -36', P.liquorice2, 6)
 const figureFace = (mood: Mood) => face(mood, 1.05, { gap: 17 })
 const brideArt = (): string => cut.path('M-26 -98C-40 -60 -62 -30 -66 -6Q-44 8 -22 -2Q0 10 22 -2Q44 8 66 -6C62 -30 40 -60 26 -98Z', '#fffdf8', { sh: 5 }) + line('M-52 -30Q-28 -16 0 -26Q28 -16 52 -30', '#ffd3dd', 7) + `<path d="${heart(9)}" transform="translate(0 -72)" fill="${C.rose}"/>` +
-  cut.circle(0, -124, 42, '#ffe3cf', { sh: 4 }) + `<path d="M-42 -124C-44 -176 44 -176 42 -124C34 -146 12 -152 -6 -150C-20 -148 -34 -142 -42 -124Z" fill="#a9603a"/>` + `<g class="f" transform="translate(2 -120)"></g>`
+  cut.circle(0, -172, 17, '#a9603a', { sh: 3 }) + cut.circle(0, -124, 42, '#ffe3cf', { sh: 4 }) +
+  `<path d="M-50 -104C-54 -184 54 -184 50 -104C48 -96 38 -98 38 -108C40 -130 24 -140 8 -148C-6 -136 -40 -134 -38 -108C-38 -98 -48 -96 -50 -104Z" fill="#a9603a"/><path d="M-36 -142C-30 -158 -14 -164 0 -164" fill="none" stroke="#c98054" stroke-width="5" stroke-linecap="round"/>` + `<g class="f" transform="translate(2 -120)"></g>`
 const groomArt = (): string => cut.path('M-30 -98C-40 -70 -44 -36 -40 -6H-4L0 -24L4 -6H40C44 -36 40 -70 30 -98Z', P.liquorice, { sh: 5 }) + `<path d="M-14 -98L0 -52L14 -98Z" fill="#fffdf8"/><path d="M-12 -86L0 -79L12 -86V-70L0 -77L-12 -70Z" fill="${P.cherry}"/>` + cut.ellipse(-20, -4, 20, 9, darken(P.liquorice, 0.4), { sh: 3 }) + cut.ellipse(20, -4, 20, 9, darken(P.liquorice, 0.4), { sh: 3 }) +
   cut.circle(0, -124, 42, '#f9d0ae', { sh: 4 }) + `<path d="M-42 -126C-44 -172 44 -172 42 -126C40 -138 30 -146 18 -146C2 -140 -20 -138 -34 -142C-38 -138 -41 -132 -42 -126Z" fill="${P.chocolate}"/>` + `<g class="f" transform="translate(-2 -120)"></g>`
 const sieveArt = (): string => line('M60 0H124', P.wood, 15) + line('M64 -4H120', '#9a6650', 4) + cut.path('M-64 -4C-62 52 -30 64 0 64C30 64 62 52 64 -4Z', lighten(P.gold2, 0.2), { sh: 5 }) +
@@ -50,7 +51,7 @@ const sieveArt = (): string => line('M60 0H124', P.wood, 15) + line('M64 -4H120'
 const COPY: Record<Part, [number, number, number]> = { head: [0, -160, 0], face: [36, -112, 80], popo: [-46, -40, -74], feet: [0, 4, 180] }
 
 /** One half of the sugar couple. */
-export class Figure {
+class Figure {
   readonly sprite: Sprite
   readonly hat: Sprite
   constructor(g: Game, parent: Sprite, readonly bride: boolean) {
@@ -67,12 +68,11 @@ export class Figure {
     const s = -this.side, { sprite, hat } = this, home = { x: this.side * 52, y: 0 }, at = this.spot(part)
     const out = { head: [0, -1], face: [s, 0], popo: [-s, 0], feet: [0, 1] }[part]
     const [turn, x, y] = { head: [s * 14, home.x, 0], face: [s * -10, home.x, 0], popo: [s * 58, home.x + this.side * 34, -12], feet: [s * 180, home.x + this.side * 20, -166] }[part]
-    await sprite.to({ rot: turn, x, y }, { d: 0.35, ease: 'back' })
-    for (let i = 0; i < 2; i++) {
-      await hat.to({ x: at.x + out[0] * 34, y: at.y + out[1] * 34 }, { d: 0.18, ease: 'back' })
-      await hat.to({ x: at.x, y: at.y }, { d: 0.16, ease: 'in' })
-    }
-    await sprite.to({ rot: 0, ...home }, { d: 0.35, ease: 'back' })
+    sprite.toFront()
+    await sprite.to({ rot: turn, x, y }, { d: 0.3, ease: 'back' })
+    await hat.to({ x: at.x + out[0] * 40, y: at.y + out[1] * 40 }, { d: 0.2, ease: 'back' })
+    await hat.to({ x: at.x, y: at.y }, { d: 0.2, delay: 0.25, ease: 'in' })
+    await sprite.to({ rot: 0, ...home }, { d: 0.3, ease: 'back' })
   }
   mood(m: Mood): void { const f = this.sprite.$('.f'); if (f && f.getAttribute('data-m') !== m) { f.setAttribute('data-m', m); f.innerHTML = figureFace(m) } }
 }
@@ -80,7 +80,7 @@ export class Figure {
 // ------------------------------------------------------------------
 
 /** Depth of the plate, tiers of the cake, height of the foot, size of the guests. */
-export interface StandLook { ry: number; tiers: number; foot: number; guests: number }
+interface StandLook { ry: number; tiers: number; foot: number; guests: number }
 const MARKS = 14
 
 /**
@@ -163,6 +163,8 @@ export class Stand {
     for (const f of this.couple) f.mood(on ? 'happy' : 'smile')
     if (on) this.g.sfx('sparkle', { vol: 0.6 })
   }
+  /** The couple grow while everybody should look at them. */
+  spotlight(on: boolean): void { void this.top.to({ scale: on ? 1.34 : 1 }, { d: 0.4, ease: 'back' }) }
   get hasSieve(): boolean { return this.sieveUp }
   shakeSieve(): void { if (this.sieveUp) { void this.sieve.wobble(16); for (const f of this.couple) void f.sprite.squash(0.12) } }
   clap(): void {

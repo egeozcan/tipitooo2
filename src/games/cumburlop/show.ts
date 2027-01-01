@@ -1,0 +1,253 @@
+import { C, type Move } from '../../kit'
+import { Actor, type Spot } from './actor'
+import type { Beach } from './beach'
+import { STANDING, TOWER } from './layout'
+import { L } from './lines'
+import { P } from './palette'
+import { Parasol } from './parasol'
+import { isPlain, PICS, simulate, worthKeeping, type Hook } from './plan'
+import { DIVERS, type Who } from './rig'
+
+const LANES = [-150, 0, 150] as const
+
+/** Three blank sheets and every picture there is, as often as the child likes. Resolves when the pool has closed. */
+export async function playShow(b: Beach, firstDiver: number): Promise<void> {
+  const { g, world: w, pics, sound } = b
+  let dives = 0, parties = 0, queue = 0, closing = false, phase: 'set' | 'stand' | 'fall' | 'drop' | 'queue' | 'rest' | 'dusk' = 'set'
+  /** What the ghost hand hangs next: always something else, first of all a somersault. */
+  let idea: { pic: Hook; row: number } | null = { pic: 'takla', row: 1 }
+  let closed: () => void = () => {}
+  const shut = new Promise<void>(go => { closed = go })
+
+  b.setScene('show')
+  for (const [i, { sheet }] of w.rows.entries()) {
+    sheet.set([])
+    for (const s of [sheet.card, sheet.front]) { s.sx = 0.02; void s.to({ sx: 1 }, { d: 0.5, ease: 'back', delay: 0.4 + i * 0.1 }) }
+  }
+  pics.deal(3, [...PICS], true, [null, null, null], DIVERS[firstDiver % 3])
+  void g.tween(pics, { shown: 1 }, { d: 0.5, ease: 'back', delay: 0.2 })
+  for (const f of b.folk) f.rest()
+  b.garland.show(true)
+  const parasol = new Parasol(g, b.parasolLayer, {
+    refused: () => b.touch(),
+    grabbed: () => { b.touch(); b.once(L.amca.parasol) },
+    closed: () => { closing = true; closed() },
+  })
+  parasol.show(true)
+  const offTick = g.tick((dt, now) => { parasol.tick(dt, now); b.scenery.dusk += (Math.max(0, closing ? 1 : parasol.fold) - b.scenery.dusk) * Math.min(1, dt * 8) })
+
+  const think = () => {
+    const plan = pics.plan, options = PICS.filter(p => p !== 'takla')
+    if (!plan.includes('takla') && dives % 3 === 0) idea = { pic: 'takla', row: 1 }
+    else { const row = g.rnd.int(0, 2); idea = { pic: g.rnd.pick(options.filter(p => p !== plan[row])), row } }
+  }
+  b.move = (): Move | null => {
+    if (phase === 'queue' && jump) return { tap: jump }
+    if (phase === 'rest') return b.drop.hanging ? { tap: b.drop.spot } : null
+    if (phase === 'dusk') return null
+    // The way out is shown only to somebody who has stopped playing, and to those who have seen everything twice.
+    const idle = g.clock.now - b.touchedAt
+    if (parasol.isFree && !closing && phase === 'stand' && (parties >= 4 || (idle > 17 && idle % 25.5 > 17))) return { drag: parasol.path }
+    if (phase === 'drop') return b.drop.hanging ? { tap: b.drop.spot } : null
+    if (phase !== 'stand' || !b.ready) return null
+    if (pics.selected) return { tap: pics.hookSpot(Math.max(0, pics.hooks.findIndex(h => !h))) }
+    const from = idea?.pic ? pics.find('rack', idea.pic) : null
+    return idea && from ? { drag: [pics.homeOf(from), pics.hookSpot(idea.row)] } : { tap: b.diver.glass() }
+  }
+  let jump: { x: number; y: number } | null = null
+  b.onPlan = () => { idea = null }
+
+  await g.wait(0.6)
+  void g.instruct(L.tipi.show, { queue: true })
+  pics.enabled = true
+  let who = firstDiver % 3
+  await b.arrive(DIVERS[who], true)
+  b.touch()
+  phase = 'stand'
+
+  /** One dive of the show. */
+  const dive = async () => {
+    const a = b.diver, plan = pics.plan, states = simulate(plan)
+    phase = 'fall'; pics.select(null)
+    for (const r of w.rows) r.sheet.set([])
+    g.musicLevel(0, 0.1)
+    if (worthKeeping(plan)) { g.save('own', plan); if (isPlain(plan)) g.save('ownPlain', plan) }
+    await b.fall(a, plan, [null, null, null], { row: 0.72, lead: true, cut: (s, _row, at) => b.garland.add({ who: a.who, pose: s.pose, flip: s.flip }, at) })
+    b.keepDolls(); g.earn()
+    const all = (pose: string) => states.every(s => s.pose === pose)
+    if (all('ball')) await bounceBack(a)
+    await b.cumburlop(a, true)
+    phase = 'drop'
+    dives++
+    const tea = all('teapot')
+    const mate = b.folk.filter(f => !f.away)[0]
+    b.folk.forEach(f => { if (!f.away) f.surrender() })
+    let fell = false
+    const release = new Promise<void>(go => { b.onDrop = () => { if (!fell) { fell = true; go() } } })
+    g.after(1.2, () => b.onDrop())
+    await release
+    phase = 'fall'
+    if (w.pool.isTea !== tea) w.pool.setTea(tea)
+    g.musicLevel(1, 0.8)
+    const last = queue === 2
+    await b.drench(() => { if (tea) for (const f of b.folk) if (!f.away) { f.carry('glass'); f.mood('joy') } })
+    if (tea) b.once(L.amca.tea); else b.brag(a.who)
+    void b.leave(a)
+    void line(mate, queue++)
+    if (!last) { who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand' } else { await g.wait(0.7); await everybody() }
+  }
+  /** Three balls: she bounces off the water, all the way up, twice. */
+  const bounceBack = async (a: Actor) => {
+    const f = { y: 0 }, y0 = a.at.y, high = [y0 + 40, (y0 + 40) * 0.55]
+    a.in(w.topSlot); a.put(() => ({ x: 0, y: y0 - f.y, s: 1 }))
+    for (const h of high) {
+      g.sfx('boing', { pitch: 1.1 }); void a.sprite.squash(0.3); w.pool.rough = 0.4
+      void g.tween(a, { tilt: 360 }, { d: 0.9, ease: 'linear' }).then(() => { a.tilt = 0 })
+      await g.tween(f, { y: h }, { d: 0.45, ease: 'out' }); await g.tween(f, { y: 0 }, { d: 0.42, ease: 'in' })
+    }
+    a.in(w.poolSlot); a.put(() => ({ x: 0, y: w.waterY + 50, s: 1 }))
+  }
+  /** Every drenching sends one more bather to the foot of the tower. */
+  const line = async (f: (typeof b.folk)[number], place: number) => {
+    f.away = true; f.actor.tilt = 0; f.carry(null); f.mood('grumpy'); f.actor.act('stand')
+    await g.wait(0.35)
+    const s = 0.92, spot: Spot = () => ({ x: TOWER - 128 - place * 74, y: w.waterY + 6 + 80 * (1 - s) + STANDING, s })
+    const k = 3
+    const from = f.actor.at
+    for (let i = 1; i <= k; i++) {
+      const t = i / k
+      g.sfx('squish', { pitch: 1.2 + i * 0.1, vol: 0.35 })
+      await f.actor.go(i === k ? spot : () => { const to = spot(); return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, s: from.s + (to.s - from.s) * t } }, { d: 0.24, arc: 34 })
+    }
+    f.mood('smile')
+  }
+
+  /** Everybody in one go: the child's plan as a round for six voices. */
+  const everybody = async () => {
+    phase = 'fall'; pics.enabled = false
+    const plan = pics.plan, crew: Actor[] = [b.divers[DIVERS[who]], b.folk[0].actor, b.divers[DIVERS[(who + 1) % 3]], b.folk[2].actor, b.divers[DIVERS[(who + 2) % 3]], b.folk[1].actor]
+    b.once(L.amca.jump)
+    for (const f of b.folk) f.away = true
+    // A human heap on the lift.
+    w.liftAt = 0
+    g.musicLevel(0.5)
+    crew.forEach((a, i) => {
+      a.in(w.liftSlot); a.turn = a.tilt = a.up = 0; a.whirl = 1
+      a.fig.topping('').tutu(0).wear(a.who).express(i % 2 ? 'joy' : 'happy'); a.act(i < 5 ? 'hold' : 'cheer')
+      const heap: Spot = () => ({ x: TOWER + [-30, 30, -24, 24, -12, 8][i], y: w.liftY + STANDING - [0, 0, 62, 62, 124, 190][i], s: 0.95 })
+      if (a.sprite.visible && a.who !== DIVERS[who]) void a.go(heap, { d: 0.45, arc: 150 }); else { a.show(true); a.put(heap) }
+    })
+    g.sfx('boing', { pitch: 0.8 })
+    await g.wait(0.6)
+    g.sfx('creak', { pitch: 0.7 }); g.after(0.5, () => g.sfx('creak', { pitch: 0.9 }))
+    await g.tween(w, { liftAt: 1 }, { d: 1.1, ease: 'inOut' })
+    sound.ready()
+    for (const r of w.rows) r.sheet.set([])
+    // In a row on the board; the front one is next.
+    const waiting = [...crew], places = () => waiting.forEach((a, i) => { a.in(w.topSlot); void a.go(() => ({ x: -i * 62, y: STANDING, s: 0.95 }), { d: 0.3, arc: 30 }); a.act('stand') })
+    for (const a of [...waiting].reverse()) a.sprite.toFront()
+    places()
+    w.bounceBoard(8)
+    await g.wait(0.25)
+    g.musicLevel(0, 0.2)
+    const falls: Promise<unknown>[] = []
+    let since = g.clock.now
+    const push = () => {
+      const a = waiting.shift()
+      if (!a) return
+      since = g.clock.now
+      const k = crew.indexOf(a)
+      falls.push(b.fall(a, plan, [null, null, null], { row: 0.4, dx: LANES[k % 3], lead: k === 0 }).then(() => { w.pool.rough = 0.3; sound.plip(); a.upright(0.15); void a.go(b.floating(LANES[k % 3], 0.95), { d: 0.2 }) }))
+      if (waiting.length) places()
+    }
+    jump = { x: 0, y: 0 }
+    const point = g.tick(() => { jump = waiting[0]?.glass() ?? null })
+    const touch = g.surface({ down: () => { b.touch(); push() } })
+    b.onPoke = push
+    b.ready = false
+    for (const a of crew) a.sprite.touchable = false
+    phase = 'queue'
+    while (waiting.length) { await g.wait(0.1); if (g.clock.now - since > 2.5) push() }
+    touch.off(); point(); jump = null; phase = 'fall'
+    await Promise.all(falls)
+    for (const a of crew) a.sprite.touchable = true
+
+    // Silence. Then the biggest one of all.
+    await g.wait(0.55)
+    b.boom(true); g.confetti()
+    const [l, r] = w.pool.walls, step = (r - l) / 6
+    const seats = [...crew].sort((p, q) => p.at.x - q.at.x || crew.indexOf(p) - crew.indexOf(q))
+    seats.forEach((a, i) => { a.upright(0.15, 'sit'); a.fig.express('wow'); void a.go(b.sitting(l + step * (i + 0.5), 0.78), { d: 0.3, ease: 'bounce' }) })
+    await w.pool.blow(() => { const p = w.toColumn(b.drop.spot); return { x: p.x, y: p.y - w.waterY } })
+    b.drop.appear(true); sound.lop()
+    // Whose hat is this?
+    seats.forEach((a, i) => { a.fig.wear(seats[(i + 1) % 6].who); void a.sprite.pop(1.15); a.fig.express(i % 2 ? 'wow' : 'cheeky') })
+    await g.wait(0.55)
+    const last = seats[3], drip = last.glass(); g.sfx('drip'); g.burst(drip.x, drip.y - 50, { n: 5, shape: 'drop', colors: w.pool.splashColours(), power: 120, size: 16, life: 0.5 })
+    void last.sprite.squash(0.25)
+    await g.wait(0.45)
+    g.sfx('gulus'); seats.forEach((a, i) => { a.fig.express('joy'); g.after(i * 0.07, () => void a.sprite.hop(20, 0.36)); g.after(0.5 + i * 0.06, () => void a.sprite.hop(14, 0.34)) })
+    parties++; parasol.free()
+    if (parties === 1) g.progress(b.total, b.total)
+    if (parties === 2) b.once(L.amca.parasol, { queue: true })
+    void b.garland.drop(true).then(() => b.garland.play())
+    let fell = false
+    const release = new Promise<void>(go => { b.onDrop = () => { if (!fell) { fell = true; go() } } })
+    phase = 'rest'
+    g.after(8, () => b.onDrop())
+    await release
+    phase = 'fall'
+    void b.garland.drop(false)
+    w.pool.setTea(false)
+    await b.drench()
+    g.musicLevel(1, 0.8)
+    // Everybody back to where they belong, hats included.
+    queue = 0
+    for (const a of crew) a.fig.wear(a.who)
+    for (const f of b.folk) { f.actor.in(w.deckSlot).upright(0.2); void f.actor.go(f.deck, { d: 0.55, arc: 120 }).then(() => { f.rest(); f.wet = 1 }) }
+    for (const d of DIVERS) void b.leave(b.divers[d])
+    for (const r2 of w.rows) r2.sheet.set([])
+    await g.wait(0.85)
+    pics.enabled = true
+    who = (who + 1) % 3; pics.recast(DIVERS[who]); await b.arrive(DIVERS[who], true); think(); phase = 'stand'
+  }
+
+  while (!closing) {
+    const poked = new Promise<'dive'>(go => { b.onPoke = () => go('dive') })
+    if ((await Promise.race([poked, shut.then(() => 'shut' as const)])) === 'shut') break
+    await dive()
+  }
+  await close(b, parasol)
+  offTick()
+}
+
+/** Closing time: everybody is dry, the paper is open at last, and the parasol still has some water on it. */
+async function close(b: Beach, parasol: Parasol): Promise<void> {
+  const { g, world: w, pics, sound } = b, [amca, defne, hanim] = b.folk
+  b.move = () => null
+  b.ready = false; pics.enabled = false
+  void g.tween(pics, { shown: 0 }, { d: 0.4, ease: 'in' })
+  g.music('night')
+  b.garland.show(true)
+  for (const f of b.folk) { f.away = false; f.actor.in(w.deckSlot); f.rest(); f.wet = 0; void f.actor.go(f.deck, { d: 0.5, arc: 50 }) }
+  await g.wait(0.5)
+  defne.mood('sleepy'); hanim.mood('sleepy')
+  amca.mood('happy'); void amca.actor.sprite.pop(1.12); g.sfx('rustle')
+  await g.wait(1)
+  void parasol.pour(); g.sfx('bubble', { pitch: 0.6 })
+  const from = parasol.top, to = w.toGlass(amca.actor.at)
+  const blob = g.add(`<path d="M0 -58C26 -26 44 0 42 24C40 50 18 60 0 60C-18 60 -40 50 -42 24C-44 0 -26 -26 0 -58Z" fill="${P.aqua}"/><path d="M-22 18C-22 4 -12 -8 -6 -16" stroke="${C.snow}" stroke-width="8" fill="none" stroke-linecap="round" opacity=".8"/>`, { parent: b.front, inert: true, x: from.x, y: from.y, scale: 0.5 })
+  void blob.to({ scale: 1.15 }, { d: 0.5 })
+  await blob.to({ x: to.x, y: to.y - 30 }, { d: 0.55, ease: 'in' })
+  blob.remove()
+  sound.cumburlop(); w.shake(18)
+  g.burst(to.x, to.y - 20, { n: 60, shape: 'drop', colors: [P.aqua, '#A8ECEF', C.snow], power: 800, angle: -90, spread: 150, gravity: 1200, life: 1.1, size: 24 })
+  for (const f of b.folk) f.drench()
+  amca.carry('soup')
+  await g.wait(0.7)
+  g.sfx('gulus')
+  for (const f of b.folk) { f.mood('joy'); void f.actor.sprite.hop(26) }
+  b.diver.fig.express('joy'); void b.diver.sprite.hop(30)
+  await g.wait(1.1)
+}
+export type { Who }

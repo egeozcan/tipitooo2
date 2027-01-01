@@ -14,7 +14,7 @@ export function teaGlass(full = 1): string {
     (full > 0.02 ? flat(tea, P.tea) + oval(0, y, w(y) - 1.5, 2.4, '#E2702F') : '') + line('M-7 -40Q-7 -34 -5 -29', '#FFFFFF', 2.5, 'opacity=".8"')
 }
 export const tray = (): string => cut.ellipse(0, 4, 38, 8, P.goldDark, { sh: 3 }) + oval(0, 1, 38, 7.5, P.goldLight) + oval(0, 1.5, 30, 5, P.gold)
-export const sugar = (): string => cut.path('M-8 -3L0 -7L8 -3V6L0 10L-8 6Z', '#FFFFFF', { sh: 2 }) + flat('M0 1L8 -3V6L0 10Z', '#DCE6EE') + flat('M-8 -3L0 -7L8 -3L0 1Z', '#FFFFFF')
+export const sugar = (): string => cut.path('M-15 -7L0 -14L15 -7V9L0 17L-15 9Z', '#FFFFFF', { sh: 3 }) + flat('M0 1L15 -7V9L0 17Z', '#A9BCD6') + flat('M-15 -7L0 1V17L-15 9Z', '#D9E4F1') + flat('M-15 -7L0 -14L15 -7L0 1Z', '#FFFFFF')
 
 // ------------------------------------------------------------------------------ Uşak Rıfkı
 

@@ -115,7 +115,7 @@ export class Palace {
   private place(): void { for (const s of this.parts()) s.scene.shift(s.dx, s.dy) }
   enter(scene: Scene): void { this.scene?.remove(); this.scene = scene; scene.layout(); scene.shift(0, 0) }
   /** The view moves on into the next room; it starts at the height where the last one ended. */
-  async panTo(next: Scene, d = 1.25): Promise<void> {
+  async panTo(next: Scene, d = 1): Promise<void> {
     this.next = next; this.pan.t = 0
     next.layout(); this.place()
     await this.g.tween(this.pan, { t: 1 }, { d, ease: 'inOut' })

@@ -81,13 +81,13 @@ export class Show {
     const layer = () => el('g', {}, g.layers.main)
     this.behind = layer()
     this.wheel = new Wheel(g, this.l)
-    this.seats = layer()
     this.pin = new Pin(g)
+    this.seats = layer()
     this.frontArt = el('g', { 'pointer-events': 'none' }, g.layers.main)
     this.saziye = new Saziye(g)
     this.hook = new Hook(g); this.organ = new Organ(g)
     this.above = layer()
-    this.paddle = new Paddle(g, this.wheel, { open: () => this.open && !this.steady, grabbed: () => this.paddleGrabbed(), bake: () => this.onBake() })
+    this.paddle = new Paddle(g, { open: () => this.open && !this.steady, grabbed: () => { if (this.open) this.talk.chat(L.saziye.bake) }, bake: () => this.onBake() })
     this.barrel = new Barrel(g); this.talk = new Talk(g)
     this.hour = hour
     this.sheet = g.background(backdrop)
@@ -102,7 +102,6 @@ export class Show {
   onBake: () => void = () => {}
   onOrgan: () => void = () => this.organ.cough()
   onHook: () => void = () => this.hook.toot(s => this.barrel.read(s))
-  private paddleGrabbed(): void { if (this.open) this.talk.chat(L.saziye.bake) }
 
   // ------------------------------------------------------------------------------------------- stage
 
@@ -265,7 +264,7 @@ export class Show {
       else if (kind !== 'tap') this.due = Math.max(this.due, now + 0.5)
     }
     if (key !== this.key) { this.key = key; this.due = now + WAIT }
-    if (this.waiting) { this.speed = Math.max(0, this.speed - dt * 300); if (this.speed === 0) { this.due = now + WAIT; return } }
+    if (this.waiting) { this.speed = Math.max(0, this.speed - dt * 120); wheel.rot += this.speed * dt * this.dir; this.due = now + WAIT; return }
     const pressing = this.wheel.lumps.some(l => l.ridden && l.rest > 0), cruise = pressing && !this.open ? 34 : CRUISE
     // Somebody who is still busy in his bucket is waited for; only who is up in the air misses a lump.
     const busy = !this.even && n && n.rider.busy && !n.rider.airborne
@@ -373,7 +372,6 @@ export class Show {
   mess(): void { this.messes++; this.saziye.mess() }
   /** Called when sugar has hopped into a glass: in the first visit somebody is hiding below the tray. */
   sweetened: (r: Rider, tray: Tray) => Promise<void> = async () => {}
-
 
   /** Fresh dough: the wheel whirls round once below the pin. */
   async smooth(sec = 0.9): Promise<void> {

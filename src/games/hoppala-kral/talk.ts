@@ -12,6 +12,8 @@ export class Talk {
     void this.g.instruct(line, o)
     this.important = true; this.speaker = 'other'
   }
+  /** The child has done it: whatever is still being said may be cut. */
+  obeyed(): void { this.important = false }
   /** What Tipi says when tapped, without saying it now. */
   prepare(line: string): void { void this.g.instruct(line, { silent: true }) }
   /** A remark of somebody in the palace. Not again within `rest` seconds. `queue`: after what is being said. */

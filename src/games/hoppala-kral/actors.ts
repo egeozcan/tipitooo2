@@ -115,13 +115,15 @@ export class Rifki extends Actor {
   fill(full: number): void { this.full = full; this.glass.draw(teaGlass(full)) }
   setLumps(n: number): void {
     for (const s of this.lumps) s.remove()
-    this.lumps = Array.from({ length: n }, (_, i) => this.g.add(sugar(), { parent: this.tray, x: 12 + (i % 2) * 15 - (i > 1 ? 2 : 0), y: -5 - Math.floor(i / 2) * 11 + (i % 2) * 2 }))
+    // A tower that one can count, with the glass beside it.
+    this.glass.x = n ? 15 : -12
+    this.lumps = Array.from({ length: n }, (_, i) => this.g.add(sugar(), { parent: this.tray, x: -20 + (i % 2) * 3, y: -14 - i * 17 }))
   }
   /** One sugar lump goes *cup* into the tea. */
   async sweeten(): Promise<boolean> {
     const s = this.lumps.pop()
     if (!s) return false
-    await s.leap(-12, -32, { d: 0.34, height: 46 })
+    await s.leap(15, -40, { d: 0.34, height: 50 })
     s.remove()
     this.g.sfx('drip'); this.g.noise({ from: 900, to: 400, dur: 0.08, vol: 0.14, q: 3 })
     const t = this.teaAt
@@ -129,7 +131,6 @@ export class Rifki extends Actor {
     void this.glass.squash(0.2)
     return true
   }
-  get lumpsLeft(): number { return this.lumps.length }
   /** His tie, his moustache or his tray whirls like a propeller. */
   whirl(what: 'tie' | 'lip' | 'tray'): void { this.whirls[what] = 1.9; this.g.sfx('vin', { pitch: what === 'tie' ? 1.15 : what === 'lip' ? 1 : 0.85 }) }
   /** The crown over his unmoved eyes. */
@@ -175,7 +176,7 @@ export class Guard extends Actor {
     const { g, root } = this
     this.express('happy')
     await this.arm.to({ rot: -152 }, { d: 0.18, ease: 'back' })
-    g.sfx('click'); await g.wait(0.35)
+    g.sfx('click'); await g.wait(0.22)
     this.free = true; this.express('wow')
     await root.to({ rot: 12 }, { d: 0.3, ease: 'inOut' })
     await root.to({ rot: 86, y: this.ground() - 24 }, { d: 0.34, ease: 'in' })

@@ -19,8 +19,10 @@ export const cologneArt = (): string => `${cut.path('M-8 -36C-34 -60 -56 -48 -52
   ${cut.rect(-2, -44, 28, 18, 5, P.gold, { sh: 3 })}<path d="M26 -38h16" stroke="${P.goldDark}" stroke-width="7" stroke-linecap="round"/>
   <ellipse cx="14" cy="22" rx="20" ry="15" fill="${C.lemon}"/><path d="M32 16q8 -3 6 6q-4 6 -8 4z" fill="${C.lemon}"/><ellipse cx="7" cy="16" rx="6" ry="4" fill="#FFF6BE"/><path d="M4 4q8 -12 20 -6q-4 12 -20 6z" fill="${C.grass}"/>`
 
+/** Waiting for a picture: a pale Dede, so that one sees who belongs in there. */
+const nobody = '<path d="M-17 -18C-26 -62 26 -62 17 -18C42 -6 52 18 48 36L34 30L26 50L12 40L0 56L-12 40L-26 50L-34 30L-48 36C-52 18 -42 -6 -17 -18Z" fill="#BADDE5"/>'
 /** The golden frame, 150 × 160, around whatever `inside` draws. Hangs on a nail. */
-export const frameArt = (inside = ''): string => `<path d="M-46 -74L0 -104L46 -74" stroke="${darken(P.tile, 0.4)}" stroke-width="5" fill="none"/><circle cy="-104" r="6" fill="${P.chrome}"/>
+export const frameArt = (inside = nobody): string => `<path d="M-46 -74L0 -104L46 -74" stroke="${darken(P.tile, 0.4)}" stroke-width="5" fill="none"/><circle cy="-104" r="6" fill="${P.chrome}"/>
   ${cut.rect(-64, -69, 128, 138, 6, '#CFE9EE', { sh: 8 })}${inside}${frameRim()}`
 /** Just the gold, `t` wide; thinner when it is held around the whole of Dede. */
 export const frameRim = (t = 17): string => {

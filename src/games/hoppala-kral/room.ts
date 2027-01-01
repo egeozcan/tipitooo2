@@ -5,7 +5,7 @@ import type { Palace, Scene, Thing } from './palace'
 import { WALLS, type Wall } from './palette'
 import type { Frame, Track } from './ride'
 import { isStairs, type Plan, type Trouble } from './rules'
-import { boardArt, canvasArt, chandelierArt, doorSteam, FRAME_UP, frameArt, frameGlow, LIP, riseAt, risers, ROPE, roomArt, stepGlow, type Decor, type Riser } from './scenery'
+import { boardArt, canvasArt, chandelierArt, doorSteam, FRAME_UP, frameArt, frameGlow, gallery, LIP, riseAt, risers, ROPE, roomArt, stepGlow, type Decor, type Riser } from './scenery'
 
 /** The board with the picture frame. It swings when a king meets it. */
 class Board implements Frame {
@@ -112,12 +112,15 @@ export class Room implements Scene, Track {
     const { g, p } = this.w, { plan, nr } = this, tall = g.portrait, free = [1, 2, 3, 4].filter(k => k !== plan.arch?.gap && !(plan.step && k >= plan.step.gap))
     const v = g.view, wall = nr ? WALL_OF[(nr - 1) % 3] : WALLS.hall, sun = nr / 4
     const size = tall ? { w: 150, h: 330, up: 190 } : { w: 150, h: 250, up: 150 }
-    const xs: number[] = !nr ? (tall ? [150, 350] : [245, 430]) : free.length > 2 ? [p.gap[free[0]] + (tall ? 50 : 70)] : free.length ? [p.gap[free[0]] + (tall ? 22 : 40)] : []
+// Beside the board, not behind it.
+    const aside = plan.arch?.gap === free[0] + 1 ? (tall ? -70 : -50) : tall ? 42 : 55
+    const xs = !nr ? [tall ? 196 : 340] : free.length ? [p.gap[free[0]] + aside] : []
     const windows = xs.map(x => ({ x, ...size }))
-    const pictures = [{ x: tall ? 62 : 82, y: tall ? 420 : 232 }]
+    const top = gallery(v, plan.arch ? p.gap[plan.arch.gap] : nr ? null : p.chandelier.x - 106), pictures = [{ x: tall ? 62 : 82, y: tall ? 420 : 232 }, ...top.pictures]
+    if (!nr && !tall) pictures.push({ x: 196, y: 248 })
     for (let x = -130; x > v.x + 60; x -= 220) { windows.push({ x, ...size }); pictures.push({ x: x - 110, y: pictures[0].y }) }
     for (let x = p.door.x + (tall ? 190 : 200); x < v.x + v.w - 40; x += 220) windows.push({ x, ...size, up: size.up + this.total })
-    return { wall, sun, windows, pictures }
+    return { wall, sun, windows, pictures, tall: top.tall }
   }
 
   private dy = 0

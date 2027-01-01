@@ -118,7 +118,7 @@ async function finale(show: Show): Promise<void> {
   g.save('baked', shapes)
   for (const r of show.riders) r.busy = true
   hook.hang(null)
-  void paddle.sprite.to({ y: g.view.y + g.view.h + 200, rot: 30 }, { d: 0.5, ease: 'inBack' })
+  void paddle.sprite.to({ y: g.view.y + g.view.h + 200, rot: 30, alpha: 0 }, { d: 0.5, ease: 'inBack' })
   const { hub } = show.l
   g.sfx('whoosh')
   // The buckets hop down on the boards while the wheel leaves its place.
@@ -139,6 +139,7 @@ async function finale(show: Show): Promise<void> {
   hook.hang(shapes); void hook.sprite.pop(1.35)
   g.sfx('snap', { pitch: 0.8 }); g.burst(hook.sprite.x, hook.sprite.y, { n: 18, shape: 'star', power: 340 })
   show.watch(() => hook.sprite, 1.2)
+  void paddle.home(false)
   await g.wait(0.8)
   const h = show.rider('husmen')!
   squeal(show, h); h.puppet.take('cover', 'shy', 0.08); h.puppet.stretch.y = 1.12; void g.tween(h.puppet.stretch, { y: 1 }, { d: 0.6, ease: 'elastic' })

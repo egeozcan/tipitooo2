@@ -20,7 +20,7 @@ export interface Hump {
   feet: [number, number, number]
 }
 /** What failed waves leave before a step: one fold, or two that make a ramp. */
-export interface Folds { x: number; rise: number; n: number; h: number }
+interface Folds { x: number; rise: number; n: number; h: number }
 
 const DEPTH = 25
 /** Seen a little from the left: what lies nearer is drawn further right. */

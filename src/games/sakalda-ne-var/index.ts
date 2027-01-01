@@ -17,12 +17,12 @@ export default defineGame(async g => {
   g.background(scenery)
   const shop = new Shop(g), { nest } = shop
   g.music(BRUSHES)
-  ;(window as unknown as { shop: Shop }).shop = shop // DEBUG
 
   // Dede comes back with the hair he left with, and his last portrait hangs on the wall.
   if (memory.style) {
-    shop.hair.wear(memory.style)
-    shop.frame.draw(frameArt(portraitArt(shop.hair, memory.curls, memory.shown)))
+    shop.hair.wear(memory.style); shop.hair.lining = 1
+    shop.portrait = portraitArt(shop.hair, memory.curls, memory.shown)
+    shop.frame.draw(frameArt(shop.portrait))
   }
   shop.onFrame = () => { void shop.frame.wobble(14); g.sfx('ding', { pitch: 0.8 }) }
   for (const p of visit.items) nest.add(p.id, p.which, p)

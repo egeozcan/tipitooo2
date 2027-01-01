@@ -24,6 +24,8 @@ export class Shop implements Stage {
   readonly dede: Dede; readonly hair: Hair; readonly nest: Nest; readonly shelf: Shelf; readonly combing: Combing; readonly talk: Talk
   readonly cologne: Sprite; readonly frame: Sprite
   customer: Customer | null = null
+  /** What hangs in the golden frame. */
+  portrait: string | undefined
   /** The telephone at Dede's ear. */
   receiver: Sprite | null = null
   /** Gets a thing that has just sprung out. Nobody there: it goes to the shelf. */
@@ -122,7 +124,7 @@ export class Shop implements Stage {
   pof(): void {
     const { g } = this, c = fromBeard(g, { x: 0, y: 230 })
     this.dede.laugh()
-    this.nest.cover(); this.hair.pof()
+    this.nest.cover(); this.hair.pof(); this.hair.lining = 0
     g.sfx('pof')
     for (const x of [-200, 0, 200]) g.burst(c.x + x, c.y, { n: 6, shape: 'dot', colors: ['#FFD9B0', P.combed], power: 260, gravity: -40, size: 30, life: 0.7 })
   }

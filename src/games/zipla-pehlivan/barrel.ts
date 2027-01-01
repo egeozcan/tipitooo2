@@ -2,7 +2,7 @@ import type { Game } from '../../kit'
 import type { Shape } from './shapes'
 
 /** One step of the tune per this many degrees: a red button goes by once per bar. */
-export const STEP = 7.5
+const STEP = 7.5
 // Eight bars of a wheezy waltz, six steps each: melody, bass and chord.
 const TUNE = [76, 0, 79, 0, 76, 0, 72, 0, 76, 0, 79, 0, 81, 0, 0, 79, 77, 0, 76, 0, 0, 0, 67, 0, 74, 0, 77, 0, 74, 0, 71, 0, 74, 0, 77, 0, 79, 77, 76, 0, 74, 0, 72, 0, 0, 0, 67, 0]
 const BASS = [48, 48, 53, 48, 43, 43, 43, 48]

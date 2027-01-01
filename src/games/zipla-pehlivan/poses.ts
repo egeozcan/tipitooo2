@@ -13,7 +13,7 @@ export interface Pose {
   /** Moustache: degrees up. */
   must: number
 }
-export type PoseName = 'rest' | 'low' | 'high' | 'hush' | 'afraid' | 'hang' | 'grip' | 'rock' | 'duck' | 'fly' | 'reach' | 'umbrella' | 'tidy' | 'cover' | 'point' | 'salute' | 'away'
+export type PoseName = 'rest' | 'low' | 'high' | 'hush' | 'afraid' | 'hang' | 'grip' | 'rock' | 'duck' | 'fly' | 'reach' | 'umbrella' | 'tidy' | 'cover' | 'point' | 'salute'
   | 'shakeL' | 'shakeR' | 'shrug' | 'sip' | 'sheepish' | 'proud' | 'hangOn'
 
 /** Poses in which both hands are wanted. In all others the hand with the lolly keeps it out of the way. */
@@ -41,7 +41,6 @@ export function pose(name: PoseName, b: Build, lolly = false): Pose {
     cover: { lx: -r * 0.2, ly: hy + r * 0.66, lb: -0.75, rx: r * 0.24, ry: hy + r * 0.56, rb: 0.75, hy: 5, must: 2 },
     point: { lx: -r * 0.1, ly: hy + r * 0.6, lb: -0.75, rx: sx + 20, ry: 14, rb: 0.3, hy: 4, hr: 5, must: 2 },
     salute: { ...rimL, rx: r * 0.72, ry: hy - r * 0.3, rb: 0.75, hy: -6, by: -5, must: 8 },
-    away: { ...rimL, rx: r * 0.5, ry: hy + r * 0.66, rb: 0.5, hr: 10, hy: 2 },
     shakeL: { lx: -sx - 42, ly: sy + 16, lb: 0.12, ...rimR, lean: -7, hr: -5 },
     shakeR: { ...rimL, rx: sx + 42, ry: sy + 16, rb: -0.12, lean: 7, hr: 5 },
     shrug: { lx: -sx - 24, ly: sy + 14, lb: -0.55, rx: sx + 24, ry: sy + 14, rb: 0.55, hy: 7, hr: 7, must: -5 },

@@ -68,8 +68,8 @@ export class Journey {
     this.open = true
     r.begin(room)
     w.talk.prepare(this.advice())
-    if (!nr) return this.welcome()
-    if (this.lumps && nr === 1) w.talk.instruct(L.tipi.lumps)
+    if (!nr) { if (!pan) this.welcome(); return }
+    if (this.lumps && nr === 1) w.talk.instruct(L.tipi.lumps, { queue: true })
     if (plan.crown) void this.loseCrown()
   }
   /** He slides through the door into the next room, on a small wave of his own. */
@@ -97,7 +97,8 @@ export class Journey {
     const gift = this.lumps && this.lifts <= this.lumps
     if (gift) room.rifki.whirl((['tie', 'lip', 'tray'] as const)[this.exact++ % 3])
     void room.guard?.salute()
-    await g.cheer(nr % 2 ? undefined : L.kral.arrived)
+    void g.cheer(nr % 2 ? undefined : L.kral.arrived)
+    await g.wait(0.85)
     const until = g.clock.now + 5
     await g.until(() => (w.quiet > 1 && !w.lift.active) || g.clock.now > until)
   }
@@ -108,7 +109,7 @@ export class Journey {
     const { g, w } = this
     w.sound.tummy(); w.king.pose('hungry')
     g.after(0.3, () => { if (!this.rides) w.talk.remark(L.kral.lazy) })
-    g.after(1.9, () => { if (!this.rides) { w.talk.instruct(L.tipi.start); void g.showHint() } })
+    g.after(1.9, () => { if (!this.lifts && !w.lift.active) { w.talk.instruct(L.tipi.start); void g.showHint() } })
   }
   private async runBack(): Promise<void> {
     const { w, r, g } = this, first = !this.ranBack
@@ -199,7 +200,7 @@ export class Journey {
   private waved(size: Size): void {
     if (!this.open || !size) return
     this.lifts++
-    if (this.lumps) void this.room.rifki.sweeten()
+    if (this.lumps) void this.room.rifki.sweeten(); else this.w.talk.obeyed()
     this.room.shine(null, false)
     this.g.hintAfter = HELP
   }

@@ -8,12 +8,12 @@ export const CHECKS = `<pattern id="hoppala-kral-checks" width="26" height="26" 
 const CHECK = 'url(#hoppala-kral-checks)'
 const RED = '#EA5138', REDDARK = '#C23A28'
 
-/** Çaydanlık: the small pot sits on the big one. Stands on 0,0, 116 high. */
-export const teapot = (): string => {
-  const pot = (k: number) => cut.stroke('M-40 -40C-70 -46 -72 -10 -42 -14', C.ink, 9, { sh: 3 }) + cut.path('M38 -14C60 -20 58 -46 74 -50L64 -57C48 -54 46 -34 30 -36Z', REDDARK, { sh: 3 }) +
+/** Çaydanlık: the small pot sits on the big one. Stands on 0,0, 116 high. `face` takes the place of the hearts on its belly. */
+export const teapot = (face = ''): string => {
+  const pot = (k: number, face = '') => cut.stroke('M-40 -40C-70 -46 -72 -10 -42 -14', C.ink, 9, { sh: 3 }) + cut.path('M38 -14C60 -20 58 -46 74 -50L64 -57C48 -54 46 -34 30 -36Z', REDDARK, { sh: 3 }) +
     cut.path('M-46 -28C-46 -50 -24 -58 0 -58C24 -58 46 -50 46 -28C46 -10 36 0 26 0H-26C-36 0 -46 -10 -46 -28Z', RED, { sh: 4 }) + flat('M46 -28C46 -50 24 -58 8 -58C26 -44 30 -18 16 0H26C36 0 46 -10 46 -28Z', REDDARK) +
-    flat('M-36 -30C-36 -44 -26 -50 -16 -52C-24 -42 -28 -30 -26 -16C-32 -18 -36 -24 -36 -30Z', tint(RED, 0.3)) + [[-12, -40], [4, -26], [-10, -14], [18, -42]].map(([x, y]) => flat(heart(6.5 / k), P.fluff, `transform="translate(${x} ${y})"`)).join('')
-  return pot(1) + group('translate(0 -56) scale(.66)', rect(-40, -6, 80, 10, shade(RED, 0.3), 5) + pot(0.66) + cut.path('M-30 -56Q0 -74 30 -56Z', RED, { sh: 2 }) + cut.circle(0, -72, 9, C.ink, { sh: 2 }))
+    flat('M-36 -30C-36 -44 -26 -50 -16 -52C-24 -42 -28 -30 -26 -16C-32 -18 -36 -24 -36 -30Z', tint(RED, 0.3)) + (face || [[-12, -40], [4, -26], [-10, -14], [18, -42]].map(([x, y]) => flat(heart(6.5 / k), P.fluff, `transform="translate(${x} ${y})"`)).join(''))
+  return pot(1, face) + group('translate(0 -56) scale(.66)', rect(-40, -6, 80, 10, shade(RED, 0.3), 5) + pot(0.66) + cut.path('M-30 -56Q0 -74 30 -56Z', RED, { sh: 2 }) + cut.circle(0, -72, 9, C.ink, { sh: 2 }))
 }
 const shell = '#FFF6E6'
 /** Boiled egg in its cup, 92 high. */

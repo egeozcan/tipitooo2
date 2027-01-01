@@ -84,6 +84,8 @@ export class Machine {
   get gapSprite(): Sprite { return this.letter ? this.block(this.letter) : this.gap }
   get signSprite(): Sprite { return this.sign }
   get endingSprite(): Sprite { return this.window }
+  /** It lies where it belongs, or near enough to be taken. */
+  ready(l: Letter): boolean { const b = this.make(l), p = this.placeOf(b); return Math.hypot(b.sprite.x - p.x, b.sprite.y - p.y) < 60 }
   get held(): boolean { return [...this.blocks.values()].some(b => b.sprite.held) }
 
   // ------------------------------------------------------------------ blocks

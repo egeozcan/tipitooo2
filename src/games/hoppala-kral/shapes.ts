@@ -7,7 +7,7 @@ export const group = (transform: string, art: string) => `<g transform="${transf
 
 const ring = (x: number, y: number, r: number) => `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`
 /** Fluff and curls: overlapping puffs as one path. */
-export const puffs = (spots: readonly (readonly [number, number, number])[]): string => spots.map(([x, y, r]) => ring(x, y, r)).join('')
+const puffs = (spots: readonly (readonly [number, number, number])[]): string => spots.map(([x, y, r]) => ring(x, y, r)).join('')
 /** Puffs along a curve from `a` to `b` that sags by `sag`. */
 export function fluff(a: [number, number], b: [number, number], n: number, r: number, sag = 0): string {
   return puffs(Array.from({ length: n }, (_, i) => {

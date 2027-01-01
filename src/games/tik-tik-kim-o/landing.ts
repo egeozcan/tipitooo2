@@ -45,6 +45,8 @@ const LATE = 0.2
 const LEAD = 0.3
 /** A door that is being rescued waits so long for a knock, then it opens by itself. */
 const MERCY = 12
+/** Seconds without a move: a first hint, Tipi's advice, and then it happens by itself. */
+const HINTS = [5, 11, 25]
 
 /**
  * theirs: a neighbour knocks, answers or fools about, touches are only heard softly · listen: free knocking ·
@@ -87,6 +89,8 @@ export class Landing implements Floor {
   private lastTouch = -9
   private idle = 0
   private hints = 0
+  /** Taps on the ball where it wants to be pushed. */
+  private pokes = 0
   private opened = false
   private dances = 0
   private danceTaps = 0
@@ -123,11 +127,11 @@ export class Landing implements Floor {
     this.door = new Door(g, { kind, color, iris: irisOf(color), who, wall: this.paper.wall, under, over })
     const padLayer = layer(false), plates = layer(false)
     this.pad = knockPad(g, padLayer, { knock: p => this.knock(p), rub: p => this.door.look(house.local(p)) })
-    const touched = () => this.touched()
-    this.bell = new Bell(g, walls, plates, () => { touched(); this.complain() })
-    this.basket = new Basket(g, things, plates, touched)
-    this.slipper = new Slipper(g, things, plates, touched)
-    if (round > 0) this.hatch = new Hatch(g, walls, plates, String(round), touched)
+    const played = () => this.played()
+    this.bell = new Bell(g, walls, plates, () => { played(); this.complain() })
+    this.basket = new Basket(g, things, plates, played)
+    this.slipper = new Slipper(g, things, plates, played)
+    if (round > 0) this.hatch = new Hatch(g, walls, plates, String(round), played)
     if (round === 0 && memory.secret) this.gold = new BumpRow(g, this.door.swing, { color: P.gold, width: 370 })
     this.showSecret()
     this.offTick = g.tick(dt => this.tick(dt))
@@ -174,8 +178,12 @@ export class Landing implements Floor {
   play(next: Floor): Promise<void> {
     const { g, house, visit } = this
     this.next = next
+    house.prepare(next)
     this.wake()
-    house.handler = { free: () => this.opened && !this.left, touch: () => this.touched(), back: () => this.ballBack(), climb: () => this.climb() }
+    house.handler = {
+      free: () => this.opened && !this.left, touch: () => { if (this.opened) this.touched(); else this.played() },
+      poke: () => this.poked(), back: () => this.ballBack(), climb: () => this.climb(),
+    }
     g.music(HUM)
     g.onHelp(() => this.help())
     this.calm()
@@ -197,6 +205,24 @@ export class Landing implements Floor {
   // ------------------------------------------------------------------ touches
 
   private touched(): void { this.idle = 0; this.hints = 0 }
+  /**
+   * The child is busy with something that leads nowhere: bell, basket, slipper, hatch, wall. The hints come all the same,
+   * round after round, but nothing opens or climbs by itself under playing hands.
+   */
+  private played(): void { if (this.idle > HINTS[1] + 4) this.touched() }
+  /** The ball looks like a button. At first it just rolls a little; whoever taps again is shown that it wants to be pushed. */
+  private poked(): void {
+    const { house, opened } = this
+    if (!opened || this.left) { this.played(); return }
+    this.touched()
+    if (++this.pokes < 2) void house.nudge(); else this.showBall(false)
+  }
+  /** The paper hand pushes the ball, and if nobody has said so yet, or if `speak`, Tipi explains it. */
+  private showBall(speak: boolean): void {
+    const { g, house, memory } = this
+    void house.showPush()
+    if (speak || !memory.said.has('ball')) { memory.said.add('ball'); void g.instruct(L.tipi.ball) }
+  }
   private strike(p: Pt, strength = 1): void {
     this.house.mark(p)
     this.door.hit(strength)
@@ -226,13 +252,14 @@ export class Landing implements Floor {
   private aside(p: Pt): void { this.door.flinch(); this.g.fx.ring(p.x, p.y, 40) }
   private touchWall(p: Pt): void {
     const { g } = this, floor = this.house.local(p).y > this.plan.floor
-    this.touched()
+    this.played()
     if (floor) { g.sfx('thud', { vol: 0.6 }); void this.mat.hop(14, 0.3) } else g.note('wood', 64, { vol: 0.4 })
     g.burst(p.x, p.y, { n: 4, shape: 'dot', colors: [P.tile, '#E3CDAA'], power: 130, size: 10, life: 0.4 })
   }
   private complain(): void {
     if (this.mode === 'dance' || this.memory.said.has('bell')) return
     this.memory.said.add('bell')
+    this.touched() // that was a hint by itself
     void this.g.say(L.komsu.bell); void this.door.talk(4)
   }
 
@@ -249,16 +276,14 @@ export class Landing implements Floor {
   }
   /** The child does nothing: at first a hint, then Tipi, and in the end it happens by itself. */
   private remind(): void {
-    const { mode, opened, memory, visit } = this
+    const { mode, opened, visit } = this
     if (mode === 'rescue') { if (this.idle >= MERCY) void this.rescued(); return }
-    const at = [opened && visit.round > 0 ? 3 : 5, 11, 25]
-    if (this.hints > 2 || this.idle < at[this.hints]) return
+    if (this.hints > 2 || this.idle < (!this.hints && opened && visit.round > 0 ? 3 : HINTS[this.hints])) return
     const level = this.hints++, { g, house } = this
     this.calm()
     if (opened) {
       if (level === 2) { this.climb(); return }
-      void house.showPush()
-      if (level === 1 || !memory.said.has('ball')) { memory.said.add('ball'); void g.instruct(L.tipi.ball) }
+      this.showBall(level === 1)
     } else if (mode === 'listen') {
       if (level === 0) void this.fistKnock([0.3])
       else if (level === 1) void g.instruct(L.tipi.knock)
@@ -271,23 +296,22 @@ export class Landing implements Floor {
   }
   /** Tipi was tapped. The fist and the paper hand show it themselves; the kit's ghost hand beside them would be one hand too many. */
   private help(): boolean {
-    const { g, house, memory } = this
+    const { g, house } = this
     if (this.left) return false
     this.touched()
     switch (this.mode) {
       case 'listen':
-        void g.instruct(this.opened ? L.tipi.ball : L.tipi.knock)
         // In the middle of a knock the door is about to answer anyway.
-        if (this.knocks.length) return true
+        if (this.knocks.length) { void g.instruct(this.opened ? L.tipi.ball : L.tipi.knock); return true }
         this.begin('listen')
-        if (this.opened) { memory.said.add('ball'); void house.showPush() } else void this.fistKnock([0.3])
+        if (this.opened) this.showBall(true); else { void g.instruct(L.tipi.knock); void this.fistKnock([0.3]) }
         return true
       case 'copy':
         // With all bumps knocked the door is about to open anyway.
         if (this.popped <= this.gaps.length) { void g.instruct(L.tipi.copy); void this.demo(this.tries > 0) }
         return true
       case 'rescue': void g.instruct(L.tipi.copy); return true // the fist is knocking already
-      case 'dance': memory.said.add('ball'); void g.instruct(L.tipi.ball); void house.showPush(); return true
+      case 'dance': this.showBall(true); return true
       default: return false
     }
   }
@@ -303,7 +327,8 @@ export class Landing implements Floor {
     void g.instruct(L.tipi.knock, { silent: true })
     await g.wait(1)
     if (this.knocks.length || !live()) return
-    void g.instruct(L.tipi.knock)
+    // Whoever has rung the bell already is just hearing the same from behind the door.
+    void g.instruct(L.tipi.knock, { silent: memory.said.has('bell') })
     void this.gold?.twinkle()
     void this.fistKnock(memory.secret ? echo(memory.secret) : [0.3])
   }
@@ -493,7 +518,7 @@ export class Landing implements Floor {
   private async dance(rhythm: Rhythm, after: string | null): Promise<void> {
     const { g, door, house, visit, memory } = this, live = this.begin('dance')
     const first = !this.dances++, { hits, loop } = steps(rhythm.gaps)
-    if (first) { this.opened = true; house.prepare(this.next!); void g.instruct(L.tipi.ball, { silent: true }) }
+    if (first) { this.opened = true; void g.instruct(L.tipi.ball, { silent: true }) }
     g.music(null)
     this.knocks = []; this.barTaps = 0; this.danceTaps = 0
     const guy = (this.guy ??= new Neighbour(g, visit.who, this.front))

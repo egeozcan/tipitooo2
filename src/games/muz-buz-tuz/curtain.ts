@@ -1,6 +1,5 @@
-import { C, cut, darken, lighten, mix, type DragControl, type Game, type Pt, type Sprite } from '../../kit'
+import { C, cut, darken, lighten, mix, type Game, type Pt, type Sprite } from '../../kit'
 import { fill, line, oval, put, type Body } from './body'
-import { browArt } from './brow'
 import { GUESTS } from './guests'
 import type { Lay } from './layout'
 import { P } from './palette'
@@ -111,7 +110,6 @@ const cordArt = (): string =>
 export class Cord {
   readonly sprite: Sprite
   private ring: Sprite; private rope: Sprite
-  private drag: DragControl
   private at: Pt = { x: 0, y: 0 }
   private short = 0
   out = false
@@ -120,7 +118,7 @@ export class Cord {
     this.ring = g.add(`<circle cx="0" cy="-58" r="12" fill="none" stroke="${P.goldDark}" stroke-width="7"/>`, { parent, inert: true })
     this.rope = g.add(line('M0 0V-100', P.goldDark, 9) + line('M0 0V-100', P.gold, 5), { parent, inert: true })
     this.sprite = g.add(cordArt(), { parent, hitRect: [-55, -65, 110, 135] })
-    this.drag = g.drag(this.sprite, {
+    g.drag(this.sprite, {
       keep: true, lift: 1, front: false, quiet: true, home: false,
       limit: p => ({ x: this.at.x + Math.max(-14, Math.min(14, p.x - this.at.x)), y: Math.max(this.at.y - 4, Math.min(this.at.y + 130, p.y)) }),
       onGrab: () => { this.o.touch(); g.sfx('creak', { pitch: 1.4, vol: 0.6 }) },

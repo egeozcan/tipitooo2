@@ -33,8 +33,8 @@ export const riseAt = (list: readonly Riser[], x: number): number => {
 // ------------------------------------------------------------------ things on the wall
 
 /** Arched window, standing on 0,0. The morning gets brighter on the way to breakfast: `sun` 0…1. */
-export function windowArt(w: number, h: number, wall: Wall, sun: number): string {
-  const arch = (d: number) => `M${-w / 2 + d} ${-d}V${-h + w / 2}A${w / 2 - d} ${w / 2 - d} 0 0 1 ${w / 2 - d} ${-h + w / 2}V${-d}Z`, y = -h * (0.3 + sun * 0.42), r = w * 0.17
+function windowArt(w: number, h: number, wall: Wall, sun: number): string {
+  const arch = (d: number) => `M${-w / 2 + d} ${-d}V${-h + w / 2}A${w / 2 - d} ${w / 2 - d} 0 0 1 ${w / 2 - d} ${-h + w / 2}V${-d}Z`, y = -h * (0.37 + sun * 0.35), r = w * 0.17
   const hill = (top: number, lean: number) => `M${-w / 2 + 10} -10V${-top}Q${-w * 0.1 + lean} ${-top - 26} ${w / 2 - 10} ${-top + 8}V-10Z`
   return cut.path(arch(0), P.ivory, { sh: 6 }) + flat(arch(10), wall.sky) + oval(-w * 0.1, y, r * 1.5, r * 1.5, '#FFF3C4') + oval(-w * 0.1, y, r, r, C.marigold) +
     group(`translate(${w * 0.17} ${-h * 0.62}) scale(${w / 190})`, flat('M-34 12Q-40 -6 -20 -8Q-12 -26 8 -18Q26 -22 30 -4Q44 -2 38 12Z', '#FFFFFF', 'opacity=".9"')) +
@@ -47,7 +47,7 @@ const ancestor = (i: number): string => cut.ellipse(0, 0, 34, 42, P.gold, { sh: 
   flat('M-10 -18L-13 -28L-6 -23L0 -30L6 -23L13 -28L10 -18Z', P.goldLight) + line('M-7 -6h4M3 -6h4', C.ink, 2.4)
 
 /** The way to breakfast: golden frame, warm light, steam. */
-export const doorArt = (w: number, h: number): string => {
+const doorArt = (w: number, h: number): string => {
   const arch = (d: number) => `M${-w / 2 + d} 0V${-h + w / 2}A${w / 2 - d} ${w / 2 - d} 0 0 1 ${w / 2 - d} ${-h + w / 2}V0Z`
   return cut.path(arch(-13), P.gold, { sh: 6 }) + flat(arch(-13), P.gold) + flat(`M${w / 2 + 13} 0V${-h + w / 2}A${w / 2 + 13} ${w / 2 + 13} 0 0 0 ${w * 0.2} ${-h - 8}L${w * 0.16} ${-h + 4}A${w / 2} ${w / 2} 0 0 1 ${w / 2} ${-h + w / 2}V0Z`, P.goldDark) +
     flat(arch(0), '#FFE7A0') + flat(arch(w * 0.15), '#FFF1C6') + oval(0, -h * 0.45, w * 0.26, h * 0.22, '#FFFBEA') +
@@ -66,6 +66,23 @@ function wallpaper(v: Rect, bottom: number, wall: Wall): string {
 
 // ------------------------------------------------------------------ rooms
 
+/** Cloth that hangs in swags under the ceiling, in the calm colours of the wall. */
+function valance(v: Rect, y: number, wall: Wall): string {
+  const n = Math.max(2, Math.round(v.w / 240)), w = v.w / n
+  let s = ''
+  for (let i = 0; i < n; i++) {
+    const x = v.x + i * w, swag = (d: number) => `M${x} ${y}H${x + w}Q${x + w / 2} ${y + d * 2} ${x} ${y}Z`
+    s += cut.path(swag(92), wall.dado, { sh: 6 }) + flat(swag(66), shade(wall.dado, 0.07)) + flat(swag(38), wall.dado)
+  }
+  for (let i = 0; i <= n; i++) { const x = v.x + i * w; s += cut.path(`M${x - 24} ${y}H${x + 24}L${x + 17} ${y + 112}Q${x} ${y + 124} ${x - 17} ${y + 112}Z`, shade(wall.dado, 0.1), { sh: 5 }) + rect(x - 20, y + 92, 40, 8, P.gold) }
+  return s
+}
+/** The front of the doll's house, where the floor ends before the picture does. */
+function plinth(v: Rect, y: number, wall: Wall): string {
+  const h = v.y + v.h - y + 300, n = Math.max(2, Math.round(v.w / 230)), w = (v.w - 60) / n
+  return flat(`M${v.x} ${y - 12}H${v.x + v.w}V${y}H${v.x}Z`, C.ink, 'opacity=".08"') + rect(v.x, y, v.w, h, wall.dado) + rect(v.x, y, v.w, 20, P.ivory) + rect(v.x, y + 20, v.w, 7, P.gold) +
+    Array.from({ length: n }, (_, i) => { const x = v.x + 30 + i * w + 12; return `<rect x="${x}" y="${y + 52}" width="${w - 24}" height="${h}" rx="16" fill="${tint(wall.dado, 0.12)}" stroke="${shade(wall.dado, 0.1)}" stroke-width="6"/>` + flat(`M${x + w / 2 - 12} ${y + 88}l16 22l-16 22l-16 -22Z`, P.gold, 'opacity=".8"') }).join('')
+}
 /** Strips of pale stone tiles between the wall and the lower edge of the picture. */
 function floor(v: Rect, top: number): string {
   const bottom = v.y + v.h + 400, x1 = v.x + v.w, mid = v.x + v.w / 2
@@ -95,7 +112,7 @@ function blocks(v: Rect, p: Places, list: readonly Riser[]): string {
   }).join('')
 }
 
-export interface Decor { wall: Wall; sun: number; windows: { x: number; w: number; h: number; up: number }[]; pictures: { x: number; y: number }[]; door?: boolean }
+export interface Decor { wall: Wall; sun: number; windows: { x: number; w: number; h: number; up: number }[]; pictures: { x: number; y: number; big?: number }[]; door?: boolean; /** Much wall above and much floor below. */ tall?: boolean }
 /** Everything of a room that never moves, as one picture, for the whole visible area. */
 export function roomArt(v: Rect, p: Places, plan: Plan, d: Decor): string {
   const back = p.line - BACK, list = risers(plan, p), high = list.length ? list[list.length - 1].to : 0, right = v.x + v.w
@@ -105,12 +122,19 @@ export function roomArt(v: Rect, p: Places, plan: Plan, d: Decor): string {
   return rect(v.x, v.y - 20, v.w, back - v.y + 40, d.wall.wall) + wallpaper(v, back, d.wall) +
     bounds.slice(0, -1).map((x, i) => dado(x, bounds[i + 1], back - (i ? list[i - 1].to : 0))).join('') +
     d.windows.map(w => group(`translate(${w.x} ${back - w.up})`, windowArt(w.w, w.h, d.wall, d.sun))).join('') +
-    d.pictures.map((q, i) => group(`translate(${q.x} ${q.y})`, line('M-16 -38L0 -62L16 -38', P.goldDark, 3) + ancestor(i + Math.round(d.sun * 3)))).join('') +
+    (d.tall ? valance(v, v.y + 24, d.wall) : '') + d.pictures.map((q, i) => group(`translate(${q.x} ${q.y}) scale(${q.big ?? 1})`, line('M-16 -38L0 -62L16 -38', P.goldDark, 3) + ancestor(i + Math.round(d.sun * 3)))).join('') +
     rect(v.x, v.y - 20, v.w, 42, P.ivory) + rect(v.x, v.y + 20, v.w, 6, P.gold) + flat(fluff([v.x, v.y + 28], [right, v.y + 28], Math.round(v.w / 26), 9), P.ivory) +
     floor(v, back) + flat(`M${v.x} ${back}H${right}V${back + 8}H${v.x}Z`, C.ink, 'opacity=".07"') + blocks(v, p, list) +
     (d.door === false ? '' : flat(`M${p.door.x - p.door.w * 0.5} ${back - high}H${p.door.x + p.door.w * 0.5}L${p.door.x + p.door.w * 0.36} ${back - high + 19}H${p.door.x - p.door.w * 0.7}Z`, '#FFF1C6') + group(`translate(${p.door.x} ${back - high})`, doorArt(p.door.w, p.door.h))) +
+    (d.tall ? plinth(v, p.line + 176, d.wall) : '') +
     // The house is cut open like a doll's house: this is the wall between two rooms.
     cut.rect(v.x - 15, v.y - 40, 26, v.h + 900, 0, P.ivory, { sh: 0 }) + rect(v.x + 6, v.y - 40, 6, v.h + 900, P.goldDark)
+}
+
+/** A tall screen gets a row of bigger ancestors under the ceiling; `taken`: where something hangs. */
+export function gallery(v: Rect, taken: number | null): { tall: boolean; pictures: { x: number; y: number; big?: number }[] } {
+  const tall = v.h > 1120
+  return { tall, pictures: tall ? [130, 350, 570].filter(x => taken === null || Math.abs(x - taken) > 125).map((x, i) => ({ x, y: v.y + (i % 2 ? 262 : 236), big: 1.75 })) : [] }
 }
 
 /** Golden lines along the edges of a step: "this one". */

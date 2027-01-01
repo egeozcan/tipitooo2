@@ -265,21 +265,23 @@ const chickFoot = (side: 1 | -1) => line(`M0 0L${10 * side} 0M0 0L${20 * side} -
 export function chick(who: Who): PuppetSpec {
   const small: Record<Who, string> = {
     kamil: put(0, -86, showerCap(), 'scale(.62)') + put(26, -70, foam([[0, 0, 7], [9, -5, 5]])),
-    hacer: put(0, -126, barbell(), 'scale(.46)'),
+    hacer: '',
     ikizler: put(0, -72, '<rect x="-29" y="-8" width="22" height="9" rx="3" fill="#2a2233"/><rect x="7" y="-8" width="22" height="9" rx="3" fill="#2a2233"/>') + cut.path('M-7 -30H7L4 -20L9 6L0 14L-9 6L-4 -20Z', C.tomato, { sh: 2 }),
     tahsin: put(0, -88, pan(), 'scale(.62)'),
     belma: put(-14, -30, splotches(), 'scale(.72)') + put(20, -78, splotches(), 'scale(.5)'),
     orhan: put(0, -86, cut.path('M-46 2Q-48 -30 0 -34Q48 -30 46 2Q60 4 66 12Q30 2 -46 6Z', P.teal, { sh: 4 }) + dot(0, -34, 7, P.teal), 'scale(.6)'),
   }
   const long = who === 'orhan', up = who === 'hacer', y = long ? -92 : -16
-  const wing = (side: 1 | -1) => put(0, 0, cut.path('M0 -10C22 -14 36 4 30 22C14 24 0 14 0 -10Z', darken(CHICK, 0.1), { sh: 3 }), `scale(${side} 1)`)
+  // Hacer's chick holds its barbell high: on a stretched wing the tip lies on the bar, and the bar on the tuft.
+  const wing = (side: 1 | -1) => put(0, 0, cut.path(up ? 'M10 4C-10 6 -18 -14 -16 -34Q-15 -52 -6 -53Q2 -53 3 -44C6 -30 16 -18 10 4Z' : 'M0 -10C22 -14 36 4 30 22C14 24 0 14 0 -10Z', darken(CHICK, 0.1), { sh: 3 }), `scale(${side} 1)`)
   return {
     art: limb('legL') + limb('legR') + joint('footL', long ? put(0, 0, shoe(orhanShoe, -1), 'scale(.6)') : chickFoot(-1)) + joint('footR', long ? put(0, 0, shoe(orhanShoe, 1), 'scale(.6)') : chickFoot(1)) +
       joint('body', cut.path('M0 -96C34 -96 52 -70 52 -42C52 -8 30 6 0 6C-30 6 -52 -8 -52 -42C-52 -70 -34 -96 0 -96Z', CHICK) + `<ellipse cx="0" cy="-16" rx="30" ry="18" fill="${lighten(CHICK, 0.45)}"/>` +
         line('M-4 -94Q-8 -110 -18 -110M2 -95Q6 -112 16 -110', CHICK, 7) + put(0, -52, face) + cut.path('M-12 -46Q0 -54 12 -46L0 -32Z', C.marigold, { sh: 2 }) +
-        joint('wingL', wing(-1)) + joint('wingR', wing(1)) + small[who]),
+        (up ? joint('bar', put(0, 0, barbell(), 'scale(.46)')) : '') + joint('wingL', wing(-1)) + joint('wingR', wing(1)) + small[who]),
     joints: {
-      body: { at: [0, y] }, wingL: { at: [up ? -44 : -46, up ? -62 : -40], in: 'body' }, wingR: { at: [up ? 44 : 46, up ? -62 : -40], in: 'body' }, footL: { at: [-18, 0] }, footR: { at: [18, 0] },
+      body: { at: [0, y] }, wingL: { at: up ? [-43, -62] : [-46, -40], in: 'body' }, wingR: { at: up ? [43, -62] : [46, -40], in: 'body' }, footL: { at: [-18, 0] }, footR: { at: [18, 0] },
+      ...(up && { bar: { at: [0, -112], in: 'body' } as const }),
     },
     limbs: long
       ? { legL: { from: ['body', -16, 0], to: ['footL', 0, -12], w: 12, color: ruler, bend: 1, rule: { parts: 4, length: 38 } }, legR: { from: ['body', 16, 0], to: ['footR', 0, -12], w: 12, color: ruler, bend: -1, rule: { parts: 4, length: 38 } } }
@@ -287,4 +289,10 @@ export function chick(who: Who): PuppetSpec {
   }
 }
 const flap: Pose = { body: { x: -8, r: -10, y: -6 }, wingL: { r: 60 }, wingR: { r: -20 }, footL: { y: -14 } }
-export const CHICK_POSES = { a: flap, b: mirror(flap), flourish: { body: { y: -16, sy: 1.08 }, wingL: { r: 95 }, wingR: { r: -95 } } as Pose }
+const flying: ChickPoses = { a: flap, b: mirror(flap), flourish: { body: { y: -16, sy: 1.08 }, wingL: { r: 95 }, wingR: { r: -95 } } }
+/** The wings stretch as far as the bar goes up, so that they never let go of it. */
+const press = (up: number): Pose => ({ bar: { y: -up }, wingL: { sy: 1 + up / 50 }, wingR: { sy: 1 + up / 50 } })
+const heave: Pose = { ...press(4), body: { x: -8, r: -10, y: -6 }, footL: { y: -14 } }
+const lifting: ChickPoses = { a: heave, b: mirror(heave), flourish: { ...press(26), body: { y: -16, sy: 1.08 } } }
+interface ChickPoses { a: Pose; b: Pose; flourish: Pose }
+export const chickPoses = (who: Who): ChickPoses => (who === 'hacer' ? lifting : flying)

@@ -5,7 +5,7 @@ export const HEIGHT: Record<Shape, number> = { dip: -60, hill: 40, bump: 80, spi
 /** Dough can be pushed and pulled a little further than it stays. */
 export const LOWEST = -84, HIGHEST = 150
 /** Half the width of a lump, in degrees. */
-export const HALF = 22
+const HALF = 22
 
 /** The order in which taps go round. */
 const CYCLE: readonly Shape[] = ['hill', 'bump', 'spike', 'dip']

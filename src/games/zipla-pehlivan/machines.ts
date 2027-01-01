@@ -86,7 +86,9 @@ export class Hook {
 export class Paddle {
   readonly sprite: Sprite
   readonly drag: DragControl
-  constructor(private g: Game, wheel: Wheel, o: { open: () => boolean; grabbed: () => void; bake: () => void }) {
+  /** It carries the wheel to the oven. */
+  private working = false
+  constructor(private g: Game, o: { open: () => boolean; grabbed: () => void; bake: () => void }) {
     this.sprite = g.add(paddleArt(), { hitRect: [-62, -92, 124, 184] })
     this.drag = g.drag(this.sprite, {
       targets: () => { const { hub, R } = layoutFor(g.portrait); return [{ ...hub, r: R + 40 }] },
@@ -95,6 +97,7 @@ export class Paddle {
       onDrop: () => {
         const l = layoutFor(g.portrait), at = this.sprite, far = Math.hypot(at.x - l.paddle.x, at.y - l.paddle.y) > g.pos(300, 175)
         if (!o.open() || !far || radiusOf(l, at) > l.R + 40 || (l.portrait && at.y > COUNTER)) return false
+        this.working = true
         o.bake()
         return true
       },
@@ -103,12 +106,14 @@ export class Paddle {
   place(): void {
     const { paddle } = layoutFor(this.g.portrait)
     this.drag.home = { x: paddle.x, y: paddle.y }
-    if (!this.sprite.held && this.drag.enabled) { this.sprite.stop(); this.sprite.at(paddle.x, paddle.y); this.sprite.rot = paddle.rot; this.sprite.scale = paddle.rot ? 0.86 : 0.96 }
+    if (!this.sprite.held && !this.working) { this.sprite.stop(); this.sprite.at(paddle.x, paddle.y); this.sprite.rot = paddle.rot; this.sprite.scale = paddle.rot ? 0.86 : 0.96 }
   }
-  async home(): Promise<void> {
+  /** Back to its nail. `again`: it can be taken once more. */
+  async home(again = true): Promise<void> {
     const { paddle } = layoutFor(this.g.portrait)
     await this.sprite.to({ x: paddle.x, y: paddle.y, rot: paddle.rot, scale: paddle.rot ? 0.86 : 0.96, alpha: 1 }, { d: 0.45, ease: 'back' })
-    this.drag.enabled = true
+    this.working = false
+    this.drag.enabled = again
     this.place()
   }
 }

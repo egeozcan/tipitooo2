@@ -1,0 +1,312 @@
+import { blob, C, type Game, type Move, type Sprite } from '../../kit'
+import { Actor, type Spot } from './actor'
+import { Folk } from './bathers'
+import { lolly } from './costume'
+import { Drop } from './drop'
+import { Garland, type Doll } from './garland'
+import { DEPTH, STANDING, TOWER, type Scene } from './layout'
+import { L } from './lines'
+import { P } from './palette'
+import { Pictures } from './pictures'
+import { fits, next, simulate, START, type Hole, type Hook, type Pic, type State } from './plan'
+import { BATHERS, DIVERS, type Who } from './rig'
+import { Scenery } from './scenery'
+import { aside } from './sheet'
+import { BEACH, Sound } from './sound'
+import { World } from './world'
+
+/** What a fall came to. `torn`: the rows where the pose did not fit. */
+export interface Fall { states: State[]; torn: number[] }
+/** Slow at both ends: a beat of hanging in the air at every sheet. */
+const glide = (u: number) => u - (Math.sin(u * Math.PI * 2) / (Math.PI * 2)) * 0.82
+type Diver = (typeof DIVERS)[number]
+
+/** The whole place with everybody in it, and the things that happen in every puzzle as well as in the show. */
+export class Beach {
+  readonly world: World
+  readonly sound: Sound
+  readonly pics: Pictures
+  readonly divers = {} as Record<Diver, Actor>
+  readonly folk: Folk[]
+  readonly drop: Drop
+  readonly garland: Garland
+  readonly scenery: Scenery
+  /** In front of everything: what comes close to the glass. */
+  readonly front: Sprite
+  diver: Actor
+  /** She stands on the board and may be poked. */
+  ready = false
+  /** Who listens to what right now. */
+  onPoke: () => void = () => {}
+  onDrop: () => void = () => {}
+  onRow: (row: number) => void = () => {}
+  onPlan: (row: number, pic: Pic | null) => void = () => {}
+  onSkip: () => void = () => {}
+  move: () => Move | null = () => null
+  /** Beads at the top. */
+  total = 4
+  /** When somebody last touched something that matters, in game time. */
+  touchedAt = 0
+  private readyAt = 0
+  private acting = 0
+  /** Lines that should be heard only once in a session. */
+  private heard = new Set<string>()
+
+  constructor(readonly g: Game) {
+    const layer = () => g.add('')
+    this.sound = new Sound(g)
+    const strings = layer(), column = layer(), rack = layer(), aside = layer(), veil = layer()
+    this.parasolLayer = aside
+    const wet = layer()
+    this.front = layer()
+    this.world = new World(g, column)
+    this.scenery = new Scenery(g, this.world, veil)
+    this.pics = new Pictures(g, this.world, rack, {
+      changed: (row, pic) => { this.touch(); this.changed(row, pic) },
+      tapped: row => this.tapRow(row),
+      touched: () => this.touch(),
+    })
+    for (const who of DIVERS) {
+      const a = (this.divers[who] = new Actor(g, this.world, who, this.world.liftSlot, this.onLift))
+      a.show(false)
+      g.tap(a.sprite, () => this.tapDiver(a))
+    }
+    this.diver = this.divers.nine
+    this.folk = BATHERS.map((who, i) => new Folk(g, this.world, who, i, () => this.touch()))
+    this.drop = new Drop(g, wet, () => this.world.pool.tint, () => { this.touch(); this.onDrop() })
+    this.garland = new Garland(g, strings, this.front, g.load<Doll[]>('garland', []).filter(d => DIVERS.includes(d?.who as Diver) || BATHERS.includes(d?.who as never)))
+    this.world.rows.forEach((r, i) => g.tap(r.hit, () => this.tapRow(i)))
+    g.music(BEACH)
+    g.nextMove(() => this.move())
+    let hit = 0
+    g.tick((dt, now) => {
+      this.world.tick(dt, now); this.scenery.tick(now); this.pics.tick(dt, now)
+      for (const a of this.actors) a.tick()
+      for (const f of this.folk) f.tick(dt, now)
+      this.drop.tick(now); this.garland.tick(dt, now)
+      // A diver is easy to poke however small the tower is.
+      const r = Math.round(Math.max(78, 64 / this.world.cam.s))
+      if (r !== hit) { hit = r; for (const who of DIVERS) this.divers[who].sprite.setHit(r) }
+    })
+  }
+  readonly parasolLayer: Sprite
+  get actors(): Actor[] { return [...DIVERS.map(w => this.divers[w]), ...this.folk.map(f => f.actor)] }
+  touch(): void { this.touchedAt = this.g.clock.now }
+  /** Say something only the first time it is funny. */
+  once(line: string, o?: { queue?: boolean }): boolean {
+    if (this.heard.has(line)) return false
+    this.heard.add(line); void this.g.say(line, o)
+    return true
+  }
+
+  // ------------------------------------------------------------------ places
+
+  readonly onLift: Spot = () => ({ x: TOWER, y: this.world.liftY + STANDING, s: 1 })
+  readonly onBoard: Spot = () => ({ x: 0, y: STANDING, s: 1 })
+  /** Beside the pool, where she takes her bow. */
+  readonly onDeck: Spot = () => ({ x: this.world.pool.walls[0] - 22, y: this.world.waterY - 12 + STANDING, s: 1 })
+  sitting(x = 0, s = 1): Spot { return () => ({ x, y: this.world.waterY + DEPTH - 76 * s, s }) }
+  floating(x = 0, s = 1): Spot { return () => ({ x, y: this.world.waterY + 22 + Math.sin(this.g.clock.now * 3 + x) * 5, s }) }
+  /** Height of a falling diver: -1 is the board, 0, 1, 2 … the sheets, and the number of sheets is the water. */
+  private fallY(p: number): number {
+    const w = this.world, n = w.count, stop = (k: number) => (k < 0 ? STANDING : k >= n ? w.waterY + 50 : w.rowY(k))
+    const k = Math.floor(p), t = p - k
+    return p < -1 ? STANDING + (p + 1) * w.gap : stop(k) + (stop(k + 1) - stop(k)) * t
+  }
+
+  // ------------------------------------------------------------------ touches
+
+  private tapDiver(a: Actor): void {
+    this.touch()
+    if (a !== this.diver) return
+    if (this.ready) { if (this.g.clock.now - this.readyAt > 0.4) { this.ready = false; this.onPoke() } return }
+    this.onSkip(); this.wink(a)
+  }
+  wink(a: Actor): void { a.fig.express('cheeky'); void a.sprite.pop(1.08); this.g.sfx('chirp', { pitch: 0.8, vol: 0.6 }) }
+  tapRow(row: number): void {
+    this.touch()
+    if (this.pics.offer(row)) return
+    this.g.sfx('creak', { pitch: 1 + row * 0.1 }); this.pics.rattle(row)
+    void this.world.rows[row].storey.wobble(3); void this.world.rows[row].sheet.front.wobble(1.6)
+    if (this.ready) this.perform(row); else this.onSkip()
+    this.onRow(row)
+  }
+  private changed(row: number, pic: Pic | null): void {
+    this.g.hit(); if (pic) this.sound.clip()
+    if (this.ready && pic) this.perform(row)
+    this.onPlan(row, pic)
+  }
+  /** On the board she shows what she will be in this row. */
+  perform(row: number): void {
+    const plan = this.pics.plan, s = simulate(plan)[row]
+    if (!s) return
+    const a = this.diver, mine = ++this.acting
+    this.sound.pose(this.soundOf(plan, row), a.who)
+    a.strike(s); a.fig.express(s.flip ? 'wow' : 'happy'); void a.sprite.squash(-0.12); this.world.bounceBoard(3)
+    this.g.after(1.15, () => { if (mine === this.acting && this.ready && a === this.diver) { a.upright(); a.fig.express('smile') } })
+  }
+  /** A bare hook repeats what was last heard. */
+  private soundOf(plan: readonly Hook[], row: number): Pic { return plan.slice(0, row + 1).findLast(h => h !== null) ?? 'pencil' }
+
+  // ------------------------------------------------------------------ up on the tower
+
+  /** The next diver rides up and steps on the board: çın! */
+  async arrive(who: Diver, quick = false): Promise<void> {
+    const { world: w, g } = this, a = (this.diver = this.divers[who])
+    this.acting++
+    a.in(w.liftSlot).show(true); a.turn = a.tilt = a.up = 0; a.whirl = 1; a.state = START
+    a.fig.tutu(0).lolly(false).wear(who).express('smile'); a.act('stand', 0)
+    w.liftAt = 0; a.put(this.onLift)
+    g.sfx('creak', { pitch: 1.4, vol: 0.5 }); g.tone({ from: 260, to: 620, dur: 0.5, vol: 0.06, wave: 'triangle' })
+    await g.tween<World>(w, { liftAt: 1 }, { d: quick ? 0.5 : 0.65, ease: 'inOut' })
+    await this.stepOut(a)
+  }
+  async stepOut(a: Actor): Promise<void> {
+    a.in(this.world.topSlot)
+    await a.go(this.onBoard, { d: 0.3, arc: 46 })
+    this.world.bounceBoard(5); this.sound.ready()
+    a.fig.express('happy')
+    this.ready = true; this.readyAt = this.g.clock.now
+    this.g.after(0.8, () => { if (this.ready && a === this.diver && a.fig.act === 'stand') a.fig.express('smile') })
+  }
+
+  // ------------------------------------------------------------------ the fall
+
+  /**
+   * Somebody falls through all sheets and reads the plan on the way. `row`: seconds per sheet; `dx`: lane beside the
+   * fall line; `lead`: the camera and the whistle follow this one.
+   */
+  async fall(a: Actor, plan: readonly Hook[], holes: readonly Hole[], o: { row: number; dx?: number; lead?: boolean; camera?: boolean; cut?: (s: State, row: number, at: { x: number; y: number }) => void }): Promise<Fall> {
+    const { g, world: w, sound } = this, lane = o.dx ?? 0, f = { p: -1, dx: lane }, n = plan.length, torn: number[] = [], states: State[] = []
+    let s = START, stuck = false, nth = 0
+    this.acting++
+    a.upright(0.15, 'flail'); a.fig.express('wow'); void a.sprite.squash(0.3)
+    w.bounceBoard(11); g.sfx('boing', { pitch: o.lead ? 1 : 1.3, vol: 0.8 })
+    a.in(w.topSlot)
+    const spot: Spot = () => ({ x: f.dx, y: this.fallY(f.p), s: a.who === 'nine' || a.who === 'halit' || a.who === 'topac' ? 1 : 0.95 })
+    void a.go(spot, { d: 0.18 })
+    if (o.camera) void g.tween<World>(w, { run: 1 }, { d: 0.5, ease: 'inOut' })
+    await g.tween<Actor>(a, { up: 62 }, { d: 0.19, ease: 'out' })
+    void g.tween<Actor>(a, { up: 0 }, { d: 0.3, ease: 'in' })
+    if (o.lead) sound.fall(a.who)
+    const off = o.lead ? g.tick(() => { if (o.camera) w.look = this.fallY(f.p); sound.falling((f.p + 1) / (n + 1), stuck) }) : () => {}
+    for (let i = 0; i < n; i++) {
+      const hook = plan[i], sheet = w.rows[i].sheet
+      s = next(s, hook); states.push(s)
+      const now = s, d = o.row * (i ? 1 : 0.92)
+      g.after(d * 0.2, () => {
+        w.flashRow(i); this.pics.flash(i)
+        a.strike(now, Math.min(0.24, d * 0.45)); sound.pose(this.soundOf(plan, i), a.who, o.lead ? 0.9 : 0.55)
+        a.fig.express(now.flip ? 'wow' : 'happy')
+      })
+      if (a.who === 'topac') void this.pirouette(a, d * 0.86)
+      if (f.dx !== lane) void g.tween(f, { dx: lane }, { d: d * 0.55, ease: 'inOut' })
+      await g.tween(f, { p: i }, { d, ease: glide })
+      const at = () => w.toGlass({ x: f.dx, y: w.rowY(i) }), hole = holes[i]
+      if (fits(s, hole)) {
+        sound.fit(nth++)
+        if (!hole && !sheet.holes.some(h => h.dx === lane && h.who === a.who && h.state.pose === s.pose && h.state.flip === s.flip)) { sheet.punch({ who: a.who, state: s, dx: lane }); g.burst(at().x, at().y, { n: 10, colors: [P.cream, P.edge, C.snow], power: 300, life: 0.6, size: 14 }) }
+        else { void sheet.front.squash(-0.035); g.fx.ring(at().x, at().y, 90 * w.cam.s, C.snow, 0.35) }
+        o.cut?.(s, i, at())
+      } else {
+        torn.push(i); stuck = true
+        sheet.bulge(); sound.jam(); void a.sprite.squash(0.16); a.fig.express('wow'); w.shake(6)
+        await g.wait(0.6)
+        a.fig.express('cheeky'); g.sfx('squeak', { pitch: 0.7 })
+        await g.tween(f, { dx: lane + aside(a.who) }, { d: 0.2, ease: 'back' })
+        await g.wait(0.1)
+        sound.rip(); sheet.punch({ who: a.who, state: s, dx: lane + aside(a.who), torn: true }); w.shake(9)
+        a.fig.tutu(torn.length); stuck = false
+        g.burst(at().x, at().y, { n: 22, colors: [P.cream, P.edge, C.snow], power: 460, life: 0.9, size: 20 })
+      }
+      a.in(sheet.slot)
+    }
+    if (f.dx !== lane) void g.tween(f, { dx: lane }, { d: 0.3, ease: 'inOut' })
+    if (o.lead && plan.every(h => h === null) && w.scene === 'show') await this.readOnTheWay(a, f, n)
+    else await g.tween(f, { p: n }, { d: 0.34, ease: 'linear' })
+    off(); sound.quiet()
+    a.in(w.poolSlot)
+    return { states, torn }
+  }
+  /** Topaç turns like a top between two sheets and faces us at the next. */
+  private async pirouette(a: Actor, d: number): Promise<void> {
+    const t = { a: 0 }
+    await this.g.tween(t, { a: Math.PI * 4 }, { d, ease: 'out', onUpdate: () => { a.whirl = Math.cos(t.a); a.fig.spin(t.a * 90) } })
+    a.whirl = 1
+  }
+  /** No pictures at all: there is time to read the paper. It carries her like a parachute. */
+  private async readOnTheWay(a: Actor, f: { p: number; dx: number }, n: number): Promise<void> {
+    const { g } = this
+    a.upright(0.15, 'hold'); a.fig.express('yum').paper(true); g.sfx('rustle')
+    const off = g.tick((_, now) => { a.tilt = Math.sin(now * 5) * 9 })
+    await g.tween(f, { p: n }, { d: 1.25, ease: 'linear' })
+    off(); a.tilt = 0; a.fig.paper(false)
+  }
+
+  // ------------------------------------------------------------------ the pool
+
+  /** Silence. Then the whole pool leaves, and she sits in a puddle. Resolves when the water hangs in the sky. */
+  async cumburlop(a: Actor, show: boolean): Promise<void> {
+    const { g, world: w } = this, at = () => w.toGlass({ x: 0, y: w.waterY })
+    this.sound.plip(); w.pool.rough = 0.12
+    g.fx.ring(at().x, at().y, 60, C.snow, 0.5)
+    await a.go(() => ({ x: 0, y: w.waterY + 78, s: 1 }), { d: 0.14 })
+    g.burst(at().x, at().y + 20, { n: 5, shape: 'bubble', colors: [C.snow], power: 90, gravity: -160, life: 0.5, size: 16 })
+    await g.wait(show ? 0.32 : 0.46)
+    this.boom(false, show)
+    a.upright(0.16, 'sit'); a.fig.express('wow', [0, -1])
+    void a.go(this.sitting(), { d: 0.22, ease: 'bounce' })
+    await w.pool.blow(() => { const p = w.toColumn(this.drop.spot); return { x: p.x, y: p.y - w.waterY } })
+    this.drop.appear(show)
+    g.sfx('bubble', { pitch: 0.5 })
+  }
+  /** `big`: six people at once; `calm`: in the show, where it happens all the time. */
+  boom(big: boolean, calm = false): void {
+    const { g, world: w } = this, p = w.toGlass({ x: 0, y: w.waterY })
+    this.sound.cumburlop(big); w.shake(big ? 26 : calm ? 13 : 20)
+    void g.tween<World>(w, { run: 0 }, { d: 0.75, ease: 'inOut' })
+    g.burst(p.x, p.y, { n: 46, shape: ['drop', 'bubble'], colors: w.pool.splashColours(), power: 900, angle: -90, spread: 110, gravity: 1100, life: 1.2, size: 24 })
+    for (const f of this.folk) if (!f.away) f.startle()
+    g.sfx('ayy', { vol: 0.5 })
+  }
+  /** Löp: the lolly that flew up comes down on somebody's cap. */
+  async lollyOn(a: Actor): Promise<void> {
+    const { g, world: w } = this, defne = this.folk[1]
+    defne.carry(null)
+    const s = g.add(lolly(1), { parent: w.deckSlot, inert: true }), t = { v: 0 }, from = defne.hand, k = defne.actor.at.s
+    const off = g.tick(() => {
+      const to = a.at, hx = to.x, hy = to.y - 42 * to.s
+      s.at(from.x + (hx - from.x) * t.v, from.y + (hy - from.y) * t.v - Math.sin(t.v * Math.PI) * 330); s.rot = t.v * 1090; s.scale = k + (0.9 - k) * t.v
+    })
+    await g.tween(t, { v: 1 }, { d: 0.85, ease: 'linear' })
+    off(); s.remove()
+    a.fig.lolly(true); this.sound.lop(); void a.sprite.squash(0.3); a.fig.express('sleepy')
+    g.after(0.25, () => { if (a.fig.act === 'sit') a.fig.express('wow', [0, -1]) })
+  }
+  /** Foooş! The drop comes down on everybody, and the pool is full again. */
+  async drench(after?: () => void): Promise<void> {
+    const { g, world: w } = this
+    await this.drop.release()
+    this.sound.drench(); w.shake(12)
+    const at = g.pos({ x: 190, y: 640 }, { x: 200, y: 790 }), colours = w.pool.splashColours()
+    const splat = g.add(`<path d="${blob(330, 130, 13, 0.24, 7)}" fill="${w.pool.tint}"/><path d="${blob(230, 80, 11, 0.24, 4)}" fill="${colours[1]}"/>`, { parent: this.front, inert: true, x: at.x, y: at.y, scale: 0.4, alpha: 0.95 })
+    void splat.to({ sx: 1.25, sy: 1.15, y: at.y - 20 }, { d: 0.2, ease: 'out' })
+    void splat.to({ alpha: 0 }, { d: 0.34, delay: 0.14 }).then(() => splat.remove())
+    g.burst(at.x, at.y - 20, { n: 70, shape: 'drop', colors: colours, power: 820, angle: -90, spread: 170, gravity: 1300, life: 1.1, size: 26 })
+    for (const f of this.folk) if (!f.away) f.drench()
+    w.pool.refill()
+    after?.()
+    await g.wait(0.3)
+  }
+  /** A finished diver leaves over the edge and down the hatch. */
+  async leave(a: Actor): Promise<void> {
+    a.in(this.world.topSlot); a.act('cheer', 0.15)
+    await a.go(() => ({ x: TOWER, y: this.world.waterY - 10 + STANDING, s: 1 }), { d: 0.5, arc: 130 })
+    a.in(this.world.liftSlot); await a.go(() => ({ x: TOWER, y: this.world.waterY + 90, s: 1 }), { d: 0.2 })
+    a.show(false)
+  }
+  setScene(scene: Scene, d?: number): void { this.world.setScene(scene, d) }
+  keepDolls(): void { this.g.save('garland', this.garland.list) }
+  /** The voice of the diver after a dive, each once. */
+  brag(who: Who): boolean { return who === 'halit' ? this.once(L.halit.feet) : who === 'topac' ? this.once(L.topac.spin) : false }
+}

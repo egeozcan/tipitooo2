@@ -1,4 +1,4 @@
-import { cut, heart, type Game } from '../../kit'
+import { cut, type Game } from '../../kit'
 import { type Layout, layoutOf } from './layout'
 import { P } from './palette'
 

@@ -13,7 +13,7 @@ export function pullPath(show: Show, deg: number, shape: Shape): Pt[] {
   const { l, wheel } = show, lump = wheel.nearest(deg), rest = lump.shape ? lump.d : 0
   let travel = (AIM[shape] - rest) / l.pull
   if (Math.abs(travel) < 22) travel = 22 * (Math.sign(travel) || 1)
-  const a = onWheel(l, deg, l.R + rest - 22), r = radiusOf(l, a) + travel, dx = a.x - l.hub.x
+  const a = onWheel(l, deg, l.R + Math.min(rest, wheel.height(deg)) - 22), r = radiusOf(l, a) + travel, dx = a.x - l.hub.x
   if (travel < 0) { const b = onWheel(l, deg, r); return [a, { x: b.x, y: Math.min(b.y, l.portrait ? 960 : 690) }] }
   // Children pull up, not outwards.
   return [a, { x: a.x, y: Math.max(130, l.hub.y - Math.sqrt(Math.max(0, r * r - dx * dx))) }]

@@ -1,6 +1,6 @@
 import { C, type Move, type Pt, type Sprite } from '../../kit'
 import type { Customer } from './customer'
-import { fromBeard, layout, toBeard } from './layout'
+import { layout, toBeard } from './layout'
 import { inBeard } from './hair'
 import { L } from './lines'
 import { Loose } from './loose'
@@ -24,7 +24,7 @@ export class Play {
   private combSlot = -1
   private strokes = 0; private hides = 0; private pulls = 0
   private frame: 'wall' | 'down' | 'hung' = 'wall'
-  private since: number; private still = 0; private idle = 0; private idleHints = 0
+  private since: number; private framedAt = 0; private still = 0; private idle = 0; private idleHints = 0
   private bristled = false
   private peeking = 0
   private done!: () => void
@@ -200,11 +200,12 @@ export class Play {
   private touchFrame(): void {
     const { g, frame, dede, talk } = this.shop
     this.touched()
-    if (this.frame === 'down') return this.hang()
+    // A finger that drums on the frame should not end the game before the picture was seen.
+    if (this.frame === 'down') { if (g.clock.now - this.framedAt > 1.5) this.hang(); else { void frame.wobble(2); g.sfx('ding') } return }
     if (this.frame === 'hung') return
     if (!this.worth) { void frame.wobble(14); g.sfx('ding', { pitch: 0.8 }); return }
     if (this.held) this.putBack()
-    this.frame = 'down'; this.still = 0
+    this.frame = 'down'; this.still = 0; this.framedAt = g.clock.now
     frame.data.down = true
     frame.draw(frameRim(GOLD)).toFront()
     // Only the lower edge can be touched now; the beard inside is still for combing.
@@ -220,7 +221,7 @@ export class Play {
     const { g, frame, dede } = this.shop, l = layout(g).frame
     this.frame = 'wall'
     frame.data.down = false
-    frame.draw(frameArt()); frame.setHit([-78, -84, 156, 168])
+    frame.draw(frameArt(this.shop.portrait)); frame.setHit([-78, -84, 156, 168])
     void frame.to({ x: l.x, y: l.y, scale: 1 }, { d: 0.35, ease: 'back' })
     g.sfx('swish'); dede.mood('smile')
   }
@@ -231,7 +232,7 @@ export class Play {
     this.save(true)
     frame.data.down = false
     frame.setHit([-78, -84, 156, 168])
-    frame.draw(frameArt(portraitArt(hair, dede.curls, this.places(true))))
+    frame.draw(frameArt((this.shop.portrait = portraitArt(hair, dede.curls, this.places(true)))))
     g.sfx('sparkle'); g.sfx('snap')
     g.burst(frame.x, frame.y, { n: 18, shape: 'star', colors: [P.goldLight, C.snow, P.gold], power: 520 })
     void frame.to({ x: l.x, y: l.y, scale: 1.25 }, { d: 0.6, ease: 'inOut' }).then(() => { g.sfx('knock'); void frame.to({ scale: 1 }, { d: 0.3, ease: 'back' }); void frame.wobble(9) })
@@ -270,7 +271,7 @@ export class Play {
   private next(): Move | null {
     const { shop } = this, { shelf, nest, frame } = shop, acts = this.strokes + this.hides + this.pulls
     if (this.frame === 'hung') return null
-    if (this.frame === 'down') return frame.scale > BIG * 0.97 ? { tap: { x: frame.x, y: frame.y + 76 * BIG } } : null
+    if (this.frame === 'down') return this.shop.g.clock.now - this.framedAt > 1.6 ? { tap: { x: frame.x, y: frame.y + 76 * BIG } } : null
     if (this.held) return this.held.place === 'hand' ? { tap: shop.at(HINTS[this.hides % HINTS.length]) } : null
     if (this.ripe && (this.idleHints >= 2 || acts >= 10)) return { tap: frame }
     const t: Sprite | undefined = shelf.things.find(x => x.place === 'shelf')?.sprite
@@ -279,8 +280,10 @@ export class Play {
     if (out && acts % 5 === 4) return { tap: nest.where(out) }
     return { path: this.wave(this.strokes) }
   }
+  /** The ghost hand combs horns, a pointed chin and two wings, one stroke after the other. */
   private wave(n: number): Pt[] {
-    const s = n % 2 ? 1 : -1, y = 190 + (n % 3) * 70
-    return [0, 1, 2, 3, 4, 5].map(i => fromBeard(this.shop.g, { x: s * (20 + i * 46), y: y + Math.sin(i * 1.5) * 42 + i * 8 }))
+    const k = n % 5, s = k === 1 || k === 4 ? 1 : -1
+    const path = k === 2 ? [[0, 220], [0, 330], [0, 445]] : k < 2 ? [[60, 120], [180, 200], [320, 150]] : [[120, 300], [200, 380], [310, 355]]
+    return path.map(([x, y]) => this.shop.at({ x: s * x, y }))
   }
 }

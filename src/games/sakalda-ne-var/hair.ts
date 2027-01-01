@@ -82,6 +82,7 @@ export class Hair {
     this.paper = g.paper(WIDTH, HEIGHT, { scale: b.s, res: 1.5 })
     g.onLayout(() => { const l = layout(g).beard; this.paper.place(l.x - OX * l.s, l.y - OY * l.s, l.s) })
     g.tick(dt => this.step(dt))
+    this.draw()
   }
 
   /** What is seen where the hair is parted: a dark cave with a few deeper strands, or a second layer of locks. */

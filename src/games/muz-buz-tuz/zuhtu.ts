@@ -1,5 +1,5 @@
 import { C, cut, darken, face, lighten, star, type Mood } from '../../kit'
-import { dot, fill, line, oval, put, type Body, type Pose } from './body'
+import { fill, line, oval, put, type Body, type Pose } from './body'
 import { P } from './palette'
 
 /** Sihirbaz Zühtü: a huge starry triangle of a cape, an egg for a head, a tall hat, a matchstick for a wand. */

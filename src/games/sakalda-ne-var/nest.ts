@@ -71,6 +71,8 @@ export class Nest {
       return news
     })
   }
+  /** Somebody has tapped here on purpose. */
+  stay(p: Pt, half: number): void { for (const h of this.items) if (h.until && h.id !== 'mice' && Math.abs(h.x - p.x) < half && Math.abs(h.y - p.y) < 56) h.until = 0 }
   lift(): void { for (const h of this.items) h.under = false }
   remove(h: Hidden): void { void h.poke?.sprite.remove(); h.poke = null; this.items.splice(this.items.indexOf(h), 1) }
   /** "Pof": all covered, nothing moved. */

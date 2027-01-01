@@ -342,7 +342,7 @@ export class Party implements Floor {
   /** Tipi was tapped: the knock that is wanted right now is played again. The kit's hand only ever taps twice, and here two is not one. */
   private help(): boolean {
     const { g, hearing: h, wanted } = this
-    if (wanted === 'drum') { this.calm(); void g.instruct(L.tipi.chick); this.fistDrums(); return true }
+    if (wanted === 'drum') { this.calm(); void g.instruct(this.whoIsIt); this.fistDrums(); return true }
     if (!h || !wanted) return false
     // The child is in the middle of a knock: that will be answered in a moment.
     if (h.knocks.length || h.waited < 0) return true
@@ -562,6 +562,7 @@ export class Party implements Floor {
     for (const { half, side } of this.shells) half.stop().at(x + side * 170, y + 6)
     this.chicks.forEach((c, i) => c.at.at(x + this.chickSide(i), y))
   }
+  private get whoIsIt(): string { return this.chicks.length > 1 ? L.tipi.chicks : L.tipi.chick }
   private chickSide(i: number): number { return this.chicks.length > 1 ? (i ? 62 : -62) : 0 }
   /** "Çıt!" The egg hops into the middle, cracks, and out comes somebody with a guest's hat, tool or legs. */
   private async hatch(): Promise<void> {
@@ -602,7 +603,7 @@ export class Party implements Floor {
       x.jump(110); g.after(0.15 + i * 0.2, () => x.sound())
     })
     for (const x of this.guests) { x.dancer.mood('joy'); x.dancer.jump(40) }
-    void g.instruct(L.tipi.chick)
+    void g.instruct(this.whoIsIt)
     await g.wait(1.5)
   }
   private lookDown(): void { for (const x of this.guests) x.dancer.mood('wow', [x.dancer.at.x < this.plan.chick.x ? 1 : -1, 0.6]) }

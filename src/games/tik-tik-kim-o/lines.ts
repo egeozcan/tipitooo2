@@ -25,6 +25,7 @@ export const L = {
     teach: 'Hadi, sen çal da öğrensin!',
     nobody: 'Kimse yok! E, kim çaldı kapıyı?',
     chick: 'Aaa, civciv çıktı! Kime benziyor bu?',
+    chicks: 'Aaa, iki civciv çıktı! Kime benziyor bunlar?',
     end: 'Tık tık çaldın, bütün apartmanı hoplattın!',
   },
   komsu: {

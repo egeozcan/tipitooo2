@@ -26,12 +26,12 @@ const gaps = (med: readonly number[]) => med.map((x, i) => (i ? (med[i - 1] + x)
 const LAND = [290, 430, 570, 710, 850], TALL = [205, 305, 405, 505, 605]
 const landscape: Places = {
   king: 0.83, cast: 0.8, line: 580, end: 112, knot: { x: 104, y: 586 }, med: LAND, gap: gaps(LAND), door: { x: 930, w: 130, h: 232 }, zone: { x: 215, y: 330 },
-  low: 240, high: 285, frame: 122, chandelier: { x: 710, y: 232 }, slim: 1, speed: 220, stairs: [630, 830],
-  feast: { x: [290, 460, 610, 760], up: [96, 62, 128, 36], dish: [300, 226, 236, 222], rifki: { x: 872, up: 150 }, crown: { x: 372, y: 168 } },
+  low: 240, high: 285, frame: 122, chandelier: { x: 710, y: 232 }, slim: 1, speed: 250, stairs: [630, 830],
+  feast: { x: [290, 460, 610, 760], up: [96, 62, 128, 36], dish: [300, 226, 236, 222], rifki: { x: 876, up: 96 }, crown: { x: 372, y: 168 } },
 }
 const tall: Places = {
   king: 0.71, cast: 0.72, line: 800, end: 86, knot: { x: 79, y: 806 }, med: TALL, gap: gaps(TALL), door: { x: 645, w: 110, h: 212 }, zone: { x: 140, y: 560 },
-  low: 215, high: 260, frame: 112, chandelier: { x: 505, y: 482 }, slim: 0.7, speed: 155, stairs: [450, 600],
+  low: 215, high: 260, frame: 112, chandelier: { x: 505, y: 482 }, slim: 0.7, speed: 178, stairs: [450, 600],
   feast: { x: [205, 325, 435, 545], up: [110, 196, 118, 176], dish: [490, 340, 490, 340], rifki: { x: 622, up: 46 }, crown: { x: 205, y: 440 } },
 }
 export const places = (g: Game): Places => (g.portrait ? tall : landscape)

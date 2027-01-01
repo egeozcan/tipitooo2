@@ -81,7 +81,7 @@ export class FreeStage implements Mode {
     const { w, mem } = this, { g } = w
     this.phase = 'falling'
     g.musicLevel(0, 0.2)
-    w.busy(5)
+    w.busy(3)
     w.say.forget()
     w.zuhtu.setPose('magic')
     g.sfx('drumroll')
@@ -98,15 +98,16 @@ export class FreeStage implements Mode {
     for (const a of [w.zuhtu, w.guest, w.pile, w.side]) if (a && a !== on) a.setMood('wow')
     await g.wait(0.3)
     g.sfx('ooo')
-    await g.wait(0.45)
-    await w.brow.twitch()
-    w.say.now(L.tipi.words.kaş)
-    await g.wait(0.9)
-    if (on === w.zuhtu) { w.zuhtu.setPose('shocked'); w.say.soon(L.zuhtu.never, 2) } else { w.zuhtu.setPose('proud'); w.say.soon(L.zuhtu.pleased, 2) }
-    for (const a of [w.zuhtu, w.guest, w.pile, w.side]) if (a && a !== w.brow.on) a.setMood(null)
+    await g.wait(0.35)
+    // From here on it can be grabbed.
     this.phase = 'brow'
     g.musicLevel(1, 1)
+    w.say.now(L.tipi.words.kaş)
     w.say.task = L.tipi.guide.lift
+    void w.brow.twitch()
+    await g.wait(0.9)
+    if (on === w.zuhtu) { if (w.brow.on === on) w.zuhtu.setPose('shocked'); w.say.soon(L.zuhtu.never, 2) } else { w.zuhtu.setPose('proud'); w.say.soon(L.zuhtu.pleased, 2) }
+    for (const a of [w.zuhtu, w.guest, w.pile, w.side]) if (a && a !== w.brow.on) a.setMood(null)
     g.after(2.6, () => this.calmDown())
     g.after(20, () => this.unroll())
   }
@@ -259,7 +260,8 @@ export class FreeStage implements Mode {
     }
     const fresh = (x: Letter) => { const word = wordOf(x, m.ending); return x !== m.letter && !!word && (word !== 'kaş' || this.phase === 'pile') && !this.onPile(word) }
     const next = m.letters.find(fresh)
-    return next ? { drag: [m.block(next), l.gap] } : { tap: m.endingSprite }
+    if (next) return m.ready(next) ? { drag: [m.block(next), l.gap] } : null
+    return { tap: m.endingSprite }
   }
   private closedTouches = -1
   /** The robot and the hand tap the poster once; after that it is time for the celebration. */

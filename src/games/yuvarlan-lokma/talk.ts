@@ -2,7 +2,7 @@ import type { Game } from '../../kit'
 
 /** One line at a time: a gag beats a wish, a wish beats Tipi. What loses waits, unless it is stale by then. */
 const RANK = { tipi: 1, wish: 2, gag: 3 } as const
-export type Rank = keyof typeof RANK
+type Rank = keyof typeof RANK
 
 export class Talk {
   private now: Rank | null = null
