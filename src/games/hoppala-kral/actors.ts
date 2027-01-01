@@ -76,6 +76,8 @@ export class Rifki extends Actor {
   private lumps: Sprite[] = []
   private full = 1
   private seated = false
+  /** How much of his turn is a somersault, in degrees. The tray stays level all the way round: not a drop is lost. */
+  somersault = 0
   onLanded: () => void = () => {}
   private whirls = { tie: 0, lip: 0, tray: 0 }
 
@@ -98,13 +100,13 @@ export class Rifki extends Actor {
   protected live(dt: number, now: number, look: Pt | null): void {
     this.eyes(this.gaze, look, dt, 150)
     // The tray stays level, the glass keeps hopping a little longer.
-    this.plate.to(-this.root.rot - this.arm.rot, dt)
+    this.plate.to(this.somersault - this.root.rot - this.arm.rot, dt)
     const turn = (key: keyof Rifki['whirls'], s: Sprite, speed: number) => {
       if (this.whirls[key] <= 0) return
       this.whirls[key] -= dt
       s.rot = this.whirls[key] > 0 ? now * speed * Math.min(1, this.whirls[key] * 2) * 57 : 0
     }
-    if (this.whirls.tray <= 0) this.tray.rot = this.plate.x
+    if (this.whirls.tray <= 0) this.tray.rot = this.plate.x - this.somersault
     turn('tie', this.tie, 24); turn('lip', this.lip, 21); turn('tray', this.tray, 15)
     steps(dt, h => { this.cup.to(0, h); if (this.cup.x < 0) { this.cup.x = 0; this.cup.v = Math.abs(this.cup.v) * 0.35 } })
     this.glass.y = 1 - this.cup.x
@@ -308,9 +310,9 @@ export class Goldfish extends Actor {
 export class Furniture extends Actor {
   /** Turns round its middle. */
   readonly turn: Sprite
-  constructor(g: Game, carpet: Carpet, x: () => number, parent: Sprite, art: string, middle: number, height: number) {
+  constructor(g: Game, carpet: Carpet, x: () => number, parent: Sprite, art: string, middle: number, height: number, wide = 62) {
     super(g, carpet, x, parent)
-    this.box = { w: 62, h: height }
+    this.box = { w: wide, h: height }
     this.turn = g.add('', { parent: this.root, y: -middle })
     g.add(art, { parent: this.turn, y: middle })
   }

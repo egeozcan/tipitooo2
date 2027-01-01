@@ -84,7 +84,7 @@ export class Journey {
   /** He slides through the door into the next room, on a small wave of his own. */
   async travel(next: Parameters<Palace['panTo']>[0]): Promise<void> {
     const { w, r, g } = this, { king, carpet, p } = w, still = r.borrow(() => {})
-    w.lift.enabled = false; w.lift.cancel()
+    w.pause()
     const h = carpet.send(1, 0); h.spent = true; h.slow = 0
     king.pose('ride', 0.2); w.sound.ride(2); g.sfx('whoosh', { pitch: 0.7 })
     const from = king.root.x, off = g.tick(() => {

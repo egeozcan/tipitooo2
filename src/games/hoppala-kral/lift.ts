@@ -58,6 +58,8 @@ export class Lift {
     g.tick(dt => this.live(dt))
   }
   get active(): boolean { return !!this.from }
+  /** Where the lifting finger came down and where it is. */
+  get hand(): { from: Pt; at: Pt } | null { return this.from && { from: this.from, at: this.finger } }
   inZone(p: Pt): boolean { const { zone } = places(this.g); return p.x < zone.x && p.y > zone.y }
   /** Stage units per CSS pixel. */
   private get unit(): number { return 1 / Math.max(0.2, this.g.toClient(1, 0).x - this.g.toClient(0, 0).x) }

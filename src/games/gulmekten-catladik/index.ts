@@ -21,7 +21,7 @@ export default defineGame(async g => {
 
   const told = await story(stage)
   hints.stop()
-  if (told) last?.leave()
+  if (told) void last?.leave()
   await freePlay(stage, told ? null : own)
   await finale(stage)
   g.finish()

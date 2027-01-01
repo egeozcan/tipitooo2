@@ -32,6 +32,11 @@ export class Shop {
   private sulks = false
   /** His dish has sunk in front of the tray. */
   private low = false
+  /** The shop holds its breath: nothing here makes a sound. */
+  hush = false
+  /** Ends his sulking when the time has come. */
+  private peep: (() => void) | null = null
+  private later: (() => void)[] = []
 
   constructor(readonly g: Game, readonly talk: Talk) {
     g.background(shop)
@@ -47,7 +52,7 @@ export class Shop {
     this.veil = g.add('', { layer: 'front', alpha: 0, inert: true })
     g.tap(this.dede.sprite, () => this.touchDede())
     this.pairs.forEach((p, k) => g.tap(p, () => { for (const j of this.jars.slice(k * 2, k * 2 + 2)) j.rattle() }))
-    g.tap(this.glass, () => { void this.glass.wobble(3); g.sfx(this.night ? 'sparkle' : 'chirp', { vol: 0.7 }) })
+    g.tap(this.glass, () => { void this.glass.wobble(3); if (!this.hush) g.sfx(this.night ? 'sparkle' : 'chirp', { vol: 0.7 }) })
     g.onLayout(() => this.place())
   }
   /** Above the tray, below the nuts on the counter. */
@@ -97,6 +102,8 @@ export class Shop {
   /** Dede's dish sinks towards us and he weakens a little more each time. */
   async weaken(round: number, first: boolean): Promise<void> {
     const { g, dede, perch, talk } = this, home = this.shelfSpot(), p = dede.pose
+    this.later.forEach(stop => stop())
+    dede.settle('shut', 0.15) // A frown that a tap has left behind must not wipe out what comes now.
     this.turn(round === 0)
     this.low = true; dede.sprite.touchable = false
     void perch.to({ y: home.y + 74, scale: home.scale * 1.5 }, { d: 0.35, ease: 'back' })
@@ -115,9 +122,7 @@ export class Shop {
       if (this.night) talk.tell(d.snore)
     }
     if (round === 3) { talk.tell(d.tooth); p.open = 0.34; p.smile = 1; void g.tween(p, { open: 0, smile: -0.7 }, { d: 0.3, delay: 1.5 }); p.browR = 1; void g.tween(p, { browR: -0.55 }, { d: 0.4, delay: 1.6 }) }
-    g.after(1.5, () => this.up())
-    g.after(4, () => this.face())
-    await g.wait(0.45)
+    this.later = [g.after(1.5, () => this.up()), g.after(4, () => this.face())]
   }
   /** Back to the shelf; quickly, when the child reaches for a nut behind him. */
   up(d = 0.45): void {
@@ -128,6 +133,7 @@ export class Shop {
     if (!this.dedeDown) void this.perch.to({ y: h.y, scale: h.scale }, { d, ease: 'inOut' })
   }
   private turn(back: boolean): void {
+    this.peep?.(); this.peep = null
     if (this.sulks === back) return
     this.sulks = back
     const { dede, g } = this
@@ -135,12 +141,18 @@ export class Shop {
     g.sfx('swish', { pitch: 0.7 })
   }
   face(): void { this.turn(false) }
+  /** From now on he shows his face, this very moment. */
+  faceNow(): void {
+    this.turn(false)
+    this.dede.pose.back = 0
+    void this.dede.sprite.to({ sx: 1 }, { d: 0.06 })
+  }
   /** Touched: he turns his back, then peeps over his shoulder. */
   private touchDede(): void {
     void this.dede.sprite.pop(1.08)
     this.g.sfx('hmm', { pitch: 0.5 })
     if (this.sulks) { this.dede.sprite.wobble(5); this.turn(false); this.dede.glower(); return }
     this.turn(true)
-    this.g.after(1.3, () => this.turn(false))
+    this.peep = this.g.after(1.3, () => this.turn(false))
   }
 }

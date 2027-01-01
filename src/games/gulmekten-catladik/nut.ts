@@ -59,6 +59,9 @@ export class Nut {
   private loud = 0
   private eyesX = 0; private eyesY = 0
   private flap = 0; private flapV = 0; private lastX = 0
+  /** Swelling of the cheeks on top of whatever the face is doing. */
+  private extra = { puff: 0 }
+  private nextPfff = 0
   private nextTear = 0
   private feet: number
 
@@ -136,8 +139,7 @@ export class Nut {
     if (gentle) g.sfx('hmm', { pitch: 1.7, vol: 0.5 })
     else {
       pfff(g, 1, this.stubborn ? 0.6 : 1)
-      const c = this.sprite.center(), k = this.sprite.scale
-      g.burst(c.x + 62 * k, c.y + 6 * k, { n: 5, shape: 'dot', colors: ['#ffffff', '#f3ecd9'], angle: -10, spread: 50, power: 230, gravity: -60, life: 0.45, size: 15 })
+      this.puffOut()
       pose.open = 0.1
     }
     void g.tween(body, { sx: 1.12, sy: 0.85, rot: side * 3 }, { d: rest * 0.12 })
@@ -149,6 +151,11 @@ export class Nut {
     await g.wait(Math.max(0.05, this.until - g.clock.now)); if (!alive()) return
     this.burstOut(gentle)
     o.onCrack?.()
+  }
+  /** Little clouds from the corner of the mouth. */
+  private puffOut(): void {
+    const c = this.sprite.center(), k = this.sprite.scale * (this.kind === 'dede' ? 1.6 : 1)
+    this.g.burst(c.x + 62 * k, c.y + 6 * k, { n: 5, shape: 'dot', colors: ['#ffffff', '#f3ecd9'], angle: -10, spread: 50, power: 230 * k, gravity: -60, life: 0.45, size: 15 * k })
   }
   private burstOut(gentle: boolean): void {
     const { g, pose, body } = this, c = this.sprite.center()
@@ -224,6 +231,25 @@ export class Nut {
     this.aim(this.still(this.mood), { d: 0.9, delay: 0.5, ease: 'inOut' })
     void this.sprite.squash(0.16)
   }
+  /** Poked while it holds its laugh in: the cheeks swell even more and a bit escapes. Leaves the face to the fight. */
+  bulge(loud = true): void {
+    const { g, extra } = this
+    extra.puff = 0.5
+    void g.tween(extra, { puff: 0 }, { d: 0.7, ease: 'inOut' })
+    void this.sprite.squash(-0.1)
+    if (!loud || g.clock.now < this.nextPfff) return
+    this.nextPfff = g.clock.now + 0.22
+    pfff(g, 0.7, this.stubborn ? 0.6 : 1)
+    this.puffOut()
+  }
+  /** Holds its breath together with everybody else: lips shut, eyes wide, not a sound. */
+  gasp(): void {
+    if (this.mood === 'laugh') this.settle('shut', 0.1)
+    void this.g.tween(this.pose, { browL: 1, browR: 1, lidL: -0.1, lidR: -0.1, smile: -0.1 }, { d: 0.1 })
+    this.pose.wave = 5
+    this.aim({ wave: 0 }, { d: 0.9 })
+    this.bulge(false)
+  }
   /** Lips pressed tighter: closed today. */
   pressLips(): void {
     this.pose.wave = 6; this.pose.puff = 0.7
@@ -255,7 +281,7 @@ export class Nut {
   private step(dt: number): void {
     this.t += dt
     this.loud = Math.max(0, this.loud - dt)
-    const { t, body, pose } = this, p: Pose = { ...pose, phase: t, puff: Math.max(0, pose.puff) }
+    const { t, body, pose } = this, p: Pose = { ...pose, phase: t, puff: Math.max(0, pose.puff + this.extra.puff) }
     const laughing = this.mood === 'laugh' && !this.going, asleep = this.mood === 'sleep' && !this.going
     let x = body.x, y = body.y - body.lift * 12, rot = body.rot, sx = body.sx, sy = body.sy
 

@@ -100,6 +100,11 @@ class Kernels {
 // ------------------------------------------------------------------------------------------ Dede comes down
 
 interface Guest { nut: Nut; /** 0 or 1: sits on that pan. */ pan: number | null }
+/** Whoever stands further back is drawn first. Held ones stay on top. */
+function inDepth(g: Game, guests: Guest[]): void {
+  const at = (x: Guest) => (x.pan == null ? layout(g).finale.nuts[guests.indexOf(x)] : layout(g).finale.pans[x.pan]).y
+  for (const x of [...guests].sort((a, b) => at(a) - at(b))) if (!x.nut.sprite.held) x.nut.sprite.toFront()
+}
 
 /** Silence. The nuts climb down, the empty tray ducks behind the counter, and Dede's scales thud onto it. */
 function lineUp({ g, board, shop }: Stage, kernels: Kernels): Guest[] {
@@ -115,7 +120,7 @@ function lineUp({ g, board, shop }: Stage, kernels: Kernels): Guest[] {
     nuts.push(badem)
     void c.leap(c.x, g.view.y - 200, { d: 0.6, height: 0 }).then(() => twin.remove())
   }
-  const guests = nuts.map(nut => ({ nut, pan: null }))
+  const guests: Guest[] = nuts.map(nut => ({ nut, pan: null }))
   const sky = { x: g.W / 2, y: -200 }
   guests.forEach(({ nut }, i) => {
     nut.watch = sky; nut.lean = 0; nut.muffled = false
@@ -172,7 +177,7 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
   perch.toFront()
   perch.scale = BIG
   perch.at(to.x, g.view.y - 260)
-  for (const { nut } of guests) nut.sprite.toFront()
+  inDepth(g, guests)
   await perch.to({ y: to.y }, { d: 0.38, ease: 'in' })
   g.sfx('thud', { pitch: 0.6 }); g.sfx('bell', { pitch: 0.5, vol: 0.6 })
   void perch.squash(0.14)
@@ -180,12 +185,13 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
   const pans = new Pans(g, perch)
   dede.sprite.touchable = true
 
-  let locked = false, won = false
+  let won = false
   const place = () => {
     const p = seatDede(g, shop)
     perch.at(p.x, p.y)
     pans.draw()
     guests.forEach((x, i) => { if (x.nut.sprite.held) return; const q = x.pan == null ? layout(g).finale.nuts[i] : onPan(x.pan); x.nut.sprite.at(q.x, q.y); x.nut.sprite.scale = 0.8 })
+    inDepth(g, guests)
   }
   const onPan = (k: number): Pt => { const p = pans.at(k); return { x: p.x, y: p.y - 34 } }
   const stopLayout = g.onLayout(place)
@@ -197,12 +203,15 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
       for (const x of guests) if (x.pan === k && !x.nut.sprite.held && !g.clock.isTweening(x.nut.sprite)) { const p = onPan(k); x.nut.sprite.at(p.x, p.y) }
     } })
   }
-  const back = (x: Guest) => { const i = guests.indexOf(x), p = layout(g).finale.nuts[i]; void x.nut.sprite.leap(p.x, p.y, { d: 0.45, height: 80 }) }
+  const back = (x: Guest) => { const i = guests.indexOf(x), p = layout(g).finale.nuts[i]; inDepth(g, guests); void x.nut.sprite.leap(p.x, p.y, { d: 0.45, height: 80 }) }
   const brows = () => { dede.pull = guests.filter(x => x.pan != null && x.nut.kind !== 'badem').length; return dede.pull }
 
   const drags = guests.map(x => {
     const s = x.nut.sprite
-    g.tap(s, () => { void s.pop(1.1); if (x.nut.mood === 'sleep') { x.nut.peepEye(); talk.remark(L.badem.resting, 6) } else x.nut.laugh(0.8) })
+    g.tap(s, () => {
+      if (x.nut.mood === 'sleep') { void s.pop(1.1); x.nut.peepEye(); if (!won) talk.remark(L.badem.resting, 6) } else if (shop.hush) x.nut.gasp()
+      else { void s.pop(1.1); if (x.nut.mood !== 'laugh') x.nut.settle('laugh'); x.nut.laugh(0.8) }
+    })
     return g.drag(s, {
       keep: true, home: false, quiet: true, lift: 1.1,
       // Dropped on Dede himself or on somebody who sits there already, a nut takes the nearest free pan.
@@ -217,7 +226,7 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
       onEnd: () => { void g.tween(x.nut.body, { lift: 0 }, { d: 0.14 }) },
       onMiss: () => { back(x); g.sfx('swish', { vol: 0.5 }) },
       onDrop: tgt => {
-        if (locked || g.input.frozen) { back(x); return true }
+        if (won || g.input.frozen) { back(x); return true }
         const k = x.pan = tgt.k as number, p = onPan(k), far = dist(p, s) > 170
         const land = () => { if (x.pan !== k || s.held) return; sit(k, true); tak(g, x.nut); g.sfx('ding', { pitch: 0.7 + k * 0.2 }); void s.squash(0.2); if (x.nut.kind !== 'badem') raise(brows()) }
         void s.to({ scale: 0.8 }, { d: 0.12 })
@@ -225,7 +234,7 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
         if (x.nut.kind === 'badem') sendOff(x)
         else {
           x.nut.laugh()
-          if (brows() === 2) { locked = true; won = true }
+          if (brows() === 2) { won = true; brace() }
         }
         return true
       },
@@ -233,19 +242,31 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
   })
   /** One white eyebrow for each laugh beside him. */
   const raise = (n: number) => {
+    shop.face()
     dede.pull = 0; dede.feel(n)
     if (n === 1) { dede.pose.wave = 4; g.tween(dede.pose, { wave: 1.6 }, { d: 1.2 }) }
   }
   /** Badem only makes him yawn. She shuffles off again. */
   const sendOff = (x: Guest) => {
     g.miss(undefined, { quiet: true })
+    shop.face()
     void dede.doze(1.1).then(() => { if (!won) { dede.settle('shut'); raise(brows()) } })
     g.after(1.3, () => { if (x.pan == null || x.nut.sprite.held) return; const k = x.pan; x.pan = null; back(x); sit(k, false) })
   }
 
+  /**
+   * The last fight has begun: he neither turns his back nor sleeps nor frowns any more, whatever is done to him. Who
+   * pokes him now only makes it harder for him.
+   */
+  const brace = () => {
+    shop.face()
+    dede.settle('shut', 0.2)
+    g.tap(dede.sprite, () => { void dede.sprite.wobble(3); dede.bulge(!shop.hush) })
+  }
+
   talk.task(t.dede)
   const move = (): Move | null => {
-    if (locked) return null
+    if (won) return null
     const x = guests.find(y => y.pan == null && y.nut.kind !== 'badem' && !y.nut.sprite.held), k = free()[0]
     return x && k != null ? { drag: [x.nut.sprite, layout(g).finale.pans[k]] } : null
   }
@@ -261,6 +282,7 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
   const shakes = g.every(0.07, () => { dede.body.x = (dede.body.x > 0 ? -1 : 1) * Math.min(9, 2 + p.puff * 8) })
   await g.wait(1.9)
   p.eyes = 'tight'
+  shop.hush = true
   void g.tween(p, { puff: 1.25, wave: 10 }, { d: 0.5 })
   void g.tween(dede.body, { sx: 1.07, sy: 1.05 }, { d: 0.5 })
   await g.wait(0.7)
@@ -277,6 +299,9 @@ async function makeHimLaugh({ g, shop, talk }: Stage, guests: Guest[]): Promise<
 function burst(g: Game, shop: Shop): void {
   const { dede, perch } = shop, p = dede.pose, c = layout(g).finale.dede
   g.progress(5, 5)
+  shop.hush = false
+  shop.faceNow()
+  g.tap(dede.sprite, () => { void dede.sprite.pop(1.05); dede.laugh(0.5) })
   dede.going = null; dede.mood = 'laugh'
   p.eyes = 'joy'
   for (const d of [0, 0.05, 0.11]) { g.noise({ type: 'highpass', from: 1500 - d * 6000, dur: 0.06, vol: 0.35, delay: d }); g.tone({ wave: 'square', from: 1500, to: 200, dur: 0.07, vol: 0.18, delay: d }) }
@@ -302,8 +327,9 @@ async function halay({ g, shop, talk }: Stage, guests: Guest[], kernels: Kernels
   g.after(0.75, () => talk.tell(L.dede.relief))
   await g.wait(0.35)
   kernels.look('joy'); kernels.energy = 1.5; kernels.hop()
+  for (const x of guests) x.pan = null
+  inDepth(g, guests)
   dancers.forEach((x, i) => {
-    x.pan = null
     const p = layout(g).finale.nuts[guests.indexOf(x)]
     g.after(i * 0.07, () => { x.nut.settle('laugh'); x.nut.laugh(0.6); void x.nut.sprite.leap(p.x, p.y, { d: 0.5, height: 130 }) })
   })
@@ -311,6 +337,7 @@ async function halay({ g, shop, talk }: Stage, guests: Guest[], kernels: Kernels
   g.music(HALAY)
   let left = 8, danced = 0, leader: Nut = dancers[dancers.length - 1].nut
   const napkin = g.add(napkinArt(), { inert: true }), started = g.clock.now
+  g.onLayout(() => napkin.toFront())
   napkin.scale = 0.1; void napkin.to({ scale: 1 }, { d: 0.3, ease: 'back' })
   /** Where the leader holds it. */
   const hand = (): Pt => ({ x: leader.sprite.x + 50, y: leader.sprite.y - 48 - Math.abs(Math.sin((g.clock.now - started) * Math.PI * BEAT)) * 16 })

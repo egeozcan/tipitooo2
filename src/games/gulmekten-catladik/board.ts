@@ -54,6 +54,8 @@ export class Board {
   private cone: { nut: Nut; sprite: Sprite; open: boolean } | null = null
   private wave = 0
   private busyUntil = 0
+  /** How long a won tray is left alone before the round ends. A somersault has been pause enough. */
+  private rest = 0.5
   private playing = 0
   private focus: { at: Pt; until: number } | null = null
   private nextQuarrel = 0
@@ -87,7 +89,7 @@ export class Board {
   get settled(): boolean { return !this.held && !this.tray.flipping && this.g.clock.now > this.busyUntil }
   /** Everybody sits, everybody laughs (or sleeps), and nobody is in the air. */
   get solved(): boolean {
-    return this.settled && this.g.clock.now > this.busyUntil + 0.5 && allContent(this.nuts.map(n => n.kind), this.places, this.mode)
+    return this.settled && this.g.clock.now > this.busyUntil + this.rest && allContent(this.nuts.map(n => n.kind), this.places, this.mode)
   }
   /** The round is still to be won: nothing that is said about it has become untrue. */
   get open(): boolean { return !this.lockedNow && !!this.best() }
@@ -117,6 +119,7 @@ export class Board {
     for (const n of this.nuts) this.dismiss(n)
     const old = this.cone?.sprite
     void old?.to({ scale: 0, y: old.y + 60 }, { d: 0.25 }).then(() => old.remove())
+    this.hush()
     this.nuts = []; this.cone = null; this.guest = null; this.held = null; this.allowed = null
     this.mode = mode; this.solver = o.solver ?? null
     this.wave++; this.busyUntil = this.g.clock.now + 0.7; this.quarrels = 0; this.nextQuarrel = 0
@@ -409,9 +412,9 @@ export class Board {
     })
     g.after(0.16, () => { if (alive()) this.ripple() })
     this.scarf()
-    this.busyUntil = end
+    this.busyUntil = end; this.rest = 0.5
     if (fights > 2 && !asleepWins) {
-      this.busyUntil = end + 0.5 + 0.34 * (fights - 1)
+      this.busyUntil = end + 0.5 + 0.34 * (fights - 1); this.rest = 0
       g.after(end - now + 0.25, () => { if (alive()) void this.tray.somersault(fights - 2) })
     }
   }
@@ -474,6 +477,8 @@ export class Board {
   private tapped(n: Nut): void {
     const { g, talk } = this
     this.onTap()
+    // In the middle of the fight: only more laughter that wants to get out.
+    if (n.going === 'laugh') { n.bulge(n.pose.eyes === 'tight'); return }
     void n.sprite.pop(1.1)
     if (n.mood === 'sleep') {
       n.peepEye(); g.sfx('horla', { vol: 0.5 })

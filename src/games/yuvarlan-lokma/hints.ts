@@ -48,6 +48,8 @@ export class Hints {
     const b = this.bench
     this.busy = b.acting ? this.busy + dt : 0
     if (!b.idle || b.acting) return
+    // A thumb has come to rest on the glass: that, too, is waiting, and the seconds it took to find out count.
+    if (this.left === Infinity) this.start(Math.max(1.5, this.pause() - 3))
     this.left -= dt
     if (this.left <= 0) { this.show(); this.start() }
   }

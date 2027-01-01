@@ -59,7 +59,7 @@ class Party {
     g.background(g => hall(g, this.golden)); sky.remove()
     g.onLayout(() => { const p = look(); stand.group.stop().at(p.x, p.y); stand.group.scale = p.scale })
     await g.wait(0.3)
-    g.surface({ down: p => this.down(p), move: (p, q) => this.move(p, q), up: () => this.up() })
+    g.surface({ down: p => this.down(p), move: (p, q) => this.move(p, q), up: (_, cancelled) => this.up(cancelled) })
     g.onHelp(() => { void g.say(L.tipi.wedding); this.ghost = true; void g.showHint(); this.ghost = false; return true })
     g.hintAfter = 5
     g.nextMove(() => (this.ghost || (this.ready && this.joke === 'waiting' && Math.abs(this.speed) < 70) ? this.spinMove() : null))
@@ -70,7 +70,7 @@ class Party {
 
   async dance(): Promise<void> {
     const off = this.g.tick(dt => this.tick(dt))
-    while (this.joke !== 'told' || this.quiet < QUIET_END || this.finger) await this.g.wait(0.1)
+    while (this.joke !== 'told' || this.quiet < QUIET_END) await this.g.wait(0.1)
     this.over = true
     await this.bumpBottoms()
     off()
@@ -80,11 +80,11 @@ class Party {
 
   private tick(dt: number): void {
     const { stand } = this
-    this.time += dt; this.since += dt; this.quiet += dt
+    this.time += dt; this.since += dt; this.quiet = this.playing ? 0 : this.quiet + dt
     if (this.joke === 'on') {
       this.speed = 0
       stand.turn += (this.frontTurn() - stand.turn) * Math.min(1, dt * 6)
-    } else if (this.finger) this.speed *= Math.exp(-dt * 8)
+    } else if (this.playing) this.speed *= Math.exp(-dt * 8)
     else {
       const rest = this.over ? 0 : DRIFT * (this.speed < 0 ? -1 : 1)
       this.speed += (rest - this.speed) * (1 - Math.exp(-dt * 0.9))
@@ -100,7 +100,7 @@ class Party {
       if (this.joke === 'waiting' && this.since > JOKE_FROM && Math.abs(this.speed) < 240 && this.sillyOn(guest)) return void this.tellJoke(guest)
       if (Math.abs(this.speed) < 170) this.show(guest)
     }
-    if (this.joke === 'waiting' && this.since > JOKE_LATEST && !this.finger) void this.tellJoke(stand.guests.find(s => this.sillyOn(s)) ?? stand.guests[Math.max(0, front)])
+    if (this.joke === 'waiting' && this.since > JOKE_LATEST && !this.playing) void this.tellJoke(stand.guests.find(s => this.sillyOn(s)) ?? stand.guests[Math.max(0, front)])
   }
   /** The turn that puts the guest who is being copied to the left of the couple, so that nobody stands in front of them. */
   private frontTurn(): number { const want = -62 - 120 * this.inFront; return want + Math.round((this.stand.turn - want) / 360) * 360 }
@@ -201,11 +201,12 @@ class Party {
 
   // ------------------------------------------------------------------ touch
 
+  /** A finger holds or turns the plate. A thumb that only lies on the glass does not: many a child holds the phone in both hands and just watches. */
+  private get playing(): boolean { return !!this.finger && this.g.input.busy }
   private down(p: Pt): void { this.quiet = 0; this.finger = { start: p, last: p, moved: 0, at: this.time }; this.g.fx.ring(p.x, p.y, 54, '#fff', 0.35); this.g.sfx('tap', { vol: 0.5 }) }
   private move(p: Pt, prev: Pt): void {
     const f = this.finger
-    if (!f) return
-    this.quiet = 0
+    if (!f || !this.playing) return
     f.moved += Math.hypot(p.x - prev.x, p.y - prev.y)
     if (f.moved < 12 || this.joke === 'on' || this.over) return
     const dx = p.x - prev.x, dt = Math.max(0.008, this.time - f.at)
@@ -213,10 +214,11 @@ class Party {
     if (this.time > f.at) { this.speed += ((dx * PER_UNIT) / dt - this.speed) * 0.45; f.at = this.time }
     this.speed = Math.max(-420, Math.min(420, this.speed))
   }
-  private up(): void {
+  private up(cancelled: boolean): void {
     const f = this.finger
     this.finger = null
-    if (!f || f.moved >= 14 || this.joke === 'on' || this.over) return
+    // A thumb that gives way to another finger has not tapped.
+    if (!f || cancelled || f.moved >= 14 || this.joke === 'on' || this.over) return
     const { stand, g } = this, hits = stand.guests.map((s, i) => { const c = stand.toStage(s.centre()); return { s, d: Math.hypot(c.x - f.start.x, c.y - f.start.y), depth: stand.seat(i).depth } })
       .filter(h => h.d < 125 * stand.group.scale).sort((a, b) => b.depth - a.depth)
     if (hits[0]) { g.sfx('kikir', { pitch: 1 + g.rnd.next() * 0.3 }); void this.show(hits[0].s); return }

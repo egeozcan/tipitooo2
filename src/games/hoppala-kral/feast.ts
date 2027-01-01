@@ -3,6 +3,7 @@ import { Furniture, Guard, Rifki, type Actor } from './actors'
 import type { Hump } from './carpet'
 import { teaGlass, tray } from './cast-art'
 import { airborne, CHECKS, cloth, doorway, egg, hoop, leaf, plate, simit, splat, table, teapot, throne } from './feast-art'
+import { Flyer, Leash } from './flyer'
 import { looseCrown } from './king-art'
 import { HUGE } from './layout'
 import { L } from './lines'
@@ -23,6 +24,8 @@ const TASSEL_FROM = 1, COMPLAIN = 6, SINK = 12
 const ABOVE = 40
 /** How far the door has to be pushed. */
 const DOOR_WAY = 100
+/** What each dish sounds like when it is touched where it stands or lies. */
+const CLINK: Record<Dish, string> = { teapot: 'ding', egg: 'squish', simit: 'boing', cloth: 'rustle' }
 /** What the king says to what he wears, and how he looks. */
 const MOODS: Record<Dish, Mood> = { teapot: 'joy', egg: 'wow', simit: 'joy', cloth: 'happy' }
 
@@ -48,32 +51,6 @@ const SET: Record<Dish, { x: number; art: () => string }> = {
 }
 
 const ownGlass = (full: number): string => tray() + teaGlass(full)
-
-/** Somebody who is thrown up and stays up. */
-class Flyer {
-  /** 0 on the carpet, 1 in the air. */
-  t = 0
-  up = false
-  private from: number | null = null
-  constructor(readonly actor: Actor | null, private at: (t: number) => number, private ground: () => number, private high: () => number, private lean: number, private put: (x: number, y: number, rot: number) => void) {}
-  rise(w: Palace, y: number): void {
-    this.up = true; this.from = y; this.t = 0
-    if (this.actor) this.actor.free = true
-    void w.g.tween(this as Flyer, { t: 1 }, { d: 1.15, ease: 'out' })
-  }
-  async fall(w: Palace, d: number, soft: boolean): Promise<void> {
-    this.from = null
-    await w.g.tween(this as Flyer, { t: 0 }, { d, ease: soft ? 'inOut' : 'in' })
-    this.up = false
-    if (this.actor) { this.actor.free = false; this.actor.z = 0 }
-  }
-  live(now: number): void {
-    if (!this.up) return
-    const { t } = this, ground = this.ground(), base = this.from ?? ground, goal = ground - this.high()
-    const kick = this.from === null ? 0 : Math.sin(Math.PI * Math.min(1, t * 1.15)) * 46, bob = Math.sin(now * 1.7 + this.lean) * 7 * t
-    this.put(this.at(t), base + (goal - base) * t - kick + bob, this.lean * t + Math.sin(now * 1.2 + this.lean) * 2.5 * t)
-  }
-}
 
 /** One of the four things from the table. */
 class Piece {
@@ -107,6 +84,8 @@ class Piece {
   }
   hop(v: number): void { if (this.z < 2) this.vz = v }
   knock(): void { void this.art.squash(0.18) }
+  /** Take me! */
+  wink(): void { void this.art.wobble(20); this.vy -= 210 }
   flip(): void {
     this.spin = 0
     void this.w.g.tween(this as Piece, { spin: 360 }, { d: 0.5, ease: 'inOut' }).then(() => { this.spin = 0 })
@@ -153,6 +132,7 @@ export class Feast implements Scene {
   private crownOn: 'king' | 'air' | 'fall' | 'teapot' = 'king'
   private crownV = { x: 0, y: 0 }
   private spin = { whirl: 0 }
+  private leash = new Leash()
   private tea: SVGPathElement
   private flyers: Flyer[]
   private pieces: Piece[]
@@ -169,6 +149,8 @@ export class Feast implements Scene {
   private touchedAt = 0
   private complained = false
   private arranged = false
+  /** What Tipi showed last in this flight: how to carry a dish, or the tassel. */
+  private shown: 'dish' | 'tassel' | null = null
   private onThrone = false
   private flights = 0
   private sips = 0
@@ -181,6 +163,8 @@ export class Feast implements Scene {
   private reminded = false
   // The door.
   private door = { open: 1 }
+  /** Counts the fingers on the door: a newer one ends whatever the last one set going. */
+  private pushes = 0
   private over = false
   private mentioned = false
   private showDoor = false
@@ -198,7 +182,7 @@ export class Feast implements Scene {
     this.shade = g.add('', { parent: this.mid })
     const x = (i: number) => () => this.w.p.feast.x[i] + this.dx
     this.throne = new Furniture(g, carpet, x(THRONE), this.mid, throne(), 140, 240)
-    this.table = new Furniture(g, carpet, x(TABLE), this.mid, table(), 59, 130)
+    this.table = new Furniture(g, carpet, x(TABLE), this.mid, table(), 59, 130, 118)
     this.guard = new Guard(g, carpet, x(GUARD), this.mid)
     this.rifki = new Rifki(g, carpet, () => (this.onThrone ? this.w.p.feast.x[THRONE] : this.w.p.feast.rifki.x) + this.dx, this.mid)
     this.rifki.onLanded = () => { if (this.active && this.still) w.talk.remark(L.rifki.hop, 12) }
@@ -208,12 +192,13 @@ export class Feast implements Scene {
     this.crown = g.add(looseCrown(), { parent: this.top }); this.crown.visible = false
     this.tea = el('path', { fill: 'none', stroke: P.tea, 'stroke-width': 9, 'stroke-linecap': 'round' }, g.add('', { parent: this.top }).art)
     const ground = (i: number) => () => this.w.p.line - 15 - carpet.lift(this.w.p.feast.x[i])
-    const flyer = (a: Actor, i: number, lean: number) => new Flyer(a, () => x(i)(), ground(i), () => this.w.p.feast.up[i], lean, (px, py, rot) => { a.root.at(px, py); a.root.rot = rot })
+    const tall = (h: number) => () => h * this.w.p.cast
+    const flyer = (a: Actor, i: number, lean: number, middle: number) => new Flyer(a, () => x(i)(), ground(i), () => this.w.p.feast.up[i], lean, tall(middle), (px, py, rot) => { a.root.at(px, py); a.root.rot = rot })
     const k = w.king
     this.flyers = [
-      new Flyer(null, () => x(KING)(), () => carpet.top(this.w.p.feast.x[KING]) + 4, () => this.w.p.feast.up[KING], -5, (px, py, rot) => { k.root.at(px, py); k.lean = rot }),
-      flyer(this.guard, GUARD, 9), flyer(this.table, TABLE, -7), flyer(this.throne, THRONE, 8),
-      new Flyer(this.rifki, t => lerp(this.onThrone ? this.w.p.feast.x[THRONE] : this.w.p.feast.rifki.x, this.w.p.feast.rifki.x, t) + this.dx, ground(THRONE), () => this.w.p.feast.rifki.up, -3, (px, py, rot) => { this.rifki.root.at(px, py); this.rifki.root.rot = rot }),
+      new Flyer(null, () => x(KING)(), () => carpet.top(this.w.p.feast.x[KING]) + 4, () => this.w.p.feast.up[KING], -5, () => 0, (px, py, rot) => { k.root.at(px, py); k.lean = rot }),
+      flyer(this.guard, GUARD, 9, 105), flyer(this.table, TABLE, -7, 59), flyer(this.throne, THRONE, 8, 135),
+      new Flyer(this.rifki, t => lerp(this.onThrone ? this.w.p.feast.x[THRONE] : this.w.p.feast.rifki.x, this.w.p.feast.rifki.x, t) + this.dx, ground(THRONE), () => this.w.p.feast.rifki.up, -3, tall(110), (px, py, rot, somersault) => { this.rifki.root.at(px, py); this.rifki.root.rot = rot; this.rifki.somersault = somersault }),
     ]
     this.rifki.fill(0)
     if (muddle) this.setMuddle()
@@ -265,10 +250,21 @@ export class Feast implements Scene {
         const box = { teapot: { up: 205, w: 150, h: 130 }, egg: { up: 190, w: 130, h: 130 }, simit: { up: 38, w: 210, h: 110 }, cloth: { up: 75, w: 190, h: 200 } }[d.kind]
         out.push({ x: k.x, y: k.y - box.up * s, w: Math.max(size, box.w * s), h: Math.max(size, box.h * s), grab, first: true })
       })
-      return out
+    } else for (const d of this.pieces) {
+      if (d.worn || (d.kind === 'cloth' && d.state === 'set')) continue
+      const up = d.state === 'set' || (d.state === 'rest' && d.kind === 'teapot') ? 50 * p.cast : 0
+      out.push({ x: d.root.x, y: d.root.y - up, w: 112, h: 112, tap: () => { if (d.state === 'air') { d.knock(); d.flip(); g.sfx('pop', { pitch: 1.1 }) } else { d.hop(330); d.knock(); g.sfx(CLINK[d.kind], { pitch: 1.2 }) } } })
     }
-    for (const a of this.actors) if (!(a === this.throne && this.onThrone)) out.push({ x: a.root.x, y: a.root.y - (a.box.h * p.cast) / 2, w: Math.max(112, a.box.w * 2 * p.cast), h: a.box.h * p.cast + 20, tap: () => { a.tap(); if (a === this.table) this.clink(220) } })
-    out.push({ x: p.door.x, y: p.line - 44 - p.door.h / 2, w: p.door.w + 24, h: p.door.h, grab: at => this.push(at) })
+    // Who flies answers, too, but cannot be carried off.
+    for (const a of this.actors) {
+      const f = this.flyers.find(f => f.actor === a)!, w = Math.max(112, a.box.w * 2 * p.cast), h = a.box.h * p.cast + 20
+      if (f.up) out.push({ ...f.at, w, h: h + 24, grab: at => this.poke(f, at) })
+      else if (!(a === this.throne && this.onThrone)) out.push({ x: a.root.x, y: a.root.y - (a.box.h * p.cast) / 2, w, h, tap: () => { a.tap(); if (a === this.table) this.clink(220) } })
+    }
+    const crown = { x: this.crown.x, y: this.crown.y - 24 * p.cast, w: 116, h: 116 }
+    if (this.crownOn === 'air') out.push({ ...crown, grab: at => { this.crownV.y -= 330; this.twirl(); return this.tug(this.leash, at) } })
+    if (this.crownOn === 'teapot' && this.phase === 'muddle') out.push({ ...crown, tap: () => this.twirl() })
+    out.push({ x: p.door.x, y: p.line - 44 - p.door.h / 2, w: p.door.w + 24, h: p.door.h, grab: at => this.push(at), last: this.aloft })
     return out
   }
 
@@ -281,6 +277,7 @@ export class Feast implements Scene {
     g.hintAfter = 9
     g.nextMove(() => this.move())
     g.onHelp(() => this.help())
+    w.talk.prepare(L.tipi.lift[3])
     king.pose('reachOut', 0.3); king.express('sad', 1.5)
     w.talk.remark(L.kral.table)
     g.after(1.9, () => { if (this.phase === 'table' && !this.waves) w.talk.instruct(L.tipi.lift[3], { queue: true }) })
@@ -293,6 +290,7 @@ export class Feast implements Scene {
     const { g, w } = this, { king, lift } = w
     this.takeOver()
     king.pose(this.order[0] === 'cloth' ? 'wrapped' : 'hungry'); w.sound.tummy()
+    w.talk.prepare(L.tipi.start)
     g.after(0.3, () => w.talk.remark(L.kral.back))
     g.after(2, () => { if (!this.waves) w.talk.instruct(L.tipi.start, { queue: true }) })
     g.hintAfter = 9
@@ -318,13 +316,15 @@ export class Feast implements Scene {
     w.focus = () => this.look()
     lift.onSize = size => { if (size !== null) { w.sound.swell(size); w.king.express((['smile', 'happy', 'happy', 'wow', 'wow'] as const)[size], 30) } else w.king.relax() }
     lift.onTickle = () => { if (this.phase === 'table' || this.phase === 'muddle') { w.king.tickle(); this.g.sfx('kikir', { vol: 0.8 }) } }
-    w.onKingTap = () => {
+    w.onKingTap = at => {
       w.king.jolt(200); w.king.rattle(); void w.king.body.squash(0.16); this.g.sfx('squeak', { pitch: 0.7 })
-      if (this.phase !== 'air') { w.talk.remark(L.kral.notMe, 8); w.lift.beckon() }
+      if (this.flyers[KING].up) return this.tug(this.flyers[KING], at)
+      w.talk.remark(L.kral.notMe, 8); w.lift.beckon()
     }
   }
   private get g(): Palace['g'] { return this.w.g }
   private get still(): boolean { return this.phase === 'table' || this.phase === 'muddle' }
+  private get aloft(): boolean { return this.phase === 'rising' || this.phase === 'air' }
   private piece(d: Dish): Piece { return this.pieces.find(p => p.kind === d)! }
 
   private released(size: Size, height: number): void {
@@ -339,7 +339,7 @@ export class Feast implements Scene {
   private launch(h: Hump): void {
     const { w, g } = this
     this.act++
-    this.phase = 'rising'; this.wave = h; this.arranged = false; this.complained = false; this.flights++
+    this.phase = 'rising'; this.wave = h; this.arranged = false; this.complained = false; this.shown = null; this.flights++
     w.lift.enabled = false
     h.after = null; h.size = 4; h.goal = HUGE; h.slow = 1.55; h.spent = true
     g.musicLevel(0, 0.25)
@@ -394,7 +394,7 @@ export class Feast implements Scene {
   private grab(d: Piece, from: Pt): Grip {
     const { g, w } = this, { king } = w
     let far = 0
-    this.touchedAt = g.clock.now
+    this.touchedAt = g.clock.now; this.shown = null
     d.held = { ...from }; d.knock()
     d.root.toFront()
     g.sfx('pop', { pitch: 1.1 })
@@ -437,6 +437,55 @@ export class Feast implements Scene {
   }
   private get kingWants(): Pt { const k = this.w.king.root; return { x: k.x, y: k.y - 140 * k.scale } }
 
+  // ------------------------------------------------------------------ whoever else flies
+
+  /** Guard and butler turn head over heels, table and throne rock. */
+  private poke(f: Flyer, at: Pt): Grip {
+    const { g, w } = this, a = f.actor!, way = at.x < f.at.x ? 1 : -1
+    void a.root.squash(0.1)
+    if (a instanceof Furniture) {
+      const low = a === this.throne ? 0.72 : 1
+      f.tip(way)
+      for (const [i, d] of [0, 0.36, 0.74].entries()) g.after(d, () => g.sfx('creak', { pitch: low * (i % 2 ? 1.16 : 1), vol: 0.75 - i * 0.2 }))
+      if (a === this.table) this.plates.forEach((s, i) => { if (!s.visible) return; void s.wobble(50); g.sfx('ding', { pitch: 1.4 + i * 0.15, vol: 0.3 }) })
+    } else {
+      const k = a === this.rifki ? 0.8 : 1
+      f.somersault(way)
+      g.sfx('whoosh', { pitch: 0.75 * k, vol: 0.5 })
+      g.tone({ from: 300 * k, to: 640 * k, dur: 0.5, vol: 0.13, vib: [6, 0.03] }); g.tone({ from: 640 * k, to: 320 * k, dur: 0.6, vol: 0.1, vib: [6, 0.03], delay: 0.5 })
+      if (a === this.guard) { this.guard.express('joy'); g.after(1.5, () => { if (this.aloft) this.guard.express('wow') }) } else { g.sfx('ding', { pitch: 1.7, vol: 0.3 }); if (!g.isTalking) w.talk.remark(L.rifki.hop, 6) }
+    }
+    return this.tug(f, at)
+  }
+  /** Tınn. */
+  private twirl(): void {
+    const { g } = this
+    this.spin.whirl = 1; void g.tween(this.spin, { whirl: 0 }, { d: 0.9, ease: 'linear' })
+    g.sfx('ding', { pitch: 0.85 }); g.note('bell', 79, { vol: 0.4, dur: 1.6 }); g.note('bell', 91, { vol: 0.2, dur: 1.6, delay: 0.02 })
+  }
+  /** It leans after the finger and floats back. Then the nearest dish says what can be carried. */
+  private tug(o: Leash, from: Pt): Grip {
+    const { g } = this, touch = (this.touchedAt = g.clock.now)
+    if (!this.arranged) g.after(0.7, () => { if (this.touchedAt === touch) this.nudge(from) })
+    return {
+      move: p => {
+        const dx = p.x - from.x, dy = p.y - from.y
+        if (!this.aloft || (!o.pull && Math.hypot(dx, dy) < 14)) return
+        o.pull = { x: dx, y: dy }; this.touchedAt = g.clock.now
+      },
+      up: () => { if (o.pull) { o.pull = null; g.sfx('boing', { pitch: 1.5, vol: 0.35 }); if (!this.arranged) this.nudge(from) } },
+    }
+  }
+  /** In the air it is the dishes that want to be taken. The tassel does so when the king has had enough. */
+  nudge(p: Pt): boolean {
+    if (this.w.lift.inZone(p)) return false
+    if (this.phase !== 'air') return !this.still
+    if (this.complained) return false
+    const far = (d: Piece) => Math.hypot(d.root.x - p.x, d.root.y - p.y), near = this.pieces.filter(d => !d.worn && !d.held).sort((a, b) => far(a) - far(b))[0]
+    near?.wink()
+    return true
+  }
+
   // ------------------------------------------------------------------ down again
 
   /** GÜM. Or, when nobody does anything for a long time, slowly. */
@@ -446,6 +495,8 @@ export class Feast implements Scene {
     this.phase = 'falling'; lift.enabled = false
     this.tea.setAttribute('d', '')
     for (const d of this.pieces) d.held = null
+    this.leash.pull = null
+    w.talk.prepare(L.tipi.lift[3])
     if (!this.piece(this.order[0]).worn) { this.dress(true) }
     if (soft) g.tone({ from: 620, to: 180, dur: 1.4, vol: 0.1, vib: [5, 0.02] }); else { w.sound.release(3); g.tone({ from: 900, to: 160, dur: 0.3, vol: 0.14 }) }
     const d = soft ? 1.4 : 0.3, wait = soft ? 0.12 : 0.045
@@ -462,10 +513,10 @@ export class Feast implements Scene {
     // Silence. Then the crown.
     await g.wait(soft ? 0.1 : 0.45)
     await this.crownDown()
-    this.phase = 'muddle'; lift.enabled = true
-    w.talk.prepare(L.tipi.lift[3])
     king.express(MOODS[this.order[0]], 2.4); this.guard.express('smile')
-    await g.wait(0.25); if (act !== this.act) return
+    await g.wait(0.25)
+    // Tea comes at once, so that every crash leads to a first sip, however eager the next lift is.
+    this.phase = 'muddle'; lift.enabled = true
     g.musicLevel(1, 2)
     void this.teatime(act)
   }
@@ -534,8 +585,11 @@ export class Feast implements Scene {
   // ------------------------------------------------------------------ the door
 
   private push(from: Pt): Grip {
-    const { g } = this, start = this.door.open
+    const { g } = this, start = this.door.open, nr = ++this.pushes
     let far = 0, step = 0
+    // It may still be swinging from the last touch. From now on it follows the finger.
+    g.clock.stop(this.door)
+    this.touchedAt = g.clock.now
     return {
       move: p => {
         far = Math.max(far, Math.abs(p.x - from.x))
@@ -546,7 +600,7 @@ export class Feast implements Scene {
       up: () => {
         // It can only be shut after the first sip, and a good push is enough.
         if (this.sips && this.still && this.door.open < 0.28 && !this.over) { void this.shut(); return }
-        if (far < 12) { g.sfx('creak', { pitch: 1.1 }); void g.tween(this.door, { open: 0.6 }, { d: 0.22 }).then(() => { if (!this.over) void g.tween(this.door, { open: 1 }, { d: 0.6, ease: 'back' }) }); return }
+        if (far < 12) { g.sfx('creak', { pitch: 1.1 }); void g.tween(this.door, { open: 0.6 }, { d: 0.22 }).then(() => { if (!this.over && nr === this.pushes) void g.tween(this.door, { open: 1 }, { d: 0.6, ease: 'back' }) }); return }
         g.sfx('creak', { pitch: 1.2, vol: 0.6 })
         void g.tween(this.door, { open: 1 }, { d: 0.7 })
       },
@@ -574,7 +628,7 @@ export class Feast implements Scene {
       king.lean += (clamp(carpet.slope(x), -15, 15) - king.lean) * (1 - Math.exp(-dt * 14))
     }
     if (this.phase === 'rising') this.riseAll()
-    for (const f of this.flyers) f.live(now)
+    for (const f of this.flyers) f.live(dt, now)
     if (this.still) for (const h of carpet.humps) { const x = feast.x[TABLE]; if (h.x > x && h.x - 400 * dt < x && !h.spent) { this.clink(h.h * 4.2 + 60); h.spent = true } }
     for (const d of this.pieces) this.movePiece(d, dt, now)
     this.movePlates(dt, now)
@@ -599,10 +653,12 @@ export class Feast implements Scene {
   /** Time passes in the air. */
   private wait(): void {
     const { g, w } = this, now = g.clock.now, idle = now - this.touchedAt
+    // A finger that came to the tassel too early does not end the flight.
+    w.forget()
     if (w.lift.active || this.pieces.some(d => d.held)) { this.touchedAt = now; w.lift.enabled = true; return }
     w.lift.enabled = now - this.airAt > TASSEL_FROM
     if (!this.arranged && !this.saved.moved && !this.complained && idle > 2 && idle < 2.1) void g.showHint()
-    if (idle > COMPLAIN && !this.complained) { this.complained = true; w.talk.remark(L.kral.hovering, 0); w.king.express('grumpy', 1.6); w.lift.beckon(); g.after(0.9, () => w.lift.beckon()) }
+    if (idle > COMPLAIN && !this.complained) { this.complained = true; this.shown = null; w.talk.remark(L.kral.hovering, 0); w.king.express('grumpy', 1.6); w.lift.beckon(); g.after(0.9, () => w.lift.beckon()) }
     if (idle > SINK) void this.crash(true)
   }
   private clink(v: number): void {
@@ -664,15 +720,20 @@ export class Feast implements Scene {
   }
   private moveCrown(dt: number, now: number): void {
     const { crown, w } = this, { cast, feast } = w.p
+    // Like a coin.
+    const fast = this.spin.whirl, turned = fast ? Math.cos((1 - (1 - fast) ** 2) * 30) * 0.5 + 0.5 || 0.1 : 1
     if (this.crownOn === 'air') {
       let { x, y } = crown
-      steps(dt, h => { this.crownV.x += ((feast.crown.x - x) * 30 - this.crownV.x * 5) * h; this.crownV.y += ((feast.crown.y - y) * 30 - this.crownV.y * 5) * h; x += this.crownV.x * h; y += this.crownV.y * h })
-      crown.at(x, y); crown.rot = Math.sin(now * 1.3) * 16; crown.scale = cast; crown.sx = 1
+      const { leash } = this, k = leash.pull ? 200 : 30, c = leash.pull ? 20 : 5
+      leash.follow(dt)
+      const goal = { x: feast.crown.x + leash.x, y: feast.crown.y + leash.y }
+      steps(dt, h => { this.crownV.x += ((goal.x - x) * k - this.crownV.x * c) * h; this.crownV.y += ((goal.y - y) * k - this.crownV.y * c) * h; x += this.crownV.x * h; y += this.crownV.y * h })
+      crown.at(x, y); crown.rot = Math.sin(now * 1.3) * 16; crown.scale = cast; crown.sx = turned
     }
     if (this.crownOn === 'teapot') {
-      const at = this.tipOfTeapot(), fast = this.spin.whirl
+      const at = this.tipOfTeapot()
       crown.at(at.x, at.y); crown.scale = cast * 0.98
-      crown.sx = fast ? Math.cos((1 - (1 - fast) ** 2) * 30) * 0.5 + 0.5 || 0.1 : 1
+      crown.sx = turned
       crown.rot = Math.sin(fast * 34) * 16 * fast + (this.piece('teapot').worn ? w.king.root.rot : this.piece('teapot').root.rot)
     }
   }
@@ -694,7 +755,8 @@ export class Feast implements Scene {
     if (this.over || lift.active || this.pieces.some(d => d.held)) return null
     const pull = (size: Size) => ({ path: [{ ...p.knot }, lift.goal(size)] })
     if (this.phase === 'air') {
-      if (!this.arranged && !this.saved.moved) {
+      // As long as it is about catching, the hand catches. Once the king wants to come down it is the tassel's turn.
+      if (this.shown ? this.shown === 'dish' : !this.arranged && !this.saved.moved && !this.complained) {
         const d = this.piece(this.order[GUARD])
         return { path: [{ x: d.root.x, y: d.root.y + 20 }, { x: p.feast.x[KING], y: w.king.root.y - 60 }] }
       }
@@ -708,6 +770,15 @@ export class Feast implements Scene {
   /** After the first tea there are two things to do: once more, or home. */
   private help(): boolean {
     const { g, w } = this
+    if (this.phase === 'air') {
+      // In the air, too, once the child has carried something.
+      const both = (this.arranged || this.saved.moved || this.complained) && w.lift.enabled
+      this.shown = both && (this.shown ? this.shown === 'dish' : this.complained) ? 'tassel' : 'dish'
+      this.touchedAt = g.clock.now
+      w.talk.instruct(this.shown === 'dish' ? L.tipi.flight : L.tipi.start)
+      void g.showHint()
+      return true
+    }
     if (!this.still || !this.sips || this.over) return false
     this.showDoor = !this.showDoor
     w.talk.instruct(this.showDoor ? L.tipi.exit : L.tipi.lift[3])

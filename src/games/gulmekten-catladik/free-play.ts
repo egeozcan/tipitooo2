@@ -40,6 +40,7 @@ export async function freePlay(stage: Stage, opened: OwnTray | null): Promise<vo
   if (opened) {
     board.deal([...opened.map(o => ({ ...o })), ...queue.splice(0, 3)], 'day', { slots: 3 })
     void stage.last?.open()
+    talk.task(L.tipi.yours) // At once: whatever is being said about the other tray is no longer true.
   } else board.deal(queue.splice(0, 3), 'day', { slots: 3 })
 
   /** Play what sits on the tray now, unless something newer happens first. */
@@ -109,19 +110,23 @@ export async function freePlay(stage: Stage, opened: OwnTray | null): Promise<vo
   g.hintAfter = 6.5
 }
 
-/** The child skipped rounds 1–4: the jars catch what last visit's nuts have to say, and Dede remembers it too. */
+/** The child skipped rounds: the empty jars catch what last visit's nuts have to say, and Dede remembers it too. */
 async function fillJars({ g, board, shop }: Stage, own: OwnTray): Promise<void> {
   const moods = moodsOf(own.map(o => o.kind), own.map(o => o.seat), 'day')
   await g.wait(0.3)
-  for (let i = 0; i < 4; i++) {
+  const empty = [0, 1, 2, 3].filter(i => !shop.jars[i].full)
+  if (!empty.length) return
+  for (const i of empty) {
     if (!board.held) board.nuts[i]?.beat()
     void shop.collect(i, moods[i] === 'sleep' ? 'snore' : 'laugh', 0.5)
     await g.wait(0.3)
     g.progress(i + 1, 5)
   }
+  const latest = g.clock.now + 1.4
   await g.wait(0.4)
+  await g.until(() => !g.isTalking || g.clock.now > latest)
   await shop.weaken(0, false)
-  g.after(1.6, () => shop.face())
+  g.after(2, () => shop.face())
 }
 
 /** A brass kitchen weight. It slides in, hangs still and wants a long, slow pull. */

@@ -18,6 +18,8 @@ export interface Thing {
   grab?: (p: Pt) => Grip
   /** Wins over the king: something that he wears. */
   first?: boolean
+  /** Only if nothing else is there. */
+  last?: boolean
 }
 /** One part of the palace that fills the screen. Its x runs like the stage's, its ground is 0 on the left. */
 export interface Scene {
@@ -28,12 +30,17 @@ export interface Scene {
   medallions(): { x: number; glow: number }[]
   readonly actors: Actor[]
   things(): Thing[]
+  /** A touch that hit nothing. True if something here answers it; otherwise the tassel jumps. */
+  nudge?(p: Pt): boolean
   /** Draw and place everything for the current screen. */
   layout(): void
   /** How far it is pushed aside while the view moves. */
   shift(dx: number, dy: number): void
   remove(): void
 }
+
+/** A finger that moved less than this (stage units) only lies there. */
+const MOVED = 15
 
 /** The palace: the endless carpet, the king on it, the child's end of it, and the rooms that pass by. */
 export class Palace {
@@ -47,12 +54,15 @@ export class Palace {
   private pan = { t: 0 }
   /** Draws between carpet and king: rooms put their people here. */
   readonly people: Sprite
-  onKingTap: () => void = () => {}
+  /** May give something to hold him by. */
+  onKingTap: (p: Pt) => Grip | void = () => {}
   /** Something that everybody must see; otherwise they watch the waves. */
   focus: () => Pt | null = () => null
   /** Seconds since the last touch. */
   quiet = 0
   private grip: Grip | null = null
+  /** A finger that took the tassel while nobody could lift, and where it is now. As soon as lifting works again its lift counts. */
+  private early: { from: Pt; at: Pt } | null = null
 
   constructor(readonly g: Game) {
     this.sound = new Sounds(g); this.talk = new Talk(g)
@@ -68,9 +78,15 @@ export class Palace {
     carpet.medallions = () => this.parts().flatMap(s => s.scene.medallions().map(m => ({ ...m, x: m.x + s.dx })))
     carpet.shift = () => (this.next ? -this.pan.t * this.width : 0)
     g.surface({
-      down: p => { this.quiet = 0; if (this.lift.inZone(p) && this.lift.enabled) this.lift.down(p); else this.touch(p) },
-      move: p => { this.quiet = 0; if (this.grip) this.grip.move(p); else this.lift.move(p) },
-      up: (p, cancelled) => { if (this.grip) { this.grip.up(p, cancelled); this.grip = null } else this.lift.up(p, cancelled) },
+      down: p => {
+        this.quiet = 0
+        const zone = this.lift.inZone(p)
+        if (zone && this.lift.enabled) { this.lift.down(p); return }
+        this.touch(p)
+        if (zone && !this.grip) this.early = { from: p, at: p }
+      },
+      move: p => { this.quiet = 0; if (this.grip) this.grip.move(p); else if (this.early) this.early.at = p; else this.lift.move(p) },
+      up: (p, cancelled) => { this.early = null; if (this.grip) { this.grip.up(p, cancelled); this.grip = null } else this.lift.up(p, cancelled) },
     })
     g.onLayout(() => {
       this.king.root.scale = this.p.king
@@ -79,6 +95,7 @@ export class Palace {
     })
     g.tick((dt, now) => {
       this.quiet += dt
+      if (this.early && this.lift.enabled) this.resume(this.early)
       if (this.lift.active || this.grip) this.quiet = 0
       if (this.next) this.place()
       const look = this.eyes()
@@ -133,6 +150,16 @@ export class Palace {
 
   // ------------------------------------------------------------------ touch
 
+  /** A scene begins, nobody can lift now. A lift that is under way goes on afterwards. */
+  pause(): void { const { lift } = this; this.early = lift.hand ?? this.early; lift.enabled = false; lift.cancel() }
+  /** What a finger has begun meanwhile does not count. */
+  forget(): void { this.early = null }
+  /** A thumb that only lies there is no lift. */
+  private resume({ from, at }: { from: Pt; at: Pt }): void {
+    if (Math.hypot(at.x - from.x, at.y - from.y) < MOVED) return
+    this.early = null
+    this.lift.down(from); this.lift.move(at)
+  }
   private touch(p: Pt): void {
     const { king, g } = this, k = king.root, things = this.scene?.things() ?? []
     const nearest = (list: Thing[]): Thing | null => {
@@ -144,8 +171,8 @@ export class Palace {
       return best
     }
     const worn = nearest(things.filter(t => t.first))
-    if (!worn && Math.abs(p.x - k.x) < 78 * k.scale + 12 && p.y > k.y - 215 * k.scale && p.y < k.y + 26) { this.onKingTap(); return }
-    const best = worn ?? nearest(things)
+    if (!worn && Math.abs(p.x - k.x) < 78 * k.scale + 12 && p.y > k.y - 215 * k.scale && p.y < k.y + 26) { this.grip = this.onKingTap(p) ?? null; return }
+    const best = worn ?? nearest(things.filter(t => !t.last)) ?? nearest(things)
     if (best?.grab) { this.grip = best.grab(p); return }
     if (best) best.tap?.()
     else {
@@ -155,6 +182,6 @@ export class Palace {
       if (Math.abs(p.y - y) < 60) g.fx.ring(p.x, y, 44, P.goldLight, 0.35)
       else g.fx.ring(p.x, p.y, 34, '#ffffff', 0.3)
     }
-    this.lift.beckon()
+    if (!this.scene?.nudge?.(p)) this.lift.beckon()
   }
 }

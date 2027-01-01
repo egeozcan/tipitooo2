@@ -45,7 +45,7 @@ const ask = ({ board, talk }: Stage, line: string, kinds: Kind[] = [], more = ()
 
 /** Rounds 1–4. Resolves false when the child opened the tray of the last visit instead. */
 export async function story(s: Stage): Promise<boolean> {
-  const { g, board, shop, hints, memory } = s, later = memory.visits > 0
+  const { g, board, shop, hints, last, memory } = s, later = memory.visits > 0
   const help: Help[] = [], rounds = later ? laterRounds(s) : firstRounds(s)
   for (let i = 0; i < 4; i++) {
     g.progress(i, 5)
@@ -61,32 +61,42 @@ export async function story(s: Stage): Promise<boolean> {
     if (!(await solved(s))) return false
     if (i === 1 || i === 3) help.push(hints.help)
     await payoff(s, i)
+    if (i < 3 && last?.chosen) return false
   }
   // Up only for two trays solved without the hand, down only for two that needed it in spite of trying.
   const way = help.every(h => h === 'none') ? 1 : help.every(h => h === 'asked') ? -1 : 0, step = later ? Math.max(1, Math.min(3, memory.step + way)) : 1
   Object.assign(memory, { visits: memory.visits + 1, met: Math.min(LOOKS.length, memory.met + (later ? 1 : 0)), step })
   g.save('memory', memory)
   g.progress(4, 5)
-  return true
+  // Carried here at this very moment? Then let it arrive.
+  const latest = g.clock.now + 1.5
+  if (last?.sprite.held) await g.until(() => !last.sprite.held || g.clock.now > latest)
+  return !last?.chosen
 }
 async function solved({ g, board, last }: Stage): Promise<boolean> {
   await g.until(() => board.solved || !!last?.chosen)
   return !last?.chosen
 }
 
-/** The tray plays itself, its laugh flies into the next jar, and Ceviz Dede gets a little weaker. About 3.5 s. */
+/**
+ * The tray plays itself, its laugh flies into the next jar, and Ceviz Dede gets a little weaker. The next nuts hop in
+ * while he speaks, after about 2 s. Nothing of it stands in the way of a child who puts last visit's tray here now.
+ */
 async function payoff(s: Stage, i: number): Promise<void> {
-  const { g, board, shop, hints, memory } = s, night = board.mode === 'night', what: Catch = night ? 'snore' : 'laugh'
+  const { g, board, shop, hints, last, memory } = s, night = board.mode === 'night', what: Catch = night ? 'snore' : 'laugh'
   hints.stop()
   board.locked = true
   g.hit()
   if (night) void board.tray.cradle(1.8)
   void board.play(1.6)
-  await g.wait(1.25)
+  const pause = (sec: number) => { const end = g.clock.now + sec; return g.until(() => g.clock.now >= end || !!last?.chosen) }
+  await pause(1.1)
+  if (last?.chosen) return
   void shop.collect(i, what)
-  await g.wait(0.5)
+  await pause(0.2)
   board.tray.dim(true)
-  await shop.weaken(i, memory.visits === 0)
+  await pause(0.3)
+  if (!last?.chosen) await shop.weaken(i, memory.visits === 0)
   board.tray.dim(false)
 }
 
@@ -132,7 +142,7 @@ async function badnessOfBadem(s: Stage): Promise<void> {
   const { g, board, shop, hints } = s
   /** Everybody sleeps in `sec` seconds from now. */
   const dozing = (sec = 0) => board.nuts.every(n => n.kind === 'leblebi' || n.mood === 'sleep' || (n.going === 'sleep' && n.until <= g.clock.now + sec))
-  await g.wait(0.3)
+  await g.wait(0.55)
   shop.up(0.25)
   // Between the two, or wherever her yawn reaches both, should the child have moved them.
   const free = [1, 0, 2, 4, 3, 5].filter(h => !board.at(h)), all: Kind[] = [...board.nuts.map(n => n.kind), 'badem']

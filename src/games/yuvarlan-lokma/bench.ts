@@ -21,9 +21,10 @@ type Aim = { at: 'part'; part: Part } | { at: 'spot'; i: number } | { at: 'shelf
 /** A place of the finger and when it was there. */
 type Trace = Pt & { t: number }
 type Touch =
-  /** `lens`: what he wears on his face, right under the finger. `early`: touched while he was still on his way here. */
+  /** `lens`: what he wears on his face, right under the finger. `early`: the finger was there before he arrived, so lifting it is no tap. */
   | { kind: 'guest'; start: Pt; u: number; moved: number; trail: Trace[]; grab: Pt; onHim: boolean; lens?: { part: Part; thing: Thing }; early?: boolean }
-  | { kind: 'tug'; start: Pt; part: Part; thing: Thing; onBody: boolean; free?: boolean; moved: number }
+  /** `onBody`: it lies over his body there. `deep`: well inside it, where a push along the counter means him. */
+  | { kind: 'tug'; start: Pt; part: Part; thing: Thing; onBody: boolean; deep?: boolean; free?: boolean; moved: number }
   | { kind: 'thing'; start: Pt; thing: Thing; moved: number }
   | { kind: 'other' }
 /** One roll from end to end; for gold it has to do everything at once. */
@@ -38,6 +39,8 @@ const FLOAT = 70
 const SLOW = 2.5, FAST = 5
 /** Seconds: nobody takes longer to roll in from outside, however wide the screen is. */
 const ENTRANCE = 1.5
+/** Spots from an end: whoever rests closer than this has not really been rolled anywhere. */
+const NUDGE = 0.3
 /** A finger that has risen this far and is above the rolling takes him along, whatever the slope. The arc of a push stays below. */
 const RISE = 140
 
@@ -77,6 +80,8 @@ export class Bench {
   private left = false
   private wishIn = 5
   private wishTurn = 0
+  /** Wishes he has said aloud. */
+  private asked = new Set<Thing>()
   private nextGag = 0
   private missedSaid = false
   private explain = false
@@ -85,7 +90,7 @@ export class Bench {
 
   constructor(readonly g: Game, readonly stand: Stand) {
     this.counter = new Counter(g); this.shelf = new Shelf(g); this.talk = new Talk(g); this.hints = new Hints(this)
-    this.surface = g.surface({ down: p => this.down(p), move: (p, q) => this.move(p, q), up: p => this.up(p) })
+    this.surface = g.surface({ down: p => this.down(p), move: (p, q) => this.move(p, q), up: (p, cancelled) => this.up(p, cancelled) })
     g.onLayout(() => {
       this.dropAll()
       for (const t of this.things) if (t.place.at !== 'worn') t.rest(this.home(t.place))
@@ -95,7 +100,11 @@ export class Bench {
   private get l(): Layout { return layoutOf(this.g) }
   get end(): number { return this.u < 2 ? 0 : 4 }
   get acting(): boolean { return !!this.act }
-  get idle(): boolean { return this.mode === 'rest' && !this.touch }
+  /** The child does nothing: no finger, or only a thumb that lies on the glass. */
+  get idle(): boolean { return this.mode === 'rest' && (!this.touch || (this.resting && !this.holding)) }
+  /** The finger has not moved for a while. */
+  private get resting(): boolean { return !this.g.input.busy }
+  private get holding(): boolean { return this.touch?.kind === 'thing' && this.touch.thing.place.at === 'hand' }
   get lying(): Thing[] { return this.things.filter(t => t.place.at === 'spot') }
   get onShelf(): Thing[] { return this.things.filter(t => t.place.at === 'shelf') }
 
@@ -106,7 +115,7 @@ export class Bench {
     const { g } = this
     this.serving = s
     this.rolled = this.shelfReady = this.gold = this.missedSaid = this.left = false
-    this.fresh = []; this.run = null; this.wishIn = 5; this.wishTurn = 0; this.nextGag = 0
+    this.fresh = []; this.run = null; this.wishIn = 5; this.wishTurn = 0; this.asked.clear(); this.nextGag = 0
     this.hints.tugShown = false; this.explain = s.explain
     this.counter.wipe()
     this.shelf.setSlots(s.things.length)
@@ -229,7 +238,7 @@ export class Bench {
       const goal = this.mode === 'enter' ? 4 : this.heading > 0 ? 4 : 0, way = goal - this.u, step = this.speed * dt
       this.rollTo(Math.abs(way) <= step ? goal : this.u + Math.sign(way) * step)
       if (this.u === goal) this.arrive()
-    } else if (this.mode === 'held' && this.touch?.kind === 'guest') this.follow(this.touch)
+    } else if (this.mode === 'held' && this.touch?.kind === 'guest') { this.follow(this.touch); this.slipAway(this.touch) }
     else if (this.mode === 'air') this.dangle(dt)
     if (this.mode === 'rest' || this.mode === 'held' || this.mode === 'coast' || this.mode === 'enter') {
       this.rock.t += dt
@@ -307,7 +316,7 @@ export class Bench {
     guest.syrup = { x: this.l.spots[end] + guest.lean, part: guest.pose.rest, holds: false }
     // Whoever has laid hands on him on the way can go on right away.
     const t = this.touch, c = guest.centre(), f = this.finger
-    if (t?.kind === 'guest' && t.early) Object.assign(t, { start: f, u: end, moved: 0, trail: [this.trace(f)], grab: { x: c.x - f.x, y: c.y - f.y }, onHim: guest.inside(f, 16) })
+    if (t?.kind === 'guest') Object.assign(t, { start: f, u: end, moved: 0, trail: [this.trace(f)], grab: { x: c.x - f.x, y: c.y - f.y }, onHim: guest.inside(f, 16), early: true })
     counter.strew(end ? -1 : 1)
     if (!this.serving.prints) counter.fade(end)
     g.burst(guest.x + (end ? 1 : -1) * 60 * this.l.k, guest.ground, { n: 6, shape: 'dot', colors: ['#fff', P.cream], power: 200, gravity: 200, life: 0.5, size: 15, angle: end ? -40 : -140, spread: 60 })
@@ -377,6 +386,8 @@ export class Bench {
     const seen = new Set(this.g.load<string[]>('seen', [])), key = `${id}-${part}`
     if (!seen.has(key)) this.g.save('seen', [...seen.add(key)])
   }
+  /** It lies on the spot where it will stick to the part it is wished for. */
+  private inPlace(t: Thing): boolean { return t.place.at === 'spot' && partAt(this.guest.pose, t.place.i) === t.wish }
   /** Every few seconds he pats the part that still waits for something, and the thing jumps. */
   private wishes(dt: number): void {
     const open = this.things.filter(t => t.wished && (t.place.at === 'shelf' || t.place.at === 'spot'))
@@ -387,11 +398,12 @@ export class Bench {
     }
     this.wishIn -= dt
     if (this.wishIn > 0) return
-    const t = open[this.wishTurn % open.length], act = this.start(), { g, guest } = this
-    const again = this.wishTurn >= open.length
+    // What already lies where it has to lie only needs the roll: he shows the part that is waiting, but asks for nothing any more.
+    const todo = open.filter(t => !this.inPlace(t)), list = todo.length ? todo : open
+    const t = list[this.wishTurn % list.length], act = this.start(), { g, guest } = this
     this.wishTurn++; this.wishIn = 5
     guest.focus = t.wish!
-    if (!again || (!this.talk.busy && this.wishTurn % 3 === 0)) this.talk.say('wish', L.misafir.wish[t.wish!])
+    if (todo.length && (!this.asked.has(t) || (!this.talk.busy && this.wishTurn % 3 === 0))) { this.asked.add(t); this.talk.say('wish', L.misafir.wish[t.wish!]) }
     t.hop(); g.sfx('squeak', { pitch: 1.1, vol: 0.5 })
     void (async () => {
       await act.to({ pat: 1, push: 0.35 }, 0.22); g.after(0.3, () => { if (t.place.at !== 'worn' && t.place.at !== 'hand') t.hop() })
@@ -431,9 +443,10 @@ export class Bench {
       // What is squeezed under him can be pulled out sideways.
       const onBody = guest.inside(p, 0) && !(near?.part === guest.pose.rest && p.y > l.ground - 40 * k)
       // His middle always rolls him, whatever he wears in front of it.
-      if (near && at === 'rest' && !(reach('middle', c) < 64 * k) && (near.d < dist(p, c) || !onBody)) return { kind: 'tug', start: p, part: near.part, thing: near.thing as Thing, onBody, moved: 0 }
+      const lens = at === 'rest' && onBody ? this.lensAt(p) : undefined
+      if (near && at === 'rest' && !(reach('middle', c) < 64 * k) && near.part !== lens?.part && (near.d < dist(p, c) || !onBody)) return { kind: 'tug', start: p, part: near.part, thing: near.thing as Thing, onBody, deep: onBody && guest.inside(p, -10 * k), moved: 0 }
       // Right beside him the thing that lies there comes first.
-      if (guest.inside(p, at === 'coast' ? 45 : loose ? 0 : 16)) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [this.trace(p)], grab: { x: c.x - p.x, y: c.y - p.y }, onHim: true, lens: at === 'rest' ? this.lensAt(p) : undefined }
+      if (guest.inside(p, at === 'coast' ? 45 : loose ? 0 : 16)) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [this.trace(p)], grab: { x: c.x - p.x, y: c.y - p.y }, onHim: true, lens }
     }
     if ((at === 'enter' || at === 'fall') && guest.inside(p, 45)) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [this.trace(p)], grab: { x: 0, y: 0 }, onHim: true, early: true }
     if (loose) return { kind: 'thing', start: p, thing: loose.t, moved: 0 }
@@ -447,10 +460,10 @@ export class Bench {
     return Math.abs(x) < 400 && y > -380 && y < 150
   }
   private trace(p: Pt): Trace { return { ...p, t: this.now } }
-  /** Glasses and moustaches lie in the middle of him, where a push belongs to him. */
+  /** Glasses and moustaches lie in the middle of him, where a push belongs to him; down or outwards takes them off (see `move`). */
   private lensAt(p: Pt): { part: Part; thing: Thing } | undefined {
     const thing = this.guest.wears('face') as Thing | null
-    return thing && (thing.id === 'glasses' || thing.id === 'moustache') && dist(p, this.guest.thingPoint('face')) < 52 * this.l.k ? { part: 'face', thing } : undefined
+    return thing && (thing.id === 'glasses' || thing.id === 'moustache') && dist(p, this.guest.thingPoint('face')) < 70 * this.l.k ? { part: 'face', thing } : undefined
   }
   private tapStand(): void {
     this.stand.tinkle()
@@ -498,10 +511,19 @@ export class Bench {
     if (up > 8) { guest.anim.sy = 1 + up * 0.0024; guest.anim.sx = 1 - up * 0.0014 }
     guest.setFace(up > 30 ? 'wow' : 'joy')
   }
+  /** A thumb that has slipped a little and now only lies there holds nobody: he rolls back, or on, and the touch begins anew. Who has him in hand in the middle of a roll may look at him as long as he likes. */
+  private slipAway(t: Touch & { kind: 'guest' }): void {
+    const nudged = Math.abs(this.u - this.end) < NUDGE
+    if (!this.resting || (t.onHim && !nudged)) return
+    if (nudged) this.heading = this.end ? 1 : -1
+    this.speed = SLOW; this.mode = 'coast'
+    void this.g.tween(this.guest.anim, { sx: 1, sy: 1 }, { d: 0.3, ease: 'elastic' })
+  }
   private tug(t: Touch & { kind: 'tug' }, p: Pt): void {
     const { guest, g } = this, n = pointsTo(guest.pose, t.part, this.end), m = { x: p.x - t.start.x, y: p.y - t.start.y }, d = Math.hypot(m.x, m.y), out = m.x * n.x + m.y * n.y
-    // Across or into the body is a push; only away from it peels something off.
-    if (d > 18 && !t.free && (out < -0.75 * d || (t.onBody && out < 0.7 * d))) {
+    // Across or into the body is a push; only away from it peels something off. From well inside the body the way along the counter is a push, too, whatever he wears there.
+    const along = (this.end ? -m.x : m.x) > 0.7 * d
+    if (d > 18 && !t.free && (out < -0.75 * d || (t.onBody && (out < 0.7 * d || (t.deep && along))))) {
       const gc = guest.centre()
       this.interrupt(); this.talk.drop()
       this.touch = { kind: 'guest', start: p, u: this.u, moved: 20, trail: [this.trace(t.start), this.trace(p)], grab: { x: gc.x - p.x, y: gc.y - p.y }, onHim: true }
@@ -531,8 +553,10 @@ export class Bench {
     this.front(); t.sprite.toFront()
   }
 
-  private up(p: Pt): void {
+  private up(p: Pt, cancelled: boolean): void {
     const t = this.touch
+    // Taken away by the system, or a thumb that gives way to another finger: neither a tap nor a decision. Only what hung from the finger drops right there.
+    if (cancelled && !this.holding) return this.dropAll()
     this.touch = null
     if (!t) return
     // Also after a touch that led to nothing: help has to come back.
@@ -698,11 +722,13 @@ export class Bench {
     guest.kicking = 1
     for (const f of this.stand.couple) f.mood(want.y < l.catchY ? 'joy' : 'happy')
   }
-  private letGo(p: Pt): void {
-    const { guest, l, g } = this, high = Math.min(p.y, guest.centre().y) < l.catchY
+  /** `p`: where the finger let go; null when it was no decision of the child, then he just falls back to his end. */
+  private letGo(p: Pt | null): void {
+    const { guest, l, g } = this, high = !!p && Math.min(p.y, guest.centre().y) < l.catchY
     guest.kicking = 0
     void g.tween(guest.anim, { arms: 0 }, { d: 0.25 })
     for (const f of this.stand.couple) f.mood(this.stand.hasSieve ? 'happy' : 'smile')
+    if (!p) return this.fall(this.end)
     if (high && guest.worn.length) return this.leave()
     if (high) { this.talk.say('gag', L.misafir.bare); guest.flash('wow', 2.2, { blush: true }); g.sfx('boing'); void this.stand.group.wobble(2) }
     // Down he comes, onto the nearest spot, rather on top of something.
@@ -717,15 +743,15 @@ export class Bench {
       onUpdate: () => { guest.x = from.x + (this.l.spots[spot] - from.x) * q.t; guest.up = from.up * (1 - q.t * q.t); guest.angle = from.a + turn * q.t },
     }).then(() => this.land(spot))
   }
-  /** The screen has turned: whatever the finger was holding is let go where it belongs. */
+  /** The screen has turned, or the touch was taken away: whatever the finger was holding is let go where it belongs. */
   private dropAll(): void {
     const t = this.touch
     this.touch = null
     if (!t) return
     if (t.kind === 'thing' && t.thing.place.at === 'hand') t.thing.place = this.shelfReady ? { at: 'shelf', slot: this.freeSlot(this.g.W / 2) } : { at: 'spot', i: this.freeSpot(this.g.W / 2, t.thing) ?? 2 }
-    this.guest.settle(); this.guest.kicking = 0
+    if (!this.act) this.guest.settle()
     if (this.mode === 'held') this.mode = 'coast'
-    if (this.mode === 'air') this.fall(this.end)
+    if (this.mode === 'air') this.letGo(null)
     this.hints.start()
   }
   /** He has come down on a spot from above: it squashes what lies there, and from the middle he rolls on. */
