@@ -1,4 +1,6 @@
 import type { Game } from '../../kit'
+import { L } from './lines'
+import type { PastryId } from './pastries'
 
 /** One line at a time: a gag beats a wish, a wish beats Tipi. What loses waits, unless it is stale by then. */
 const RANK = { tipi: 1, wish: 2, gag: 3 } as const
@@ -27,5 +29,7 @@ export class Talk {
   drop(): void { this.waiting = null }
   get busy(): boolean { return this.g.isTalking }
 }
+/** What a guest says, all in one voice: the grown-ups have their own lines, the two small ones share theirs. */
+export const linesOf = (who: PastryId) => (who === 'ekler' || who === 'kurabiye' ? L[who] : L.misafir)
 /** Roughly how long a line takes, to keep a gag going while it is spoken. */
 export const lasts = (text: string): number => Math.min(2.8, 0.4 + text.length * 0.066)

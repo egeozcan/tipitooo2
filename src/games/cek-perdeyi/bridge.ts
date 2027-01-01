@@ -62,12 +62,16 @@ export class Bridge {
   private toy: 'shuffle' | 'giant' = 'giant'
   private smoke: { e: Element; t: number }[] = []
   private shake = { v: 0 }
+  /** How high the track between the far hills runs, and what puts the train in its place while it leaves. */
+  private pass = 0; private away: (() => void) | null = null
   private done!: () => void
   readonly gone = new Promise<void>(res => { this.done = res })
 
   constructor(private g: Game, private speech: Speech, private tune: Tune, private left: Left[]) {
     const root = el('g', {}, g.layers.main)
     this.far = el('g', {}, root); this.near = el('g', {}, root)
+    // The hills are drawn anew when the screen turns; what is on its way between them stays.
+    setMarkup(this.far, '<g class="behind"></g><g class="between"></g><g class="before"></g>')
     setMarkup(this.near, '<g class="river"></g><g class="glow"></g><g class="arches"></g>')
     this.arches = this.near.querySelector('.arches')!; this.glow = this.near.querySelector('.glow')!
     this.train = g.add('', { parent: this.near })
@@ -151,10 +155,11 @@ export class Bridge {
   private layout(): void {
     const { g, p } = this, d = g.view.y + g.view.h - p.water
     const far = farAway(g)
-    setMarkup(this.far, `${far.back}<g class="between"></g>${far.front}`)
+    setMarkup(this.far.querySelector('.behind')!, far.back); setMarkup(this.far.querySelector('.before')!, far.front)
+    this.pass = far.y
     setMarkup(this.near.querySelector('.river')!, river(g)); setMarkup(this.arches, viaduct(g))
     setMarkup(this.glow, p.xs.map(x => `<g transform="translate(${x} ${p.water})">${shimmer(WAGON_W(p) * 0.62, d)}</g>`).join(''))
-    this.train.stop().at(0, 0)
+    if (this.away) this.away(); else this.train.stop().at(0, 0)
     this.boat.at(...g.pos<[number, number]>([886, 650], [540, 912])); this.boat.scale = g.pos(0.72, 1.05)
     this.last.at(p.last, p.deck); this.last.scale = p.s
     this.loco.at(p.loco, p.deck); this.loco.scale = p.s
@@ -193,7 +198,7 @@ export class Bridge {
       s.e.setAttribute('opacity', (0.55 * (1 - s.t)).toFixed(2))
     }
     if (this.ready && !this.leaving) this.near.setAttribute('transform', this.shake.v > 0.2 ? `translate(0 ${(Math.sin(now * 60) * this.shake.v).toFixed(1)})` : '')
-    if (this.giant && now > this.giant.until && !this.touch) this.shrink()
+    if (this.giant && now > this.giant.until && !this.pushing && !this.teasing) this.shrink()
     this.watch(dt)
   }
 
@@ -216,7 +221,7 @@ export class Bridge {
     const old = this.guests, order = dir > 0 ? [0, 1, 2, 3] : [3, 2, 1, 0]
     this.guests = old.map((_, i) => old[(i - dir + 4) % 4])
     const t = { v: 0 }
-    void g.tween(t, { v: dir * 30 }, { d: 0.12, onUpdate: () => { if (!this.leaving) this.train.x = t.v } }).then(() => g.tween(t, { v: 0 }, { d: 0.6, ease: 'elastic', onUpdate: () => { if (!this.leaving && !this.touch?.onLast) this.train.x = t.v } }))
+    void g.tween(t, { v: dir * 30 }, { d: 0.12, onUpdate: () => { if (!this.leaving) this.train.x = t.v } }).then(() => g.tween(t, { v: 0 }, { d: 0.6, ease: 'elastic', onUpdate: () => { if (!this.leaving && !this.pushing) this.train.x = t.v } }))
     g.sfx('creak', { pitch: 1.2 }); g.sfx('drumroll', { vol: 0.5 })
     if (!old.some(Boolean)) {
       // Nobody on the roof to slide: then the passengers dance.
@@ -225,16 +230,28 @@ export class Bridge {
     for (const [n, i] of order.entries()) {
       const r = this.guests[i]
       if (!r) continue
-      const wraps = Math.abs(i - r.slot) > 1, gift = GIFT[this.left[i].plan.who], mine = this.shuffled
+      const wraps = Math.abs(i - r.slot) > 1, from = this.p.xs[r.slot], gift = GIFT[this.left[i].plan.who], mine = this.shuffled
       r.slot = i
       wear(r.marks, gift)
-      const { x, k } = this.roof(i), s = r.sprite, wait = 0.05 + n * 0.15
+      const { x, y, k } = this.roof(i), s = r.sprite, wait = 0.05 + n * 0.15
       const arrive = () => { if (mine === this.shuffled && !s.removed) this.unwrap(r, gift) }
-      s.rot = 0
+      // Whatever it was doing ends here: climbing out, shrinking after its time as a giant, or the push before. An older movement would pull it back to its old window.
+      s.stop(); s.rot = 0
       if (wraps) {
         // Ducks into its window and comes up at the other end, wherever that is by then: the screen may have been turned.
-        void s.to({ sx: k * 0.7, sy: 0.02, y: s.y + 20 }, { d: 0.16, ease: 'in' }).then(async () => { if (mine !== this.shuffled) return; const { x, y, k } = this.roof(i); s.at(x, y + 40); await s.to({ sx: k, sy: k, y }, { d: 0.3, delay: wait * 0.4, ease: 'back' }); arrive() })
-      } else { s.scale = k; void s.to({ rot: dir * -14 }, { d: 0.1 }).then(() => s.to({ rot: 0 }, { d: 0.35, ease: 'back' })); void s.to({ x }, { d: 0.32, ease: 'inOut' }).then(() => g.wait(wait * 0.6)).then(arrive) }
+        void s.to({ x: from, sx: k * 0.7, sy: 0.02, y: y + 20 }, { d: 0.16, ease: 'in' }).then(async () => {
+          if (mine !== this.shuffled) return
+          const { x, y, k } = this.roof(i)
+          s.at(x, y + 40)
+          // Tapped already? Then it comes up as a giant.
+          if (this.giant?.guest !== r) await s.to({ sx: k, sy: k, y }, { d: 0.3, delay: wait * 0.4, ease: 'back' })
+          arrive()
+        })
+      } else {
+        void s.to({ scale: k, y }, { d: 0.25, ease: 'back' })
+        void s.to({ rot: dir * -14 }, { d: 0.1 }).then(() => s.to({ rot: 0 }, { d: 0.35, ease: 'back' }))
+        void s.to({ x }, { d: 0.32, ease: 'inOut' }).then(() => g.wait(wait * 0.6)).then(arrive)
+      }
     }
     if (this.shuffled === 1) g.after(1.6, () => { if (!this.grown && !this.show) this.speech.say(L.tipi.tapWindow, PRIO.task, () => !this.grown) })
   }
@@ -334,6 +351,11 @@ export class Bridge {
   private onLoco(q: Pt): boolean { const { p } = this; return Math.abs(q.x - p.loco) < 90 * p.s && q.y > p.deck - 190 * p.s && q.y < p.deck + 24 }
   private onGiant(q: Pt): boolean { const z = this.giant; return !!z?.down && Math.abs(q.x - z.sprite.x) < (z.guest ? 90 : 95) * z.scale && q.y < this.p.roof && q.y > this.p.roof - (z.guest ? 165 : 330) * z.scale - (z.guest?.marks.has('stack') ? (z.guest.men.row ? MAN_H : TOWER_H) * this.p.guest : 0) }
 
+  /** Is the train in the hand? A finger that only lies on the glass holds nothing up: nobody and nothing may wait for it. */
+  private get pushing(): boolean { return this.touch?.mode === 'leaving' }
+  /** Is a finger just about to make the giant stomp? Then he does not leave under it. */
+  private get teasing(): boolean { const t = this.touch; return t?.mode === 'wait' && this.g.input.busy && (this.onGiant(t.start) || this.column(t.start) === this.giant?.slot) }
+
   private down(q: Pt): void {
     const asked = this.show === 'exit'
     this.idle = this.hints = 0; this.show = null
@@ -376,7 +398,8 @@ export class Bridge {
       if (t.dx >= 60) this.shuffle(1)
       return
     }
-    if (t.mode !== 'wait') return
+    // A resting thumb that gives way to the playing finger has not tapped anything.
+    if (t.mode !== 'wait' || cancelled) return
     const i = this.column(t.start)
     if (this.onGiant(t.start)) this.stomp()
     else if (i >= 0) this.grow(i)
@@ -428,7 +451,7 @@ export class Bridge {
   private async leave(): Promise<void> {
     if (this.leaving) return
     this.leaving = true
-    const { g, train, p } = this
+    const { g, train } = this
     if (this.giant) this.shrink()
     this.near.removeAttribute('transform')
     this.speech.say(L.mubeccel.bye, PRIO.success)
@@ -436,16 +459,20 @@ export class Bridge {
     const pace = { v: this.speed }
     void g.tween(pace, { v: 4 }, { d: 1.2, onUpdate: () => { this.speed = pace.v } })
     // Off the bridge, and once more, tiny, between the far hills, until only its lights are left.
-    await train.to({ x: g.view.w + 120 }, { d: 1.5, ease: 'in' })
+    // Every place is asked for anew in each step, as the screen may be turned on the way.
+    const out = { v: 0 }, x0 = train.x
+    train.stop(); this.away = () => { train.x = x0 + (g.view.w + 120 - x0) * out.v }
+    await g.tween(out, { v: 1 }, { d: 1.5, ease: 'in', onUpdate: this.away })
     this.glow.setAttribute('display', 'none')
-    const { y } = farAway(g), w = g.view.w, t = { v: 0 }
+    const t = { v: 0 }
     train.moveTo(this.far.querySelector('.between')!)
     g.sfx('lokomotif', { pitch: 1.9, vol: 0.3 })
-    await g.tween(t, { v: 1 }, { d: 2.4, ease: 'linear', onUpdate: () => {
+    this.away = () => {
       const k = 0.21 - t.v * 0.11
-      train.sx = -k; train.sy = k; train.at(g.view.x + w * (1.18 - t.v * 0.6), y + 12 - p.deck * k)
+      train.sx = -k; train.sy = k; train.at(g.view.x + g.view.w * (1.18 - t.v * 0.6), this.pass + 12 - this.p.deck * k)
       train.alpha = Math.min(1, (1 - t.v) * 4)
-    } })
+    }
+    await g.tween(t, { v: 1 }, { d: 2.4, ease: 'linear', onUpdate: this.away })
     this.tune.lights = []; this.tune.rolling = false
     this.done()
   }
@@ -454,7 +481,7 @@ export class Bridge {
 
   private watch(dt: number): void {
     const { g } = this
-    if (!this.ready || this.leaving || this.touch) return
+    if (!this.ready || this.leaving || this.pushing || g.input.busy) return
     this.idle += dt
     const learnt = this.shuffled > 0 && this.flagUp
     if (this.idle > 45) { void this.leave(); return }
@@ -466,7 +493,7 @@ export class Bridge {
     void g.showHint()
   }
   nextMove(): Move | null {
-    if (!this.ready || this.leaving || this.touch) return null
+    if (!this.ready || this.leaving || this.pushing) return null
     const { p, g } = this, y = p.deck - 80 * p.s, n = 24
     switch (this.show ?? (!this.shuffled ? 'shuffle' : !this.flagUp ? 'giant' : 'exit')) {
       case 'shuffle': return { drag: [{ x: p.xs[1], y: p.top + 60 }, { x: p.xs[1] + g.pos(180, 150), y: p.top + 60 }] }

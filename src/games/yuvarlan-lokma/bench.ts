@@ -11,7 +11,7 @@ import { angleAt, PART_COLOR, PARTS, partAt, type Part, pointsTo, wrap } from '.
 import type { Serving } from './plan'
 import { Shelf } from './shelf'
 import type { Stand } from './stand'
-import { lasts, Talk } from './talk'
+import { lasts, linesOf, Talk } from './talk'
 import { type Place, Thing } from './thing'
 import type { ThingId } from './things'
 
@@ -363,7 +363,7 @@ export class Bench {
     void (async () => {
       if (golden) await pourGold(this.g, this.guest, this.stand, act)
       for (const t of list) {
-        const part = (t.place as { part: Part }).part, text = gagLine(t.id, part)
+        const part = (t.place as { part: Part }).part, text = gagLine(this.guest.who, t.id, part)
         if (text) this.talk.say('gag', text)
         this.remember(t.id, part)
         await perform(act, { part, id: t.id, sec: text ? lasts(text) : 1.2, slide: this.slide(), towards: this.end ? -1 : 1 })
@@ -372,7 +372,7 @@ export class Bench {
       if (this.act !== act) return
       this.act = null
       if (this.guest.syrup) this.guest.syrup.holds = false
-      if (missed) { this.missedSaid = true; this.talk.say('wish', L.misafir.missed) }
+      if (missed) { this.missedSaid = true; this.talk.say('wish', linesOf(this.guest.who).missed) }
       this.hints.start()
     })()
   }
@@ -403,7 +403,7 @@ export class Bench {
     const t = list[this.wishTurn % list.length], act = this.start(), { g, guest } = this
     this.wishTurn++; this.wishIn = 5
     guest.focus = t.wish!
-    if (todo.length && (!this.asked.has(t) || (!this.talk.busy && this.wishTurn % 3 === 0))) { this.asked.add(t); this.talk.say('wish', L.misafir.wish[t.wish!]) }
+    if (todo.length && (!this.asked.has(t) || (!this.talk.busy && this.wishTurn % 3 === 0))) { this.asked.add(t); this.talk.say('wish', linesOf(guest.who).wish[t.wish!]) }
     t.hop(); g.sfx('squeak', { pitch: 1.1, vol: 0.5 })
     void (async () => {
       await act.to({ pat: 1, push: 0.35 }, 0.22); g.after(0.3, () => { if (t.place.at !== 'worn' && t.place.at !== 'hand') t.hop() })
@@ -443,8 +443,8 @@ export class Bench {
       // What is squeezed under him can be pulled out sideways.
       const onBody = guest.inside(p, 0) && !(near?.part === guest.pose.rest && p.y > l.ground - 40 * k)
       // His middle always rolls him, whatever he wears in front of it.
-      const lens = at === 'rest' && onBody ? this.lensAt(p) : undefined
-      if (near && at === 'rest' && !(reach('middle', c) < 64 * k) && near.part !== lens?.part && (near.d < dist(p, c) || !onBody)) return { kind: 'tug', start: p, part: near.part, thing: near.thing as Thing, onBody, deep: onBody && guest.inside(p, -10 * k), moved: 0 }
+      const lens = at === 'rest' ? this.lensAt(p) : undefined
+      if (near && at === 'rest' && !(reach('middle', c) < 64 * k) && !(onBody && near.part === lens?.part) && (near.d < dist(p, c) || !onBody)) return { kind: 'tug', start: p, part: near.part, thing: near.thing as Thing, onBody, deep: onBody && guest.inside(p, -12 * k), moved: 0 }
       // Right beside him the thing that lies there comes first.
       if (guest.inside(p, at === 'coast' ? 45 : loose ? 0 : 16)) return { kind: 'guest', start: p, u: this.u, moved: 0, trail: [this.trace(p)], grab: { x: c.x - p.x, y: c.y - p.y }, onHim: true, lens }
     }
@@ -730,7 +730,7 @@ export class Bench {
     for (const f of this.stand.couple) f.mood(this.stand.hasSieve ? 'happy' : 'smile')
     if (!p) return this.fall(this.end)
     if (high && guest.worn.length) return this.leave()
-    if (high) { this.talk.say('gag', L.misafir.bare); guest.flash('wow', 2.2, { blush: true }); g.sfx('boing'); void this.stand.group.wobble(2) }
+    if (high) { this.talk.say('gag', linesOf(guest.who).bare); guest.flash('wow', 2.2, { blush: true }); g.sfx('boing'); void this.stand.group.wobble(2) }
     // Down he comes, onto the nearest spot, rather on top of something.
     const want = (guest.x - l.spots[0]) / l.gap, far = (i: number) => Math.abs(i - want) - (this.thingAt(i) ? 0.45 : 0)
     this.fall(high ? this.end : [0, 1, 2, 3, 4].sort((a, b) => far(a) - far(b))[0])

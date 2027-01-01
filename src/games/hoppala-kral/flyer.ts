@@ -1,6 +1,6 @@
 import type { Pt } from '../../kit'
 import type { Actor } from './actors'
-import { Spring } from './motion'
+import { clamp, Spring } from './motion'
 import type { Palace } from './palace'
 
 const rad = (deg: number) => (deg * Math.PI) / 180
@@ -31,7 +31,7 @@ export class Flyer extends Leash {
   at: Pt = { x: 0, y: 0 }
   private from: number | null = null
   private rock = new Spring(0, 62, 2.4)
-  private turn = new Spring(0, 15, 5.6)
+  private turn = new Spring(0, 8, 4.3)
   /** Degrees that it still has to turn to. */
   private goal = 0
   /** `middle`: how high its middle is over its feet. `put` gets the whole turn, and what of it is a somersault. */
@@ -53,7 +53,7 @@ export class Flyer extends Leash {
   /** Head over heels, slowly. Another one for every touch. */
   somersault(way: 1 | -1): void { if (Math.abs(this.goal + way * 360 - this.turn.x) <= TURNS) this.goal += way * 360 }
   /** Too heavy for that: it rocks. */
-  tip(way: 1 | -1, v = 230): void { this.rock.v += way * v }
+  tip(way: 1 | -1, v = 230): void { this.rock.v = clamp(this.rock.v + way * v, -2 * v, 2 * v) }
   live(dt: number, now: number): void {
     if (!this.up) return
     this.follow(dt)

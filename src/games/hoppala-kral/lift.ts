@@ -12,6 +12,9 @@ const BANDS = [20, 100, 170] as const
 const FULL = 220
 /** A finger that sank this far (CSS pixels) from its highest point means what it shows now. */
 const SANK = 15
+/** A finger that moved less than this (stage units) after a moment is a thumb that only lies there. Nothing waits for it. */
+export const STILL = 15
+const MOMENT = 0.6
 /** So long a lift can be held next to a step to compare. */
 const LONGEST = 8
 /** How the tassel lies on the floor, in degrees. */
@@ -57,7 +60,7 @@ export class Lift {
     g.onLayout(() => { this.cancel(); const { knot } = places(g); this.tassel.at(knot.x, knot.y); this.tassel.rot = this.swing = REST })
     g.tick(dt => this.live(dt))
   }
-  get active(): boolean { return !!this.from }
+  get active(): boolean { return !!this.from && (this.since < MOMENT || this.high >= STILL) }
   /** Where the lifting finger came down and where it is. */
   get hand(): { from: Pt; at: Pt } | null { return this.from && { from: this.from, at: this.finger } }
   inZone(p: Pt): boolean { const { zone } = places(this.g); return p.x < zone.x && p.y > zone.y }

@@ -122,7 +122,8 @@ export class Shop {
       if (this.night) talk.tell(d.snore)
     }
     if (round === 3) { talk.tell(d.tooth); p.open = 0.34; p.smile = 1; void g.tween(p, { open: 0, smile: -0.7 }, { d: 0.3, delay: 1.5 }); p.browR = 1; void g.tween(p, { browR: -0.55 }, { d: 0.4, delay: 1.6 }) }
-    this.later = [g.after(1.5, () => this.up()), g.after(4, () => this.face())]
+    // The next nuts are landing behind him; the last time nobody does.
+    this.later = [g.after(round === 3 ? 1.5 : 1.2, () => this.up()), g.after(4, () => this.face())]
   }
   /** Back to the shelf; quickly, when the child reaches for a nut behind him. */
   up(d = 0.45): void {

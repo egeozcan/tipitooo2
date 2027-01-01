@@ -1,8 +1,9 @@
 import type { EaseName, Game } from '../../kit'
 import type { Anim, Guest } from './guest'
-import { L } from './lines'
 import { P } from './palette'
 import { type Part, wrap } from './parts'
+import type { PastryId } from './pastries'
+import { linesOf } from './talk'
 import type { ThingId } from './things'
 
 /** A flow of movements that can be cut at any moment: after `stop` no `await` in it ever returns, so nothing stacks. */
@@ -307,7 +308,7 @@ export async function perform(a: Act, o: { part: Part; id: ThingId; sec: number;
   }
 }
 /** What he says while he shows something off: most of it is about his popo. */
-export function gagLine(id: ThingId, part: Part): string | null {
-  const { gag } = L.misafir
-  return part === 'popo' ? gag[id] : part === 'head' && id === 'shoes' ? gag.shoesOnHead : null
+export function gagLine(who: PastryId, id: ThingId, part: Part): string | null {
+  const { gag } = linesOf(who)
+  return part === 'popo' ? gag[id] : part === 'head' && id === 'shoes' && 'shoesOnHead' in gag ? gag.shoesOnHead : null
 }

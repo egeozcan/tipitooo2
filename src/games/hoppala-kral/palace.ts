@@ -3,7 +3,7 @@ import type { Actor } from './actors'
 import { Carpet } from './carpet'
 import { King } from './king'
 import { places, type Places } from './layout'
-import { Lift } from './lift'
+import { Lift, STILL } from './lift'
 import { Sounds } from './sound'
 import { Talk } from './talk'
 import { P } from './palette'
@@ -38,9 +38,6 @@ export interface Scene {
   shift(dx: number, dy: number): void
   remove(): void
 }
-
-/** A finger that moved less than this (stage units) only lies there. */
-const MOVED = 15
 
 /** The palace: the endless carpet, the king on it, the child's end of it, and the rooms that pass by. */
 export class Palace {
@@ -156,7 +153,7 @@ export class Palace {
   forget(): void { this.early = null }
   /** A thumb that only lies there is no lift. */
   private resume({ from, at }: { from: Pt; at: Pt }): void {
-    if (Math.hypot(at.x - from.x, at.y - from.y) < MOVED) return
+    if (Math.hypot(at.x - from.x, at.y - from.y) < STILL) return
     this.early = null
     this.lift.down(from); this.lift.move(at)
   }

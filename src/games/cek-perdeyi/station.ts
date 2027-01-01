@@ -78,7 +78,7 @@ export class Station {
     this.bags = g.add(luggage(), { parent: this.world, inert: true })
     this.lady = g.add(mubeccel(), { parent: this.world, inert: true }).idle('breathe', 0.7, 3)
     this.offs.push(g.onLayout(() => this.layout()), g.tick((dt, now) => this.tick(dt, now)))
-    const s = g.surface({ down: p => this.down(p), move: p => this.move(p), up: () => this.up() })
+    const s = g.surface({ down: p => this.down(p), move: p => this.move(p), up: (_, cancelled) => this.up(cancelled) })
     this.offs.push(s.off)
   }
   /** The station falls away while the camera pulls back from the last window. */
@@ -128,12 +128,13 @@ export class Station {
       void g.instruct(L0.pull, { silent: true })
       g.after(1, () => {
         // Whoever has asked Tipi meanwhile has heard it, and sees the hand.
-        if (this.moves || this.touch || this.aided) return
+        if (this.moves || this.holding || this.aided) return
         const b = win.blind(plan.blinds.includes(1) ? 1 : plan.blinds[0]), dip = { v: 0 }, set = () => { if (b.state === 'rest') b.pull = dip.v }
         sound.zip(g, b.i)
         void g.tween(dip, { v: 46 }, { d: 0.22, onUpdate: set }).then(() => g.tween(dip, { v: 0 }, { d: 0.5, ease: 'elastic', onUpdate: set }))
         this.speech.say(L0.pull, PRIO.task)
-        if (veryFirst) g.after(0.5, () => { if (!this.moves && !this.touch) void g.showHint() })
+        // A thumb that came down with the first look at the train may still be lying there: then the hand comes a little later.
+        if (veryFirst) g.after(0.5, async () => { await g.until(() => !g.input.busy); if (this.win === win && !this.moves && !this.aided) void g.showHint() })
       })
       return
     }
@@ -175,7 +176,7 @@ export class Station {
       else if (m) speech.say(ROOM_LINE[m], PRIO.room)
     }
     if (plan.target) {
-      if (!this.granted && isWrong(plan.target, b.i, from, to) && ++this.wrong === (this.step === 1 ? 1 : 2)) this.g.after(1.9, () => { if (!this.granted && !this.touch && !this.moving && this.win === win) this.lean() })
+      if (!this.granted && isWrong(plan.target, b.i, from, to) && ++this.wrong === (this.step === 1 ? 1 : 2)) this.g.after(1.9, () => { if (!this.granted && !this.holding && !this.g.input.busy && !this.moving && this.win === win) this.lean() })
       if (this.moves >= 8) this.raiseFlag()
     } else {
       this.raiseFlag()
@@ -284,6 +285,11 @@ export class Station {
   /** Is a finger on somebody who stands on the platform? */
   private on(p: Pt, [x, y, s]: [number, number, number], w: number, h: number): boolean { return Math.abs(p.x - x) < (w / 2) * s && p.y > y - h * s && p.y < y + 20 }
 
+  /** Is something really in the hand, a blind or the train? A finger that only lies on the glass holds nothing up: nobody and nothing may wait for it. */
+  private get holding(): boolean { const m = this.touch?.mode; return m === 'blind' || m === 'train' }
+  /** A blind that was only touched goes on to where it was going. */
+  private letBe(t: Touch): void { if (t.blind) { this.win.release(t.blind, t.blind.goal); t.blind = null } }
+
   private down(p: Pt): void {
     const { g, win } = this
     this.stir()
@@ -308,7 +314,7 @@ export class Station {
     else { sound.glassTap(g); g.fx.ring(p.x, p.y, 46, '#ffffff', 0.4) }
   }
   private hold(t: Touch, b: Blind): void {
-    t.blind = b; t.from = b.stop; t.fromPos = t.want = b.pos
+    t.blind = b; t.from = b.stop; t.fromPos = t.want = t.turnAt = b.pos
     this.win.grab(b)
   }
   private move(p: Pt): void {
@@ -318,7 +324,7 @@ export class Station {
     win.gaze = this.toLocal(p)
     if (t.mode === 'wait') {
       if (Math.abs(dx) >= DRAG && Math.abs(dx) > 1.5 * Math.abs(dy)) {
-        if (t.blind) { this.win.release(t.blind, t.from); t.blind = null }
+        this.letBe(t)
         t.mode = 'train'; t.base = this.off.x
         g.clock.stop(this.off)
         g.sfx('creak', { pitch: this.flagUp ? 1 : 0.6 })
@@ -344,7 +350,7 @@ export class Station {
     t.trail.push({ t: g.clock.now, y: want })
     if (want > FULL + 12 && t.trail.length % 4 === 1) sound.stretch(g, Math.min(1, (want - FULL) / 100))
   }
-  private up(): void {
+  private up(cancelled = false): void {
     const t = this.touch, { g, win } = this
     this.touch = null; win.gaze = null; this.stir()
     if (!t || t.mode === 'done') return
@@ -355,7 +361,8 @@ export class Station {
       return
     }
     if (t.mode === 'blind' && t.blind) return this.letGo(t, t.blind)
-    this.tapped(t)
+    // A resting thumb that gives way to the playing finger has not tapped anything.
+    if (cancelled) this.letBe(t); else this.tapped(t)
   }
   private letGo(t: Touch, b: Blind): void {
     const { g, win } = this, now = g.clock.now, near = t.trail.filter(p => now - p.t < 0.07), dy = t.want - t.fromPos
@@ -389,7 +396,7 @@ export class Station {
       const b = win.blindFor(t.local)
       win.jiggle(o => o === b)
       if (h.on === 'cloth') { const c = win.blind(h.blind); c.bounce += 200; c.swing += 90 }
-    }
+    } else if (h.on === 'tassel') win.jiggle(o => o.i === h.blind) // a thumb that had rested there, see `tick`
   }
   private whistle(): void {
     const { g } = this
@@ -454,7 +461,7 @@ export class Station {
     if (this.moving || !this.done) { g.sfx('lokomotif', { pitch: 1.2, vol: 0.5 }); return true }
     if (this.granted) this.raiseFlag()
     // All is right already, it only has not been noticed yet: then that is the answer.
-    else if (this.right > 0 && win.calm && !this.touch) { this.grant(); return true }
+    else if (this.right > 0 && win.calm && !this.holding) { this.grant(); return true }
     else this.aided = true
     return false
   }
@@ -462,12 +469,13 @@ export class Station {
 
   private watch(dt: number): void {
     const { g, win, plan } = this
-    if (this.touch || this.moving || !win.calm) return this.stir()
-    this.idle += dt
+    if (this.holding || this.moving || !win.calm) return this.stir()
     if (plan.target && !this.granted) {
       this.right = nextFix(win.stops, plan.target, plan.blinds) ? 0 : this.right + dt
       if (this.right > 0.6) return this.grant()
     }
+    if (g.input.busy) return this.stir()
+    this.idle += dt
     const easy = this.step <= 2
     if (this.flagUp) {
       // The first time soon, later only when really nothing happens: a trick is worth watching.
@@ -505,6 +513,8 @@ export class Station {
   private tick(dt: number, now: number): void {
     const t = this.touch, { win } = this
     if (!win) return
+    // A thumb that has come to rest on a tassel does not keep the blind for itself. As soon as it pulls, it has it again.
+    if (t?.mode === 'wait' && t.blind && !this.g.input.busy) this.letBe(t)
     if (t?.blind) {
       // Follow the finger closely, but softly; the rail is a little sticky.
       const b = t.blind, near = this.plan.rail && t.from !== 1 && Math.abs(t.want - RAIL) < 15, want = near ? RAIL + (t.want - RAIL) * 0.2 : t.want, cur = b.pos + (b.pos >= FULL ? Math.max(0, t.want - FULL) : 0)
