@@ -101,6 +101,7 @@ All of these return `{ enabled, off() }`.
 
 Kit behaviour you get for free: only one finger acts at a time, a resting palm gives way, near misses (a few mm) go to the closest touchable thing,
 every other touch draws a small ring and a soft tick, held things drop safely when the screen turns or the window loses focus.
+One finger plays at a time, and it is the one that moves first: a thumb or palm that merely lies there gives way at once (its `up` comes with `cancelled`).
 `g.input.busy` says that a finger is at work. A thumb that has lain still on a surface or trace for 3 s is not (the hint hand may come, and leaves as soon as the thumb moves); whoever holds a thing always is. Use it, not your own flag, for "the child is doing nothing" timers.
 
 Pitfalls: something drawn on top blocks what is below unless it is `inert`. A handler can fire while your animation is still running or twice in a

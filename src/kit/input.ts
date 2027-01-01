@@ -83,6 +83,8 @@ export interface InputHost {
   touched: (p: Pt, used: boolean) => void
 }
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y)
+/** A finger that has moved less than this has only touched. */
+const STILL = 14
 
 /** One-finger input for the whole stage. A resting palm never blocks: a still finger gives way to a new one. */
 export class Input {
@@ -91,6 +93,8 @@ export class Input {
   private surfaces: { o: SurfaceOpts; ctl: Control }[] = []
   private traces: { near: (p: Pt) => boolean; move: (p: Pt) => void; ctl: Trace }[] = []
   private active: Active | null = null
+  /** A finger that landed on the surface while another one was there. */
+  private late: { id: number; p: Pt } | null = null
   private abort = new AbortController()
 
   constructor(private root: HTMLElement, private host: InputHost) {
@@ -114,7 +118,8 @@ export class Input {
     return !!a && (a.kind === 'drag' || a.kind === 'hold' || this.host.clock.now - a.movedAt < 3)
   }
   /** Let go of whatever is held. */
-  release(): void { const a = this.active; if (a) { this.active = null; a.end(true) } }
+  release(): void { this.late = null; this.drop() }
+  private drop(): void { const a = this.active; if (a) { this.active = null; a.end(true) } }
   dispose(): void { this.active = null; this.abort.abort(); this.regs.clear(); this.surfaces = []; this.traces = [] }
 
   private reg(s: Sprite): Reg {
@@ -237,15 +242,17 @@ export class Input {
     if (this.frozen) { this.host.touched(p, false); return }
     const { clock } = this.host
     const base = { id: e.pointerId, start: p, last: p, moved: 0, at: clock.now, movedAt: clock.now, mark: p }
-    // A finger that has been resting without moving gives way to the new one.
-    const cur = this.active
+    // A finger that has been resting without moving gives way to the new one. A thumb that has only just touched the surface does so at once if the new finger takes hold of something: a small hand lands all at the same time.
+    // If both lie on the surface, whoever moves first is the one that plays: see `move`.
+    const cur = this.active, taken = this.hit(e)
     if (cur) {
       const resting = clock.now - cur.movedAt > 0.6 && cur.kind !== 'hold'
-      if (resting) this.release()
+      const thumb = (cur.kind === 'surface' || cur.kind === 'trace') && cur.moved < STILL && !!(taken?.drag?.ctl.enabled || taken?.hold?.ctl.enabled)
+      if (resting || thumb) this.drop()
     }
     const surface = this.surfaces.find(s => s.ctl.enabled)
     const trace = this.traces.find(t => t.ctl.enabled && t.near(p))
-    let r = this.hit(e)
+    let r = taken
     // A surface that yields has something under the finger itself, so only a very near thing may take the touch.
     if (!r && !trace && (!surface || surface.o.yields)) r = this.nearest(e, surface ? 12 : 26)
     if (r) {
@@ -260,7 +267,12 @@ export class Input {
       if (r.tap?.ctl.enabled) this.fire(r)
       return
     }
-    if (this.active) { this.host.touched(p, false); return }
+    if (this.active) { this.late = { id: e.pointerId, p }; this.host.touched(p, false); return }
+    this.glass(p, base)
+  }
+  /** A finger on the open surface or on a ribbon. */
+  private glass(p: Pt, base: Omit<Active, 'kind' | 'end'>): void {
+    const surface = this.surfaces.find(s => s.ctl.enabled), trace = this.traces.find(t => t.ctl.enabled && t.near(p))
     if (trace) {
       this.host.touched(p, true)
       this.begin({ ...base, kind: 'trace', trace, end: () => {} })
@@ -295,7 +307,7 @@ export class Input {
         void s.to({ scale: a.scale! }, { d: 0.18 })
         o.onEnd?.(cancelled)
         // A mere touch is a tap, never a drop.
-        const isTap = a.moved < 14
+        const isTap = a.moved < STILL
         if (isTap && !cancelled && r.tap?.ctl.enabled) this.fire(r)
         if (!isTap) {
           const near = this.near(o, a.last, s)
@@ -335,6 +347,14 @@ export class Input {
   }
 
   private move = (e: PointerEvent): void => {
+    const l = this.late
+    if (l && l.id === e.pointerId && !this.frozen) {
+      const first = this.active, now = this.host.clock.now
+      if (first && (first.moved >= STILL || (first.kind !== 'surface' && first.kind !== 'trace'))) return
+      if (dist(l.p, this.host.toStage(e.clientX, e.clientY)) < STILL) return
+      this.late = null; this.drop()
+      this.glass(l.p, { id: l.id, start: l.p, last: l.p, moved: 0, at: now, movedAt: now, mark: l.p })
+    }
     const a = this.active
     if (!a || a.id !== e.pointerId) return
     const events = a.kind === 'surface' || a.kind === 'trace' ? (e.getCoalescedEvents?.() ?? []) : []
@@ -360,6 +380,7 @@ export class Input {
     }
   }
   private up(e: PointerEvent, cancelled: boolean): void {
+    if (this.late?.id === e.pointerId) this.late = null
     const a = this.active
     if (!a || a.id !== e.pointerId) return
     if (!cancelled) this.move(e)

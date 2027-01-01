@@ -120,19 +120,20 @@ export async function open(id, { view = 'tablet', seed = 1, clock = 'manual', sp
       }, { points, pace, holdMs, stay, cancel, manual })
     },
     /** A thumb lies down at the edge of the glass, where nothing can be taken, and stays there (or lifts again). */
-    thumb: down => page.evaluate(down => {
+    thumb: (down, which = 0) => page.evaluate(({ down, which }) => {
       const T = window.__tipi, root = document.querySelector('.stage')
       if (!T || !root) return false
       const ev = (type, p, el) => el.dispatchEvent(new PointerEvent(type, { pointerId: 6999, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, button: 0 }))
       if (!down) { if (window.__thumb) ev('pointerup', window.__thumb, root); window.__thumb = null; return true }
       const v = T.g.view
-      for (const [a, b] of [[0, 0.9], [1, 0.9], [0, 0.6], [1, 0.6], [0, 0.35], [1, 0.35]]) {
+      const spots = [[0, 0.9], [1, 0.9], [0, 0.6], [1, 0.6], [0, 0.35], [1, 0.35]], first = Math.floor(which * spots.length)
+      for (const [a, b] of [...spots.slice(first), ...spots.slice(0, first)]) {
         const p = T.g.toClient(v.x + 45 + a * (v.w - 90), v.y + b * v.h), el = document.elementFromPoint(p.x, p.y)
         if (!el || !root.contains(el) || T.g.input.hit({ target: el })) continue
         window.__thumb = p; ev('pointerdown', p, el); return true
       }
       return false
-    }, down),
+    }, { down, which }),
     async tap(x, y, o) { await t.finger([await t.client({ x, y })], o) },
     async hold(x, y, ms) { await t.finger([await t.client({ x, y })], { holdMs: ms }) },
     /** Drag along points in stage units. */
@@ -188,11 +189,11 @@ export const inspect = (page, move) => page.evaluate(move => {
 /**
  * Lets the robot play to the end. Returns a report; never throws for a stuck game.
  * `meddle(recentMoves)` is called whenever the game suggests nothing because a scene is running: a child does not keep still then. `slow()` gives options for the next gesture.
- * `thumb`: whenever a scene runs, a thumb comes to rest on the glass and lies there until after the next move. It must not hold anything up.
+ * `thumb` (a random source): in every other scene a thumb comes to rest on the glass and lies there until after the next move. It must not hold anything up.
  */
-export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, meddle, slow, thumb = false, rnd = Math.random } = {}) {
+export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, meddle, slow, thumb, rnd = Math.random } = {}) {
   const report = { finished: false, moves: 0, gameSec: 0, longestWait: 0, waits: [], problems: new Set(), stuck: null, kinds: {} }
-  let same = 0, lastKey = '', waited = 0, recent = [], calm = false, resting = false, s = await t.state()
+  let same = 0, lastKey = '', waited = 0, recent = [], calm = false, resting = false, asked = false, s = await t.state()
   const begin = s.now
   while (true) {
     await t.advance(250)
@@ -204,7 +205,7 @@ export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, medd
     const m = await t.move()
     if (!m) {
       waited += 0.25
-      if (thumb && !resting && waited > 0.5) resting = await t.thumb(true)
+      if (thumb && !asked && waited > 0.5) { asked = true; if (thumb() < 0.5) resting = await t.thumb(true, thumb()) }
       if (meddle && !calm && waited > 0.25) {
         const from = s.now; await meddle(recent); waited += ((await t.state())?.now ?? from) - from
         // A scene may go on for as long as the child plays with it. It is only stuck if it does not go on without a finger either.
@@ -232,7 +233,8 @@ export async function play(t, { maxSec = 600, maxIdle = 20, before, onStep, medd
     if (before) await before(m, s)
     const now = before ? await t.move() : m
     if (now) await t.do(now, slow?.())
-    if (resting) { await t.thumb(false); resting = false }
+    if (resting) await t.thumb(false)
+    resting = asked = false
     if (now) recent = [now, ...recent].slice(0, 6)
     report.moves++; report.kinds[m.kind] = (report.kinds[m.kind] ?? 0) + 1
     const key = JSON.stringify([m.kind, m.raw.map(p => [Math.round(p.x / 8), Math.round(p.y / 8)]), s.said.length, s.progress.length, s.cheers])

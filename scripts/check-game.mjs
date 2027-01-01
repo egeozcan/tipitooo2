@@ -181,7 +181,7 @@ async function wild(view, seed) {
 /** A phone in both hands: a thumb rests on the edge of the glass while the child watches. */
 async function thumbs(view, seed) {
   const t = await open(id, { view, seed, paper: 0.15 })
-  summary(`a thumb resting on the glass (${view})`, await play(t, { maxSec: 900, thumb: true }), t)
+  summary(`a thumb resting on the glass (${view})`, await play(t, { maxSec: 900, thumb: dice(seed * 7919) }), t)
   await t.close()
 }
 /** Turns the screen again and again while playing. */
