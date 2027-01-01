@@ -55,6 +55,8 @@ export class Round {
   /** How often Tipi has asked for the right thing. */
   private asked = 0
   private litAt = 0
+  /** When the child got its present task. Hints count from here, not from the dance or the scene before it. */
+  private begun = 0
   private idle = 0
   private hinted = false
   private pulled: () => void = () => {}
@@ -134,7 +136,7 @@ export class Round {
   private look(): void {
     const { g, h, n } = this
     this.phase = 'look'; h.tassel.eager = 0.7
-    void g.instruct(L.tipi.look[n], { queue: n > 0 })
+    void g.instruct(L.tipi.look[n], { queue: n > 0, still: () => this.phase === 'look' })
   }
   private poked(st: Statue): void {
     this.pokes++
@@ -148,8 +150,9 @@ export class Round {
     if (this.phase !== 'look' || this.pokes < 3) return
     // Still tugging at a golden statue? It looks over to the cord.
     this.g.after(0.5, () => { if (this.phase === 'look') st.fig.express('peek', [-1, 0.1]) })
-    this.h.tassel.eager = 1.8; this.h.tassel.nudge()
-    if (this.pokes % 4 === 0) { void this.g.showHint(); this.sayHint() }
+    this.h.tassel.eager = 1.8
+    if (this.pokes % 4) this.h.tassel.nudge()
+    else { void this.g.showHint(); this.sayHint() }
   }
 
   // ------------------------------------------------------------------ round 2: a statue without a pose
@@ -158,7 +161,8 @@ export class Round {
     const { g, h } = this, st = h.statues[0]
     this.phase = 'invent'
     h.guard.shrug()
-    void g.say(L.riza.noPose, { queue: true }); void g.instruct(L.tipi.look[1], { queue: true })
+    void g.say(L.riza.noPose, { queue: true, still: () => this.phase === 'invent' && !this.bends })
+    void g.instruct(L.tipi.look[1], { queue: true, still: () => this.phase === 'invent' && !this.untied })
     if (this.today.saved.sessions === 0) g.after(1.4, () => { if (!this.bends) void g.showHint() })
     let waited = 0
     this.offs.push(g.tick(dt => {
@@ -193,7 +197,7 @@ export class Round {
   private untied = false
   private untie(): void {
     if (this.untied || this.phase !== 'invent') return
-    this.untied = true
+    this.untied = true; this.begun = this.g.clock.now
     this.h.tassel.tie(false); this.h.tassel.eager = 0.8
     void this.g.instruct(L.tipi.ownPose)
   }
@@ -265,7 +269,7 @@ export class Round {
 
   private lightsOn(): void {
     const { g, h, plan } = this
-    this.phase = 'bend'; this.litAt = g.clock.now; this.bends = this.strays = 0; this.startOver()
+    this.phase = 'bend'; this.litAt = this.begun = g.clock.now; this.bends = this.strays = 0; this.startOver()
     g.sfx('cit')
     h.statues.forEach((s, i) => {
       const { after } = plan.statues[i]
@@ -284,6 +288,7 @@ export class Round {
       const swapped = h.statues.filter(s => this.strange(s))
       if (swapped.length) g.after(t, () => { g.sfx('tok', { pitch: 1.4, vol: 0.6 }); for (const s of swapped) dust(h, s.thing(this.worn), 12, 200) })
     }
+    this.wrongBefore = this.faults().length; this.better = false
     if (this.marked) this.showMarks()
     void g.instruct(this.movedLine())
   }
@@ -307,7 +312,14 @@ export class Round {
   private get askForThing(): string { const t = L.tipi; return this.plan.kind === 'object' ? t.giveBack : this.worn === 'face' ? t.whoseMoustache : t.whoseThings }
   /** Lights-on or a tumble: everything starts anew for the guard. */
   private startOver(): void { this.acted = false; this.quiet = this.tries = this.since = this.due = 0 }
-  private tried(): void { this.acted = this.bentSinceVisit = true; this.bends++; this.tries++; this.quiet = 0 }
+  private tried(): void {
+    const left = this.faults().length
+    this.better = left < this.wrongBefore; this.wrongBefore = left
+    this.acted = this.bentSinceVisit = true; this.bends++; this.tries++; this.quiet = 0
+  }
+  /** How many parts were wrong before the last bend, and whether it put one right. */
+  private wrongBefore = 0
+  private better = false
   private set(st: Statue, part: Part, changed: boolean): void {
     if (this.phase !== 'bend' && this.phase !== 'invent') return
     this.quiet = 0
@@ -319,12 +331,15 @@ export class Round {
     this.g.after(0.35, () => this.secret(st))
   }
 
+  /** Seconds without a touch before help comes. Without a dusty outline, finding what has moved is the game: whoever still looks is left in peace until the guard has fallen once. */
+  private get patience(): number { return this.phase === 'bend' && !this.marked && !this.falls ? 9.5 : 6 }
   /** Every frame while the child bends: how long has it been quiet, and is it time for the guard? */
   private watch(dt: number): void {
-    const { h } = this
+    const { h, g } = this
+    g.hintAfter = this.patience
     if (this.move() && !h.touch.holding) {
       this.idle += dt
-      if (this.idle > 6 && !this.hinted) { this.hinted = true; this.sayHint() }
+      if (this.idle > this.patience && !this.hinted && !g.isTalking) { this.hinted = true; this.sayHint() }
     } else { this.idle = 0; this.hinted = false }
     if (this.phase !== 'bend') return
     // All that grinding wakes him: whoever never pauses gets his visit too, as soon as no finger is on the stage, right or wrong.
@@ -338,7 +353,7 @@ export class Round {
     this.quiet += dt
     const wrong = this.faults(), tried = wrong.every(f => this.touched.has(f.st.who + f.what))
     // A home pose is confirmed quickly, but hardly quicker than a wrong one is judged: aimless tapping must not win.
-    const limit = this.n ? (!wrong.length ? 1.4 : tried ? 1.8 : 3) : !wrong.length ? 1 : tried ? 2.5 : 4
+    const limit = this.n ? (!wrong.length ? 1.4 : tried ? 1.8 : this.better ? 4.6 : 3) : !wrong.length ? 1 : tried ? 2.5 : 4
     if (!tried && this.quiet > limit * 0.4) this.yawn()
     const breath = Math.max(0.25, 0.7 - this.due * 0.05)
     if (this.quiet >= limit || (this.due > 0.5 && this.quiet >= breath && !h.touch.holding)) void this.visit()
@@ -353,14 +368,18 @@ export class Round {
   }
   private sayHint(): void {
     const t = L.tipi, { g } = this
+    this.h.tassel.steady()
     if (g.isTalking) return
     if (this.phase === 'look' || (this.phase === 'invent' && this.untied)) void g.say(t.pull)
     else if (this.phase === 'invent') void g.say(t.grab)
     else if (this.phase === 'bend') void g.say(this.faults()[0]?.what === 'thing' ? this.askForThing : t.grab)
   }
   private help(): boolean {
-    if (this.phase !== 'bend' || this.busy) return false
     const { h, g } = this
+    // While something is going on by itself the last task no longer holds.
+    if (this.phase === 'dark') return true
+    if (this.phase === 'leave') { void g.showHint(); return true }
+    if (this.phase !== 'bend' || this.busy) { h.tassel.steady(); return false }
     h.showCard(h.statues.map(s => s.home), { closeUp: this.plan.kind === 'trade', spotTaken: this.loose.some(l => !l.spot) })
     void g.say(L.tipi.card)
     return true
@@ -409,7 +428,7 @@ export class Round {
     }
     this.busy = false
     // Everything right, or is he overdue? The spin was wait enough, he may come.
-    this.quiet = this.faults().length ? 0 : 1
+    this.quiet = this.faults().length ? 0 : 2
     if (this.due && !h.touch.holding) void this.visit()
   }
   /** The pose flies into a gold frame. */
@@ -568,7 +587,7 @@ export class Round {
       return this.approve()
     }
     // The first time he takes his time; after that everybody knows what is coming, and whoever never pauses has no time to lose.
-    await Promise.race([g.wait(this.falls++ || this.due ? 0.4 : 1), tapped])
+    await Promise.race([g.wait(this.falls++ || this.due ? 0.4 : 0.6), tapped])
     const kind: Gag = ({ armL: 'arm', armR: 'arm', leg: 'leg', head: 'head', thing: 'thing' } as const)[faults[0].what]
     if (!hurried) await Promise.race([guard.gag(kind, look), tapped])
     await guard.topple()
@@ -591,7 +610,7 @@ export class Round {
     const wasFirst = this.today.hung && !this.saidHung
     this.saidHung ||= this.today.hung
     void h.guard.limpToBed()
-    await this.flicker(undefined, this.falls > 1 ? 1 : 2)
+    await this.flicker(undefined, 1)
     this.phase = 'bend'; this.busy = false; this.startOver()
     if (this.tumbles >= 2) { this.marked = this.everMarked = true; this.showMarks() }
     const wrong = this.faults(), onlyThings = wrong.every(f => f.what === 'thing')
@@ -631,7 +650,7 @@ export class Round {
     const done = new Promise<void>(go => { this.gone = go })
     await g.wait(0.45)
     this.lookFor = 0
-    void g.say(L.riza.leaving, { queue: true })
+    void g.say(L.riza.leaving, { queue: true, still: () => !h.dark })
     guard.shine(null); h.setLit(false)
     for (const l of this.loose) void l.sprite.to({ scale: 0 }, { d: 0.25, ease: 'inBack' }).then(() => l.sprite.remove())
     for (const s of h.statues) { s.fixed.clear(); s.shine(); s.fig.express('smile') }
@@ -708,7 +727,7 @@ export class Round {
   private move(): Move | null {
     const { h, phase } = this, cord = h.tassel.grabPoint, pull: Move = { drag: [cord, { x: cord.x, y: cord.y + 80 }] }
     if (phase === 'dark' && h.band.beats > 4) return { tap: h.statues[0].beside(h.band.beats) }
-    if (this.busy || h.dark) return null
+    if (this.busy || h.dark || this.g.clock.now - this.begun < 0.1) return null
     if (phase === 'look') return pull
     if (phase === 'invent') {
       if (this.untied) return pull

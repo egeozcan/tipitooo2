@@ -41,9 +41,9 @@ const PORTRAIT: Places = {
   frame: i => ({ x: 154 + i * 97, y: 190 }),
   tassel: { x: 76, y: 325 }, tied: { x: 76, y: 290 },
   booth: { x: 606, y: 978 }, bed: { x: 603, y: 972 }, check: { x: 545, y: 984 }, guard: 0.55,
-  window: { x: 612, y: 372 }, card: { one: [{ x: 110, y: 884, s: 0.84 }, { x: 116, y: 938, s: 1.05 }], taken: [{ x: 612, y: 350, s: 0.8 }, { x: 612, y: 350, s: 0.8 }], two: [{ x: 258, y: 924, s: 0.86 }, { x: 258, y: 976, s: 1.3 }] },
+  window: { x: 612, y: 372 }, card: { one: [{ x: 110, y: 884, s: 0.84 }, { x: 116, y: 938, s: 1.05 }], taken: [{ x: 614, y: 292, s: 0.8 }, { x: 614, y: 292, s: 0.8 }], two: [{ x: 258, y: 924, s: 0.86 }, { x: 258, y: 976, s: 1.3 }] },
   loose: [{ x: 120, y: 916, rot: -68 }, { x: 336, y: 916, rot: 68 }],
-  leader: { x: 352, y: 756, s: 0.76 }, band: [{ x: 86, y: 694, s: 0.42 }, { x: 206, y: 438, s: 0.42 }, { x: 364, y: 326, s: 0.42 }],
+  leader: { x: 352, y: 756, s: 0.76 }, band: [{ x: 104, y: 694, s: 0.42 }, { x: 206, y: 438, s: 0.42 }, { x: 364, y: 326, s: 0.42 }],
   picture: i => ({ x: 88 + (i % 3) * 142, y: i < 3 ? 818 : 939 }), pictureH: 100, hero: { x: 350, y: 856, s: 1 }, wings: [{ x: 72, y: 904, s: 0.48 }, { x: 174, y: 792, s: 0.4 }, { x: 526, y: 792, s: 0.4 }, { x: 628, y: 904, s: 0.48 }],
 }
 export const places = (g: Game): Places => (g.portrait ? PORTRAIT : LANDSCAPE)

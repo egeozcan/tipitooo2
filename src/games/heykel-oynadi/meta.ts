@@ -19,16 +19,18 @@ function arm(sleeves: Sleeve[], side: 1 | -1, notch: number): { art: string; han
   }
   return { art: sleeves.map(sleeve).join(''), hand: c }
 }
+/** He is made of marble, and not of the newest. */
+const CRACK = '#9AA7BC'
 const ball = (x: number, y: number, c: string) => p.cutOval(x, y, 21, 21, c) + p.oval(x - 5, y - 6, 9, 8, lighten(c, 0.4))
 
 const left = arm(pasa.arm, -1, 0), right = arm(pasa.arm, 1, 1.88)
 /** Paşa in the middle of a belly dance, with a leek for a sword. He hopes that nobody is looking. */
 const icon = `<rect width="300" height="300" fill="${P.magenta}"/><path d="M0 0H70L220 300H0Z" fill="#FF6FB5" opacity=".6"/><path d="M300 0H240L100 300H300Z" fill="${P.violet}" opacity=".5"/>
   <ellipse cx="142" cy="164" rx="126" ry="132" fill="#FFC1DC" opacity=".45"/>
-  <g transform="translate(118 412) scale(.75)"><g transform="rotate(9 0 -190) translate(12 0)">${pasa.torso(p)}${left.art}${right.art}${ball(-SHOULDER.x, SHOULDER.y, pasa.joint)}${ball(SHOULDER.x, SHOULDER.y, pasa.joint)}
+  <g transform="translate(182 412) scale(-.75 .75)"><g transform="rotate(9 0 -190) translate(12 0)">${pasa.torso(p)}${p.line('M58 -150l-14 16 10 12 -16 20M-60 -128l12 12 -8 14', CRACK, 4)}${left.art}${right.art}${ball(-SHOULDER.x, SHOULDER.y, pasa.joint)}${ball(SHOULDER.x, SHOULDER.y, pasa.joint)}
   <g transform="translate(${left.hand.x} ${left.hand.y}) scale(-1 1)">${pasa.fist(p)}</g>
   <g transform="translate(${right.hand.x} ${right.hand.y}) rotate(-6) scale(.94)">${itemArt(p, 'leek')}${pasa.fist(p)}</g>
-  <g transform="translate(${NECK.x} ${NECK.y}) rotate(-19) scale(1.12)">${pasa.head(p)}${pasa.hat(p)}<g transform="translate(0 -56) scale(1.3)">${eyeballs([1, 0.1], '#FFFFFF', '#A9B1C0')}</g>
+  <g transform="translate(${NECK.x} ${NECK.y}) rotate(-19) scale(1.12)">${pasa.head(p)}${pasa.hat(p)}${p.line('M-78 -150l14 12 -6 14 12 10', CRACK, 4)}<g transform="translate(0 -56) scale(1.3)">${eyeballs([1, 0.1], '#FFFFFF', '#A9B1C0')}</g>
   <g transform="translate(0 -22) scale(1.1)">${faceItemArt(p, 'moustache', 12)}</g></g></g></g>`
 
 /** A marble bust of the baby, with somebody else's moustache. */

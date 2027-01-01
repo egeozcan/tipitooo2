@@ -17,6 +17,8 @@ export class Tassel {
   private rot = 6; private spin = 0
   private pull = 0; private speed = 0; private wanted = 0
   private held = false
+  /** Seconds it still hangs almost still. */
+  private calm = 0
 
   constructor(private g: Game) {
     this.sprite = g.add('', { inert: true })
@@ -40,7 +42,15 @@ export class Tassel {
     if (!on) { this.spin = 120; this.g.sfx('boing', { pitch: 1.2 }); this.g.sfx('zil'); const p = this.place; this.g.burst(p.x, p.y, { n: 10, shape: 'star', power: 260, colors: ['#FFC84A', '#D93A4A'] }) }
   }
   jingle(): void { this.spin += this.spin > 0 ? -190 : 190; this.g.sfx('zil', { pitch: 0.95 + this.g.rnd.next() * 0.2 }) }
-  nudge(): void { this.spin += 150 }
+  /** A swing towards the statue, where there is always room. */
+  nudge(): void { this.calm = 0; this.spin -= 150 }
+  /** The ghost hand is coming to take it: wait for it. */
+  steady(): void { this.calm = 4 }
+  /** How far it may swing either way, in degrees. However wildly it is hit, it stays within reach, and on the left within the picture. */
+  private get most(): { left: number; right: number } {
+    const right = this.g.portrait ? 15 : 22, room = (this.place.x - this.g.view.x - 30) / (this.length + 14)
+    return { left: Math.min(right, (Math.asin(Math.min(1, room)) * 180) / Math.PI), right }
+  }
 
   hit(p: Pt): boolean { const q = this.place; return Math.abs(p.x - q.x) < 68 && Math.abs(p.y - q.y) < 105 }
   /** `works`: a pull switches; otherwise it is only a bell. */
@@ -55,7 +65,7 @@ export class Tassel {
     this.g.sfx('grab', { pitch: 1.2 })
     return {
       busy: true,
-      move: q => { if (done) return; this.wanted = Math.max(-10, Math.min(REACH, q.y - p.y)); this.rot += (Math.max(-14, Math.min(14, (p.x - q.x) * 0.09)) - this.rot) * 0.3; if (q.y - p.y > 40) { this.held = false; this.wanted = 0; this.pull = 52; fire() } },
+      move: q => { if (done) return; this.wanted = Math.max(-10, Math.min(REACH, q.y - p.y)); this.rot += (Math.max(-14, Math.min(14, this.most.left, (p.x - q.x) * 0.09)) - this.rot) * 0.3; if (q.y - p.y > 40) { this.held = false; this.wanted = 0; this.pull = 52; fire() } },
       up: tap => { this.held = false; this.wanted = 0; if (tap && !done) { this.speed = 620; fire() } },
     }
   }
@@ -65,12 +75,11 @@ export class Tassel {
     this.speed += ((target - this.pull) * 420 - this.speed * 15) * dt
     this.pull += this.speed * dt
     if (!this.held) {
-      const calling = this.eager ? Math.sin(now * 3.4) * 70 * this.eager : Math.sin(now * 1.5) * 8
-      this.spin += (-this.rot * 26 - this.spin * 1.6 + calling) * dt
+      const calling = this.eager ? Math.sin(now * 3.4) * 70 * this.eager : Math.sin(now * 1.5) * 8, { left, right } = this.most, still = this.calm > 0
+      this.calm -= dt
+      this.spin += (-this.rot * 26 - this.spin * (still ? 9 : 1.6) + (still ? 0 : calling)) * dt
       this.rot += this.spin * dt
-      // However wildly it is hit, it stays within reach.
-      const most = this.g.portrait ? 15 : 22
-      if (Math.abs(this.rot) > most) { this.rot = Math.sign(this.rot) * most; this.spin *= -0.25 }
+      if (this.rot > left || this.rot < -right) { this.rot = this.rot > 0 ? left : -right; this.spin *= -0.25 }
     }
     this.sprite.rot = this.rot
     this.cord.y = this.length + this.pull

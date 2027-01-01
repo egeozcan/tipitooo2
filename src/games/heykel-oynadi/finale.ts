@@ -41,6 +41,8 @@ export class Finale {
   private pressed = 0
   private since = 0
   private idle = 0
+  /** When the free dance began. The ghost hand counts from here, not from the solo that is only watched. */
+  private freeAt = -1
   private bends = 0
   /** Beats until the loop goes on after a touch. */
   private pause = 0
@@ -73,9 +75,16 @@ export class Finale {
     h.tassel.eager = 1
     g.nextMove(() => this.move())
     g.onHelp(() => this.help())
-    void g.instruct(L.tipi.finale, { queue: true })
+    void g.instruct(L.tipi.finale, { queue: true, still: () => this.phase === 'cord' })
+    let asked = false
+    const waiting = g.tick(dt => {
+      this.idle = h.touch.holding ? 0 : this.idle + dt
+      if (this.idle < 6) asked = false
+      else if (!asked && !g.isTalking) { asked = true; h.tassel.steady(); void g.say(L.tipi.pull) }
+    })
     const cord = new Promise<void>(go => { this.pulled = go }), sunrise = new Promise<void>(go => { this.risen = go })
     await cord
+    waiting()
     await this.takeTheFloor()
     this.phase = 'press'; this.since = 0
     // From here on the child may leave whenever it likes: the sticker is earned.
@@ -239,12 +248,12 @@ export class Finale {
   private skipToFree(): void { if (this.phase === 'press' || this.phase === 'solo') this.free() }
   private free(): void {
     const { g, h } = this
-    this.phase = 'free'; this.step = 'gobek'; this.idle = 0; this.count = 0
+    this.phase = 'free'; this.step = 'gobek'; this.idle = 0; this.count = 0; this.freeAt = g.clock.now
     this.spots()
     h.guard.join()
     h.gripShutter = p => this.gripShutter(p)
     void g.instruct(L.tipi.yourDance)
-    g.after(5, () => { if (this.phase === 'free' && !this.bends) void g.instruct(L.tipi.copyMe, { queue: true }) })
+    g.after(5, () => { if (this.phase === 'free' && !this.bends) void g.instruct(L.tipi.copyMe, { queue: true, still: () => !this.opened }) })
   }
   private bent(st: Statue): void {
     const { g, today } = this
@@ -298,7 +307,10 @@ export class Finale {
   }
   private help(): boolean {
     const { g } = this
-    if (this.phase !== 'free') return false
+    if (this.phase === 'cord') { this.h.tassel.steady(); return false }
+    if (this.phase === 'press') { void g.say(L.tipi.press); void g.showHint(); return true }
+    if (this.phase === 'morning') { void g.say(L.tipi.morning); return true }
+    if (this.phase !== 'free') return true
     this.showShutter = !this.showShutter && this.bends > 0
     void g.say(this.showShutter ? L.tipi.shutter : L.tipi.copyMe); void g.showHint()
     g.after(4, () => { this.showShutter = false })
@@ -418,7 +430,7 @@ export class Finale {
     if (phase === 'cord') return { drag: [cord, { x: cord.x, y: cord.y + 80 }] }
     if (phase === 'press') return this.pressed < 3 ? { tap: this.cards[(this.pressed * 2) % this.cards.length] } : null
     if (phase === 'solo') return { tap: leader.beside(h.band.beats) }
-    if (phase !== 'free' || h.touch.holding) return null
+    if (phase !== 'free' || h.touch.holding || this.g.clock.now - this.freeAt < 0.1) return null
     if (this.showShutter || this.bends >= 3 || this.idle > 20) { const q = places(this.g).window; return { drag: [{ x: q.x + 10, y: q.y - 4 }, { x: q.x - 105, y: q.y - 4 }] } }
     const part = (['armL', 'leg', 'armR'] as Part[])[this.bends % 3], n = leader.notch[part]
     return bendMove(leader, part, (n === 2 ? 1 : n + 1) as Notch)

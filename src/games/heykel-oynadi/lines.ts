@@ -21,6 +21,7 @@ export const L = {
     rememberedThree: 'Vay, üçünü de hatırladın!',
     bothBack: 'Oh, ikisi de kendine geldi!',
     finale: 'Bekçi uyudu. Çek ipi, oynasınlar!',
+    press: 'Bir resme bas, hepsi öyle dursun!',
     yourDance: 'Bu dansı baştan sona sen uydurdun!',
     copyMe: 'Birini oynat, hepsi aynısını yapsın!',
     shutter: 'Sabah olsun dersen, aç pencereyi!',
