@@ -215,12 +215,12 @@ export class Stop implements Scene {
     else if (this.landed) for (const a of this.actors) a.hop()
   }
   drawn(): void {
+    if (this.knocking && this.r.drawnOnFace) { this.knocking = false; this.settle(SETTLE) }
     this.measure?.()
     this.measure = this.r.g.after(1, () => {
       this.measure = null
       if (!this.landed || this.r.fingers.drawing) return
-      if (this.knocking) { if (!this.r.drawnOnFace) return; this.knocking = false; this.settle(1.6) }
-      if (!this.hopping) this.greet(false)
+      if (!this.knocking && !this.hopping) this.greet(false)
     })
   }
   touched(_: Pt, q: Pt | null): void {

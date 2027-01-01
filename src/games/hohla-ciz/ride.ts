@@ -48,7 +48,7 @@ export class Ride {
   /** Someone has worn a line that was drawn on their face; nobody has to knock any more. */
   drawnOnFace = false
   /** The next guests' shadows in the fog, from the third ride on. */
-  shadow: { guests: Guest[]; place: Place; t: number } | null = null
+  shadow: { guests: Guest[]; place: Place; t: number; fade: number } | null = null
   strokes = 0
   private touchedAt = -9
   private lastPoint: Pt = { x: GW / 2, y: GH / 2 }
@@ -131,12 +131,13 @@ export class Ride {
     }
     if (next.length && this.rides >= 2) g.after(w ? 2.4 : 2.2, () => {
       if (this.window !== w || this.scene) return
-      this.shadow = { guests: next.map(k => new Guest(k, g)), place: { x: g.rnd.float(260, 460), y: g.rnd.float(230, 330), rot: 0, scale: 1, gap: MIDDLE_GAP }, t: 0 }
-      speech.say(next.length > 1 ? L.tipi.four : L.tipi.shadow, { ride: true })
+      this.shadow = { guests: next.map(k => new Guest(k, g)), place: { x: g.rnd.float(260, 460), y: g.rnd.float(230, 330), rot: 0, scale: 1, gap: MIDDLE_GAP }, t: 0, fade: 1 }
+      g.after(w ? 0.3 : 1.2, () => { if (!this.scene) speech.say(next.length > 1 ? L.tipi.four : L.tipi.shadow, { ride: true }) })
     })
     const mittenFrom = this.rides < 2 ? 2 : 0
     if (w === mittenFrom) g.after(1.9, () => {
-      bus.offerMitten(); speech.say(L.anneanne.mitten, { ride: true })
+      bus.offerMitten()
+      if (this.rides < 2) speech.say(L.anneanne.mitten, { ride: true })
       g.after(5.5, () => { if (bus.mittenAt === 'offered') bus.hangMitten() })
     })
     await new Promise<void>(done => { this.onRing = done })
@@ -381,8 +382,10 @@ export class Ride {
   /** Shadows take turns, two seconds each, and wait while somebody aims. */
   private turnShadows(dt: number): void {
     const s = this.shadow
-    if (!s || (s.guests.length > 1 && this.fingers.drawing)) return
-    s.t += dt
+    if (!s) return
+    // The real head takes over.
+    if (this.scene) s.fade = Math.max(0, s.fade - dt * 3)
+    else if (s.guests.length < 2 || !this.fingers.drawing) s.t += dt
   }
   /** Where a guest of this kind puts itself on the spot its shadow has shown. */
   placeAt(kind: Kind, p: Place): Place { return { ...p, rot: kind === 'upside' ? 180 : 0, scale: ({ giant: 1.9, mouse: 0.52, twins: 0.62 } as Partial<Record<Kind, number>>)[kind] ?? 1 } }
@@ -390,11 +393,11 @@ export class Ride {
   private paint(now: number): void {
     const c = this.paper.c, { glass, out, shadow } = this
     glass.misty = this.guests.length || shadow ? f => {
-      if (shadow && !this.guests.length) {
+      if (shadow && shadow.fade > 0) {
         const n = shadow.guests.length, i = Math.floor(shadow.t / 2) % n, k = shadow.t % 2, q = shadow.guests[i]
         q.stand(this.placeAt(q.kind, shadow.place))
         const hop = q.kind === 'short' ? 330 * (1 - Math.max(0, Math.sin(shadow.t * 2.6))) : 0
-        for (const h of q.heads) { h.oy = hop; h.paintShadow(f, n > 1 ? Math.min(1, k * 5, (2 - k) * 5) : Math.min(1, shadow.t * 2)) }
+        for (const h of q.heads) { h.oy = hop; h.paintShadow(f, shadow.fade * (n > 1 ? Math.min(1, k * 5, (2 - k) * 5) : Math.min(1, shadow.t * 2))) }
       }
       for (const q of this.guests) for (const h of q.heads) h.paintMisty(f)
     } : null

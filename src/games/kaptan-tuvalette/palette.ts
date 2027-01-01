@@ -1,5 +1,3 @@
-import { C } from '../../kit'
-
 /** Yellow is a way that is open, grey one that is shut; paper is the only pure white on board. */
 export const P = {
   ferry: '#FBFAF5', ferryShade: '#DCE3E8', keel: '#D8452F', sea: '#16305C', sky: '#BFE3F0', teak: '#A9683F',
@@ -20,5 +18,3 @@ export const oval = (x: number, y: number, rx: number, ry: number, c: string, mo
 /** The same picture as one flat colour: shadows in the window, empty frames. */
 export const silhouette = (art: string, c: string): string =>
   art.replace(/<(path|circle|ellipse|rect)[^>]*opacity="0?\.\d+"[^>]*\/>/g, '').replace(/(fill|stroke)="#[0-9a-fA-F]{3,6}"/g, `$1="${c}"`)
-
-export const INK = C.ink

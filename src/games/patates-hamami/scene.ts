@@ -101,7 +101,7 @@ export class Scene {
     this.bands[0].art.setAttribute('transform', `translate(0 ${l.foamBack})`)
     this.bands[1].draw(`<g transform="translate(0 ${l.foamFront + 18})">${foamBand(-FAR, 1700, 50, 900, P.foam2, P.foam, 5)}</g><g transform="translate(20 ${l.foamFront + 84})">${foamBand(-FAR - 60, 1700, 56, 900, P.foam2, P.foam, 11)}</g>`)
     this.floats.forEach((f, i) => f.at([l.bowl, l.soap][i].x, [l.bowl, l.soap][i].y))
-    this.bands[2].draw(`<g transform="translate(0 ${l.bowl.y + 34})">${foamBand(-FAR, 1700, 60, 900, P.foam2, P.foam, 3)}</g><g transform="translate(-40 ${l.bowl.y + 118})">${foamBand(-FAR, 1700, 66, 900, P.foam2, P.foam, 6)}</g>`)
+    this.bands[2].draw(`<g transform="translate(0 ${l.bowl.y + 50})">${foamBand(-FAR, 1700, 60, 900, P.foam2, P.foam, 3)}</g><g transform="translate(-40 ${l.bowl.y + 134})">${foamBand(-FAR, 1700, 66, 900, P.foam2, P.foam, 6)}</g>`)
     this.light()
   }
   /** Draw lids, beam and star of light from `open`. */
@@ -123,7 +123,7 @@ export class Scene {
   }
   /** Somebody tapped a window: it rings and the lid jumps. */
   nudge(i: number): void { void this.windows[i].wobble(16); void this.lids[i].hop(8, 0.25); const w = layoutOf(this.g).windows[i]; this.g.fx.ring(w.x, w.y, 62, P.light, 0.5) }
-  /** Steam rolls across the screen; `swap` runs while nothing can be seen. */
+  /** Steam rolls across the screen; `swap` runs while nothing can be seen. Resolves as soon as it starts to clear. */
   async steam(swap: () => void): Promise<void> {
     const { g } = this, v = g.view, r = 150, cols = Math.ceil(v.w / 150) + 3, rows = Math.ceil(v.h / 170) + 1
     let art = ''
@@ -133,8 +133,7 @@ export class Scene {
     await s.to({ x: v.x - 140 }, { d: 0.42, ease: 'out' })
     swap()
     await g.wait(0.1)
-    await s.to({ x: v.x + v.w + 160 }, { d: 0.42, ease: 'in' })
-    s.remove()
+    void s.to({ x: v.x + v.w + 160 }, { d: 0.42, ease: 'in' }).then(() => s.remove())
   }
 }
 /** The marble between the trapdoors. */

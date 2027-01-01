@@ -1,4 +1,4 @@
-import { C, cut, darken, type Game, lighten } from '../../kit'
+import { C, cut, darken, type Game, lighten, mix } from '../../kit'
 import { strapAt, wallWindow, windowRect } from './layout'
 import { H, ID, P, url } from './palette'
 
@@ -9,7 +9,7 @@ const WOOD = '#6F4A50', STONE = '#9A8F9E', ROOM = '#4A3340'
 
 export const streetDefs = (): string =>
   `<pattern id="${ID}-tiles" width="120" height="56" patternUnits="userSpaceOnUse"><rect width="120" height="56" fill="${STONE}"/><path d="M0 1.500H120M0 29.500H120M20 0V28M80 28V56M140 0V28" stroke="${darken(STONE, 0.14)}" stroke-width="3"/></pattern>` +
-  `<pattern id="${ID}-lattice" width="52" height="60" patternUnits="userSpaceOnUse"><path d="M0 0L26 30L52 0M0 60L26 30L52 60" fill="none" stroke="#7E7886" stroke-width="7"/><path d="M0 -2L26 28L52 -2M0 58L26 28L52 58" fill="none" stroke="#B3ADBA" stroke-width="3"/><circle cx="26" cy="30" r="6" fill="#8E8896"/><circle cx="0" cy="0" r="6" fill="#8E8896"/><circle cx="52" cy="0" r="6" fill="#8E8896"/><circle cx="0" cy="60" r="6" fill="#8E8896"/><circle cx="52" cy="60" r="6" fill="#8E8896"/></pattern>`
+  `<pattern id="${ID}-lattice" width="52" height="60" patternUnits="userSpaceOnUse"><path d="M0 0L26 30L52 0M0 60L26 30L52 60" fill="none" stroke="#7E7886" stroke-width="5"/><path d="M0 -2L26 28L52 -2M0 58L26 28L52 58" fill="none" stroke="#B3ADBA" stroke-width="2"/><circle cx="26" cy="30" r="5" fill="#8E8896"/><circle cx="0" cy="0" r="5" fill="#8E8896"/><circle cx="52" cy="0" r="5" fill="#8E8896"/><circle cx="0" cy="60" r="5" fill="#8E8896"/><circle cx="52" cy="60" r="5" fill="#8E8896"/></pattern>`
 
 /** Where the sets stand in the window: the foot of the wall. */
 export const sill = (g: Game): number => { const p = wallWindow(g); return p.y + p.s * H }
@@ -33,17 +33,18 @@ export function street(g: Game): string {
   // Pavement and kerb.
   return s + rect(X, py, 2400, 1000, url('tiles')) + rect(X, py, 2400, 9, lighten(STONE, 0.25)) + rect(X, py + 9, 2400, 12, C.ink).replace('/>', ' opacity=".14"/>')
 }
-/** Striped awning with a scalloped edge, in front of everything that is in the window. */
-export function awning(g: Game): string {
+/** Striped awning with a scalloped edge, in front of everything that is in the window. `dark` 0…1: dusk falls on it, too. */
+export function awning(g: Game, dark: number): string {
+  const shade = (c: string) => mix(c, '#1B1B4B', dark * 0.5)
   const w = windowRect(g), x0 = w.x - (g.portrait ? 60 : 30), x1 = w.x + w.w + (g.portrait ? 60 : 30), n = g.portrait ? 11 : 13, k = (x1 - x0) / n, top = w.y - 92, low = w.y - 4
   let s = ''
   for (let i = 0; i < n; i++) {
-    const x = x0 + i * k, c = i % 2 ? '#D9C3A4' : '#A4483F'
+    const x = x0 + i * k, c = shade(i % 2 ? '#D9C3A4' : '#A4483F')
     s += `<path d="M${x} ${top}H${x + k + 0.5}V${low}Q${x + k / 2} ${low + 34} ${x} ${low}Z" fill="${c}"/>`
   }
-  return `<path d="M${x0} ${low - 4}H${x1}V${low + 26}H${x0}Z" fill="${C.ink}" opacity=".16"/>${s}` + rect(x0 - 8, top - 12, x1 - x0 + 16, 20, '#C9B08E', 10) +
-    // The sign is an old set. There is only room for it above the awning when the tablet stands upright.
-    (!g.portrait ? '' : at((x0 + x1) / 2, top - 6, ln('M-10 -20L-30 -52M10 -20L26 -48', '#8E8890', 6) + cut.rect(-46, -28, 92, 60, 14, P.walnut) + rect(-34, -18, 52, 40, '#2F8F88', 10) + `<circle cx="32" cy="-6" r="6" fill="${P.brass}"/><circle cx="32" cy="12" r="6" fill="${P.brass}"/>`))
+  return `<path d="M${x0} ${low - 4}H${x1}V${low + 26}H${x0}Z" fill="${C.ink}" opacity=".16"/>${s}` + rect(x0 - 8, top - 12, x1 - x0 + 16, 20, shade('#C9B08E'), 10) +
+    // The sign is an old set. Only a phone held upright has room for it above the awning.
+    (g.view.y > -60 || !g.portrait ? '' : at((x0 + x1) / 2, top - 6, ln('M-10 -20L-30 -52M10 -20L26 -48', '#8E8890', 6) + cut.rect(-46, -28, 92, 60, 14, shade(P.walnut)) + rect(-34, -18, 52, 40, '#2F8F88', 10) + `<circle cx="32" cy="-6" r="6" fill="${P.brass}"/><circle cx="32" cy="12" r="6" fill="${P.brass}"/>`))
 }
 /** The shutter, `t` of the way down: lattice, so that the screens go on shining behind it. */
 export function shutter(g: Game, t: number): string {

@@ -75,7 +75,7 @@ async function countCushions(h: House): Promise<void> {
   while (counted.size < total) {
     const i = waitingLine.shift()
     if (i === undefined) {
-      if (!asked && h.still > 3 && !voice.talking) { asked = true; voice.line(L.tipi.count) }
+      if (!asked && h.still > 3 && !voice.talking && !h.reading) { asked = true; voice.line(L.tipi.count) }
       if (g.clock.now > nudge) { nudge = g.clock.now + 1.6; const b = blank(); if (b.length) void sofa.unit(g.rnd.pick(b)).wobble(1.6) }
       await g.wait(0.04)
       continue
@@ -138,7 +138,7 @@ async function family(h: House): Promise<void> {
   let slams = 0
   // Two of them show what can be done now, unless the child has already gone on.
   g.after(1.4, () => {
-    if (slams) return
+    if (slams || h.reading) return
     voice.line(L.tipi.faces)
     h.seated.slice(0, 2).forEach((p, i) => g.after(0.3 + i * 0.5, () => { if (!slams) pullFace(h, p) }))
   })
@@ -239,7 +239,7 @@ async function alone(h: House, slams: number): Promise<boolean> {
   /** Dede's turn: from the third slam on, when asked for help twice, or once after a long quiet. */
   const isDue = () => slams >= 3 || tipi >= 2 || (!shown && h.still > 15)
   const drag = g.drag(cloth, {
-    targets: () => [{ ...h.dedeMid, r: 220 }], lift: 1, home: rest(),
+    targets: () => [{ x: h.dedeCap.x, y: h.dedeCap.y, r: 220 }], lift: 1, home: rest(),
     onGrab: () => { busy = true; h.touched(); cloth.stop(); cloth.sx = 1.15; cloth.sy = 1.15; void cloth.wobble(10) },
     onMove: (_p, near) => { h.touched(); if (near) h.dede.peek(false) },
     onEnd: () => { h.touched(); if (cloth.sy === 1.15 && !cloth.held) void cloth.to({ sx: 1, sy: 0.42 }, { d: 0.3 }).then(() => { busy = false }) },
@@ -249,7 +249,9 @@ async function alone(h: House, slams: number): Promise<boolean> {
   const follow = g.tick(() => { drag.home = rest(); if (!busy && !asleep) lie() })
 
   // Ding! They are back.
-  const back = g.after(1.5, () => {
+  const back = g.after(1.5, async () => {
+    while (h.reading) await g.wait(0.1)
+    if (open || asleep) return
     room.ring(); h.dede.peek(true); room.pressAll(false, 0.07); room.glint(true)
     if (slams === 1) voice.line(L.tipi.again, { queue: true })
     g.after(1.6, () => h.dede.peek(false))
@@ -269,7 +271,7 @@ async function alone(h: House, slams: number): Promise<boolean> {
       if (k) { h.outside[i] = k; room.replace(i, k); g.sfx('pop', { pitch: 1.2 }) }
     }),
     rested: () => room.glint(true),
-    next: (): Step | null => (open || asleep || h.dede.where !== 'sofa' ? null : isDue() ? { move: { drag: [cloth, h.dedeMid] }, say: L.tipi.doily } : h.tapOn('handle', L.tipi.again)),
+    next: (): Step | null => (open || asleep || h.dede.where !== 'sofa' ? null : isDue() ? { move: { drag: [cloth, { x: h.dedeCap.x, y: h.dedeCap.y }] }, say: L.tipi.doily } : h.tapOn('handle', L.tipi.again)),
     hintAfter: () => (slams >= 3 ? 7 : 8),
     hinted: () => { if (isDue()) { shown = true; voice.line(L.tipi.doily) } },
     tipi: () => { tipi++ },
@@ -312,10 +314,12 @@ function stranger(h: House, room: number, same = false): Kind | null {
 
 /** The doily settles on Dede's head, the light goes down, the family whispers. */
 async function sleep(h: House, cloth: Sprite): Promise<void> {
-  const { g, room, voice } = h, at = () => ({ x: h.dede.sp.x - 13 * h.dede.sp.sx, y: h.dede.sp.y - 74 * h.dede.sp.sx })
+  const { g, room, voice } = h
   h.scene = { next: () => null, min: () => h.sofa.n, max: () => h.sofa.n }
   h.dede.peek(false)
-  void cloth.to({ ...at(), sx: 0.86, sy: 0.42, rot: -14 }, { d: 0.35, ease: 'back' })
+  // As wide as on the sticker: the cap disappears under it.
+  const { x, y, k } = h.dedeCap
+  void cloth.to({ x, y, sx: k * 0.95, sy: k * 0.48, rot: -14 }, { d: 0.35, ease: 'back' })
   g.sfx('swish')
   await g.wait(0.4)
   void h.dede.sp.squash(0.12)
@@ -323,6 +327,6 @@ async function sleep(h: House, cloth: Sprite): Promise<void> {
   g.music(null)
   voice.line(L.aile.hush)
   room.pressAll(false, 0.06)
-  g.onLayout(() => cloth.at(at().x, at().y))
+  g.onLayout(() => cloth.at(h.dedeCap.x, h.dedeCap.y))
   await g.wait(2.4)
 }

@@ -2,7 +2,7 @@ import { el, mix, setMarkup, type Game, type Move, type Pt, type Sprite } from '
 import { SPAN, WAGON_W, boat, bridgePlan, carriage, engine, farAway, lastWagon, river, shimmer, viaduct, type BridgePlan } from './bridge-art'
 import { windowFrame } from './geometry'
 import { dressed, type Mark } from './guests'
-import { ALL, NAVY, lightOf, type Mask } from './light'
+import { ALL, NAVY, glowOf, lightOf, type Mask } from './light'
 import { L } from './lines'
 import type { Tune } from './music'
 import { doll, type Who } from './passengers'
@@ -18,6 +18,8 @@ interface RoofGuest { m: Mask; marks: Set<Mark>; sprite: Sprite; slot: number }
 interface Giant { sprite: Sprite; slot: number; light: Mask; guest: RoofGuest | null; until: number; scale: number; down: boolean }
 interface Touch { start: Pt; at: number; mode: 'wait' | 'done' | 'leaving'; onLast: boolean; dx: number }
 const LEAVE = 450
+/** Three tuba players on top of each other. They stay small when their giant grows. */
+const TOWER = 224
 
 /** The finale: the whole train on a high bridge by moonlight, glowing as the child has left it. */
 export class Bridge {
@@ -31,7 +33,9 @@ export class Bridge {
   private touch: Touch | null = null
   private scroll = 0; private speed = 1; private sag = [0, 0, 0, 0]; private bow = { at: 1.5, v: 0 }
   private shuffled = 0; private grown = 0; private flagUp = false; private flag = { up: 0 }
-  private idle = 0; private ready = false; private leaving = false; private lastWords = 0
+  private idle = 0; private ready = false; private leaving = false
+  /** Hints given since the last touch. */
+  private hints = 0; private showTap = false
   private smoke: { e: Element; t: number }[] = []
   private shake = { v: 0 }
   private done!: () => void
@@ -102,7 +106,7 @@ export class Bridge {
   }
   private ensureLit(): void { for (let i = 0; i < 4; i++) this.switchOn(i) }
   private sing(): void {
-    this.tune.lights = this.giant ? [this.giant.light] : this.left.flatMap((l, i) => (this.lit[i] ? [this.lightOf(i)] : []))
+    this.tune.lights = this.giant ? [this.giant.light] : this.left.flatMap((_, i) => (this.lit[i] ? [this.lightOf(i)] : []))
   }
   /** The light a window is known by from afar: its guest's. */
   private lightOf(i: number): Mask { return this.left[i].climber }
@@ -112,7 +116,7 @@ export class Bridge {
   private paint(i: number): void {
     const l = this.left[i], flood = this.giant?.down ? this.giant.light : null, giantHere = this.giant?.slot === i && !this.giant.guest
     this.windows[i].draw(this.lit[i] ? stillWindow({ plan: l.plan, stops: l.stops, out: giantHere ? 'passenger' : l.climber || null, flood }) : darkWindow())
-    this.glow.children[i]?.setAttribute('fill', this.lit[i] ? lightOf(flood ?? this.lightOf(i)) : '#18225E')
+    this.glow.children[i]?.setAttribute('fill', this.lit[i] ? glowOf(flood ?? this.lightOf(i)) : '#18225E')
   }
   /** Standing place and size of the guest at a window. */
   private roof(i: number): { x: number; y: number; k: number } { const { p } = this; return { x: p.xs[i], y: p.roof + 2 + this.sag[i], k: p.guest } }
@@ -153,6 +157,7 @@ export class Bridge {
       const r = this.guests[i]
       if (r && r !== this.giant?.guest && !g.clock.isTweening(r.sprite)) r.sprite.y = this.roof(i).y - jog
     }
+    for (const r of this.guests) if (r?.marks.has('stack')) r.sprite.$('.tower')?.setAttribute('transform', `scale(${Math.min(1, p.guest / Math.max(0.05, r.sprite.sx)).toFixed(3)} ${Math.min(1, p.guest / Math.max(0.05, r.sprite.sy)).toFixed(3)})`)
     if (this.giant?.down && !g.clock.isTweening(this.giant.sprite)) this.giant.sprite.y = p.roof + 2 + this.sag[this.giant.slot]
     ;[...this.glow.children].forEach((c, i) => [...c.children].forEach((b, k) => b.setAttribute('transform', `translate(${(Math.sin(now * 1.7 + k * 0.9 + i) * (5 + k * 1.2)).toFixed(1)} 0)`)))
     for (const s of this.smoke) {
@@ -179,7 +184,7 @@ export class Bridge {
     g.sfx('creak', { pitch: 1.2 }); g.sfx('drumroll', { vol: 0.5 })
     if (!old.some(Boolean)) {
       // Nobody on the roof to slide: then the passengers dance.
-      for (const [n, i] of order.entries()) g.after(n * 0.12, () => { void this.windows[i].hop(90, 0.4); g.sfx('boing', { pitch: 0.9 + n * 0.15, vol: 0.6 }) })
+      for (const [n, i] of order.entries()) g.after(n * 0.12, () => { void this.cars[i].hop(34, 0.4); g.sfx('boing', { pitch: 0.9 + n * 0.15, vol: 0.6 }) })
     }
     for (const [n, i] of order.entries()) {
       const r = this.guests[i]
@@ -212,8 +217,8 @@ export class Bridge {
   private giantSize(r: RoofGuest | null): number {
     const { g, p } = this, room = p.roof - Math.max(g.view.y, -40) - 24
     if (!r) return Math.min(g.pos(0.92, 1.3), room / 330)
-    const flat = r.marks.has('flat'), high = 156 * (flat ? 0.5 : 1) + (r.marks.has('stack') ? 224 : 0)
-    return Math.min(flat ? 1.8 : g.pos(1.6, 2.1), room / high)
+    const flat = r.marks.has('flat'), high = 160 * (flat ? 0.5 : 1)
+    return Math.min(flat ? 1.8 : g.pos(1.6, 2.1), (room - (r.marks.has('stack') ? TOWER * p.guest : 0)) / high)
   }
   private giantX(q: Giant): number { const half = (!q.guest ? 120 : q.guest.marks.has('flat') ? 140 : 105) * q.scale; return Math.min(this.g.W - half, Math.max(half, this.p.xs[q.slot])) }
 
@@ -248,7 +253,7 @@ export class Bridge {
   /** The secret giant: a passenger nobody has visited. */
   private stillIroning(q: Giant): void {
     const arm = q.sprite.$('.armL')
-    this.g.tick((_, now) => { if (this.giant === q) arm?.setAttribute('transform', `rotate(${(30 + Math.sin(now * 5) * 26).toFixed(1)} -42 -180)`) })
+    const off = this.g.tick((_, now) => { if (this.giant === q) arm?.setAttribute('transform', `rotate(${(30 + Math.sin(now * 5) * 26).toFixed(1)} -42 -180)`); else off() })
   }
   private impact(f: number): void {
     const { g, giant: q } = this
@@ -287,10 +292,10 @@ export class Bridge {
   private column(q: Pt): number { const { p } = this, half = WAGON_W(p) / 2 + 3, i = p.xs.findIndex(x => Math.abs(q.x - x) <= half); return q.y > p.roof - 150 * p.guest - 40 && q.y < p.deck + 12 ? i : -1 }
   private onLast(q: Pt): boolean { const { p } = this, half = 66 * p.s; return Math.abs(q.x - p.last) < half && q.y > p.deck - 190 * p.s && q.y < p.deck + 24 }
   private onLoco(q: Pt): boolean { const { p } = this; return Math.abs(q.x - p.loco) < 90 * p.s && q.y > p.deck - 190 * p.s && q.y < p.deck + 24 }
-  private onGiant(q: Pt): boolean { const z = this.giant; return !!z?.down && Math.abs(q.x - z.sprite.x) < (z.guest ? 90 : 95) * z.scale && q.y < this.p.roof && q.y > this.p.roof - (z.guest ? 165 + (z.guest.marks.has('stack') ? 210 : 0) : 330) * z.scale }
+  private onGiant(q: Pt): boolean { const z = this.giant; return !!z?.down && Math.abs(q.x - z.sprite.x) < (z.guest ? 90 : 95) * z.scale && q.y < this.p.roof && q.y > this.p.roof - (z.guest ? 165 : 330) * z.scale - (z.guest?.marks.has('stack') ? TOWER * this.p.guest : 0) }
 
   private down(q: Pt): void {
-    this.idle = 0
+    this.idle = this.hints = 0
     if (!this.ready || this.leaving) return
     const { g } = this
     this.touch = { start: q, at: g.clock.now, mode: 'wait', onLast: this.onLast(q), dx: 0 }
@@ -361,7 +366,7 @@ export class Bridge {
     g.burst(c.x + 40 * this.p.s, c.y - 150 * this.p.s, { n: 10, colors: ['#C9D0F2', '#ffffff'], shape: 'dot', power: 260, gravity: -160, size: 30, angle: -90, spread: 60 })
     g.after(0.12, () => {
       for (const r of this.guests) if (r && r !== this.giant?.guest) void r.sprite.hop(44 + g.rnd.int(0, 20))
-      this.windows.forEach((w, i) => g.after(i * 0.05, () => void w.hop(60, 0.35)))
+      this.cars.forEach((c, i) => g.after(i * 0.05, () => void c.hop(22, 0.35)))
       void this.lady.hop(50)
     })
   }
@@ -410,19 +415,22 @@ export class Bridge {
     this.idle += dt
     const learnt = this.shuffled > 0 && this.grown > 0
     if (this.idle > 45) { void this.leave(); return }
-    if (this.idle < (learnt ? 20 : 6) + this.lastWords * 12) return
-    this.lastWords++
-    if (learnt) this.speech.say(L.mubeccel.lastWagon, PRIO.task)
+    if (this.idle < (learnt ? 20 : 6) + this.hints * 11) return
+    this.hints++
+    // Push the train, tap a window, by turns, until both have been found.
+    this.showTap = !this.grown && (this.shuffled > 0 || this.hints % 2 === 0)
+    if (learnt) { if (this.hints < 3) this.speech.say(L.mubeccel.lastWagon, PRIO.task) }
+    else if (this.hints > 1 && this.hints < 4) this.speech.say(this.showTap ? L.tipi.tapWindow : L.tipi.shuffle, PRIO.task)
     void g.showHint()
   }
   nextMove(): Move | null {
     if (!this.ready || this.leaving || this.touch) return null
     const { p, g } = this
-    if (!this.shuffled) return { drag: [{ x: p.xs[1], y: p.top + 60 }, { x: p.xs[1] + g.pos(180, 150), y: p.top + 60 }] }
+    if (!this.shuffled && !(this.showTap && !this.grown)) return { drag: [{ x: p.xs[1], y: p.top + 60 }, { x: p.xs[1] + g.pos(180, 150), y: p.top + 60 }] }
     if (!this.grown) { const i = Math.max(0, this.guests.findIndex(r => r && r.m !== ALL)); return { tap: { x: p.xs[i], y: p.top + 40 * p.s } } }
     if (!this.flagUp) return null
     const y = p.deck - 80 * p.s
     return { drag: [{ x: p.last, y }, { x: p.last + LEAVE + 40, y }] }
   }
-  helped(): void { this.idle = 0 }
+  helped(): void { this.idle = this.hints = 0 }
 }

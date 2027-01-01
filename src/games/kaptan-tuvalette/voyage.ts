@@ -17,7 +17,7 @@ const EARLY = 0.28
 const TIME: Record<Dir, number> = { left: 0.7, right: 0.7, up: 0.9, down: 0.8 }
 
 type Motion = { t: number; d: number; place: (t: number) => Pt; after?: (t: number) => void }
-interface Finger { start: Pt; now: Pt; ref: Pt; since: number; moved: number; gripped: boolean; pushed: boolean }
+interface Finger { now: Pt; ref: Pt; since: number; last: number; moved: number; gripped: boolean; pushed: boolean }
 const minus = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y })
 const size = (a: Pt) => Math.hypot(a.x, a.y)
 
@@ -41,6 +41,8 @@ export class Voyage implements Hands {
   private gag = 0
   private tooted = false
   private draped = new Set<RoomId>()
+  private worn: Costume | null = null
+  private explained = false
   // Asking for help
   private still = 0
   private patience = 8
@@ -64,7 +66,7 @@ export class Voyage implements Hands {
     this.round = round; this.deal = deal; this.route = [deal.start]
     this.gag = 0; this.tooted = false; this.draped.clear(); this.served.clear(); this.entered = new Set([deal.start]); this.streak = 0; this.unbroken = true
     this.still = 0; this.patience = 8; this.touches = 0; this.changes = 0
-    w.trail.clear()
+    w.trail.clear(); w.greeted = false
     if (!deal.feast) ship.setDeal(deal)
     ship.urgent = false; ship.beg(true)
     roll.lend(null); roll.jumpTo(deal.size); roll.body.moveTo(ship.layer.play); roll.body.visible = true; roll.body.scale = 1; roll.body.rot = 0
@@ -113,7 +115,7 @@ export class Voyage implements Hands {
 
   down(p: Pt): void {
     const { g, ship, roll } = this.w, q = ship.local(p), near = size(minus(q, roll.body)) < Math.max(GRIP, roll.r + 22)
-    this.finger = { start: q, now: q, ref: q, since: g.clock.now, moved: 0, gripped: near, pushed: false }
+    this.finger = { now: q, ref: q, since: g.clock.now, last: g.clock.now, moved: 0, gripped: near, pushed: false }
     if (this.state !== 'moving') this.touches++
     if (near && this.state === 'moving') { void roll.body.wobble(16); roll.feel('joy', 0.5); g.sfx('kikir', { pitch: g.rnd.float(0.95, 1.2) }); return }
     if (near) { void roll.body.squash(0.12); g.sfx('squeak', { vol: 0.35, pitch: 0.8 }) } else { g.fx.ring(p.x, p.y, 46, '#fff', 0.35); g.sfx('toy', { vol: 0.4 }) }
@@ -122,7 +124,7 @@ export class Voyage implements Hands {
     const f = this.finger, { ship, roll } = this.w
     if (!f) return
     const q = ship.local(p)
-    f.moved += size(minus(q, f.now)); f.now = q
+    f.moved += size(minus(q, f.now)); f.now = q; f.last = this.w.g.clock.now
     if (this.state !== 'still') return
     if (!f.gripped) {
       // Sliding into the roll pushes it, too.
@@ -270,16 +272,14 @@ export class Voyage implements Hands {
   private settle(): void {
     this.state = 'still'
     this.w.roll.feel('smile', 0, true)
-    const f = this.finger, { ship, roll } = this.w
+    const f = this.finger, { roll } = this.w
     if (this.early) { const p = this.early; this.early = null; this.tap(p); return }
-    if (!f?.gripped || !f.pushed) { if (f) f.ref = f.now; return }
-    // The finger stays the boss: towards it if it is ahead, or on in the direction it has moved since the last shove.
-    const ahead = minus(f.now, roll.body), moved = minus(f.now, f.ref), back = this.back()
+    if (!f?.pushed) { if (f) f.ref = f.now; return }
+    // The finger stays the boss: if it is ahead already, the roll follows. If it lags behind, that is no push back: it has to catch up first.
+    const ahead = minus(f.now, roll.body), moved = minus(f.now, f.ref), before = this.route[this.route.length - 2]
     let to = size(ahead) > roll.r + 34 ? this.towards(ahead) : null
-    if (to && to === (back ?? this.route[this.route.length - 2]) && this.towards(moved) !== to) to = null
-    if (!to && size(moved) > PUSH) to = this.towards(moved)
-    if (to === 'loo' && dirOf(ship.l, this.at, 'loo') === 'right' && size(moved) <= PUSH) to = null
-    f.ref = f.now
+    if (to && to === before && (size(moved) < PUSH || this.towards(moved) !== to)) to = null
+    f.ref = f.now; f.gripped = size(ahead) < Math.max(GRIP, roll.r + 22)
     if (to) this.go(to)
   }
 
@@ -296,7 +296,6 @@ export class Voyage implements Hands {
     const paper = new Set(this.route.slice(0, Math.min(this.route.length - 1, this.deal.size)))
     for (const r of [...this.draped]) if (!paper.has(r)) { this.draped.delete(r); this.w.ship.wear(r, null) }
   }
-  private worn: Costume | null = null
   /** The shadow in the window wears what this roll would make. */
   private showCostume(changed: boolean): void {
     const { w, w: { ship, mem, say, roll } } = this, costume = costumeOf(this.left)
@@ -310,7 +309,6 @@ export class Voyage implements Hands {
     const final = this.at === 'A1' || (this.at === 'B3' && this.deal.pipe)
     if (changed && final && !w.shown.includes(costume)) { ship.hopFrames(c => c === costume); w.g.sfx('ding', { pitch: 1.6, vol: 0.4 }) }
   }
-  private explained = false
 
   private toot(): void {
     const { g, waiter, roll, say } = this.w
@@ -369,7 +367,7 @@ export class Voyage implements Hands {
     this.changes = 0; ship.urgent = false
     if (pipe) {
       const { l } = ship
-      this.w.trail.last && g.sfx('firr', { pitch: 1.3 })
+      if (this.w.trail.last) g.sfx('firr', { pitch: 1.3 })
       this.run(0.34, t => { const c = this.rest('B3'), k = t * t; return { x: c.x + (l.pipe[0].x - 30 - c.x) * k, y: c.y + (l.pipe[0].y - c.y) * k } }, false, () => {
         roll.body.visible = false; roll.body.scale = 1
         g.sfx('fos', { pitch: 1.5, vol: 0.7 }); g.sfx('slideUp', { pitch: 0.9 })
@@ -456,17 +454,19 @@ export class Voyage implements Hands {
     return { drag: [ship.stage(c), ship.stage({ x: c.x + a.x * 125, y: c.y + a.y * 125 })] }
   }
   private wait(dt: number): void {
-    if (this.state !== 'still' || this.finger) return
+    // A palm that just lies there must not keep help away.
+    if (this.state !== 'still' || (this.finger && this.w.g.clock.now - this.finger.last < 1.5)) return
     this.still += dt
     const first = this.round === 0 && this.w.mem.sessions === 0 && this.w.g.session === 0 && !this.changes && !this.touches && this.patience === 8
     if (first && this.still > 2.6) { this.patience = 9; void this.w.g.showHint(); return }
-    if (this.still > this.patience || (this.touches >= 3 && this.still > 1.2)) { this.guide(); this.w.say.aside(L.bahri.thisWay) }
+    if (this.still > this.patience || (this.touches >= 3 && this.still > 1.2)) this.guide()
   }
   private guide(): void {
     const to = this.hinted()
     this.still = 0; this.touches = 0; this.patience = 15
     if (!to) return
     this.w.waiter.lean(this.at, to)
+    this.w.say.aside(L.bahri.thisWay)
     void this.w.g.showHint()
   }
   /** Tipi was tapped. */

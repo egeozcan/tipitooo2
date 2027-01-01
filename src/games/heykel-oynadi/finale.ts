@@ -400,7 +400,7 @@ export class Finale {
     const { h, phase } = this, cord = h.tassel.grabPoint, leader = this.dancers[0]
     if (phase === 'cord') return { drag: [cord, { x: cord.x, y: cord.y + 80 }] }
     if (phase === 'press') return this.pressed < 3 ? { tap: this.cards[(this.pressed * 2) % this.cards.length] } : null
-    if (phase === 'solo') return this.since > 3 ? { tap: leader.middle } : null
+    if (phase === 'solo') return { tap: leader.beside(h.band.beats) }
     if (phase !== 'free' || h.touch.holding) return null
     if (this.showShutter || this.bends >= 3 || this.idle > 20) { const q = places(this.g).window; return { drag: [{ x: q.x + 10, y: q.y - 4 }, { x: q.x - 105, y: q.y - 4 }] } }
     const part = (['armL', 'leg', 'armR'] as Part[])[this.bends % 3], n = leader.notch[part]

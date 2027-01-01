@@ -15,13 +15,13 @@ export const moon = (r: number): string => `<circle r="${r * 1.75}" fill="#fff" 
 export function nightSky(g: Game): string {
   const v = g.view, roof = windowFrame(g).y - 80
   return `<rect x="${v.x - 20}" y="${v.y - 20}" width="${v.w + 40}" height="${v.h + 40}" fill="${NAVY.sky}"/>` + stars(v.x, v.y, v.w, Math.max(60, roof - v.y), g.portrait ? 40 : 22) +
-    (g.portrait ? `<g transform="translate(520 ${Math.min(20, v.y + 90)})">${moon(48)}</g>` + hills(v.x, v.w, roof - 46, 26, 2, 200, '#121A45') + hills(v.x, v.w, roof - 16, 18, 3, 200, '#182150', 1) : '')
+    (g.portrait ? `<g transform="translate(${v.y < -80 ? '206 -34' : '196 62'})">${moon(v.y < -80 ? 60 : 36)}</g>` + hills(v.x, v.w, roof - 46, 26, 2, 200, '#121A45') + hills(v.x, v.w, roof - 16, 18, 3, 200, '#182150', 1) : '')
 }
 
 const lamp = (x: number, y: number) => `<g transform="translate(${x} ${y})"><circle r="70" fill="#FFE9A8" opacity=".07"/><circle r="44" fill="#FFE9A8" opacity=".1"/>${cut.path('M-7 -34H7V-12H-7Z', NAVY.brass, { sh: 0 })}${cut.path('M-24 18Q-24 -18 0 -18Q24 -18 24 18Z', '#FFF1CF', { sh: 4 })}${cut.rect(-28, 16, 56, 9, 4, NAVY.brass, { sh: 3 })}</g>`
 /** The side of the train, in window units: it repeats with every window, and so does its rhythm. */
 export function wagon(): string {
-  const from = -3, to = 3, x0 = from * PITCH - 80, w = (to - from + 1) * PITCH
+  const from = -2, to = 2, x0 = from * PITCH - 80, w = (to - from + 1) * PITCH
   let s = `<rect x="${x0}" y="-118" width="${w}" height="50" fill="${NAVY.dark}"/><rect x="${x0}" y="-84" width="${w}" height="600" fill="${NAVY.wagon}"/><rect x="${x0}" y="-84" width="${w}" height="9" fill="${NAVY.stripe}"/><rect x="${x0}" y="496" width="${w}" height="10" fill="${NAVY.stripe}"/>`
   let under = '', seams = ''
   for (let i = from; i <= to; i++) {

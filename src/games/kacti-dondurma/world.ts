@@ -39,8 +39,6 @@ export class World {
   /** Kâmil stands at his cart, or (as the last customer) behind the counter. */
   kamilPlays = false
   standOut = false
-  /** The rainbow ribbon with the child's own trick. */
-  ownRibbon: Ribbon | null = null
   /** Behind everybody, in front of the houses. */
   readonly sky: Sprite
   /** People in the second row, each of them whole. */
@@ -50,6 +48,8 @@ export class World {
   private demoing = 0
   private readonly pale: Sprite
   private hinted = false
+  private lonely = 0
+  private early = 0
 
   constructor(readonly g: Game) {
     this.s = stageOf(g)
@@ -165,6 +165,7 @@ export class World {
     void this.bell.wobble(7); this.noises.tin()
     this.steer.ribbon?.jingleCurl(); this.steer.ribbon?.light(5)
     this.g.miss(undefined, { quiet: true })
+    if (++this.early % 2 === 0) void this.g.showHint()
   }
   /** DANNN! */
   strikeBell(): void {
@@ -213,13 +214,24 @@ export class World {
   private step(dt: number): void {
     const { steer, g } = this, r = steer.ribbon
     if (r) this.noises.roll(r.rolled / r.track.length, steer.live && r.rolled < steer.progress - 2 ? 400 : 0)
-    if (!steer.live || dt === 0) { this.hinted = false; return }
+    if (!steer.live) { steer.idle = 0; this.lonely = 0; this.hinted = false; return }
+    this.lure(dt)
     if (steer.idle < 5) { this.hinted = false; return }
     if (this.hinted) return
     this.hinted = true
     r?.light(4); this.cone.hop(); g.sfx('pop', { pitch: 1.4, vol: 0.4 })
     // The ghost hand comes at 6.5 s; the task is said again with it.
     g.after(1.7, () => { if (steer.idle > 6) this.talk.again() })
+  }
+  /** A cone that hangs about is too much for the nearest one: tiptoe, snap, and the cone hops aside. */
+  private lure(dt: number): void {
+    const { steer, cone, g } = this
+    this.lonely = steer.held || steer.returning || cone.still < 0.1 ? 0 : this.lonely + dt
+    if (this.lonely < 2) return
+    const [p] = this.people.filter(p => !p.busy).sort((a, b) => dist(a.headAt, cone.scoop) - dist(b.headAt, cone.scoop))
+    if (!p) return
+    this.lonely = -5
+    void p.creep(cone.scoop, () => { g.sfx('hap', { pitch: p.look.pitch }); if (!steer.held) cone.hop(54) })
   }
   /** A pale cone runs along `points` under a hand, until somebody touches the screen. */
   async demo(points: readonly Pt[], sec: number, atEnd?: () => void): Promise<void> {
@@ -238,7 +250,6 @@ export class World {
     await pale.to({ alpha: 0 }, { d: 0.3 })
   }
   stopDemo(): void { if (this.demoing++) void this.pale.to({ alpha: 0 }, { d: 0.12 }) }
-  get showing(): boolean { return this.pale.alpha > 0.05 }
   /** Every ribbon starts with a clean slate. */
-  lay(r: Ribbon | null, part = 0): void { this.steer.follow(r, part); this.mouths.tips = [] }
+  lay(r: Ribbon | null, part = 0): void { this.early = 0; this.steer.follow(r, part); this.mouths.tips = [] }
 }

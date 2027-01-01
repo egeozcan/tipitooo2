@@ -124,8 +124,9 @@ export class Steer {
   private trace(q: Pt): void {
     const { ribbon } = this
     if (!ribbon || this.arrived) return
-    const { track } = ribbon, end = Math.min(this.progress + AHEAD, ribbon.shown, this.gate ?? Infinity), near = track.nearest(q, this.progress - BEHIND, Math.max(end, this.progress - 1))
-    this.chooseWay(q, near.d)
+    const { track } = ribbon, end = Math.min(this.progress + AHEAD, ribbon.shown, this.gate ?? Infinity)
+    let near = track.nearest(q, this.progress - BEHIND, Math.max(end, this.progress - 1))
+    near = this.otherWay(q, near.d) ?? near
     if (near.d > (this.on ? OFF : BACK_ON)) {
       if (this.on) { this.on = false; this.hooks.left() }
       return
@@ -135,17 +136,18 @@ export class Steer {
     this.unrollMore()
     if (track.length - this.progress < LAST_BIT && ribbon.shown >= track.length) { this.progress = track.length; this.arrived = true }
   }
-  /** At the foot of an oval the finger decides which way round it goes. */
-  private chooseWay(q: Pt, d: number): void {
+  /** At the foot of an oval the finger decides which way round it goes. Returns its place if that is the other way. */
+  private otherWay(q: Pt, d: number): { s: number; d: number } | null {
     const { track, rolled } = this.ribbon!
-    track.loops.forEach((_, i) => {
+    for (let i = 0; i < track.loops.length; i++) {
       const { from, to } = track.loopAt(i)
-      if (this.progress < from - BEHIND || this.progress > from + 90 || rolled > from + 30 || q.y > track.at(from).y - 26) return
+      if (this.progress < from - BEHIND || this.progress > from + 90 || rolled > from + 30 || q.y > track.at(from).y - 26) continue
       const other = track.nearest(q, to - 220, to)
-      if (other.d + 16 >= d || other.d > OFF) return
+      if (other.d + 16 >= d || other.d > OFF) continue
       track.flip(i); this.ribbon!.refresh()
-      this.progress = from + (to - other.s)
-    })
+      return { s: from + (to - other.s), d: other.d }
+    }
+    return null
   }
   /** What comes after an oval lies rolled up at its foot until half of the oval is done. */
   private unrollMore(): void {

@@ -1,5 +1,6 @@
 import { C, darken, el, face, lighten, setMarkup, type Mood, type Pt } from '../../kit'
 import { CAST, type Look, type Sleeve, type Who } from './cast'
+import { eyeballs } from './eyes'
 import { faceItemArt, itemArt, itemLean, type FaceItem, type Item } from './items'
 import { P, Paint, type Light } from './palette'
 import { armAt, FEET, HEAD_TILT, HIP, kneeOf, lerp, NECK, SHOULDER, type Part, type Pose } from './rig'
@@ -126,17 +127,13 @@ export class Figure {
   private drawFace(): void {
     const { face: at, back } = this.cast, p = new Paint(this.light), { ink, cheeks } = p.skin
     if (this.back && back) return setMarkup(this.g.face, '')
-    const night = this.light === 'dark', [lx, ly] = this.look
-    const eyeballs = this.mood === 'peek' || this.mood === 'cross' || (night && !['joy', 'sleepy', 'cheeky', 'yum'].includes(this.mood))
+    const night = this.light === 'dark'
+    const bulging = this.mood === 'peek' || this.mood === 'cross' || (night && !['joy', 'sleepy', 'cheeky', 'yum'].includes(this.mood))
     let art: string
-    if (eyeballs) {
-      const eye = (s: number) => {
-        const x = s * 19, dx = this.mood === 'cross' ? -s * 7 : lx * 7, dy = this.mood === 'cross' ? 4 : ly * 6
-        return `<ellipse cx="${x}" cy="-8" rx="15.5" ry="17" fill="${night ? 'none' : darken(p.c('#C9CFDA'), 0.12)}"/><ellipse cx="${x}" cy="-8" rx="13.500" ry="15" fill="${night ? P.glow : '#FFFFFF'}"/><circle cx="${x + dx}" cy="${-8 + dy}" r="7" fill="${C.ink}"/><circle cx="${x + dx + 2}" cy="${-10.5 + dy}" r="2.2" fill="#fff"/>`
-      }
+    if (bulging) {
       const mouth = this.mood === 'cross' ? 'M-10 17Q-5 11 0 17Q5 23 10 17' : this.mood === 'wow' ? '' : 'M-6 16Q0 20 6 16'
-      art = `<g transform="scale(${at.size})">${cheeks ? [-1, 1].map(s => `<ellipse cx="${s * 37}" cy="9" rx="8" ry="5.500" fill="${cheeks}"/>`).join('') : ''}<g class="eyes blink">${eye(-1)}${eye(1)}</g>
-        ${mouth ? `<path d="${mouth}" fill="none" stroke="${ink}" stroke-width="4.500" stroke-linecap="round"/>` : '<ellipse cx="0" cy="17" rx="6" ry="7.500" fill="#8c2f45"/>'}</g>`
+      art = `<g transform="scale(${at.size})">${cheeks ? [-1, 1].map(s => `<ellipse cx="${s * 37}" cy="9" rx="8" ry="5.5" fill="${cheeks}"/>`).join('') : ''}${eyeballs(this.look, night ? P.glow : '#FFFFFF', night ? 'none' : darken(p.c('#C9CFDA'), 0.12), this.mood === 'cross')}
+        ${mouth ? `<path d="${mouth}" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round"/>` : '<ellipse cx="0" cy="17" rx="6" ry="7.5" fill="#8c2f45"/>'}</g>`
     } else {
       art = face(this.mood as Mood, at.size, { look: this.look, ink, cheeks })
       // The guard's lids are always half down.

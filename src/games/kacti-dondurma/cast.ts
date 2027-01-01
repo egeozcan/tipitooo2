@@ -154,10 +154,10 @@ export const moustache = (level: number): string => `<g transform="scale(-1.14 1
 
 /** Hands are a little warmer than faces, so that they show on top of them. */
 const handTone = (skin: string) => mix(skin, '#B4532F', 0.2)
-/** A mitten that points to the right, 0,0 is the wrist's end. `data-finger` and `data-thumb` open and close. */
-export const mitten = (skin: string): string => {
+/** A mitten that points to the right, 0,0 is the wrist's end. `data-finger` and `data-thumb` open by an angle. */
+export const mitten = (skin: string, open = 0): string => {
   const c = handTone(skin), lobe = (x: number, y: number, w: number, h: number, fill: string) => `<rect x="${x}" y="${y + 5}" width="${w}" height="${h}" rx="${h / 2}" fill="${C.ink}" opacity=".16"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}"/>`
-  return `<circle cx="1" cy="5" r="22" fill="${C.ink}" opacity=".16"/><g data-thumb="">${lobe(0, -9, 38, 19, darken(c, 0.07))}</g><g data-finger="">${lobe(0, -12, 47, 25, c)}</g><circle r="21.500" fill="${c}"/><circle cx="-5" cy="-7" r="9" fill="${lighten(c, 0.3)}" opacity=".6"/>`
+  return `<circle cx="1" cy="5" r="22" fill="${C.ink}" opacity=".16"/><g data-thumb="" transform="translate(2 9) rotate(${open})">${lobe(0, -9, 38, 19, darken(c, 0.07))}</g><g data-finger="" transform="translate(2 -8) rotate(${-open})">${lobe(0, -12, 47, 25, c)}</g><circle r="21.500" fill="${c}"/><circle cx="-5" cy="-7" r="9" fill="${lighten(c, 0.3)}" opacity=".6"/>`
 }
 /** An open palm that faces us, fingers up: for "stop!" on a ribbon and for holding out. */
 export const palm = (skin0: string, skin = handTone(skin0)): string => cut.path(roundPoly([[-24, 6], [24, 6], [27, 40], [16, 58], [-16, 58], [-27, 40]], 16), skin, { sh: 5 }) +

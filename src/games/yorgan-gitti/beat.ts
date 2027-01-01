@@ -1,6 +1,6 @@
 import type { Game, Song } from '../../kit'
 
-export const BPM = 75
+const BPM = 75
 /** Seconds per beat and per bar of four; one snore lasts one bar. */
 export const BEAT = 60 / BPM, BAR = BEAT * 4
 

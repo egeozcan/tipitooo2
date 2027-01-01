@@ -26,6 +26,9 @@ export const laceFlower = (r: number, petals = LACE, middle = LACE_DARK): string
 /** Round doily with a scalloped edge and holes. */
 export const doily = (r: number): string =>
   dots([...ring(12, r * 0.84, r * 0.23), [0, 0, r * 0.86]], LACE) + dots([...ring(12, r * 0.8, r * 0.075), [0, 0, r * 0.56]], LACE_DARK) + laceFlower(r * 0.54, LACE, LACE_DARK)
+/** The way out of the album: a cross on a doily, about 124 wide. */
+export const closeTag = (): string =>
+  cut.circle(0, 0, 52, mix(LACE, LACE_DARK, 0.35), { sh: 5 }) + doily(57) + cut.circle(0, 0, 41, C.tomato, { sh: 3 }) + line('M-14 -14L14 14M14 -14L-14 14', '#fff', 12)
 /** Lace that hangs over an edge: straight at the top (y 0), scalloped below. Centred on x 0. */
 export const drape = (w: number, h: number): string => {
   const n = Math.max(3, Math.round(w / 17)), r = w / n / 2

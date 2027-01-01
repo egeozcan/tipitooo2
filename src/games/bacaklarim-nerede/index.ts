@@ -22,15 +22,18 @@ export default defineGame(async (g: Game) => {
   g.defs(screenDefs() + sceneryDefs() + streetDefs())
   g.background(shop)
   const memory = new Memory(g), { visit } = memory
-  const opener: Who = visit % 2 ? 'suna' : 'riza', skater: Who = visit % 2 ? 'ece' : 'can', other: Who = visit % 2 ? 'can' : 'ece'
+  const [opener, skater, other] = visit % 2 ? (['suna', 'ece', 'can'] as const) : (['riza', 'can', 'ece'] as const)
   /** From the third visit on the fuller rounds are in black and white, with both skaters: only movement tells them apart. */
   const old = visit >= 3
   const cart = g.add('', { layer: 'back', inert: true, alpha: 0 })
   let sets = old ? 2 : 1
+  const shelf = g.add('', { layer: 'back', inert: true })
   const band = new Band(g), usta = new Usta(g, band, () => ustaAt(g, sets))
-  const decor = g.add('', { layer: 'back', inert: true })
-  g.onLayout(() => { if (!decor.removed) decor.draw(ledge(g) + bench(g)) })
+  const counter = g.add('', { layer: 'back', inert: true })
+  const furnish = () => { if (!counter.removed) { shelf.draw(ledge(g)); counter.draw(bench(g, sets < 4)) } }
+  g.onLayout(furnish)
   const wall = new Wall(g, band), talk = new Talk(g)
+  usta.watch = () => wall.inHand
   /** Set while everybody is whole and Naciye may be touched. */
   let ready: (() => void) | null = null
   const guide = new Guide(g, wall, () => !!ready)
@@ -61,6 +64,7 @@ export default defineGame(async (g: Game) => {
   /** Newcomers roll in from the left on a cart, while the wall makes room. */
   async function rollIn(who: Who, n: number, bw = false): Promise<void> {
     sets = n
+    furnish()
     wall.moveTo(() => wallFor(g, n), 0.6)
     usta.moveTo(() => ustaAt(g, sets), 0.6)
     cart.draw(trolley()); cart.alpha = 1
@@ -211,7 +215,7 @@ export default defineGame(async (g: Game) => {
       g.after(0.35, () => { plate.remove(); void usta.bite('bench', () => talk.now(L.usta.cheese)) })
     })
     beat()
-    await g.wait(3.1)
+    await g.wait(2.85)
   }
 
   // ------------------------------------------------------------------ the shop window
@@ -220,8 +224,9 @@ export default defineGame(async (g: Game) => {
   g.sfx('whoosh', { pitch: 0.7 }); g.sfx('bell')
   await door.to({ x: 0 }, { d: 0.32, ease: 'in' })
   unpin(); usta.clear()
-  const shopWindow = new ShopWindow({ g, band, wall, usta, guide, talk, memory, decor })
+  const shopWindow = new ShopWindow({ g, band, wall, usta, guide, talk, memory })
   wall.lock('toss', false)
+  shelf.remove(); counter.remove()
   shopWindow.build([opener, 'naciye', skater])
   door.toFront()
   await g.wait(0.1)
@@ -235,10 +240,9 @@ export default defineGame(async (g: Game) => {
     wall.lock('choice', true)
     wall.moveTo(() => wallAway(g), 0.45, 0.6)
     void talk.now(L.usta.choose)
-    const pink = '#FF7FA6', dots = '#FF9A3C', c = old ? (opener === 'suna' ? '#FFC93C' : '#2F5DA8') : other === 'can' ? dots : pink
     let first = true
     return new Promise(res => {
-      const cards = [moreSets(c, c, old && opener === 'suna' ? '#EA4335' : c), shopFront()].map((art, i) => {
+      const cards = [moreSets(old ? opener : other), shopFront()].map((art, i) => {
         const s = g.add(art)
         g.onLayout(() => { if (s.removed) return; const p = choiceAt(g, i); s.stop(); s.at(p.x, p.y); s.scale = 1 })
         s.scale = 0.5; void s.to({ scale: 1 }, { d: 0.4, ease: 'back', delay: 0.1 + i * 0.12 })
@@ -256,8 +260,8 @@ export default defineGame(async (g: Game) => {
       }))
       // The hand taps each picture in turn; it recommends nothing.
       let turn = 0
-      const show = () => { void g.say(L.usta.choose); guide.demo({ tap: cards[turn++ % 2] }) }
-      guide.set({ kind: 'scene', next: () => (first ? { tap: cards[0] } : null), help: show, idle: { after: 5, fn: show } })
+      const show = (aloud: boolean) => { if (aloud) void g.say(L.usta.choose); guide.demo({ tap: cards[turn++ % 2] }) }
+      guide.set({ kind: 'scene', next: () => (first ? { tap: cards[0] } : null), help: () => show(true), idle: { after: 5, fn: () => show(turn % 4 === 3) } })
     })
   }
 })

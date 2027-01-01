@@ -1,5 +1,5 @@
 import { cut, type Game, type Mood, type Sprite } from '../../kit'
-import { drape, LACE_DARK, laceFlower, PIPING, RUG, STRIPE, VELVET, WALL } from './art'
+import { closeTag, drape, LACE_DARK, laceFlower, PIPING, RUG, STRIPE, VELVET, WALL } from './art'
 import type { House } from './house'
 import { faceOf, LACE, lookOf, seatsOf, type Kind } from './people'
 
@@ -30,28 +30,37 @@ export function print(p: Photo, w = 260): string {
     each(cx => put(cx, back - 2, k * 0.62, drape(40, 30)) + (far ? put(cx, hips + 48 * k, k * 0.8, laceFlower(18, LACE, LACE_DARK)) : '')) + people + '</svg>'
 }
 
-/** The open album: one spread with the last six photos. Dings wait until it is shut. */
-export function openAlbum(h: House): void {
-  if (h.reading) return
+/**
+ * The open album: one spread with the last six photos. The game waits until it is shut, and every touch that is not on a
+ * photo shuts it. False if there is nothing to show yet.
+ */
+export function openAlbum(h: House): boolean {
+  if (h.reading) return true
+  const { g } = h, front = g.layers.front, photos = loadPhotos(g), opened = g.clock.now
+  if (!photos.length) return false
   h.reading = true
-  const { g } = h, front = g.layers.front
   const cover = g.add('', { parent: front, alpha: 0 }), book = g.add('', { parent: front })
-  const photos = loadPhotos(g), slots = Array.from({ length: 6 }, (_, i) => g.add('', { parent: book, hitRect: [-115, -78, 230, 156] }).idle('sway', 0.12, 3))
-  const size = () => g.pos({ w: 860, h: 496, x: 500, y: 394, aside: 72 }, { w: 560, h: 720, x: 350, y: 540, aside: 0 })
+  const slots = Array.from({ length: 6 }, () => g.add('', { parent: book }).idle('sway', 0.12, 3))
+  // On the corner of the right page, where no photo is.
+  const cross = g.add(closeTag(), { parent: book, hit: 64 }).idle('pulse', 2.5, 1.3)
   const off = g.onLayout(() => {
-    const { w, h: hh, x, y, aside } = size(), v = g.view
+    const { w, h: hh, x, y, aside } = g.pos({ w: 860, h: 496, x: 500, y: 394, aside: 72 }, { w: 560, h: 720, x: 350, y: 564, aside: 0 }), v = g.view
+    const corner = { x: w / 2 - g.pos(40, 34), y: -hh / 2 + g.pos(54, -10) }
     cover.draw(`<rect x="${v.x - 50}" y="${v.y - 50}" width="${v.w + 100}" height="${v.h + 100}" fill="#2b2657" opacity=".5"/>`)
     book.stop(); book.at(x, y); book.scale = 1
-    const kids = slots.map(s => s.el)
     book.draw(cut.rect(-w / 2 - 16, -hh / 2 - 14, w + 32, hh + 30, 24, RUG, { sh: 12 }) + cut.rect(-w / 2, -hh / 2, w / 2 + 3, hh, 12, '#FFF3DC', { sh: 3 }) + cut.rect(-3, -hh / 2, w / 2 + 3, hh, 12, '#FFF3DC', { sh: 3 }) +
       `<rect x="-9" y="${-hh / 2}" width="18" height="${hh}" fill="#2b2657" opacity=".1"/>`)
-    kids.forEach(k => book.art.appendChild(k))
+    for (const s of [...slots, cross]) s.moveTo(book)
+    cross.at(corner.x, corner.y)
+    h.bookmark = { x: x + corner.x, y: y + corner.y }
     slots.forEach((s, i) => {
       // Three to a page, one below the other; where the page is wide they are pasted in zigzag.
       const row = i % 3, page = i < 3 ? -1 : 1, card = Math.min(236, w / 2 - 38)
       s.at((page * w) / 4 + (row % 2 ? aside : -aside), (row - 1) * (hh / 3 - 2))
       s.rot = [-3, 2, -1.5, 2.5, -2, 3][i]
       s.draw(photos[i] ? print(photos[i], card) : `<rect x="${-card * 0.44}" y="${-card * 0.28}" width="${card * 0.88}" height="${card * 0.56}" rx="10" fill="none" stroke="${LACE_DARK}" stroke-width="6" stroke-dasharray="1 13" stroke-linecap="round"/>${laceFlower(24, LACE, LACE_DARK)}`)
+      // A finger that only just misses a photo still means the photo.
+      if (photos[i]) s.setHit([-card / 2 - 8, -hh / 6 + 2, card + 16, hh / 3 - 4])
     })
   })
   void cover.to({ alpha: 1 }, { d: 0.2 })
@@ -59,18 +68,21 @@ export function openAlbum(h: House): void {
   void book.to({ scale: 1 }, { d: 0.35, ease: 'back' })
   g.sfx('rustle')
   const close = () => {
-    if (!h.reading) return
+    // The second tap of a quick pair still belongs to the shelf.
+    if (!h.reading || g.clock.now - opened < 0.45) return
     h.reading = false
+    h.touched()
     off(); g.sfx('swish')
     void cover.to({ alpha: 0 }, { d: 0.18 }).then(() => cover.remove())
     void book.to({ scale: 0.1, alpha: 0 }, { d: 0.2, ease: 'in' }).then(() => book.remove())
   }
-  g.tap(cover, close)
-  g.tap(book, () => g.sfx('rustle', { vol: 0.5 }))
+  for (const s of [cover, book, cross]) g.tap(s, close)
+  let looked = 0
   slots.forEach((s, i) => g.tap(s, () => {
+    if (!photos[i]) { close(); return }
     h.touched()
     void s.pop(1.08)
-    if (!photos[i]) { h.snd.pit(); return }
+    if (++looked % 3 === 0) void cross.wobble(16)
     // The people in the photo bounce up the scale.
     s.art.querySelectorAll<SVGGElement>('.head').forEach((head, k) => {
       const t = { v: 0 }
@@ -78,7 +90,7 @@ export function openAlbum(h: House): void {
       void g.tween(t, { v: 1 }, { d: 0.34, delay: k * 0.11, ease: 'linear', onUpdate: () => head.setAttribute('transform', `translate(0 ${(-34 * Math.sin(t.v * Math.PI)).toFixed(1)})`) })
     })
   }))
-  h.bookmark = { x: g.pos(500, 350), y: g.pos(118, 150) }
+  return true
 }
 
 /** Flash, and a print that shows itself for a moment before it is slapped into the album. */

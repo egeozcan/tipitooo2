@@ -2,7 +2,7 @@ import type { Pt, Rect, Sprite } from '../../kit'
 import { photo } from './captain'
 import { ROOMS, type Costume, type Deal } from './deck'
 import { L } from './lines'
-import { at, bar, oval, P } from './palette'
+import { at, bar, fill, line, oval, P } from './palette'
 import { print, sing, stamped, type Theme } from './prints'
 import type { Arrival } from './voyage'
 import { TIPSY, type World } from './world'
@@ -33,25 +33,26 @@ export async function strip(w: World, prints: readonly Theme[], sec: number): Pr
   void board.to({ x: to.x, y: to.y, scale: 0.08, rot: -30 }, { d: 0.26, ease: 'in' }).then(() => { board.remove(); ship.shakeLoo(9) })
 }
 
-const chainArt = (long: number): string => {
-  const links = Array.from({ length: Math.ceil(long / 13) }, (_, i) => `<ellipse cx="0" cy="${-long + 6 + i * 13}" rx="${i % 2 ? 2 : 4.5}" ry="8" fill="none" stroke="#8792A6" stroke-width="3"/>`).join('')
-  return links + `<path d="M-15 6Q-17 -4 0 -5Q17 -4 15 6L20 38Q20 50 0 50Q-20 50 -20 38Z" fill="#2b2657" opacity=".16" transform="translate(2 4)"/><path d="M-13 6Q-15 -4 0 -5Q15 -4 13 6L20 38Q20 50 0 50Q-20 50 -20 38Z" fill="#fff"/><path d="M-13 6Q-15 -4 0 -5L-8 50Q-20 49 -20 38Z" fill="#DCE6EF"/>` + bar(-19, 33, 38, 6, 3, P.open)
-}
+/** Hangs from a point far above the picture, so that it swings like something long. */
+const LONG = 460
+const chainArt = (): string =>
+  line(`M0 0V${LONG}`, '#8792A6', 3) + `<path d="M0 4V${LONG - 4}" stroke="#A9B3C4" stroke-width="9" stroke-linecap="round" stroke-dasharray="8 13"/>` +
+  at(0, LONG, fill('M-15 6Q-17 -4 0 -5Q17 -4 15 6L20 38Q20 50 0 50Q-20 50 -20 38Z', '#2b2657', 'opacity=".16" transform="translate(2 4)"') + fill('M-13 6Q-15 -4 0 -5Q15 -4 13 6L20 38Q20 50 0 50Q-20 50 -20 38Z', '#fff') + fill('M-13 6Q-15 -4 0 -5L-8 50Q-20 49 -20 38Z', '#DCE6EF') + bar(-19, 33, 38, 6, 3, P.open))
 
 /** The chain drops down in front of the window. Pulled: whoosh, out strides the captain, and he keeps still for a photo. */
 export async function flush(w: World, a: Arrival): Promise<void> {
   const { g, ship, captain, waiter } = w, { costume } = a
   ship.setShadow({ costume, left: a.left, prints: a.prints, prop: a.prop })
-  const chain = g.add(chainArt(130), { parent: ship.layer.top })
-  const hang = (): void => { chain.at(ship.l.window.x + ship.l.window.w / 2 + 6, ship.l.window.y + 66) }
+  const chain = g.add(chainArt(), { parent: ship.layer.top })
+  const hang = (): void => { chain.at(ship.l.window.x + ship.l.window.w / 2 + 6, ship.l.window.y + 66 - LONG) }
   hang(); ship.onPlace.add(hang)
   chain.y -= 170; void chain.to({ y: chain.y + 170 }, { d: 0.45, ease: 'bounce' })
   g.sfx('rustle', { pitch: 1.4 }); g.after(0.2, () => g.sfx('ding', { pitch: 0.8, vol: 0.6 }))
-  chain.idle('sway', 6, 1.4)
+  chain.idle('sway', 1.6, 1.5)
   await w.ask(() => {
     const c = ship.stage({ x: ship.l.window.x + ship.l.window.w / 2, y: ship.l.window.y + 80 })
     return { x: c.x - 80, y: c.y - 105, w: 160, h: 210 }
-  }, () => { void chain.wobble(16); g.sfx('ding', { pitch: 0.9, vol: 0.4 }) })
+  }, () => { void chain.wobble(4); g.sfx('ding', { pitch: 0.9, vol: 0.4 }) })
 
   // Pull: down it goes, and everything holds its breath for a moment.
   ship.onPlace.delete(hang)
@@ -119,13 +120,15 @@ export async function tea(w: World, joke: 0 | 1 | 2): Promise<void> {
   waiter.glass.calm()
   void ship.guide.act()
   if (joke === 1) {
-    // He turns his back on it; only his hand does not.
-    say.answer(L.kaptan.tea[1]); captain.mood('grumpy', [8, -2])
-    void captain.root.to({ sx: -1 }, { d: 0.16 })
-    void captain.hat.wobble(9)
-    await w.beat(0.75)
-    void captain.root.to({ sx: 1 }, { d: 0.01 }); captain.sneak(true); captain.mood('cheeky', [9, -3])
-    await w.beat(0.55)
+    // He turns up his nose at it; only his hand does not.
+    say.answer(L.kaptan.tea[1])
+    captain.snub(true); void captain.hat.wobble(9)
+    await w.beat(0.8)
+    captain.sneak(true)
+    await w.beat(0.5)
+    captain.mood('cheeky', [-9, 4])
+    await w.beat(0.35)
+    captain.snub(false); captain.sneak(false)
   }
   await drink(w)
   if (joke === 0) say.answer(L.kaptan.tea[0])
@@ -159,7 +162,7 @@ async function runBack(w: World): Promise<void> {
   for (let i = 0; i < 5; i++) g.after(i * 0.08, () => g.sfx('tap', { pitch: 0.8, vol: 0.6 }))
   const run = captain.go(w.doorstep, 0.4, 5)
   void captain.root.to({ scale: k * 0.6 }, { d: 0.2, delay: 0.24, ease: 'in' })
-  g.after(0.14, () => { void ship.zoom(false, 0.55) })
+  g.after(0.14, () => { void ship.zoom('ship', 0.55) })
   await run
   captain.root.visible = false
   await g.wait(0.12)
@@ -180,7 +183,7 @@ export async function teaForAll(w: World, feast: Deal): Promise<void> {
   await w.ask(glassArea(w), () => { void waiter.glass.wobble(18); g.sfx('ding', { pitch: 1.3, vol: 0.4 }) })
   waiter.glass.calm()
   void ship.guide.act()
-  void ship.zoom(false, 0.45)
+  void ship.zoom('ship', 0.45)
   const from = { x: waiter.glass.x, y: waiter.glass.y }
   const small = ROOMS.slice(1).map((r, i) => {
     const s = g.add(oval(0, 17, 18, 4, '#B9C4CF') + print('cay', 32), { parent: ship.layer.top, ...from, inert: true }), p = ship.l.at[r], who = ship.cabins[r].person

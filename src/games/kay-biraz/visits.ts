@@ -15,7 +15,7 @@ export async function visitA(h: House, who: Guests): Promise<void> {
   h.scene = { next: () => null, jammed: () => { burst = true; return true }, bell: () => { burst = true; room.ring() }, handle: () => { burst = true }, glass: () => h.pokeGlass() }
   await g.wait(0.5)
   for (const k of kinds) { room.ring(); room.arrive(k); h.outside.push(k); if (!burst) await g.wait(0.27) }
-  for (let t = 0; t < 0.45 && !burst; t += 0.05) await g.wait(0.05)
+  for (let t = 0; h.reading || (t < 0.45 && !burst); t += 0.05) await g.wait(0.05)
   h.scene = waiting(h)
   await h.chargeIn()
   voice.line(L.aile.budge)
@@ -112,7 +112,7 @@ export async function goodbye(h: House, who: Guests, line: string, level: Level)
   h.touched()
   await g.wait(0.7)
   // Left alone for a moment, the sofa shuts itself.
-  while (sofa.n > 1 && (sofa.held || h.still < 1.5)) await g.wait(0.05)
+  while (h.reading || (sofa.n > 1 && (sofa.held || h.still < 1.5))) await g.wait(0.05)
   if (sofa.n > 1) wheeze(h)
   await g.wait(level === h.level ? 0.1 : 0.35)
   h.resize(level)

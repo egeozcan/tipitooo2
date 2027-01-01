@@ -69,11 +69,13 @@ export class Actor {
       }
       case 'hair': {
         this.face('open', 'smile'); h.look.brow = 0.8
-        Object.assign(h.hand, { x: 70, y: -176, rot: -24, show: 0 }); void g.tween(h.hand, { show: 1 }, { d: 0.25, ease: 'back' })
+        // Under the top of the window, however high the head is.
+        const top = Math.max(-176, (30 - h.y) / h.scale)
+        Object.assign(h.hand, { x: 80, y: top, rot: -64, show: 0 }); void g.tween(h.hand, { show: 1 }, { d: 0.25, ease: 'back' })
         if (!await until(0.25)) return
         for (let i = 0; i < 4; i++) {
-          void g.tween(h.hand, { y: -200, x: i % 2 ? 80 : 20 }, { d: 0.15 }); if (!await until(0.15)) return
-          void g.tween(h.hand, { y: -168 }, { d: 0.12, ease: 'in' }); if (!await until(0.12)) return
+          void g.tween(h.hand, { y: top - 22, x: i % 2 ? 90 : 34 }, { d: 0.15 }); if (!await until(0.15)) return
+          void g.tween(h.hand, { y: top + 8 }, { d: 0.12, ease: 'in' }); if (!await until(0.12)) return
           g.sfx('tap', { pitch: 0.7, vol: 0.5 }); this.pop(0.04)
         }
         this.face('happy', 'proud'); void g.tween(h.hand, { show: 0 }, { d: 0.25 })
@@ -128,7 +130,7 @@ export class Actor {
         this.face('shut', 'tongue'); Object.assign(h.hand, { x: 40, y: 70, rot: -20, show: 0 }); void g.tween(h.hand, { show: 1 }, { d: 0.25, ease: 'back' })
         if (!await until(0.5)) return
         this.face('happy', 'smile')
-        for (let i = 0; i < 3; i++) { void g.tween(h.hand, { x: 92, y: -150, rot: 6 }, { d: 0.22, ease: 'inOut' }); if (!await until(0.24)) return; void g.tween(h.hand, { x: 66, y: 10, rot: -14 }, { d: 0.26, ease: 'inOut' }); g.sfx('rustle', { pitch: 1.3, vol: 0.4 }); if (!await until(0.27)) return }
+        for (let i = 0; i < 3; i++) { void g.tween(h.hand, { x: 92, y: -150, rot: -52 }, { d: 0.22, ease: 'inOut' }); if (!await until(0.24)) return; void g.tween(h.hand, { x: 96, y: 0, rot: -58 }, { d: 0.26, ease: 'inOut' }); g.sfx('rustle', { pitch: 1.3, vol: 0.4 }); if (!await until(0.27)) return }
         void g.tween(h.hand, { show: 0 }, { d: 0.2 })
         break
       case 'boy':

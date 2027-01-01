@@ -1,7 +1,7 @@
 import { C, type Game, type Pt, type Rect, type Sprite } from '../../kit'
 import { beggingArm, longArm, thumbArm } from './actor'
 import { photo, shadowArt, type Outfit } from './captain'
-import { COSTUMES, linkKey, LINKS, neighbours, ROOMS, type Costume, type Deal, type Place, type RoomId } from './deck'
+import { COSTUMES, linkKey, LINKS, ROOMS, type Costume, type Deal, type Place, type RoomId } from './deck'
 import { dirOf, exitSpot, FLOOR, floorOf, inside, layout, PIPE_W, roomRect, type Dir, type Lay } from './layout'
 import { at, bar, line, P } from './palette'
 import { turban, wig } from './paper'
@@ -11,10 +11,10 @@ import { cabinFront, deepSea, doorway, flapArt, funnelArt, FURNITURE, hatchway, 
 
 interface Stall { root: Sprite; leaf: Sprite; arm: Sprite; open: boolean }
 interface Cabin { theme: Theme; person: Person; furniture: Sprite; front: Sprite | null; peeper: Sprite | null; stall: Stall | null }
-export type Thing = { kind: 'room'; room: RoomId } | { kind: 'loo' | 'wheelhouse' | 'funnel' | 'sea' | 'sky' }
+type Thing = { kind: 'room'; room: RoomId } | { kind: 'loo' | 'wheelhouse' | 'funnel' | 'sea' | 'sky' }
 
 /** Way keys: a link key, or one of the two ways to the loo. */
-export const wayKey = (from: RoomId, to: Place): string => (to === 'loo' ? (from === 'A1' ? 'ladder' : 'pipe') : linkKey(from, to))
+const wayKey = (from: RoomId, to: Place): string => (to === 'loo' ? (from === 'A1' ? 'ladder' : 'pipe') : linkKey(from, to))
 /** The loo door is never quite shut while an arm hangs out of it. */
 const AJAR = 0.93, HEEL = -1.5, LIGHTHOUSE = 9
 
@@ -43,15 +43,19 @@ export class Ship {
   private readonly clouds: Sprite[]
   private readonly light: Sprite
   private lightAt = -4
+  private face = ''
+  private sailed = 0
   private deal: Deal | null = null
   private outfit: Outfit = { costume: 'wig', left: 5, prints: [], prop: null }
   private photos: readonly Costume[] = []
   private rings = 0
-  private zoomed = false
+  private shot: 'ship' | 'deck' | 'far' = 'ship'
   private readonly heel = { v: HEEL }
   /** Circling helplessly, or finally sailing straight on. */
   circling = true
-  /** The hand at the loo door waves harder when nobody comes. */
+  /** Until when the hand at the loo door has something better to do than waving. */
+  private pointing = 0
+  /** It waves harder when nobody comes. */
   urgent = false
   /** Runs after every new layout: whatever stands on the ship puts itself back. */
   readonly onPlace = new Set<() => void>()
@@ -77,7 +81,7 @@ export class Ship {
     this.guide = person(g, 'cay', this.layer.play)
     this.guide.root.visible = false
     const roof = (art = '') => g.add(art, { parent: this.layer.roof })
-    this.loo = { art: roof(), glass: roof(), shadow: roof(), arm: roof(beggingArm(P.coat, P.pale, true)), leaf: roof(), spring: g.add('', { parent: this.layer.top, inert: true, scale: 0 }) }
+    this.loo = { art: roof(), glass: roof(), shadow: roof(), arm: roof(beggingArm(P.coat, P.pale, 16, true)), leaf: roof(), spring: g.add('', { parent: this.layer.top, inert: true, scale: 0 }) }
     this.wheel = { art: roof(), frames: COSTUMES.map(() => roof()) }
     this.funnel = roof()
     this.pipes = { art: g.add('', { parent: this.layer.pipe }), bulge: g.add('', { parent: this.layer.pipe, scale: 0 }) }
@@ -112,13 +116,12 @@ export class Ship {
     this.onPlace.forEach(fn => fn())
   }
   private aim(d: number): Promise<void> {
-    const c = this.l.close
-    const goal = this.zoomed ? { x: c.dx, y: c.dy, scale: c.s } : { x: 0, y: 0, scale: 1 }
-    if (!d) { this.cam.at(goal.x, goal.y); this.cam.scale = goal.scale; return Promise.resolve() }
-    return this.cam.to(goal, { d, ease: 'inOut' })
+    const { close: c, far } = this.l, k = this.shot === 'deck' ? c : this.shot === 'far' ? far : { s: 1, dx: 0, dy: 0 }
+    if (!d) { this.cam.at(k.dx, k.dy); this.cam.scale = k.s; return Promise.resolve() }
+    return this.cam.to({ x: k.dx, y: k.dy, scale: k.s }, { d, ease: 'inOut' })
   }
-  /** Go close to the roof deck, or back to the whole ship. */
-  zoom(on: boolean, d = 0.5): Promise<void> { this.zoomed = on; return this.aim(d) }
+  /** Look at the whole ship, go close to the roof deck, or step back to make room above it. */
+  zoom(to: 'ship' | 'deck' | 'far', d = 0.5): Promise<void> { this.shot = to; return this.aim(d) }
   /** Stage units → ship units, and back. */
   local(p: Pt): Pt {
     const { cam, hull, l: { pivot: o } } = this, a = (-hull.rot * Math.PI) / 180, x = (p.x - cam.x) / cam.scale - hull.x, y = (p.y - cam.y) / cam.scale - hull.y
@@ -169,9 +172,9 @@ export class Ship {
       if (c.peeper) { c.peeper.at(p.x, p.y - 12); this.peep(r, false) }
       if (deal?.feast && r !== 'A1') {
         c.stall ??= this.makeStall(c)
-        c.stall.root.at(p.x + narrow - 2, fl - 1)
+        c.stall.root.at(p.x + narrow - 2, fl - 1); c.stall.arm.at(p.x + narrow - 36, fl - 85)
         c.stall.arm.visible = !c.stall.open
-      } else if (c.stall) { c.stall.root.remove(); c.stall = null }
+      } else if (c.stall) { c.stall.arm.remove(); c.stall.root.remove(); c.stall = null }
     }
   }
   /** Residents keep clear of the door on their left, furniture of the door or the trumpet on its right. */
@@ -183,7 +186,8 @@ export class Ship {
   private makeStall(c: Cabin): Stall {
     const { g } = this, root = g.add(stallFrame(), { parent: this.layer.stalls })
     const mirrored = (art: string) => `<g transform="scale(-1 1)">${art}</g>`
-    const arm = g.add(mirrored(beggingArm(c.person.sleeve, c.person.skin)), { parent: root, x: -34, y: -84 })
+    // In front of the ladder, or nobody would see it.
+    const arm = g.add(mirrored(beggingArm(c.person.sleeve, c.person.skin, 3)), { parent: this.layer.ways })
     const leaf = g.add(mirrored(toiletDoor(76, 142)), { parent: root, x: 38, sx: AJAR })
     return { root, leaf, arm, open: false }
   }
@@ -217,7 +221,6 @@ export class Ship {
     this.wear(r, h)
     void c.person.hat.pop(1.5)
   }
-  isServed(r: RoomId): boolean { return !!this.cabins[r].stall?.open }
 
   /** Paper round the heads of `r`: a turban (0), or a wig of that height. */
   wear(r: RoomId, h: number | null): void {
@@ -274,7 +277,7 @@ export class Ship {
   shakeLoo(by: number): void { for (const s of [this.loo.art, this.loo.leaf, this.loo.glass, this.loo.shadow]) void s.shake(by) }
   /** The arm out of the loo door. */
   beg(on: boolean): void {
-    if (on) { this.loo.arm.draw(beggingArm(P.coat, P.pale, true)); this.pointing = 0 }
+    if (on) { this.loo.arm.draw(beggingArm(P.coat, P.pale, 16, true)); this.pointing = 0 }
     void this.loo.arm.to({ scale: on ? 1 : 0 }, { d: 0.2, ease: on ? 'back' : 'in' })
   }
   /** It stops waving and points at the roll. */
@@ -283,7 +286,6 @@ export class Ship {
     this.pointing = this.g.clock.now + 0.9
     void a.to({ rot: Math.max(-20, Math.min(100, rot)) }, { d: 0.18, ease: 'back' })
   }
-  private pointing = 0
   /** All is well in there. */
   thumbUp(): void {
     const a = this.loo.arm
@@ -291,7 +293,6 @@ export class Ship {
     this.pointing = this.g.clock.now + 1e6
     void a.to({ scale: 1.25 }, { d: 0.35, ease: 'back', delay: 0.3 })
   }
-  get armpit(): Pt { return { x: this.loo.arm.x, y: this.loo.arm.y } }
 
   setFrames(photos: readonly Costume[]): void { this.photos = [...photos]; this.showFrames() }
   private showFrames(): void { COSTUMES.forEach((_, i) => this.showFrame(i)) }
@@ -342,39 +343,39 @@ export class Ship {
     for (const x of [h.x, h.x + h.w]) this.g.burst(x, sea, { n: 14, shape: 'drop', colors: ['#fff', '#8FC4E6', '#4F7FB4'], power: 480, angle: -90, spread: 80, size: 22 })
   }
   private smoke(): void {
-    if (this.zoomed) return
+    if (this.shot === 'deck') return
     const { funnel: f } = this.l, s = this.g.add(puff(0.24), { parent: this.layer.roof, x: f.x + f.w / 2, y: f.y - 4, scale: 0.4, inert: true, back: true })
     void s.to({ x: s.x + (this.circling ? 46 : -150), y: s.y - 90, scale: 1.4, alpha: 0 }, { d: 2.6 }).then(() => s.remove())
   }
-  private face = ''
   private live(dt: number, now: number): void {
-    const { g, l, cam, sea } = this, v = g.view, speed = this.circling ? 1 : 2.2
+    const { l, sea, g: { view: v } } = this
     this.hull.rot = this.heel.v + Math.sin(now * 1.5) * 0.45
-    sea.back.x = v.x - 200 - ((now * 26 * speed) % 150); sea.front.x = v.x - 200 - ((now * 44 * speed) % 190); sea.deep.x = v.x - 200 - ((now * 9) % 180)
-    if (cam.scale < 1.05) {
-      const wind = this.circling ? 46 : 16
-      for (const c of this.clouds) { c.x -= wind * dt; if (c.x < v.x - 130) c.x = v.x + v.w + 130 }
-      this.lightAt += dt * (this.circling ? 1 : 0.6)
-      if (this.lightAt > LIGHTHOUSE) { this.lightAt = 0; this.onLighthouse?.() }
-      const t = this.lightAt / 6, seen = t >= 0 && t < 1
-      this.light.visible = seen
-      if (seen) {
-        // It comes in fast, stares for a while where the ship leaves some sky free, and drops behind again.
-        const mood = !this.circling ? 'joy' : t < 0.66 ? 'wow' : 'sleepy', [gap, foot, tall] = l.portrait ? [440, 772, 800] : [862, 530, 500]
-        if (this.face !== mood + tall) { this.face = mood + tall; this.light.draw(lighthouse(mood, tall)) }
-        const from = v.x + v.w + 90, to = v.x - 90
-        this.light.at(t < 0.25 ? from + (gap + 40 - from) * (1 - (1 - t / 0.25) ** 2) : t < 0.65 ? gap + 40 - ((t - 0.25) / 0.4) * 70 : gap - 30 + (to - gap + 30) * ((t - 0.65) / 0.35) ** 1.6, foot)
-        this.light.rot = Math.sin(now * 5) * (mood === 'wow' ? 1.6 : 0.4)
-      }
-    }
+    this.sailed += dt * (this.circling ? 1 : 2.2)
+    sea.back.x = v.x - 200 - ((this.sailed * 26) % 150); sea.front.x = v.x - 200 - ((this.sailed * 44) % 190); sea.deep.x = v.x - 200 - ((now * 9) % 180)
+    this.passBy(dt, now)
     if (now > this.pointing) {
-      const eager = this.urgent ? 2 : 1, busy = Math.sin(now * 1.9) > -0.35 || this.urgent
-      this.loo.arm.rot = busy ? Math.sin(now * 11) * 15 * Math.min(1.6, eager) : this.loo.arm.rot * 0.9
-      for (const r of ROOMS) { const s = this.cabins[r].stall; if (s && !s.open) s.arm.rot = Math.sin(now * 10 + r.charCodeAt(1) * 2.1) * 15 }
+      const busy = this.urgent || Math.sin(now * 1.9) > -0.35
+      this.loo.arm.rot = busy ? Math.sin(now * 11) * (this.urgent ? 24 : 15) : this.loo.arm.rot * 0.9
     }
+    for (const r of ROOMS) { const s = this.cabins[r].stall; if (s && !s.open) s.arm.rot = Math.sin(now * 10 + l.at[r].x) * 15 }
     if (this.flap.visible) this.flap.rot = Math.max(0, Math.sin(now * 3.1)) * 46 + Math.max(0, Math.sin(now * 12.4)) * 8
+  }
+  /** Going round in circles, one sees the same clouds and the same lighthouse again and again. */
+  private passBy(dt: number, now: number): void {
+    const { g: { view: v }, light } = this, wind = this.circling ? 46 : 16
+    for (const c of this.clouds) { c.x -= wind * dt; if (c.x < v.x - 130) c.x = v.x + v.w + 130 }
+    this.lightAt += dt * (this.circling ? 1 : 0.6)
+    if (this.lightAt > LIGHTHOUSE && this.shot !== 'deck') { this.lightAt = 0; this.onLighthouse?.() }
+    const t = this.lightAt / 6
+    light.visible = t >= 0 && t < 1
+    if (!light.visible) return
+    const mood = !this.circling ? 'joy' : t < 0.66 ? 'wow' : 'sleepy', [gap, foot, tall] = this.l.portrait ? [440, 772, 800] : [862, 530, 500]
+    if (this.face !== mood + tall) { this.face = mood + tall; light.draw(lighthouse(mood, tall)) }
+    // It comes in fast, stares for a while where the ship leaves some sky free, and drops behind again.
+    const from = v.x + v.w + 90, to = v.x - 90
+    light.at(t < 0.25 ? from + (gap + 40 - from) * (1 - (1 - t / 0.25) ** 2) : t < 0.65 ? gap + 40 - ((t - 0.25) / 0.4) * 70 : gap - 30 + (to - gap + 30) * ((t - 0.65) / 0.35) ** 1.6, foot + this.cam.y / 2)
+    light.rot = Math.sin(now * 5) * (mood === 'wow' ? 1.6 : 0.4)
   }
   /** Where the exit from `from` to `to` can be seen and pointed at. */
   exit(from: RoomId, to: Place): Rect { return exitSpot(this.l, from, to) }
-  links(r: RoomId): RoomId[] { return this.deal ? neighbours(this.deal, r) : [] }
 }

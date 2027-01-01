@@ -297,6 +297,15 @@ export class Room {
       void c.to({ x: l.shelf.x + 77, y: l.shelf.y + l.shelf.h - 24, scale: 1 }, { d: 0.35 })
     }
   }
+  /** Somebody touches the shelf while there are no photos yet: album and camera hop, and the flash goes off by itself. */
+  snapshot(): void {
+    const { g, camera } = this
+    this.hopCamera(); void this.album.hop(22, 0.36)
+    g.sfx('click', { pitch: 1.3 }); g.sfx('deklansor', { vol: 0.4 })
+    if (camera.data.grown) return
+    const f = g.add(`<circle r="26" fill="#fff" opacity=".75"/><path d="${star(52, 9, 0.42, 2)}" fill="#fff"/>`, { layer: 'back', inert: true, x: camera.x - 20, y: camera.y - 40, scale: 0.2 })
+    void f.to({ scale: 1, rot: 20 }, { d: 0.14 }).then(() => f.to({ scale: 1.25, alpha: 0 }, { d: 0.3 })).then(() => f.remove())
+  }
   hopCamera(): void { void this.camera.hop(16, 0.34) }
 }
 

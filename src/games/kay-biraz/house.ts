@@ -46,9 +46,12 @@ export const cushionsFor = (kinds: readonly { seats: number }[] | readonly Kind[
   (kinds as readonly (Kind | { seats: number })[]).reduce((n: number, k) => n + (typeof k === 'string' ? seatsOf(k) : k.seats), 0)
 /** How far a hat reaches above the hips, in rig units. */
 const TOP: Partial<Record<Kind, number>> = { dayi: 130, amca: 134, abi: 146, nil: 138, yenge: 158, babaanne: 128, dalgic: 122, ikiz: 90 }
+const topOf = (k: Kind): number => TOP[k] ?? 114
 
 /** Those who introduce themselves when they land, once in a session. */
 const INTRO: Partial<Record<Kind, string>> = { eniste: L.eniste.lands, komsu: L.komsu.lands }
+/** Dede's size when the sofa is his: a little bigger than on his pouf. */
+const KING = 1.05
 const inside = (p: Pt, r: Rect) => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h
 
 /** The state of the parlour, and everything that is true in every scene. */
@@ -107,7 +110,7 @@ export class House {
     g.nextMove(() => this.step()?.move)
     // Each scene has its own patience; the hand is shown from `frame`.
     g.hintAfter = Infinity
-    g.onHelp(() => { this.touched(); this.scene.tipi?.(); this.suggest(); return true })
+    g.onHelp(() => { this.touched(); if (!this.reading) this.scene.tipi?.(); this.suggest(); return true })
   }
 
   // ---------------------------------------------------------------- numbers
@@ -129,6 +132,7 @@ export class House {
     this.arrange()
     for (const p of this.seated) { p.halt(); p.sp.stop(); p.place(this.poseOf(p)) }
     this.dede.halt(); this.placeDede()
+    this.setLamp(this.lampOn)
     const v = g.view
     this.night.draw(`<rect x="${v.x - 60}" y="${v.y - 60}" width="${v.w + 120}" height="${v.h + 120}" fill="#2b2657"/>`)
     this.placeZones()
@@ -155,16 +159,22 @@ export class House {
     // The one who sits lower is in front, so that every face can be seen; the skirt is in front of everybody.
     const order = [...this.seated].sort((a, b) => b.layer - a.layer || Number(a.seats === 2) - Number(b.seats === 2))
     for (const p of order) p.sp.toFront()
+    this.stackDede()
   }
   private cushionOf(p: Guest): number { return Math.max(0, p.squeezed ? p.seat + 1 : p.seat) }
+  /** From one lap to the next: roomy, but no hat and no hair may leave the screen, whoever sits on top. */
+  private get storey(): number {
+    const l = this.lay, high = this.seated.filter(p => p.layer > 0)
+    return Math.min(layerHeight(l, Math.max(0, ...high.map(p => p.layer))), ...high.map(p => (l.hips - l.ceiling + 6 - topOf(p.kind) * l.scale) / p.layer))
+  }
   poseOf(p: Guest): Pose {
-    const l = this.lay, k = l.scale, layers = Math.max(0, ...this.seated.map(q => q.layer)), press = Math.min(0.26, p.load * 0.075)
+    const l = this.lay, k = l.scale, press = Math.min(0.26, p.load * 0.075)
     const x = p.layer > 0 ? this.sofa.cushionX(p.seat) + p.layer * 12 * Math.min(1, k) + (p.layer % 2 ? 7 : -7) * k
       : l.left + (p.seat + p.seats / 2) * l.P
     // Without room for her skirt Büyük Yenge perches a little higher, and it covers her neighbour up to the eyes.
     const lift = p.squeezed ? -36 : p.layer ? 0 : p.seat % 2 ? -12 : 5
     return {
-      x, y: l.hips - p.layer * layerHeight(l, layers) + lift * k,
+      x, y: l.hips - p.layer * this.storey + lift * k,
       rot: p.squeezed ? 4 : p.layer ? (p.layer % 2 ? 5 : -5) : 0, sx: k * (1 + press * 0.5), sy: k * (1 - press),
     }
   }
@@ -199,24 +209,44 @@ export class House {
   // ---------------------------------------------------------------- Dede
 
   private dedePose(): Pose {
-    const l = this.lay, d = this.dede, k = l.portrait ? 0.95 : 1.02, lying = l.seat + 12
+    const l = this.lay, d = this.dede, k = l.portrait ? 0.95 : 1.02, lying = l.seat + 12, { n } = this.sofa
     switch (d.where) {
       case 'pouf': return { x: this.sofa.pouf.x, y: this.sofa.pouf.y - 50 * this.sofa.pouf.scale, sx: k * this.sofa.pouf.scale }
       case 'arm': return { x: this.sofa.armTop.x, y: this.sofa.armTop.y + 18, sx: l.portrait ? 0.98 : 1.06 }
-      case 'sofa': return { x: this.sofa.cushionX(0), y: lying, sx: l.P / 84 }
+      // The sofa is all his. On a single cushion he spills over both arms, and his legs feel it when somebody tugs at one.
+      case 'sofa': return n === 1 ? { x: this.throne + this.sofa.strain * 0.4, y: lying, sx: KING } : { x: l.left - 2 + (this.bed * KING) / 2, y: lying, sx: KING }
       case 'gap': {
-        const free = Math.max(1, this.sofa.n - this.taken)
-        return { x: l.left + (this.taken + free / 2) * l.P, y: lying, sx: free === 1 ? Math.min(1.1, l.P / 84) : this.flatScale }
+        const free = Math.max(1, n - this.taken), right = l.left + (this.taken + free) * l.P
+        if (free > 1) return { x: right - (free / 2) * l.P, y: lying, sx: this.flatScale }
+        // Too big for a narrow cushion, he slides forward and slumps in front of his neighbour's knees.
+        const s = this.curlScale, over = Math.max(0, s * 84 - l.P)
+        return { x: right - l.P / 2 - over * 0.35, y: lying + over, sx: s }
       }
     }
   }
-  private get flatScale(): number { return Math.min(1.1, (this.lay.P * 2) / 124) }
+  /** However narrow the cushions are, Dede stays about as big as on his pouf. */
+  private get curlScale(): number { return Math.max(0.92, Math.min(1.1, this.lay.P / 84)) }
+  private get flatScale(): number { return Math.max(0.95, Math.min(1.1, (this.lay.P * 2) / 124)) }
+  /** Where he sits on a sofa of one cushion. In portrait it stands at the very edge, and his doily needs room. */
+  private get throne(): number { return this.sofa.cushionX(0) + (this.lay.portrait ? 8 : 0) }
+  /** How long he stretches out when he has several cushions to himself. */
+  private get bed(): number { return Math.max(120, Math.min(190, (this.sofa.n * this.lay.P) / KING)) }
   private lieDown(): void {
-    const free = this.sofa.n - this.taken
-    if (this.dede.where === 'pouf') this.dede.lie('sit')
-    else if (this.dede.where === 'arm') this.dede.lie('drape')
-    else if (this.dede.where === 'sofa' || free <= 1) this.dede.lie('curl')
-    else this.dede.lie('flat', (free * this.lay.P) / this.flatScale - 8)
+    const l = this.lay, free = this.sofa.n - this.taken
+    switch (this.dede.where) {
+      case 'pouf': this.dede.lie('sit'); break
+      case 'arm': this.dede.lie('drape'); break
+      // His head goes on the middle of the left arm, or as far left as the screen allows.
+      case 'sofa': if (this.sofa.n === 1) this.dede.lie('lounge', (this.throne - Math.max(52, (l.armLeft0 + l.left) / 2)) / KING); else this.dede.lie('flat', this.bed); break
+      case 'gap': if (free > 1) this.dede.lie('flat', (free * l.P) / this.flatScale - 8); else this.dede.lie('curl')
+    }
+    this.stackDede()
+  }
+  /** Among the family he lies behind everybody, unless his cushion is too narrow for him. */
+  private stackDede(): void {
+    const d = this.dede
+    if (d?.where !== 'gap') return
+    if (this.sofa.n - this.taken <= 1 && this.curlScale * 84 > this.lay.P) d.sp.toFront(); else d.sp.toBack()
   }
   private placeDede(): void { this.lieDown(); this.dede.place(this.dedePose()) }
   /** Move Dede somewhere else, fast asleep. */
@@ -224,9 +254,8 @@ export class House {
     const d = this.dede, was = d.where
     d.where = where
     // Between the cushions he lies behind the arm; everywhere else in front of it.
-    const layer = where === 'gap' || where === 'sofa' ? this.sofa.people : this.sofa.floor
+    const layer = where === 'gap' ? this.sofa.people : this.sofa.floor
     if (d.sp.el.parentNode !== layer) { d.sp.moveTo(layer) }
-    if (where === 'gap' || where === 'sofa') d.sp.toBack()
     this.lieDown()
     void d.fly(() => this.dedePose(), { d: o.d ?? 0.5, height: o.height ?? (was === where ? 0 : 80) }).then(ok => { if (ok) { void d.sp.squash(0.2); this.g.sfx('drop', { pitch: 0.75, vol: 0.5 }) } })
     this.placeZones()
@@ -246,7 +275,7 @@ export class House {
         else { this.lieDown(); void this.dede.fly(() => this.dedePose(), { d: 0.16, height: 0 }) }
       }
       this.reseat()
-    }
+    } else if (this.dede.where === 'sofa') { this.lieDown(); void this.dede.fly(() => this.dedePose(), { d: 0.2, height: 16 }) }
     this.scene.clicked?.(dir, tapped)
   }
   private refused(dir: 1 | -1): void {
@@ -365,7 +394,7 @@ export class House {
   /** All heads turn to the arm, and it jogs the way it has to go. */
   ask(): void {
     const dir = this.way
-    if (!dir || this.airborne || !this.doorOpen) return
+    if (!dir || this.airborne || !this.doorOpen || this.reading) return
     this.asked = this.g.clock.now
     this.sofa.jog(dir)
     this.faces([1, 0.35])
@@ -383,6 +412,7 @@ export class House {
     while (!(this.fits && !this.airborne && this.sofa.rest)) {
       await g.wait(0.05)
       const now = g.clock.now
+      if (this.reading) { since = this.asked = now; continue }
       if (this.way < 0 && this.dede.where === 'pouf' && this.sofa.rest) { this.sendDede('gap'); since = now; said = false }
       if (!said && this.way && now - since > 1 && this.sofa.rest) {
         said = true
@@ -408,7 +438,7 @@ export class House {
     this.snd.up([60, 130, 220][k] ?? 400)
     const ceiling = k > 2, d = ceiling ? 1.05 : 0.6 + k * 0.17
     for (const p of this.seated) {
-      const room = p.sp.y - (TOP[p.kind] ?? 114) * l.scale - l.ceiling
+      const room = p.sp.y - topOf(p.kind) * l.scale - l.ceiling
       const h = ceiling ? room + 5 : Math.min(room, [60, 130, 220][k])
       p.express({ mood: k ? 'joy' : 'happy' })
       void p.sp.hop(h, d).then(() => { this.sofa.bounceCushion(this.cushionOf(p)) })
@@ -466,15 +496,15 @@ export class House {
   }
   private frame(dt: number): void {
     const d = this.dede
-    if (!d.flying && (d.where === 'pouf' || d.where === 'arm')) d.place(this.dedePose())
+    if (!d.flying && d.where !== 'gap') d.place(this.dedePose())
     if (this.g.input.busy) this.touched()
-    const wait = this.scene.hintAfter?.() ?? 6.5
+    const wait = this.reading ? 5 : this.scene.hintAfter?.() ?? 6.5
     this.quiet += dt
     if (this.helpUntil > this.g.clock.now && this.step()) this.suggest()
     if (this.quiet > (this.hintedAt < 0 ? wait : this.hintedAt + Math.max(9, wait)) && this.step()) {
       this.hintedAt = this.quiet
       void this.g.showHint()
-      this.scene.hinted?.()
+      if (!this.reading) this.scene.hinted?.()
     }
   }
   touched(): void { this.quiet = 0; this.hintedAt = -1 }
@@ -487,7 +517,8 @@ export class House {
     return { move: { drag: [a, { x: a.x + dir * this.lay.S * 0.9, y: a.y }] }, say }
   }
   tapOn(what: 'handle' | 'bell' | 'camera' | 'glass', say: string): Step { return { move: { tap: this.zones[what].sp }, say } }
-  get dedeMid(): Pt { return { x: this.dede.sp.x, y: this.dede.sp.y - 34 } }
+  /** Where a doily would go: on top of Dede's cap. */
+  get dedeCap(): Pt & { k: number } { const { x, y, k } = this.dede.head; return { x: x - 2 * k, y: y - 31 * k, k } }
 
   // ---------------------------------------------------------------- touch
 
@@ -504,7 +535,8 @@ export class House {
     tap('lamp', () => { this.setLamp(!this.lampOn); this.g.sfx('click', { pitch: this.lampOn ? 1.2 : 0.9 }); void this.sofa.lamp.wobble(7); this.dimABit() })
     tap('dede', () => this.pokeDede())
     tap('glass', () => (this.scene.glass ?? (() => this.pokeGlass()))())
-    tap('shelf', () => openAlbum(this))
+    // An album without photos has nothing to show: the two of them only play for a moment.
+    tap('shelf', () => { if (!openAlbum(this)) { this.room.snapshot(); this.nudge(4) } })
     tap('camera', () => this.scene.camera?.())
     // The whole door below the glass opens it. Beside the glass it only rattles and shows its handle.
     tap('handle', () => this.tryDoor())
@@ -515,9 +547,9 @@ export class House {
     this.pullable('sofa', p => this.onSofa(p, false))
     this.g.surface({ down: p => { this.touched(); this.elsewhere(p) } })
   }
-  /** The album is open: the bell waits. */
+  /** The album is open: whatever is behind it waits. */
   reading = false
-  /** Beside the open album: a tap there shuts it. */
+  /** What shuts the open album. */
   bookmark: Pt = { x: 0, y: 0 }
   photographer: Photographer | null = null
   private dimABit(): void { void this.night.to({ alpha: this.lampOn ? 0 : 0.2 }, { d: 0.25 }) }
@@ -553,7 +585,7 @@ export class House {
         else if (!this.sofa.held && Math.abs(p.x - from.x) > 20) { this.sofa.grab(p, false) }
         this.sofa.drag(p)
       },
-      onEnd: () => { this.touched(); this.sweptAt = -1; this.sofa.lean = null; this.sofa.drop() },
+      onEnd: () => { this.touched(); this.sweptAt = -1; this.sofa.drop(); this.sofa.lean = null },
     })
   }
   private sweptAt = -1
@@ -581,7 +613,7 @@ export class House {
     this.sofa.bounceCushion(i)
     this.snd.seat(i + 1, 0.55)
     if (this.dede.where === 'gap' && i >= this.taken) this.pokeDede()
-    else if (this.dede.where === 'sofa' && i === 0) this.pokeDede()
+    else if (this.dede.where === 'sofa' && i * this.lay.P < this.bed) this.pokeDede()
     if (who) {
       who.hop(); this.greet(who.kind)
       if (!who.squeezed && !who.load && !who.layer) { who.express({ mood: 'joy' }); this.g.after(0.9, () => { if (who.mood.mood === 'joy' && !who.mood.hat) who.express({ mood: 'smile' }) }) }

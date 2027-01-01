@@ -57,18 +57,18 @@ export class Head {
     c.scale(this.scale, this.scale)
   }
   private turn(c: CanvasRenderingContext2D): void { c.rotate(((this.rot + this.tilt) * Math.PI) / 180); c.scale(this.sx, this.sy) }
-  private flesh(c: CanvasRenderingContext2D, body: Parameters<typeof paint>[1], head: Parameters<typeof paint>[1]): void {
+  private flesh(c: CanvasRenderingContext2D, body: Parameters<typeof paint>[1], head: Parameters<typeof paint>[1], alpha = 1): void {
     c.save(); this.enter(c)
     c.save()
     if (Math.abs(this.rot) > 90) c.rotate(Math.PI)
-    paint(c, body); c.restore()
+    paint(c, body, alpha); c.restore()
     this.turn(c)
     if (this.roll) c.rotate((this.roll * Math.PI) / 180)
-    paint(c, head); c.restore()
+    paint(c, head, alpha); c.restore()
   }
   paintMisty(c: CanvasRenderingContext2D): void { if (!this.crisp) { const m = mistOf(this.who); this.flesh(c, m.body, m.head) } }
   /** Only the outline, as it shows before anybody has stopped. */
-  paintShadow(c: CanvasRenderingContext2D, alpha: number): void { c.save(); c.globalAlpha = alpha; const m = mistOf(this.who); this.flesh(c, m.bodyShade, m.headShade); c.restore() }
+  paintShadow(c: CanvasRenderingContext2D, alpha: number): void { const m = mistOf(this.who); this.flesh(c, m.bodyShade, m.headShade, alpha) }
 
   /** What lies on top of the fog and is never cut. */
   paintTop(c: CanvasRenderingContext2D): void {
@@ -78,7 +78,8 @@ export class Head {
     c.save(); this.turn(c)
     if (this.who === 'melon' && this.roll) c.rotate((this.roll * Math.PI) / 180)
     features(c, this.who, this.look)
-    if (this.shy > 0) { const y = -120 + this.shy * 236; paint(c, [path(`M-128 -40C-124 -104 -76 -126 0 -126C76 -126 124 -104 128 -40L${124 - this.shy * 30} ${y}Q0 ${y + 40} ${-124 + this.shy * 30} ${y}Z`, '#E9A411'), path(`M-122 -44C-118 -104 -72 -122 0 -122C72 -122 118 -104 122 -44L${118 - this.shy * 30} ${y - 12}Q0 ${y + 26} ${-118 + this.shy * 30} ${y - 12}Z`, '#FFC21A')]) }
+    // Ce-ee: both hands before the eyes, nose and smile look out between them.
+    if (this.shy > 0) for (const side of [-1, 1]) { c.save(); c.translate(side * 64, -38 + (1 - this.shy) * 460); c.scale(side, 1); c.rotate(-0.5); paint(c, handArt(art.glove, art.sleeve)); c.restore() }
     if (this.who === 'moon') { c.translate(132, -128); c.rotate(0.3); paint(c, parasol(this.twirl)) }
     c.restore()
     if (this.hand.show > 0) {

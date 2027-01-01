@@ -32,15 +32,17 @@ export function shop(g: Game): string {
     s += at(180, 90, lamp(500)) + at(150, 330, shelf(300)) + at(70, 330, radio()) + at(190, 330, tube()) + at(226, 330, tube('#B77A6A')) + at(268, 330, jar('#D09A52')) +
       at(-130, 200, tools()) + at(1150, 250, tools()) + at(1160, 420, shelf(260)) + at(1100, 420, deadSet()) + at(1206, 420, tube()) + at(1240, 420, tube('#B77A6A')) + at(-150, 420, shelf(260)) + at(-170, 420, deadSet()) + at(-70, 420, jar('#8FB09A'))
   } else {
-    s += at(120, 60, lamp(500)) + at(590, 110, shelf(230)) + at(556, 110, deadSet(), 0.9) + at(654, 110, tube()) + at(140, 884, tools(), 0.92)
+    s += at(220, 60, lamp(500)) + at(140, 884, tools(), 0.92)
+    // Only a long phone has room under the corners.
+    if (g.view.y < -60) s += at(590, 110, shelf(230)) + at(556, 110, deadSet(), 0.9) + at(654, 110, tube())
   }
   return s
 }
-/** The bench the sets stand on, and in portrait the lower one that Nuri Usta works at. */
-export function bench(g: Game): string {
+/** The bench the sets stand on, and in portrait the lower one that Nuri Usta works at. Four columns leave no room for `clutter`. */
+export function bench(g: Game, clutter: boolean): string {
   const X = -700, w = 2400
   if (!g.portrait) return plank(X, 640, w, 1100, P.shelf) + `<rect x="${X}" y="700" width="${w}" height="8" fill="${darken(P.shelfDark, 0.3)}"/>` +
-    at(110, 650, tea()) + ln('M196 652L236 646L262 652', '#C2B8B0', 6) + `<circle cx="286" cy="652" r="6" fill="${P.brass}"/><circle cx="304" cy="655" r="5" fill="${P.brassDark}"/>`
+    (clutter ? at(110, 650, tea()) + ln('M196 652L236 646L262 652', '#C2B8B0', 6) + `<circle cx="286" cy="652" r="6" fill="${P.brass}"/><circle cx="304" cy="655" r="5" fill="${P.brassDark}"/>` : '')
   return plank(X, BENCH_FRONT, w, 900, P.shelf) + at(60, BENCH_FRONT + 10, tea()) + ln(`M180 ${BENCH_FRONT + 10}L216 ${BENCH_FRONT + 4}L240 ${BENCH_FRONT + 10}`, '#C2B8B0', 6)
 }
 /** In portrait the sets stand on a shelf above his head. */

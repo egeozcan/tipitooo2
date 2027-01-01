@@ -13,7 +13,7 @@ export default defineGame(async g => {
   for (const [i, acts] of programme(w, visit, tricks).entries()) {
     g.progress(i, 5)
     if (!acts) { await foolTheMaster(w, visit); continue }
-    for (const [k, a] of acts.entries()) await playAct(w, a, { opening: !i && !k, stay: acts.length > 1 && a.cast.length > 1 && !k, closing: k === acts.length - 1 })
+    for (const [k, a] of acts.entries()) await playAct(w, a, { opening: !i && !k, first: visit === 1 && !i && !k, stay: acts.length > 1 && a.cast.length > 1 && !k, closing: k === acts.length - 1 })
   }
   g.progress(4, 5)
   g.save('visits', visit)

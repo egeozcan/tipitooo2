@@ -1,7 +1,7 @@
 import { cut, darken, el, lighten, setMarkup, type Game, type Mood, type Pt, type Sprite } from '../../kit'
 import { BUNK, FULL, GLASS, GUEST_AT, HEM, PASSENGER, PROP_AT, RAIL, STOP_Y, TASSEL_DROP, TASSEL_X, clothSpan, hemShift, region } from './geometry'
 import { GUEST, guest, guestFace, pair, slipper, slippers, stack, tinyTuba, type Mark } from './guests'
-import { CREAM, NAVY, inkOf, lightOf, type Mask } from './light'
+import { CREAM, NAVY, at, inkOf, lightOf, type Mask } from './light'
 import { bit, dolls, happiness, lightIn, type Half, type Plan, type Stop, type Stops, type Wish } from './logic'
 import { HEAD_Y, OWN, doll, faceArt, iron, type Who } from './passengers'
 import { Poser, REST, partsOf, type Pose } from './poses'
@@ -80,8 +80,9 @@ export type Hit = { on: 'tassel'; blind: number } | { on: 'prop'; prop: Prop } |
 
 /** The frame and the drawn curtains of a window nobody has come to yet. */
 export const frameArt = (): string => cut.rect(-24, -14, 648, 500, 34, NAVY.stripe, { sh: 10 }) + `<rect x="-10" y="-4" width="620" height="476" rx="20" fill="${darken(NAVY.stripe, 0.24)}"/>`
-export const asleep = (): string => `<rect width="600" height="460" fill="#0E1436"/>` + [0, 1].map(s => `<g transform="translate(${s ? 600 : 0} 0) scale(${s ? -1 : 1} 1)"><path d="M0 0H270Q262 200 214 460H0Z" fill="#1A2252"/><path d="M60 0Q66 220 52 460H84Q96 220 92 0ZM150 0Q152 220 122 460H152Q180 220 182 0ZM232 0Q224 220 190 460H214Q262 200 270 0Z" fill="#232D68"/></g>`).join('') +
-  `<path d="M286 0L170 460H210L326 0Z" fill="#fff" opacity=".05"/>`
+// A hair smaller than the glass, so that no dark edge shines through beside a lit room.
+export const asleep = (): string => `<g transform="translate(1 1) scale(.9967 .9957)"><rect width="600" height="460" fill="#0E1436"/>` + [0, 1].map(s => `<g transform="translate(${s ? 600 : 0} 0) scale(${s ? -1 : 1} 1)"><path d="M0 0H270Q262 200 214 460H0Z" fill="#1A2252"/><path d="M60 0Q66 220 52 460H84Q96 220 92 0ZM150 0Q152 220 122 460H152Q180 220 182 0ZM232 0Q224 220 190 460H214Q262 200 270 0Z" fill="#232D68"/></g>`).join('') +
+  `<path d="M286 0L170 460H210L326 0Z" fill="#fff" opacity=".05"/></g>`
 const box = (): string => cut.rect(-22, -64, 644, 58, 18, NAVY.brass, { sh: 6 }) + `<path d="M-8 -52H608" stroke="${lighten(NAVY.brass, 0.45)}" stroke-width="7" stroke-linecap="round"/><rect x="-10" y="-26" width="620" height="22" rx="8" fill="${darken(NAVY.brass, 0.42)}"/>` + [-6, 606].map(x => `<circle cx="${x}" cy="-36" r="6" fill="${darken(NAVY.brass, 0.3)}"/>`).join('')
 const rail = (): string => cut.rect(-14, RAIL + 1, 628, 12, 6, NAVY.brass, { sh: 5 }) + `<path d="M0 ${RAIL + 5}H600" stroke="${lighten(NAVY.brass, 0.5)}" stroke-width="3" stroke-linecap="round"/>` + [-12, 612].map(x => cut.circle(x, RAIL + 7, 13, NAVY.brass, { sh: 3 })).join('')
 const shelf = (x: number, y: number): string => cut.path(`M${x - 42} ${y + 4}L${x - 32} ${y + 36}H${x - 18}V${y + 4}ZM${x + 42} ${y + 4}L${x + 32} ${y + 36}H${x + 18}V${y + 4}Z`, '#5E3426', { sh: 3 }) + cut.rect(x - 68, y, 136, 15, 6, '#8A5236', { sh: 5 }) + `<path d="M${x - 60} ${y + 4}H${x + 60}" stroke="#C98A5E" stroke-width="4" stroke-linecap="round"/>`
@@ -235,7 +236,7 @@ export class TrainWindow {
     const w = Math.sin(now * (m === 2 ? 5 : m === 1 ? 7 : m === 5 ? 5.2 : 2.6) + busy)
     const y = a.y - (G.hover ?? 0) * a.s + G.from[1] * away * a.s + s.y + (G.hover ? w * 6 : m === 5 ? -Math.abs(w) * 10 : 0), rot = s.rot + (m === 6 || m === 4 ? w * 5 : m === 5 ? w * 4 : 0)
     const sy = s.sy * (m === 1 ? 1 + w * 0.05 : 1 + w * 0.014)
-    move(q.root, `translate(${(a.x + G.from[0] * away).toFixed(1)} ${y.toFixed(1)}) scale(${a.s}) rotate(${rot.toFixed(1)}) rotate(${(s.flip * 180).toFixed(1)} 0 -74) scale(${s.sx.toFixed(3)} ${sy.toFixed(3)})`)
+    move(q.root, `translate(${(a.x + G.from[0] * away).toFixed(1)} ${y.toFixed(1)}) scale(${a.s}) rotate(${rot.toFixed(1)}) rotate(${(s.flip * 180).toFixed(1)} 0 ${-G.tall / 2}) scale(${s.sx.toFixed(3)} ${sy.toFixed(3)})`)
   }
   private showMarks(m: Mask): void {
     const r = this.roomOf.get(m)
@@ -243,7 +244,7 @@ export class TrainWindow {
     const k = inkOf(m)
     for (const q of r.guests) {
       const marks = this.guestsAt[q.half].marks
-      setMarkup(q.marks, (marks.has('slippers') ? slippers(m, k) : '') + (marks.has('stack') ? stack(m, m) : ''))
+      setMarkup(q.marks, (marks.has('slippers') ? slippers(m, k) : '') + (marks.has('stack') ? at(...GUEST[m].top, stack(m)) : ''))
     }
   }
   private guestMood(h: Half, mood: Mood): void {
@@ -490,7 +491,7 @@ export class TrainWindow {
     if (p.h !== p.goal && !this.g.clock.isTweening(p)) void this.g.tween(p, { h: p.goal }, { d: 0.45, ease: 'inOut' })
     p.t += dt
     p.el.rot = p.lean
-    if (p.t - p.drawn < 0.045 && p.h === p.goal) return
+    if (p.t - p.drawn < (p.h > 0.8 ? 0.033 : 0.07) && p.h === p.goal) return
     p.drawn = p.t
     p.el.draw(wish(p.wish.light, p.wish.secret, p.h, p.t))
   }

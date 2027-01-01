@@ -445,7 +445,8 @@ export class Landing implements Floor {
       g.after(0.2, () => { if (live()) void g.say(L.kamil.hatch) })
     }
     // Tipi's advice comes over the end of the gag, right behind whoever is still talking.
-    if (!rescue) g.after(gag - 0.2, () => { if (live()) void g.instruct(this.gaps.includes('L') ? L.tipi.slow : L.tipi.copy, { queue: true }) })
+    const advice = this.crooked ? L.tipi.slow : L.tipi.copy
+    if (!rescue) g.after(gag - 0.2, () => { if (live()) void g.instruct(advice, { queue: true }) })
     await g.wait(gag)
     if (!live()) return
     if (rescue) { memory.step = Math.max(1, this.step - 1); void this.rescue() } else void this.demo(true)

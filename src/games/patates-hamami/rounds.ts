@@ -102,8 +102,8 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
   /** Washed in one go: they come up arm in arm and turn a somersault together. */
   const somersault = async (gang: Potato[]) => {
     bath.hall.chord(); bath.say(L.tipi.star)
-    const l = layoutOf(g), at = (i: number) => l.glow.x + (i - (gang.length - 1) / 2) * 98
-    g.burst(l.glow.x, l.glow.y - 30, { n: 26, shape: ['star', 'bubble'], colors: [P.light, '#fff', P.gold], power: 420, gravity: 120, size: 24, life: 1.2, angle: -90, spread: 170 })
+    const at = (i: number) => layoutOf(g).glow.x + (i - (gang.length - 1) / 2) * 98, { glow } = layoutOf(g)
+    g.burst(glow.x, glow.y - 30, { n: 26, shape: ['star', 'bubble'], colors: [P.light, '#fff', P.gold], power: 420, gravity: 120, size: 24, life: 1.2, angle: -90, spread: 170 })
     await Promise.all(gang.map((p, i) => p.surface({ x: at(i) })))
     for (const p of gang) { p.mood('joy'); void g.tween(p.pose, { armL: 96, armR: 96, sx: 1.08, sy: 0.88 }, { d: 0.16 }) }
     await g.wait(0.22)
@@ -142,7 +142,7 @@ export function playRound(bath: Bath, hints: Hints, { puzzle, index, level, line
     over = true; bath.live = false
     bath.clearQueue(); bath.cancelHover()
     // Tipi may finish the sentence; then Tellak has the last word.
-    for (let i = 0; i < 14 && (g.isTalking || !empty()); i++) await g.wait(0.1)
+    for (let i = 0; i < 8 && (g.isTalking || !empty()); i++) await g.wait(0.1)
     for (const p of bath.crew) p.after(p.door * 0.07, () => { p.mood('joy'); void p.sprite.hop(34, 0.4) })
     void tellak.pat()
     await g.cheer(L.tellak.done)
@@ -228,6 +228,8 @@ export function offer(bath: Bath, s: Spare): void {
   const { g } = bath
   if (s.hovering) { void s.sprite.wobble(14); g.sfx('boing', { pitch: 1.4, vol: 0.6 }); return }
   s.hover(true); g.sfx('slideUp', { pitch: 1.2, vol: 0.5 })
-  const at = g.clock.now
-  g.after(7, () => { if (s.hovering && bath.touchedAt <= at + 0.1) s.hover(false) })
+  const stop = g.every(0.5, () => {
+    if (s.hovering && g.clock.now - bath.touchedAt > 6) s.hover(false)
+    if (!s.hovering) stop()
+  })
 }

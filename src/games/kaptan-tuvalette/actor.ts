@@ -103,13 +103,20 @@ export class Captain {
     this.off.x = this.off.y = 0
     this.rest(0.12)
   }
+  /** Nose in the air, eyes shut, away from it all. */
+  snub(on: boolean): void {
+    if (on) this.mood('sleepy', [12, -5])
+    void this.head.to({ rot: on ? 9 : 0, x: on ? 8 : 0, y: JOINT.head[1] - (on ? 5 : 0) }, { d: 0.22, ease: 'back' })
+    void this.body.to({ rot: on ? 4 : 0 }, { d: 0.22, ease: 'back' })
+    if (on) this.arms(8, -8, 0.2)
+  }
   /** One hand sneaks out sideways, to the left as seen from outside. */
   sneak(out: boolean): void { void this.armL.to({ rot: out ? 96 : 24, sy: out ? 1.5 : 1 }, { d: 0.4, ease: out ? 'inOut' : 'out' }) }
 }
 
-/** The captain's arm round the toilet door, shaking an empty tube. The shoulder is at 0,0, behind the door's edge. */
-export const beggingArm = (sleeve: string, skin: string, stripes = false): string =>
-  `<path d="M-16 6Q4 12 20 0" fill="none" stroke="${sleeve}" stroke-width="20" stroke-linecap="round"/>` + (stripes ? `<path d="M10 -4L17 11M17 -8L24 7" stroke="${P.gold}" stroke-width="4"/>` : '') +
+/** An arm round a toilet door, shaking an empty tube. The door's edge is at 0,0; `hidden` is how much of the sleeve lies behind it. */
+export const beggingArm = (sleeve: string, skin: string, hidden: number, stripes = false): string =>
+  `<path d="M${-hidden} 7Q5 11 20 0" fill="none" stroke="${sleeve}" stroke-width="20"/>` + (stripes ? `<path d="M10 -4L17 11M17 -8L24 7" stroke="${P.gold}" stroke-width="4"/>` : '') +
   `<g transform="translate(30 -8) rotate(16)">${bar(-9, -27, 18, 50, 4, P.card)}${bar(-9, -27, 6, 50, 3, '#DDB98D')}${oval(0, -27, 9, 4, '#A37A4E')}${oval(0, -27, 6, 2.4, P.hole)}<circle r="10.500" fill="${skin}"/><path d="M-6 -4H7M-6 2H7" stroke="#00000022" stroke-width="3" stroke-linecap="round"/></g>`
 export const thumbArm = (): string =>
   `<path d="M-16 6Q4 12 20 0" fill="none" stroke="${P.coat}" stroke-width="20" stroke-linecap="round"/><path d="M10 -4L17 11M17 -8L24 7" stroke="${P.gold}" stroke-width="4"/>` +

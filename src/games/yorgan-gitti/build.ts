@@ -13,8 +13,8 @@ import type { Floor } from './tower'
 const WHIPS = 10
 /** So many floors the hand builds before it starts to whip. */
 const FLOORS = 4
-/** After opening the pin a pull on the mattress itself does nothing yet: it may only be a habit. */
-const HABIT = 2.5
+/** For so long after opening the pin a pull on the mattress itself only stretches it: it may be nothing but habit. */
+const HABIT = 1.8
 
 /** The open round: lumps dive under her, quilts are whipped away, until somebody pulls out the mattress. */
 export class Building {
@@ -34,7 +34,7 @@ export class Building {
   private phase: 'up' | 'down' = 'up'
   /** Nobody has discovered yet what the bare mattress does. */
   private showJolt = false
-  private waiting: Lump[] = []
+  private waiting: { lump: Lump; jolted: boolean }[] = []
   private stopTune: (() => void) | null = null
   private lastDive = -9
   private over = false
@@ -45,7 +45,12 @@ export class Building {
   constructor(private p: Play, private first: boolean) {
     const { g } = p
     this.dream = new Dream(p)
-    this.dream.onTrue = () => { this.phase = this.p.tower.floors.length >= FLOORS ? 'down' : 'up'; this.rest = true; this.keepDream(); g.after(5.5, () => this.nextDream()) }
+    this.dream.onTrue = () => {
+      this.phase = p.tower.floors.length >= FLOORS ? 'down' : 'up'
+      this.rest = true
+      g.save('dream', Math.max(g.load('dream', 0), this.dream.wanted.length))
+      g.after(5.5, () => this.nextDream())
+    }
     p.pick = at => this.pick(at)
     p.onShelf = l => this.grab(l)
     p.onHer = () => { p.tower.her.scratch(); this.tune(0.15) }
@@ -57,13 +62,20 @@ export class Building {
     g.tick(() => this.tick())
   }
   /** Everything here stands still: the finale has begun. */
-  close(): void { this.over = true; this.stopTune?.(); this.p.pick = () => null; this.p.onWhip = () => {}; this.p.onBare = () => {}; this.p.onSnap = () => {}; this.p.shelf.act([]) }
+  private close(): void {
+    const { p } = this
+    this.over = true
+    this.stopTune?.()
+    p.shelf.act([])
+    p.pick = () => null
+    p.onWhip = p.onBare = p.onSnap = () => {}
+  }
 
   start(): void {
     const { p } = this, { g } = p
     if (this.first) {
       p.speech.task(L.tipi.build)
-      g.after(0.5, () => { const t = p.shelf.get('trombone'); if (t.where === 'shelf') this.dive(t) })
+      g.after(0.5, () => { this.send(p.shelf.get('trombone')) })
     } else {
       const longest = g.load('dream', 0)
       this.dream.begin(Math.max(1, Math.min(LONGEST, longest - 1)))
@@ -105,7 +117,7 @@ export class Building {
   }
   /** A lump on the shelf: tapped, flicked or brought to the tower, in it goes. */
   private grab(l: Lump): Grip {
-    const { p } = this, { g } = p, s = l.sprite, home = p.shelf.spot(l.id)
+    const { p } = this, { g } = p, s = l.sprite
     if (l.where !== 'shelf' || this.over) return {}
     let carried = false
     void s.pop(1.15)
@@ -119,30 +131,33 @@ export class Building {
       up: t => {
         s.held = false
         if (l.where !== 'shelf') return
-        if (!carried || t.speed > 420 || this.near(t.p)) { this.dive(l); return }
+        if (!carried || t.speed > 420 || this.near(t.p)) { this.send(l); return }
+        const home = p.shelf.spot(l.id)
         p.shelf.look(l, 'smile')
         g.sfx('swish', { vol: 0.5 })
         void s.leap(home.x, home.y, { d: 0.35, height: 60 }).then(() => { if (l.where === 'shelf' && !s.held) p.shelf.settle(l) })
       },
     }
   }
-  /** Within 150 of tower or mattress is near enough. */
+  /** Within 150 of tower or mattress is near enough, unless that is still the shelf. */
   private near(q: Pt): boolean {
-    const l = this.p.lay, top = this.p.tower.tummy().y - 40
-    return Math.hypot(Math.max(l.bed.left - q.x, 0, q.x - l.bed.right), Math.max(top - q.y, 0, q.y - l.bed.bottom)) < (l.portrait ? 40 : 60)
+    const { bed } = this.p.lay, top = this.p.tower.tummy().y
+    return !this.p.shelf.covers(q) && Math.hypot(Math.max(bed.left - q.x, 0, q.x - bed.right), Math.max(top - q.y, 0, q.y - bed.bottom)) < 150
   }
 
   // ------------------------------------------------------------------ in and out
 
-  /** A lump goes under; while she is in mid-air it waits its turn. */
-  private dive(l: Lump, jolted = false): void {
-    const { p } = this, { g } = p
-    if (this.over || (l.where !== 'shelf' && l.where !== 'queued')) return
-    const parcel = p.tower.flying || g.clock.now - this.lastDive < 0.1 ? null : p.pamuk.give()
-    if (!parcel) {
-      if (l.where === 'shelf') { l.where = 'queued'; this.waiting.push(l); void l.sprite.hop(30); p.shelf.look(l, 'joy') }
-      return
-    }
+  /** A lump goes under, right away or, while she is in mid-air, as soon as she has landed. */
+  private send(l: Lump, jolted = false): void {
+    if (this.over || l.where !== 'shelf' || this.dive(l, jolted)) return
+    l.where = 'queued'
+    this.waiting.push({ lump: l, jolted })
+    void l.sprite.hop(30); this.p.shelf.look(l, 'joy')
+  }
+  /** False if it can't go now. */
+  private dive(l: Lump, jolted: boolean): boolean {
+    const { p } = this, { g } = p, parcel = p.tower.flying || g.clock.now - this.lastDive < 0.1 ? null : p.pamuk.give()
+    if (!parcel) return false
     this.lastDive = g.clock.now
     this.stopTune?.()
     if (p.bed.pin === 'open') { p.bed.shut(); g.hintAfter = 5 }
@@ -160,6 +175,7 @@ export class Building {
       p.bed.thump(5)
       this.added(f)
     })
+    return true
   }
   private added(f: Floor): void {
     const { p } = this, { floors } = p.tower
@@ -178,7 +194,6 @@ export class Building {
     this.best = floors.map(f => f.lump); this.bestByHand = byHand
     this.p.g.save('tower', this.best)
   }
-  private keepDream(): void { const { g } = this.p; g.save('dream', Math.max(g.load('dream', 0), this.dream.wanted.length)) }
   private nextDream(): void {
     if (this.over || !this.dream.waking) return
     this.dream.begin(Math.min(LONGEST, this.dream.wanted.length + 1))
@@ -214,13 +229,13 @@ export class Building {
   /** The mattress snapped back: three lumps bounce in, then four, five, and from then on all six. */
   private jolt(): void {
     const { p } = this, { g } = p
-    if (this.over || this.jolting) return
+    if (this.over || this.jolting || p.bed.pin === 'open') return
     this.jolting = true
     this.jolts++
     const n = Math.min(6, 2 + this.jolts), never = g.rnd.shuffle(p.shelf.here.map(l => l.id).filter(x => !this.order.includes(x)))
     const list = [...never, ...this.order].slice(-n)
     list.forEach((id, i) => g.after(0.08 + i * 0.13, () => {
-      this.dive(p.shelf.get(id), true)
+      this.send(p.shelf.get(id), true)
       if (i === list.length - 1) this.jolting = false
     }))
     if (p.bed.pin === 'shut' && this.jolts % 3 === 0) this.pinLine()
@@ -247,11 +262,8 @@ export class Building {
   private tick(): void {
     const { p } = this
     if (this.over) return
-    if (this.waiting.length && !p.tower.flying) {
-      const l = this.waiting[0], before = l.where
-      if (before !== 'queued') this.waiting.shift()
-      else { this.dive(l); if ((l.where as string) !== 'queued') this.waiting.shift() }
-    }
+    const next = this.waiting[0]
+    if (next && this.dive(next.lump, next.jolted)) this.waiting.shift()
     // Every second time the child has been idle for a while, the hint is about the pin.
     if (p.idle < 1) this.hinted = false
     else if (p.idle > p.g.hintAfter + 5 && !this.hinted) { this.hinted = true; p.idle = 1; if (p.bed.pin === 'shut') this.pinTurn = !this.pinTurn }
@@ -273,7 +285,7 @@ export class Building {
     if (this.pinTurn && !floors.length && bed.pin === 'shut') return { tap: { x: l.pinZone.x, y: l.pinZone.y } }
     if (!this.rest && !this.pinTurn && !this.dream.waking) {
       const next = this.dream.next()
-      if (next) return 'whip' in next ? p.showWhip(next.whip) : bring(next.bring)
+      if (next) return 'whip' in next ? p.showWhip(next.whip) ?? p.showWhip(floors[0]) : bring(next.bring)
       if (tower.rest < 3) return null
     }
     if (this.showJolt && !floors.length) return { drag: [{ x: l.bed.left + 150, y: (l.bed.top + l.bed.bottom) / 2 }, { x: l.bed.left + 370, y: (l.bed.top + l.bed.bottom) / 2 }] }

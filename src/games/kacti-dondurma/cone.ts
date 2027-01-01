@@ -3,7 +3,7 @@ import { FLAVOURS, P } from './palette'
 import { clamp } from './paths'
 
 /** The scoop floats this far above the finger, so that the finger never hides it. */
-export const LIFT = 60
+const LIFT = 60
 
 /** Waffle cone with one round scoop. 0,0 is where the finger is; `paddle` adds the seller's long wooden handle. */
 export function coneArt(scoop: string, paddle = true): string {

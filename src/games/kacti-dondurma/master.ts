@@ -3,7 +3,7 @@ import { SCALE } from './layout'
 import { L } from './lines'
 import { clamp, dist } from './paths'
 import { Ribbon } from './ribbon'
-import { ahead, buildTrack } from './rounds'
+import { ahead, buildTrack, parked } from './rounds'
 import { TUNE } from './sound'
 import type { World } from './world'
 
@@ -115,7 +115,7 @@ export async function foolTheMaster(w: World, visit: number): Promise<void> {
   await new Promise<void>(resolve => {
     w.round = {
       done: () => { if (!finished) { finished = true; resolve() } },
-      layout: () => { place(); if (finished) return; lay(steer.progress / ribbon.track.length); void steer.open(0.01); cone.jump(ribbon.track.at(steer.progress)); show() },
+      layout: () => { place(); if (finished) { if (cone.visible) cone.jump(parked(w)); return } lay(steer.progress / ribbon.track.length); void steer.open(0.01); cone.jump(ribbon.track.at(steer.progress)); show() },
       hungry: () => (!open && mood() === 'greedy' ? [kamil] : []),
       hap: () => { lift(); void kamil.snapAir({ sound: () => noises.honk(kamil.look.pitch) }) },
       eaten: async () => {
@@ -141,7 +141,7 @@ export async function foolTheMaster(w: World, visit: number): Promise<void> {
   stopTick()
   steer.live = false; steer.release()
   w.strikeBell()
-  void g.tween(cone.pos, { x: w.s.area.x1 - 64, y: w.s.area.bottom - 34 }, { d: 0.3, ease: 'back' })
+  void g.tween(cone.pos, parked(w), { d: 0.3, ease: 'back' })
   ribbon.remove(); w.lay(null); mouths.tips = []
   kamil.base = {}; kamil.baseFace = { eyes: 'open', mouth: 'smile' }; kamil.flatHand(1, false); kamil.flatHand(-1, false)
   void kamil.miss({ grab: () => noises.aaa(kamil.look.pitch), honk: () => noises.honk(kamil.look.pitch) })

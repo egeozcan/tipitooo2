@@ -22,10 +22,9 @@ export const darkWindow = (): string => frame() + asleep()
 
 export function stillWindow(w: Still): string {
   const all = [0, 1, 2], hems = w.flood == null ? all.map(i => STOP_Y[w.stops[i]] + hemShift(i)) : all.map(i => (w.flood! & (1 << i) ? GLASS.h : 0))
-  const people = w.out === 'passenger' ? '' : null, lower = w.plan.rail && w.flood == null ? lightIn(w.stops, 'down') : 0
+  const people = w.out === 'passenger' ? [] : dolls(w.plan), lower = w.plan.rail && w.flood == null ? lightIn(w.stops, 'down') : 0
   let s = frame()
   for (const m of [0, 1, 2, 4, 3, 6, 5, 7]) {
-    if (m && !w.plan.blinds.length) continue
     const r = region(m, hems)
     if (r.h <= 0) continue
     // Only the part below everything that hangs in front of it needs furniture; the rest is a coloured strip.
@@ -35,7 +34,7 @@ export function stillWindow(w: Still): string {
       art += w.plan.rail && w.flood == null ? (front < RAIL - 20 ? decor(m, 0, RAIL) : '') + (r.h > RAIL ? decor(m, RAIL, FULL) : '') : decor(m, 0, FULL)
       // Whoever has not climbed out stays downstairs.
       if (m && m === lower && m !== w.out) art += `<g transform="translate(${GUEST_AT.down.x} ${GUEST_AT.down.y}) scale(${GUEST_AT.down.s})">${guest(m, inkOf(m), 'happy')}</g>`
-      art += people ?? dolls(w.plan).map((who, i) => (w.plan.who === 'twins'
+      art += people.map((who, i) => (w.plan.who === 'twins'
         ? `<g transform="translate(${BUNK.x} ${i ? BUNK.y.down : BUNK.y.up}) scale(${BUNK.s})">${doll(who, m)}</g>` : `<g transform="translate(${PASSENGER.x} ${PASSENGER.y})">${doll(who, m)}</g>`)).join('')
     }
     s += `<svg x="${r.x}" width="${r.w}" height="${r.h}" overflow="hidden"><g transform="translate(${-r.x} 0)">${art}</g></svg>`

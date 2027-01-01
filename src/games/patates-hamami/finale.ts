@@ -216,10 +216,10 @@ export class Finale {
     }
     if (this.pose === 'fan') {
       if (i === 1) return { x: c, y: foot + 20, rot: 0, scale: l.big }
-      const n = [0, 3, 4, 5, 6, 2].indexOf(i), a = -80 + n * 32, r = (a * Math.PI) / 180
-      return { x: c + Math.sin(r) * 236, y: foot - 6 - Math.cos(r) * 236, rot: a, scale: 1.2 }
+      const n = [0, 3, 4, 5, 6, 2].indexOf(i), a = -80 + n * 32, r = (a * Math.PI) / 180, wide = l.portrait ? 206 : 236
+      return { x: c + Math.sin(r) * wide, y: foot - 6 - Math.cos(r) * wide, rot: a, scale: 1.2 }
     }
-    if (this.pose === 'feet') return { ...this.row(this.cast[i]), rot: 180, y: this.row(this.cast[i]).y - (i < 3 ? 66 : 74) }
+    if (this.pose === 'feet') return { ...this.row(this.cast[i]), rot: 180, y: this.row(this.cast[i]).y - (i < 3 ? 52 : 60) }
     const a = ((i + 6) % 7) * (360 / 7) + 180, r = (a * Math.PI) / 180, k = layoutOf(this.g).portrait ? 1.35 : 1.18, len = ((i === 1 ? 160 : 116) + 78) * k
     return { x: Math.sin(r) * len, y: -Math.cos(r) * len, rot: a + 180, scale: k }
   }
@@ -260,7 +260,7 @@ export class Finale {
       cast.forEach((a, i) => {
         void a.sprite.squash(beat % 2 ? 0.05 : -0.04)
         const side = (beat + i) % 2 ? 1 : -1
-        if (this.pose === 'feet') void g.tween(a.pose, { legL: 24 * side, legR: -24 * side }, { d: 0.2 }) else if (!floating) void g.tween(a.pose, { spin: side * 4 }, { d: 0.25 })
+        if (this.pose === 'feet') void g.tween(a.pose, { legL: 24 * side, legR: -24 * side }, { d: 0.2 }); else if (!floating) void g.tween(a.pose, { spin: side * 4 }, { d: 0.25 })
       })
     })
     const enough = new Promise<void>(res => { const from = g.clock.now; this.skip = () => { if (g.clock.now - from > 1) res() } })

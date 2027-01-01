@@ -1,6 +1,6 @@
 import type { Game } from '../../kit'
 import type { Cone } from './cone'
-import { dist } from './paths'
+import { clamp, dist } from './paths'
 import type { Person } from './person'
 import type { Steer } from './steer'
 
@@ -34,8 +34,8 @@ export class Mouths {
   private step(dt: number): void {
     const { cone, steer, who } = this
     if (!steer.live || !cone.visible) { this.who = null; return }
-    if (steer.ribbon) this.passTips(dt)
     const scoop = cone.scoop, away = (p: Person) => dist(scoop, { x: p.headAt.x, y: p.headAt.y + 12 * p.scale }), safe = steer.ribbon && (steer.on || steer.returning)
+    if (this.passTips(dt, away)) return
     if (safe && who) { this.who = null; who.chase() }
     this.tempt(safe ? steer.pulled : 0, away)
     if (safe) return
@@ -43,7 +43,8 @@ export class Mouths {
     // Pale noses come first.
     const [next] = this.g.clock.now < this.calmUntil ? [] : this.o.hungry().filter(p => p !== who && away(p) < NEAR && !p.busy).sort((a, b) => reddened(a) - reddened(b) || away(a) - away(b))
     if (who && !(next && reddened(next) < reddened(who))) {
-      this.t += dt
+      // A cone in motion is hard to bite: a slow finger gets past as well.
+      this.t += dt * clamp(1.3 - cone.speed / 350, 0.15, 1)
       if (away(who) > GONE) return this.snap(who)
       who.gape(this.t / this.bite(who))
       if (this.t >= this.bite(who) || !steer.held) this.swallow(who)
@@ -71,16 +72,18 @@ export class Mouths {
     this.haps.delete(p)
     this.o.eaten(p)
   }
-  private passTips(dt: number): void {
+  /** True once a cone has rested on a nose for too long. */
+  private passTips(dt: number, away: (p: Person) => number): boolean {
     const { steer } = this
     for (const tip of this.tips) {
       const d = Math.abs(steer.progress - tip.s), near = steer.on && d < TIP
       if (near) {
         tip.who.gape(0.3 + 0.7 * (1 - d / TIP))
-        tip.rest = d < 45 && this.cone.still > 0 ? tip.rest + dt : 0
-        if (tip.rest > TOO_LONG) { tip.near = false; tip.rest = 0; return this.swallow(tip.who) }
+        tip.rest = away(tip.who) < NEAR && this.cone.still > 0 ? tip.rest + dt : 0
+        if (tip.rest > TOO_LONG) { tip.near = false; tip.rest = 0; this.swallow(tip.who); return true }
       } else if (tip.near) this.snap(tip.who)
       tip.near = near
     }
+    return false
   }
 }

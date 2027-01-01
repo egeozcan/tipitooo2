@@ -9,7 +9,7 @@ export type Task =
   /** Get everybody whole. `first`: the very first drag of all, shown early. */
   | { kind: 'fix'; first?: boolean }
   /** Whatever a later scene needs: its own next move and its own answer to Tipi and to a long pause. */
-  | { kind: 'scene'; next: () => Move | null; help: (times: number) => void; idle?: { after: number; fn: () => void } }
+  | { kind: 'scene'; next: () => Move | null; help: () => void; idle?: { after: number; fn: () => void } }
 
 /**
  * The one order of help: everyone whole, then the drawing, then Naciye. First the wall gives a sign
@@ -23,7 +23,8 @@ export class Guide {
   private idle = 0
   private level = 0
   private drops = 0
-  private times = 0
+  /** How often the hand came by itself; it only speaks every third time. */
+  private hands = 0
   private forced: Move | null = null
   private cancel: (() => void) | null = null
 
@@ -34,7 +35,7 @@ export class Guide {
     g.onHelp(() => { this.help(); return true })
     g.tick(dt => { if (this.g.input.busy) this.touched(); else this.wait(dt) })
   }
-  set(task: Task): void { this.task = task; this.idle = 0; this.level = 0; this.drops = 0; this.times = 0; this.cancel?.() }
+  set(task: Task): void { this.task = task; this.idle = 0; this.level = 0; this.drops = 0; this.hands = 0; this.cancel?.() }
   touched(): void { this.idle = 0; this.level = 0; this.cancel?.() }
   dropped(joined: boolean): void {
     if (joined) { this.drops = 0; return }
@@ -73,7 +74,7 @@ export class Guide {
     if (task.kind === 'scene') { if (task.idle && this.idle > task.idle.after) { this.idle = 0; task.idle.fn() } return }
     const [a, b] = this.pace
     if (this.level === 0 && this.idle > a) { this.level = 1; this.sign() }
-    if (this.idle > b) { this.level = 0; this.idle = -3; this.hand() }
+    if (this.idle > b) { this.level = 0; this.idle = -3; this.hand(this.hands++ % 3 === 0) }
   }
   /** Step 1: the halves of one person hop together, or the drawing flutters. */
   private sign(): void {
@@ -86,16 +87,16 @@ export class Guide {
     void g.say(L.tipi.last)
   }
   /** Step 2: the hand shows it. */
-  private hand(): void {
+  private hand(aloud = true): void {
     const { g, task } = this, m = this.next()
     if (task.kind !== 'fix' || !m || g.input.busy) return
-    void g.say(task.first ? L.tipi.swap : 'tap' in m ? L.tipi.pan : L.tipi.here)
+    if (aloud) void g.say(task.first ? L.tipi.swap : 'tap' in m ? L.tipi.pan : L.tipi.here)
     void g.showHint()
   }
   private help(): void {
     const { task, g } = this
-    this.idle = 0; this.times++
-    if (task.kind === 'scene') { task.help(this.times); return }
+    this.idle = 0
+    if (task.kind === 'scene') { task.help(); return }
     if (task.kind !== 'fix' || !this.next()) return
     if (task.first || (!this.unfinished() && !this.plan())) { this.hand(); return }
     this.sign()

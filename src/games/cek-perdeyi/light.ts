@@ -1,4 +1,4 @@
-import { C, cut, face, mix, type Mood } from '../../kit'
+import { cut, face, mix, type Mood } from '../../kit'
 
 /** A set of blinds, one bit each. The light of a room is the set of blinds that hang in front of it. */
 export type Mask = number
@@ -32,6 +32,8 @@ export const TINT: Record<Mask, Tint> = {
 }
 export const LAMP = '#FFF1CF'
 export const lightOf = (m: Mask): string => (m ? TINT[m].light : LAMP)
+/** What falls out of the window into the night: cream would look grey there, so lamplight is warmer. */
+export const glowOf = (m: Mask): string => (m ? TINT[m].light : '#FFD27A')
 
 export const NAVY = { sky: '#0B1030', wagon: '#1B2350', panel: '#26306A', dark: '#131A3E', stripe: '#F6E7C4', platform: '#2A2F5E', brass: '#E0B15A' }
 
@@ -83,5 +85,4 @@ export const at = (x: number, y: number, art: string, o: { s?: number; r?: numbe
   return `<g ${o.cls ? `class="${o.cls}" ` : ''}transform="translate(${x} ${y})${o.r ? ` rotate(${o.r})` : ''}${s !== 1 || o.flip ? ` scale(${o.flip ? -s : s} ${s})` : ''}">${art}</g>`
 }
 export const CREAM = NAVY.stripe
-export const WHITE = C.snow
 export const circle = (x: number, y: number, r: number): string => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`

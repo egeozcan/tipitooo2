@@ -17,8 +17,8 @@ export async function babyWins(w: World, trick: Trick | null): Promise<void> {
   await g.wait(0.16)
   noises.knock(1); cone.sprite.draw(coneArt(cone.flavour, false)); void cone.sprite.squash(0.25)
   g.noise({ from: 900, to: 260, dur: 0.6, vol: 0.12, attack: 0.2 })
-  for (const p of people) p.strike({ up: -12, tilt: p.lag ? -5 : 5, turn: { x: 0, y: 0.4 } }, { eyes: 'shut', mouth: 'oo' })
-  await g.wait(0.6)
+  for (const p of people) p.strike({ up: -12, tilt: p.lag ? -5 : 5, turn: { x: 0, y: 0.4 } }, { eyes: 'asleep', mouth: 'oo' })
+  await g.wait(0.45)
 
   // And off it goes again, by itself.
   const line = trick ? new Track([...trick.pts]) : new Track(oval(w)), start = { ...cone.pos }, first = line.at(0)
@@ -29,7 +29,7 @@ export async function babyWins(w: World, trick: Trick | null): Promise<void> {
   await g.tween(hop, { t: 1 }, { d: 0.34, ease: 'inOut', onUpdate: () => { cone.pos = { x: start.x + (first.x - start.x) * hop.t, y: start.y + (first.y - start.y) * hop.t - Math.sin(hop.t * Math.PI) * 60 } } })
   const fly = { s: 0 }, notes = TUNE[5]
   let played = 0
-  await g.tween(fly, { s: line.length }, { d: 1.6, ease: 'linear', onUpdate: () => {
+  await g.tween(fly, { s: line.length }, { d: 1.4, ease: 'linear', onUpdate: () => {
     cone.pos = line.at(fly.s)
     if (played < notes.length && fly.s >= (line.length * played) / notes.length) noises.ting(notes[played++], 0.5)
   } })
@@ -52,8 +52,9 @@ export async function babyWins(w: World, trick: Trick | null): Promise<void> {
   void baby.eat()
   for (const p of people) void p.snapAir({ keepRed: true, sound: () => noises.honk(p.look.pitch) })
   kamil.wag(); kamil.chase()
-  g.after(0.45, () => talk.line(L.gelin.baby))
-  await g.wait(0.75)
+  await g.wait(0.2)
+  talk.line(L.gelin.baby)
+  await g.wait(0.1)
 }
 
 /** Now everybody gets one: a single sweep can serve all six. */
@@ -71,7 +72,8 @@ export async function shareOut(w: World): Promise<void> {
       const fly = g.add(coneArt(cone.flavour, false), { x: from.x, y: from.y, inert: true }), to = p.mouthAt
       void fly.to({ x: to.x + 40, y: to.y + 50, scale: 0.66 }, { d: 0.14 }).then(() => { fly.remove(); p.take(coneArt(served, false)); p.face.set({ nose: 'creamy' }); p.hop(34); g.burst(to.x, to.y, { n: 6, shape: 'heart', power: 240, size: 16 }) })
       const served = cone.flavour
-      if (!waiting.size) { steer.live = false; steer.release(); cone.hide(); g.after(0.5, resolve) }
+      if (waiting.size) void cone.fresh(cone.pos)
+      else { steer.live = false; steer.release(); cone.hide(); g.after(0.5, resolve) }
     }
     w.round = {
       hungry: () => [],
@@ -79,9 +81,7 @@ export async function shareOut(w: World): Promise<void> {
         for (const p of waiting) if (dist(q, faceAt(p)) < SERVE_R * 0.86 || dist({ x: q.x, y: q.y - 60 }, p.headAt) < SERVE_R * 0.86) {
           if (g.clock.now < springing) return
           springing = g.clock.now + 0.07
-          serve(p, cone.pos)
-          if (waiting.size) void cone.fresh(cone.pos)
-          return
+          return serve(p, { ...cone.pos })
         }
       },
       move: () => {

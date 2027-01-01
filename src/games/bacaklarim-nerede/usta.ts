@@ -14,6 +14,9 @@ export class Usta {
   private look = { x: 0, y: 0 }
   private mood: UstaMood = 'flat'
   private trunk: Sprite; private hat: Sprite; private head: Sprite; private front: Sprite
+  /** Something his eyes follow as long as it is there. */
+  watch: () => Pt | null = () => null
+  private watching = false
   /** His arm reaches in front of the sets, so it lives in a layer of its own. */
   private arm: Sprite
   private hand = { x: 0, y: 0, rot: 0, on: 0 }
@@ -175,13 +178,13 @@ export class Usta {
     this.hold(slice()); g.sfx('swish')
     await this.reach(-52, 78, 180, 0.22, 'back')
     this.lookAt(-0.8, 0.9, 0.2)
-    await g.wait(0.55)
+    await g.wait(0.45)
     await this.reach(-22, 62, 180, 0.2, 'inOut')
     this.hold(slice(1)); g.sfx('isirik'); this.setMood('shut')
     void this.head.squash(0.06)
     g.burst(this.s.x, this.s.y + 40 * this.s.scale, { n: 8, shape: 'dot', colors: [P.dough, P.doughSpot], power: 150, life: 0.5, size: 9 })
     void this.reach(-58, 88, 180, 0.25)
-    for (let i = 0; i < 3; i++) { void this.front.squash(0.08); await g.wait(0.17) }
+    for (let i = 0; i < 2; i++) { void this.front.squash(0.08); await g.wait(0.18) }
     this.setMood('joy')
     void this.head.pop(1.06)
     smile()
@@ -191,6 +194,13 @@ export class Usta {
   }
 
   private frame(dt: number, now: number): void {
+    const p = this.watch()
+    if (p) {
+      const q = this.local(p), d = Math.max(1, Math.hypot(q.x, q.y)), k = Math.min(1, dt * 12)
+      this.g.clock.stop(this.look)
+      this.look.x += (q.x / d - this.look.x) * k; this.look.y += (q.y / d - this.look.y) * k
+    } else if (this.watching) this.lookAt(0, 0, 0.4)
+    this.watching = !!p
     if (this.mood === 'flat') this.head.$('.pupils')?.setAttribute('transform', `translate(${(this.look.x * 6.5).toFixed(1)} ${(this.look.y * 6.5).toFixed(1)})`)
     if (this.shape === 'spin') {
       const w = this.hat.$('.whirl'), a = now * 13

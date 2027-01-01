@@ -56,7 +56,7 @@ const PORTRAIT: Layout = {
   niches: [{ x: 65, y: 200 }, { x: 195, y: 200 }, { x: 325, y: 200 }],
   exit: { x: 628, y: 192 },
   foamBack: 806, foamFront: 912, pool: 926,
-  bowl: { x: 150, y: 1072 }, soap: { x: 545, y: 1076 },
+  bowl: { x: 150, y: 1060 }, soap: { x: 545, y: 1052 },
   glow: { x: 350, y: 842 },
   rows: { back: 570, front: 860, backStep: 200, frontStep: 168 }, middle: 350, big: 1.5,
 }

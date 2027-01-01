@@ -4,34 +4,46 @@ import { print, type Theme } from './prints'
 
 const f1 = (n: number) => +n.toFixed(1)
 
-/** One paper curl: a white ball with a rolled-up crease. */
-const curl = (x: number, y: number, r: number, flip = 1, tint: string = P.paper) =>
-  `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${tint}"/>` +
-  line(`M${f1(x - flip * r * 0.62)} ${f1(y + r * 0.42)}A${f1(r * 0.74)} ${f1(r * 0.74)} 0 1 ${flip > 0 ? 1 : 0} ${f1(x + flip * r * 0.5)} ${f1(y + r * 0.3)}A${f1(r * 0.4)} ${f1(r * 0.4)} 0 1 ${flip > 0 ? 1 : 0} ${f1(x - flip * r * 0.16)} ${f1(y - r * 0.12)}`, P.crease, f1(Math.max(1.6, r * 0.13)))
+interface Ball { x: number; y: number; r: number; flip: number }
+/** Many circles as one path: wigs have a lot of them. */
+const discs = (balls: readonly Ball[], colour: string, more = '') =>
+  fill(balls.map(({ x, y, r }) => `M${f1(x - r)} ${f1(y)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0Z`).join(''), colour, more)
+/** A row of paper curls: white balls, each with a rolled-up crease. */
+const curls = (balls: readonly Ball[], tint: string = P.paper, crease: string = P.crease) =>
+  discs(balls, tint) + line(balls.map(({ x, y, r, flip }) =>
+    `M${f1(x - flip * r * 0.62)} ${f1(y + r * 0.42)}A${f1(r * 0.74)} ${f1(r * 0.74)} 0 1 ${flip > 0 ? 1 : 0} ${f1(x + flip * r * 0.5)} ${f1(y + r * 0.3)}A${f1(r * 0.4)} ${f1(r * 0.4)} 0 1 ${flip > 0 ? 1 : 0} ${f1(x - flip * r * 0.16)} ${f1(y - r * 0.12)}`).join(''), crease, f1(Math.max(1.6, balls[0].r * 0.13)))
+const shadeOf = (balls: readonly Ball[], dx: number, dy: number) => discs(balls, C.ink, `opacity=".16" transform="translate(${f1(dx)} ${f1(dy)})"`)
 
 /**
  * Loo paper piled up into curls: the one shape behind every wig, shadow and photo. It stands on y = 0,
  * is `w` wide at the foot and `h` high, and keeps its width like a beehive: a cone would look like a fir tree.
  */
 export function wig(h: number, w: number): string {
-  const r0 = Math.min(w * 0.23, h * 0.5), rows = Math.max(1, Math.round((h - r0 * 1.2) / (r0 * 1.25)) + 1)
-  const balls: { x: number; y: number; r: number; flip: number }[] = []
-  for (let i = 0; i < rows; i++) {
-    const t = rows > 1 ? i / (rows - 1) : 0, r = r0 * (1 - 0.12 * t), half = (w / 2) * (1 - 0.24 * t * t) - r * 0.8, n = i % 2 ? 2 : 3
-    const y = -r0 * 0.75 - (h - r0 * 1.75) * t
-    for (let k = 0; k < n; k++) balls.push({ x: n === 3 ? (k - 1) * half : (k - 0.5) * half * 1.25, y: y - (k === 1 && n === 3 ? r * 0.25 : 0), r, flip: k < n / 2 ? -1 : 1 })
-  }
-  const top = balls[balls.length - 1]
-  balls.push({ x: 0, y: -h + top.r * 0.9, r: top.r, flip: 1 })
+  const r0 = Math.min(w * 0.23, h * 0.5), n = Math.max(1, Math.round((h - r0 * 1.2) / (r0 * 1.25)) + 1)
+  const rows = Array.from({ length: n }, (_, i): Ball[] => {
+    const t = n > 1 ? i / (n - 1) : 0, r = r0 * (1 - 0.12 * t), half = (w / 2) * (1 - 0.24 * t * t) - r * 0.8, y = -r0 * 0.75 - (h - r0 * 1.75) * t
+    return i % 2 ? [-1, 1].map(s => ({ x: s * half * 0.62, y, r, flip: s })) : [-1, 0, 1].map(s => ({ x: s * half, y: s ? y : y - r * 0.25, r, flip: s || -1 }))
+  })
+  const { r } = rows[n - 1][0]
+  rows.push([{ x: 0, y: -h + r * 0.9, r, flip: 1 }])
   const core = fill(`M${f1(-w * 0.36)} 0L${f1(-w * 0.28)} ${f1(-h + r0 * 1.4)}H${f1(w * 0.28)}L${f1(w * 0.36)} 0Z`, '#EDF3F8')
-  const shade = `<g opacity="0.16" transform="translate(${f1(w * 0.02)} ${f1(w * 0.05)})">${balls.map(b => dot(f1(b.x), f1(b.y), f1(b.r), C.ink)).join('')}</g>`
-  return shade + core + balls.map((b, i) => curl(b.x, b.y, b.r, b.flip, i % 3 === 1 ? '#F1F6FA' : P.paper)).join('')
+  return shadeOf(rows.flat(), w * 0.02, w * 0.05) + core + rows.map((row, i) => curls(row, i % 2 ? '#F1F6FA' : P.paper)).join('')
 }
 /** Three rolls over each ear and a flat top, like a judge's. Centred on the top of a head of half-width `r`. */
 export function sideCurls(r: number): string {
   const c: [number, number, number][] = [[0, -0.12, 0.42], [0.55, 0.06, 0.4], [1.14, 0.5, 0.42], [1.24, 1.12, 0.38], [1.12, 1.66, 0.34]]
-  const all = c.flatMap(([x, y, q]) => (x ? [[-x, y, q], [x, y, q]] : [[x, y, q]]))
-  return `<g opacity="0.16" transform="translate(2 5)">${all.map(([x, y, q]) => dot(f1(x * r), f1(y * r), f1(q * r), C.ink)).join('')}</g>` + all.map(([x, y, q]) => curl(x * r, y * r, q * r, x < 0 ? -1 : 1)).join('')
+  const all = c.map(([x, y, q]) => (x ? [-1, 1] : [1]).map((s): Ball => ({ x: s * x * r, y: y * r, r: q * r, flip: s })))
+  return shadeOf(all.flat(), 2, 5) + all.map(row => curls(row)).join('')
+}
+/** Loo paper for a whole ship: the crown of an unbroken feast. It lies on y = 0, `w` wide and `h` high, with a roll of curls down each side; a little bluer than the captain in front of it. */
+export function shipWig(w: number, h: number): string {
+  const r = w * 0.085
+  const rows = [[7, 0.98], [6, 0.92], [5, 0.76], [3, 0.44]].map(([n, wide], row) => Array.from({ length: n }, (_, i): Ball => {
+    const t = i / (n - 1) - 0.5
+    return { x: t * (w * wide - 2 * r), y: -r * 0.5 - (h - r * 1.6) * (row / 3) + t * t * h * 0.5, r, flip: t < 0 ? -1 : 1 }
+  }))
+  const sides = [1, 2, 3].map(i => [-1, 1].map((s): Ball => ({ x: s * (w * 0.5 + r * (0.5 - i * 0.06)), y: r * (0.1 + i * 1.15), r: r * (1 - i * 0.13), flip: s })))
+  return shadeOf([...rows, ...sides].flat(), 4, 10) + fill(`M${f1(-w * 0.4)} ${f1(-r)}Q0 ${f1(-h * 1.5)} ${f1(w * 0.4)} ${f1(-r)}Z`, '#DFEAF3') + [...sides.reverse(), ...rows.reverse()].map((row, i) => curls(row, i % 2 ? '#EDF4FA' : '#E1EBF4', '#BDCEDF')).join('')
 }
 
 /** A ribbon of loo paper along path data, with its perforation. */
@@ -46,7 +58,7 @@ export function turban(pts: Pts, r: number, floor: number): string {
   return ribbon(`M${f1(x1 + r * 0.95)} ${f1(y1 + r * 0.2)}Q${f1(x1 + r * 1.8)} ${f1(y1 + r * 1.4)} ${f1(x1 + r * 1.35)} ${f1((y1 + floor) / 2)}T${f1(x1 + r * 1.9)} ${floor - 12}`, w) + ribbon(band(r * 0.1), w) + ribbon(band(-r * 0.32), w)
 }
 
-export const ROLL_CORE = 22
+const ROLL_CORE = 22
 /** How big the roll is with so many lengths left. */
 export const rollRadius = (left: number): number => 30 + 5.5 * left
 /** The paper of the roll, end-on, drawn for radius 60. */

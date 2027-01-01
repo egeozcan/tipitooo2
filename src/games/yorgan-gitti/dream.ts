@@ -67,9 +67,11 @@ export class Dream {
   begin(n: number): void {
     const { g } = this.p, rest = g.rnd.shuffle(LUMPS.filter(x => !this.wanted.includes(x)))
     if (!this.wanted.length) this.wanted = rest.slice(0, n)
-    else if (this.wanted.length < n) { const next = [...this.wanted]; next.splice(g.rnd.int(0, next.length), 0, rest[0]); this.wanted = next }
-    else { const next = [...this.wanted]; next[g.rnd.int(0, next.length - 1)] = rest[0]; this.wanted = next }
-    this.seen.clear(); this.answered = ''; this.strayed = ''; this.clean = true
+    else if (this.wanted.length < n) this.wanted.splice(g.rnd.int(0, this.wanted.length), 0, rest[0])
+    else this.wanted[g.rnd.int(0, n - 1)] = rest[0]
+    this.seen.clear(); this.answered = ''; this.clean = true
+    // Nobody has tried anything yet, so nobody asks for the door either.
+    this.strayed = this.present
     this.waking = false
     this.paint()
     this.replay()
@@ -98,7 +100,7 @@ export class Dream {
     this.bus = g.add(busArt(), { parent: inside })
     this.quilts = this.wanted.map(() => g.add(plainQuilt(), { parent: inside }))
     this.her = g.add(put(0, 0, sleeper(), 0.27), { parent: inside })
-    this.faces = this.wanted.map(id => { const f = g.add(lumpArt(id, 'joy'), { parent: inside, scale: 0.4 }); f.visible = this.seen.has(id); return f })
+    this.faces = this.wanted.map(id => { const f = g.add(lumpArt(id, 'joy'), { parent: inside, scale: 0.36 }); f.visible = this.seen.has(id); return f })
   }
 
   private frame(dt: number): void {
@@ -143,7 +145,9 @@ export class Dream {
   // ------------------------------------------------------------------ answers
 
   private get floors(): readonly Floor[] { return this.p.tower.floors }
-  strays(): Floor[] { return this.floors.filter(f => !this.wanted.includes(f.lump)) }
+  /** The tower as a word, to notice when it has changed. */
+  private get present(): string { return this.floors.map(f => f.lump).join() }
+  private strays(): Floor[] { return this.floors.filter(f => !this.wanted.includes(f.lump)) }
   /** Wanted, but on the wrong side of another wanted one. New floors go to the bottom, so "down" is what a child can mend. */
   private place(f: Floor): 'right' | 'up' | 'down' {
     const all = this.floors, i = all.indexOf(f), me = this.wanted.indexOf(f.lump), at = (o: Floor) => this.wanted.indexOf(o.lump)
@@ -152,7 +156,7 @@ export class Dream {
   }
   /** After a try, once the tower has rested, everybody shows where they belong. */
   private look(): void {
-    const { p } = this, { tower } = p, now = this.floors.map(f => f.lump).join()
+    const { p } = this, { tower } = p, now = this.present
     if (now !== this.answered) this.calm()
     if (!now || tower.rest < ANSWER || tower.held) return
     if (now !== this.answered) {
@@ -166,7 +170,7 @@ export class Dream {
       }
       this.wanted.forEach((id, i) => { const f = this.faces[i], on = this.seen.has(id); if (on && !f.visible) void f.pop(1.6); f.visible = on })
       const muddled = found.some(f => f.peek !== 'out')
-      if (this.strays().length) this.clean = false
+      if (this.strays().length && now !== this.strayed) this.clean = false
       if (this.seen.size === this.wanted.length && !this.strays().length) { void this.comeTrue(); return }
       if (news) { p.g.sfx('sparkle', { vol: 0.7 }); p.g.burst(this.bubble.x, this.bubble.y, { n: 10, shape: 'star', colors: [C.marigold, '#fff'], power: 220, gravity: 100, size: 13 }) }
       if (muddled) p.speech.say(RANK.tipi, L.tipi.muddled, { every: 25 })
@@ -214,8 +218,8 @@ export class Dream {
     if (!this.here) return null
     const wrong = this.strays()[0] ?? this.floors.find(f => this.place(f) === 'down')
     if (wrong) return { whip: wrong }
-    const missing = this.wanted.filter(id => !this.floors.some(f => f.lump === id))
-    return missing.length ? { bring: missing[missing.length - 1] } : null
+    const top = this.missing.at(-1)
+    return top ? { bring: top } : null
   }
   get missing(): LumpId[] { return this.here ? this.wanted.filter(id => !this.floors.some(f => f.lump === id)) : [] }
 }

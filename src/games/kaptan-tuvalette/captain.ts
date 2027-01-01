@@ -13,7 +13,7 @@ export interface Outfit {
   prop: Exclude<Theme, 'cay'> | null
 }
 /** How high the tower stands over the head. */
-export const towerHeight = (left: number): number => 60 + 30 * left
+const towerHeight = (left: number): number => 60 + 30 * left
 
 /** The captain stands on y = 0 and is 250 high; these are the joints of his parts. */
 export const JOINT = { legL: [-27, -44], legR: [27, -44], body: [0, -30], head: [0, -116], armL: [-62, -104], armR: [62, -104] } as const
@@ -81,7 +81,7 @@ export function capeArt(o: Outfit): string {
 /** The arm that holds the tube reaches further than an arm should. */
 const HOLD = 'rotate(-176) scale(1 1.5)'
 /** The whole man in one piece: for the shadow, the photos, the sticker. `far` leaves out what the frame cuts off anyway. */
-export function captainArt(o: Outfit, mood: Mood = 'happy', far = false): string {
+function captainArt(o: Outfit, mood: Mood = 'happy', far = false): string {
   const [hx, hy] = JOINT.head, [bx, by] = JOINT.body
   const arm = (side: 1 | -1, rot: number) => at(JOINT.armR[0] * side, JOINT.armR[1], armArt(), `rotate(${rot})`)
   return at(bx, by, capeArt(o)) + (far ? '' : at(...JOINT.legL, legArt(-1)) + at(...JOINT.legR, legArt(1))) + arm(-1, 26) + (o.costume === 'tube' ? '' : arm(1, -26)) +

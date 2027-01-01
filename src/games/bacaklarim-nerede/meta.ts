@@ -1,4 +1,4 @@
-import { C, cut, face, type GameMeta } from '../../kit'
+import { cut, face, type GameMeta } from '../../kit'
 import { worn } from './dough'
 import { ID, P } from './palette'
 import { plainPerson } from './people'

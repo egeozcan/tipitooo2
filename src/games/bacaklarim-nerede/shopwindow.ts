@@ -15,7 +15,7 @@ import type { Piece, Wall } from './wall'
 
 /** Seconds of free play before the shutter's strap comes down. */
 const OPEN = 60
-interface Stage { g: Game; band: Band; wall: Wall; usta: Usta; guide: Guide; talk: Talk; memory: Memory; decor: Sprite }
+interface Stage { g: Game; band: Band; wall: Wall; usta: Usta; guide: Guide; talk: Talk; memory: Memory }
 
 /**
  * The shop window, seen from the pavement. Everything is a toy here: halves swap freely, passers-by
@@ -28,14 +28,16 @@ export class ShopWindow {
   private flying = false
   private throws = 0
   private swaps = 0
+  private hinted = false
   private wholeFor = 0
   private drawing: Drawing | null = null
   private lastPlan: Plan | null = null
   private awningS!: Sprite; private shutterS!: Sprite; private duskS!: Sprite; private chainS!: Sprite; private strapS: Sprite | null = null
   private strapCtl: DragControl | null = null
+  /** How far the shutter is down, and whether it has to be drawn again for a new layout. */
   private t = 0
+  private stale = true
   private closed = false
-  private started = false
   private turns = 0
   private done!: () => void
 
@@ -43,9 +45,8 @@ export class ShopWindow {
 
   /** Change the scenery. Runs while something covers the screen. */
   build(cast: readonly Who[]): void {
-    const { g, wall, usta, decor } = this.s
+    const { g, wall, usta } = this.s
     g.background(street)
-    decor.remove()
     this.duskS = g.add('', { layer: 'back', inert: true, alpha: 0 })
     wall.clear(); wall.free = true; wall.bw = false; wall.cols = 3
     wall.moveTo(() => wallWindow(g))
@@ -56,7 +57,7 @@ export class ShopWindow {
     this.chainS = g.add('', { layer: 'front', inert: true, alpha: 0 })
     this.awningS = g.add('', { layer: 'front', inert: true })
     this.passers = KINDS.map((k, c) => new Passer(g, k, () => passerAt(g, c)))
-    g.onLayout(() => { this.awningS.draw(awning(g)); this.duskS.draw(dusk(g)); this.pull(this.t) })
+    g.onLayout(() => { this.duskS.draw(dusk(g)); this.stale = true; this.pull(this.t) })
   }
 
   /** Resolves when the shutter is down. */
@@ -71,8 +72,7 @@ export class ShopWindow {
     wall.pieces.forEach(p => { if (p.who === 'naciye' && p.part === 'body') void g.tween(p, { pan: 1 }, { d: 0.5 }) })
     this.passers.forEach((p, i) => void g.wait(i * 0.22).then(() => p.walk(0, 1.1)).then(() => { if (p.is('walk')) p.do('stand') }))
     void talk.now(L.topuzlu.bored)
-    guide.set({ kind: 'scene', next: () => this.next(), help: () => this.help(), idle: { after: 5, fn: () => { if (!this.swaps && this.started) { void g.say(L.tipi.mix); guide.demo(this.swapMove()) } } } })
-    this.started = true
+    guide.set({ kind: 'scene', next: () => this.next(), help: () => this.help(), idle: { after: 5, fn: () => { if (this.swaps || this.hinted) return; this.hinted = true; void g.say(L.tipi.mix); guide.demo(this.swapMove()) } } })
     g.tick(dt => this.frame(dt))
     // The first pat shows the joke; a child who was quicker needs no showing.
     g.after(1, () => { if (!this.swaps && !this.throws) void this.pat() })
@@ -102,11 +102,11 @@ export class ShopWindow {
     this.scratching[c]?.()
     if (wall.matches(c)) { this.scratching[c] = g.after(0.35, () => p.bored()); return }
     p.do('scratch')
-    if (c === 1 || this.swaps < 2) talk.comment(L.kasketli.what)
     this.scratching[c] = g.after(0.75, () => {
       const low = wall.at(c, 1)!
       p.do(low.part === 'body' ? 'cover' : low.who)
       void p.s.squash(0.15)
+      talk.comment(L.kasketli.what, this.swaps ? 4 : 1)
     })
   }
 
@@ -183,7 +183,7 @@ export class ShopWindow {
   private get plan(): Move | null { const { wall, memory } = this.s, d = this.drawing; return d && !d.done ? towards(d.plan, wall, memory.path) : null }
   private next(): Move | null {
     const { wall } = this.s
-    if (this.closed || !this.started || wall.locked || !wall.calm) return null
+    if (this.closed || wall.locked || !wall.calm) return null
     if (this.strapS && this.strapCtl?.enabled) { const s = strapAt(this.s.g); return { drag: [this.strapS, { x: s.x, y: s.to }] } }
     const n = wall.find('naciye', 'body')!
     if (!this.flying && this.swaps > this.throws) return this.plan ?? { tap: n.s.sprite }
@@ -239,8 +239,9 @@ export class ShopWindow {
     await s.to({ y: a.from }, { d: 0.6, ease: 'back' })
   }
   private pull(t: number): void {
-    if (t === this.t && t === 0 && !this.shutterS.data.drawn) return
-    this.t = t; this.shutterS.data.drawn = t > 0
+    if (t === this.t && !this.stale) return
+    this.t = t; this.stale = false
+    this.awningS.draw(awning(this.s.g, t))
     this.shutterS.draw(shutter(this.s.g, t))
     this.duskS.alpha = 0.62 * t
   }
@@ -259,6 +260,7 @@ export class ShopWindow {
     g.sfx('thud'); wall.jolt(0.6)
     const [bun, ...rest] = this.passers
     rest.forEach((p, i) => { p.show('back'); p.do('walk'); void g.wait(0.3 + i * 0.2).then(() => p.walk(1100, 2.6)) })
+    void bun.walk(g.portrait ? 80 : 0, 0.35)
     await g.wait(0.35)
     bun.show('front'); bun.do('knees')
     void talk.now(L.topuzlu.phew)

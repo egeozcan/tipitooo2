@@ -1,9 +1,11 @@
 import type { Pt, Rect, Sprite } from '../../kit'
 import { ROOMS } from './deck'
 import { L } from './lines'
-import { line } from './palette'
+import { capArt } from './captain'
+import { at, line } from './palette'
+import { shipWig } from './paper'
 import { sing, type Theme } from './prints'
-import { flag, gullArt, gullWing, quayArt, shipWig } from './scenery'
+import { flag, gullArt, gullWing, quayArt } from './scenery'
 import type { Arrival } from './voyage'
 import { MARCH, type World } from './world'
 
@@ -12,7 +14,7 @@ export async function relief(w: World, a: Arrival, unbroken: boolean): Promise<v
   const { g, ship, captain, roll, trail, say } = w
   g.music(null)
   void roll.body.to({ scale: 0 }, { d: 0.3, ease: 'inBack' }).then(() => { roll.body.visible = false })
-  await w.beat(0.5)
+  await w.beat(0.35)
   g.sfx('fos'); ship.shakeLoo(24); ship.beg(false)
   void ship.door(1, 0.1)
   captain.dress({ costume: 'wig', left: a.left, prints: a.prints, prop: null })
@@ -25,7 +27,7 @@ export async function relief(w: World, a: Arrival, unbroken: boolean): Promise<v
   captain.proud()
   g.sfx('oh'); say.answer(L.herkes.relief)
   ROOMS.forEach((r, i) => g.after(i * 0.07, () => { const p = ship.cabins[r].person; p.mood('joy'); void p.root.hop(24, 0.45) }))
-  await w.beat(0.9)
+  await w.beat(0.7)
   trail.whipAway(ship.l.funnel)
   void ship.door(0, 0.3)
   if (unbroken) growShipWig(w)
@@ -42,7 +44,7 @@ async function bunting(w: World, prints: readonly Theme[]): Promise<void> {
     const spans = posts.slice(1).map((b, i) => ({ a: posts[i], b, long: Math.hypot(b.x - posts[i].x, b.y - posts[i].y) }))
     const sag = (s: (typeof spans)[number], t: number): Pt => ({ x: s.a.x + (s.b.x - s.a.x) * t, y: s.a.y + (s.b.y - s.a.y) * t + Math.sin(t * Math.PI) * s.long * 0.09 })
     const whole = spans.reduce((l, s) => l + s.long, 0)
-    cord.draw(line('M' + spans.flatMap(s => [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map(t => { const p = sag(s, t); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}` })).join('L'), '#fff', 5))
+    cord.draw(line('M' + spans.flatMap(s => [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1].map(t => { const p = sag(s, t); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}` })).join('L'), '#8A93A6', 4))
     flags.forEach((fl, i) => {
       let d = ((i + 0.5) / n) * whole, k = 0
       while (k < spans.length - 1 && d > spans[k].long) d -= spans[k++].long
@@ -52,15 +54,21 @@ async function bunting(w: World, prints: readonly Theme[]): Promise<void> {
   }
   hang(); ship.onPlace.add(hang)
   g.sfx('firr', { pitch: 1.2 })
-  const step = Math.min(0.26, 2.7 / n)
+  const step = Math.min(0.2, 1.9 / n)
   flags.forEach((f, i) => g.after(i * step, () => { void f.to({ scale: 1 }, { d: 0.3, ease: 'back' }); sing(g, prints[i], { up: i >= n - 4 ? 12 : 0 }); f.idle('sway', 7, 1.3 + (i % 3) * 0.2) }))
-  await w.beat(n * step + 0.35)
+  await w.beat(n * step + 0.2)
 }
-/** The crown of an unbroken feast: the captain's wig grows until the ferry wears it. */
+/** The crown of an unbroken feast: the captain's wig grows until the ferry herself wears it, cap and all. */
 function growShipWig(w: World): void {
   const { g, ship } = w, s = g.add('', { parent: ship.layer.top, inert: true, back: true, scale: 0 })
-  const put = (): void => { const { hull, deck, wheelhouse: h } = ship.l; s.draw(shipWig(hull.w * 0.86, deck - h.y + 24)).at(hull.x + hull.w * 0.45, deck + 6); ship.funnel.moveTo(ship.layer.top); s.toBack() }
+  const put = (): void => {
+    const { hull, deck, portrait } = ship.l, wide = hull.w + 20, high = portrait ? 320 : 280
+    s.draw(shipWig(wide, high) + at(0, -high + 26, capArt(), `rotate(-7) scale(${portrait ? 2.5 : 3})`)).at(hull.x + hull.w / 2, deck - 34)
+    // The funnel pokes out.
+    ship.funnel.moveTo(ship.layer.top); s.toBack()
+  }
   put(); ship.onPlace.add(put)
+  void ship.zoom('far', 0.8)
   g.sfx('slideUp', { pitch: 0.7 }); g.sfx('magic')
   void s.to({ scale: 1 }, { d: 1.3, ease: 'elastic' })
   s.idle('breathe', 1, 2.6)
@@ -104,6 +112,7 @@ class Quay {
   private get home(): Pt { const { g } = this.w; return { x: g.W - 62, y: g.H - 78 } }
   private place(): void { const h = this.home; this.root.at(h.x + this.pull.x + (1 - this.here) * 330, h.y + this.pull.y) }
   get area(): Rect { return { x: this.root.x - 82, y: this.root.y - 142, w: 170, h: 230 } }
+  get ready(): boolean { return this.here > 0.97 }
   /** Where a finger takes hold of it, and where the ship is. */
   get way(): [Pt, Pt] { return [{ x: this.root.x - 6, y: this.root.y - 30 }, { x: this.root.x - 210, y: this.root.y - 60 }] }
   wave(): void {
@@ -118,7 +127,7 @@ class Quay {
     const dx = p.x - c.from.x, dy = p.y - c.from.y
     if (Math.hypot(dx, dy) > 14) c.moved = true
     this.pull.x = Math.min(30, c.at.x + dx); this.pull.y = Math.max(-150, Math.min(30, c.at.y + dy)); this.place()
-    if (this.pull.x < -120) { this.grab = null; this.onMoor() }
+    if (this.ready && this.pull.x < -120) { this.grab = null; this.onMoor() }
   }
   up(): void {
     const c = this.grab
@@ -142,8 +151,8 @@ export async function horns(w: World): Promise<void> {
   const { g, ship, captain, mem, say } = w
   void g.instruct(L.tipi.horn, { silent: true }); say.answer(L.tipi.horn)
   await w.ask(() => {
-    const f = ship.l.funnel, c = ship.stage({ x: f.x + f.w / 2, y: f.y + f.h / 2 })
-    return { x: c.x - f.w / 2 - 20, y: c.y - f.h / 2 - 20, w: f.w + 40, h: f.h + 40 }
+    const f = ship.l.funnel, a = ship.stage({ x: f.x, y: f.y }), b = ship.stage({ x: f.x + f.w, y: f.y + f.h })
+    return { x: a.x - 20, y: a.y - 20, w: b.x - a.x + 40, h: b.y - a.y + 40 }
   }, () => { void ship.funnel.wobble(9); g.sfx('bosduduk', { pitch: 0.8 }) }, L.tipi.horn)
 
   let turn = 0
@@ -174,7 +183,7 @@ export async function horns(w: World): Promise<void> {
       if (quay && still > 20) moor()
       if (quay && still > 6 && still - dt <= 6) void g.showHint()
     })
-    w.move = () => (quay ? { drag: quay.way } : { tap: ship.stage({ x: ship.l.funnel.x + ship.l.funnel.w / 2, y: ship.l.funnel.y + ship.l.funnel.h / 2 }) })
+    w.move = () => (quay?.ready ? { drag: quay.way } : { tap: ship.stage({ x: ship.l.funnel.x + ship.l.funnel.w / 2, y: ship.l.funnel.y + ship.l.funnel.h / 2 }) })
     w.help = () => { still = 0; if (!quay) say.answer(L.tipi.horn); else quay.wave(); void g.showHint() }
     w.hands = {
       down: p => {

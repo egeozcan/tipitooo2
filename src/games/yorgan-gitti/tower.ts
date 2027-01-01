@@ -93,6 +93,8 @@ export class Tower {
   dress(f: Floor, peek = f.peek): void {
     f.peek = peek
     f.eyes.visible = peek === 'blink'
+    // Whoever wants the door looks for it where Pamuk isn't in the way.
+    if (f.lump !== 'couple') f.heads[0].data.side = peek === 'stray' && this.lay().portrait ? -1 : f.side
     for (const h of f.heads) {
       const s: number = h.data.side
       h.visible = peek !== 'blink'
@@ -253,7 +255,7 @@ export class Tower {
       for (const p of f.eyes.art.querySelectorAll('.pupil')) p.setAttribute('transform', `translate(${(Math.sin(t * 0.9 + f.side) * 5).toFixed(1)} 0)`)
       return
     }
-    const nod = Math.sin(t * Math.PI * 0.5 + f.side), far = { out: -4, up: 4, down: 4, stray: 30, blink: 0 }[f.peek] + f.show * 34
+    const nod = Math.sin(t * Math.PI * 0.5 + f.side), far = { out: -4, up: 4, down: 4, stray: 12, blink: 0 }[f.peek] + f.show * 34
     for (const p of f.heads) {
       const s: number = p.data.side, tilt = f.peek === 'up' ? -30 : f.peek === 'down' ? 30 : f.peek === 'stray' ? Math.sin(t * Math.PI) * 14 : nod * 3
       p.at(s * (l.quiltW / 2 - 6 + far + nod * 2), -h * 0.52 + (f.peek === 'down' ? 10 : f.peek === 'up' ? -10 : 0))

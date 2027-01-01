@@ -80,7 +80,10 @@ export class Play {
       this.room.relayout(); this.bed.relayout(); this.tower.relayout(); this.pamuk.relayout(); this.shelf.relayout()
     })
     // A resting tower hums: everybody in it softly marks their own shoves.
-    this.beat.on(b => { if (this.tower.rest > 0.4 && !this.tower.still && !g.isTalking) for (const f of this.tower.floors) if (HITS[f.lump].includes(b)) sing(g, f.lump, { vol: 0.13 }) })
+    this.beat.on(b => {
+      const { floors, rest, still } = this.tower
+      if (rest > 0.4 && !still && !g.isTalking) for (const f of floors) if (HITS[f.lump].includes(b)) sing(g, f.lump, { vol: 0.17 / Math.sqrt(floors.length) })
+    })
     this.tower.onLand = (n, fall, y) => this.puff(n, fall, y)
     g.tick(dt => { this.idle += dt; this.carry(dt) })
     this.listen()
@@ -361,9 +364,10 @@ export class Play {
     return this.tower.push(pattern, id, { peek: known ? 'out' : 'blink', side: nth % 2 ? -1 : 1, kick, jolted })
   }
 
-  /** The hand's way to whip a quilt. */
-  showWhip(f: Floor): Move {
-    const at = this.tower.middle(f), dir = f.side, x = this.layout.cx
-    return { drag: [{ x: x + dir * 60, y: at.y }, { x: x + dir * (this.layout.portrait ? 270 : 300), y: at.y - 8 }] }
+  /** The hand's way to whip a quilt; null while that quilt is up behind the ceiling. */
+  showWhip(f: Floor): Move | null {
+    const l = this.layout, y = Math.max(this.tower.middle(f).y, l.ceiling + 30), dir = f.side
+    if (y > f.body.at.y - 10) return null
+    return { drag: [{ x: l.cx + dir * 60, y }, { x: l.cx + dir * (l.portrait ? 270 : 300), y: y - 8 }] }
   }
 }

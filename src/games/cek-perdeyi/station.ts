@@ -1,6 +1,6 @@
 import { el, mix, setMarkup, type Game, type Move, type Pt, type Sprite } from '../../kit'
 import { BAGS, FULL, LADY, PITCH, RAIL, STOP_Y, platformY, windowFrame } from './geometry'
-import { ALL, BLUE, NAVY, RED, YELLOW, lightOf, type Mask } from './light'
+import { ALL, BLUE, NAVY, RED, YELLOW, glowOf, lightOf, type Mask } from './light'
 import { L } from './lines'
 import { MIXES, halfOf, isWrong, nextFix, stopAfter, type Half, type Plan, type Stop, type Stops } from './logic'
 import type { Tune } from './music'
@@ -25,11 +25,15 @@ const HELLO = { nuri: L.nuri.hello, mujgan: L.mujgan.hello, fikret: L.fikret.hel
 interface Touch {
   start: Pt; local: Pt; mode: 'wait' | 'blind' | 'train' | 'done'
   blind: Blind | null; onTassel: boolean
+  /** Where the train stood when it was taken hold of. */
+  base: number
   from: Stop; fromPos: number; want: number; down: boolean; turnAt: number
   /** Recent positions, for the speed at the moment of letting go. */
   trail: { t: number; y: number }[]
 }
 const DRAG = 30, PUSH = 180, PEEK = 200
+/** How strongly the light of the window lies on the platform. */
+const POOL = 0.68
 
 /** The night train at the station: four windows, one after the other, and the conductor. */
 export class Station {
@@ -52,11 +56,13 @@ export class Station {
   // This window's story so far
   private moves = 0; private wrong = 0; private aided = false; private granted = false; private flagUp = false; private paid = false
   private lastHalf: Half | null = null
-  private idle = 0; private leanedAt = -1; private wishSaid = 0; private pushHints = 0; private hinted = 0
+  /** Seconds since anything happened, and whether the shelf has leaned in that time. */
+  private idle = 0; private leaned = false
+  private wishSaid = 0; private pushHints = 0
   private right = 0
   private seen = new Set<Mask>()
   private dreamt = false
-  private shine = lightOf(0)
+  private shine = glowOf(0)
   private done: (() => void) | null = null
   private offs: (() => void)[] = []
 
@@ -67,7 +73,7 @@ export class Station {
     this.strip = this.world.querySelector('.strip')!; this.wins = this.world.querySelector('.wins')!; this.halo = this.world.querySelector('.halo')!
     this.floor = g.add('', { parent: this.world, inert: true })
     const lights = el('g', {}, this.world)
-    this.pool = el('path', { opacity: 0.55 }, lights)
+    this.pool = el('path', {}, lights)
     this.washes = [this.strip.querySelector('.wash')!, el('rect', { opacity: 0 }, lights)]
     this.bags = g.add(luggage(), { parent: this.world, inert: true })
     this.lady = g.add(mubeccel(), { parent: this.world, inert: true }).idle('breathe', 0.7, 3)
@@ -113,7 +119,7 @@ export class Station {
   private arrive(veryFirst: boolean): void {
     const { g, win, plan } = this
     this.moves = this.wrong = 0; this.aided = this.granted = this.flagUp = this.paid = false; this.lastHalf = null
-    this.idle = 0; this.leanedAt = -1; this.wishSaid = 0; this.pushHints = 0; this.right = 0; this.hinted = 0
+    this.wishSaid = 0; this.pushHints = 0; this.right = 0; this.stir()
     win.onSettle = (b, from, to) => this.settled(b, from, to)
     this.sing()
     const [w] = plan.wishes, L0 = L.tipi, here = () => this.win === win && !this.granted
@@ -141,7 +147,7 @@ export class Station {
   private settled(b: Blind, from: Stop, to: Stop): void {
     const { win, plan, speech } = this, was: Stops = [...win.stops]
     was[b.i] = from
-    this.moves++; this.idle = 0; this.right = 0
+    this.moves++; this.right = 0; this.stir()
     const changed: Half[] = plan.rail ? ([(from >= 1) !== (to >= 1) && 'up', (from === 2) !== (to === 2) && 'down'] as const).filter(h => h !== false) : ['down']
     this.lastHalf = changed[changed.length - 1] ?? this.lastHalf
     this.sing()
@@ -183,7 +189,9 @@ export class Station {
     const made = plan.wishes.map(w => w.light).find(m => MIXES.includes(m) && !this.seen.has(m))
     if (made) this.seen.add(made)
     this.speech.say(made ? MIX_LINE[made] : plan.wishes.length > 1 && this.step > 1 && g.rnd.chance(0.5) ? L.tipi.twoRooms : L.tipi.thatsIt, PRIO.success)
-    for (const p of win.props) void p.el.to({ scale: 1.9, y: p.at.y + 26 }, { d: 0.28, ease: 'back' }).then(() => p.el.to({ scale: 1, y: p.at.y }, { d: 0.5, delay: 0.5, ease: 'back' }))
+    // Double size, but not in front of the guest.
+    const big = win.props.length > 1 ? 1.45 : 1.75
+    for (const p of win.props) void p.el.to({ scale: big, x: p.at.x - 46, y: p.at.y + 24 }, { d: 0.28, ease: 'back' }).then(() => p.el.to({ scale: 1, x: p.at.x, y: p.at.y }, { d: 0.5, delay: 0.5, ease: 'back' }))
     this.celebrate(light)
     g.after(1.5, () => { if (this.win === win) this.raiseFlag() })
   }
@@ -208,7 +216,7 @@ export class Station {
   /** The window may be left now. Nothing glows and nobody calls: she just stands there with her flag. */
   private raiseFlag(): void {
     if (this.flagUp) return
-    this.flagUp = true; this.idle = 0
+    this.flagUp = true; this.stir()
     const { g } = this
     g.sfx('duduk', { vol: 0.7 }); this.lady.calm()
     void g.tween(this.flag, { up: 1 }, { d: 0.45, ease: 'back', onUpdate: () => this.poseFlag() })
@@ -270,10 +278,10 @@ export class Station {
 
   private down(p: Pt): void {
     const { g, win } = this
-    this.idle = 0
+    this.stir()
     if (this.moving) { g.sfx('lokomotif', { pitch: 1.2, vol: 0.5 }); g.fx.ring(p.x, p.y, 50, NAVY.stripe); return }
     const local = this.toLocal(p)
-    const t: Touch = (this.touch = { start: p, local, mode: 'wait', blind: null, onTassel: false, from: 0, fromPos: 0, want: 0, down: true, turnAt: 0, trail: [] })
+    const t: Touch = (this.touch = { start: p, local, mode: 'wait', blind: null, onTassel: false, base: 0, from: 0, fromPos: 0, want: 0, down: true, turnAt: 0, trail: [] })
     if (win.hit(local).on !== 'tassel') {
       if (this.on(p, LADY(g), 190, 300)) return this.whistle()
       if (this.on(p, BAGS(g), 170, 150)) return this.knock()
@@ -303,7 +311,7 @@ export class Station {
     if (t.mode === 'wait') {
       if (Math.abs(dx) >= DRAG && Math.abs(dx) > 1.5 * Math.abs(dy)) {
         if (t.blind) { this.win.release(t.blind, t.from); t.blind = null }
-        t.mode = 'train'
+        t.mode = 'train'; t.base = this.off.x
         g.clock.stop(this.off)
         g.sfx('creak', { pitch: this.flagUp ? 1 : 0.6 })
       } else if (Math.abs(dy) >= DRAG) {
@@ -314,8 +322,8 @@ export class Station {
       }
     }
     if (t.mode === 'train') {
-      const to = this.flagUp ? dx : 60 * (1 - Math.exp(-Math.abs(dx) / 90)) * Math.sign(dx)
-      if (this.flagUp) this.mount(dx > 0 ? -1 : 1)
+      const to = this.flagUp ? t.base + dx : 60 * (1 - Math.exp(-Math.abs(dx) / 90)) * Math.sign(dx)
+      if (this.flagUp) this.mount(to > 0 ? -1 : 1)
       this.shift(to)
       return
     }
@@ -330,7 +338,7 @@ export class Station {
   }
   private up(): void {
     const t = this.touch, { g, win } = this
-    this.touch = null; this.idle = 0; win.gaze = null
+    this.touch = null; win.gaze = null; this.stir()
     if (!t || t.mode === 'done') return
     if (t.mode === 'train') {
       if (this.flagUp && Math.abs(this.off.x) >= PUSH) { this.finishWindow(); return }
@@ -395,7 +403,7 @@ export class Station {
     if (this.moving || this.touch?.mode === 'train' || g.clock.isTweening(this.off)) return
     this.mount(1)
     g.sfx('creak', { pitch: 0.7 })
-    void g.tween(this.off, { x: -PEEK }, { d: 0.7, ease: 'inOut', onUpdate: () => this.shift(this.off.x) }).then(() => { if (!this.moving && this.touch?.mode !== 'train') void g.tween(this.off, { x: 0 }, { d: 0.6, ease: 'back', onUpdate: () => this.shift(this.off.x) }) })
+    void g.tween(this.off, { x: -PEEK }, { d: 0.7, ease: 'inOut', onUpdate: () => this.shift(this.off.x) }).then(() => { if (!this.moving && this.touch?.mode !== 'train') void g.tween(this.off, { x: 0 }, { d: 0.7, delay: 0.25, ease: 'inOut', onUpdate: () => this.shift(this.off.x) }) })
   }
   private finishWindow(): void { const d = this.done; this.done = null; this.flagUp = false; d?.() }
 
@@ -406,7 +414,7 @@ export class Station {
     const { win, plan } = this, fix = plan.target && nextFix(win.stops, plan.target, plan.blinds)
     if (!fix) return
     const b = win.blind(fix.blind), up = fix.to < b.stop, half = halfOf(win.stops, plan.target!, fix.blind), prop = win.props.find(p => p.wish.half === half) ?? win.props[0]
-    this.aided = true; this.leanedAt = this.g.clock.now
+    this.aided = true
     void win.lean(prop, b); void win.twitch(b, up)
     if (plan.who === 'twins') void win.gesture(half, up)
     this.repeatWish()
@@ -418,11 +426,12 @@ export class Station {
     this.speech.say(w.secret ? (this.plan.rail ? L.tipi.guests : L.tipi.guest) : this.plan.who === 'twins' ? L.tipi.twins : WISH_LINE[w.light], PRIO.wish, () => !this.granted)
   }
   /** Tipi was tapped: the kit repeats the task and shows the hand. That counts as help. */
-  helped(): void { if (!this.granted) this.aided = true; this.idle = 0 }
+  helped(): void { if (!this.granted) this.aided = true; this.stir() }
+  private stir(): void { this.idle = 0; this.leaned = false }
 
   private watch(dt: number): void {
     const { g, win, plan } = this
-    if (this.touch || this.moving || !win.calm) { this.idle = 0; return }
+    if (this.touch || this.moving || !win.calm) return this.stir()
     this.idle += dt
     if (plan.target && !this.granted) {
       this.right = nextFix(win.stops, plan.target, plan.blinds) ? 0 : this.right + dt
@@ -432,18 +441,17 @@ export class Station {
     if (this.flagUp) {
       // The first time soon, later only when really nothing happens: a trick is worth watching.
       if (this.idle > (this.pushHints || this.index ? 12 : 6)) {
-        this.idle = 0; this.pushHints++
+        this.stir(); this.pushHints++
         void g.instruct(L.tipi.push, { silent: true })
         if (this.pushHints < 3) this.speech.say(L.tipi.push, PRIO.task)
         void g.showHint(); g.after(0.65, () => this.peek())
       }
     } else if (!plan.target) {
-      if (this.idle > 7) { this.idle = 0; void g.showHint() }
+      if (this.idle > 7) { this.stir(); void g.showHint() }
     } else if (!this.granted) {
-      if (this.idle > (easy ? 7 : 12) && this.hinted === 0) { this.hinted = 1; this.lean() }
-      if (this.idle > (easy ? 12 : 24)) { this.idle = 0; this.hinted = 0; this.aided = true; void g.showHint(); this.repeatWish() }
+      if (this.idle > (easy ? 7 : 12) && !this.leaned) { this.leaned = true; this.lean() }
+      if (this.idle > (easy ? 12 : 24)) { this.stir(); this.aided = true; void g.showHint(); this.repeatWish() }
     }
-    if (this.idle < dt * 2) this.hinted = 0
   }
   nextMove(): Move | null {
     const { win, plan } = this
@@ -475,15 +483,23 @@ export class Station {
     win.update(dt, now); this.coming?.win.update(dt, now)
     this.watch(dt)
     // The light on the platform is the light of the lower half.
-    const c = lightOf(win.lightAt(430)), k = Math.min(1, dt * 9)
-    this.shine = mix(this.shine, c, k)
+    const { w, near } = this.nearest()
+    this.shine = mix(this.shine, glowOf(w.lightAt(430)), near ? Math.min(1, dt * 9) : 1)
     this.pool.setAttribute('fill', this.shine); this.halo.setAttribute('fill', this.shine)
   }
   private place(): void {
     const f = windowFrame(this.g)
     this.strip.setAttribute('transform', `translate(${(f.x + this.off.x).toFixed(1)} ${f.y}) scale(${f.s})`)
-    this.halo.setAttribute('opacity', Math.max(0, 1 - Math.abs(this.off.x) / 300).toFixed(2))
-    this.pool.setAttribute('transform', `translate(${this.off.x.toFixed(1)} 0)`)
+    // The glow around the window fades out with the old one and comes in with the next.
+    const { x, near, slot } = this.nearest()
+    this.halo.setAttribute('opacity', near.toFixed(2)); this.halo.setAttribute('transform', `translate(${slot * PITCH} 0)`)
+    this.pool.setAttribute('opacity', (POOL * near).toFixed(3)); this.pool.setAttribute('transform', `translate(${x.toFixed(1)} 0)`)
+  }
+  /** The window closest to its place, how far off it is, and how near that is (1 = in place). */
+  private nearest(): { w: TrainWindow; x: number; near: number; slot: number } {
+    const { coming, off } = this, pitch = PITCH * windowFrame(this.g).s, next = !!coming && Math.abs(off.x) > pitch / 2
+    const slot = next ? coming.side : 0, x = off.x + slot * pitch
+    return { w: next ? coming.win : this.win, x, near: Math.max(0, 1 - Math.abs(x) / 300), slot }
   }
   private layout(): void {
     const { g } = this, f = windowFrame(g), y = platformY(g), v = g.view, bottom = v.y + v.h + 20, wide = g.pos(70, 40)

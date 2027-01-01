@@ -79,8 +79,12 @@ function hat(who: Who, m: Mask, k: Ink): { over: string; glasses: string } {
       [[-22, -40], [2, -48], [24, -40]].map(([x, y]) => k.oval(x, y, 5, 5, C.tomato)).join('') }
     case YELLOW | BLUE: return { glasses: '', over: [-60, -40, -20, 0, 20, 40, 60].map((a, i) => put(k.cut('M0 -36C16 -50 15 -74 0 -88C-15 -74 -16 -50 0 -36Z', C.grass, i % 2 ? 1 : 2), 0, 0, a)).join('') +
       k.limb('M-45 -20Q0 -52 45 -20', C.grass, 9, 0) }
-    case RED | BLUE: return { over: '', glasses: k.line('M-52 -10L-36 -8M52 -10L36 -8M-8 -8H8', C.ink, 6, 0) +
-      [-26, 26].map(x => put(`<path d="${STAR}" fill="${mix(TINT[RED | BLUE].light, '#ffffff', 0.5)}" stroke="${k.tint?.fig}" stroke-width="6" stroke-linejoin="round"/>`, x, -7, x > 0 ? 8 : -8)).join('') }
+    case RED | BLUE: {
+      // White frames, so the stars can be told from dark hair as well as from a pale face.
+      const stars = (c: string, w: number) => `<path d="M-50 -18H-44M44 -18H50M-8 -16H8" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>` +
+        [-26, 26].map(x => put(`<path d="${STAR}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" transform="scale(.86)"/>`, x, -14, x > 0 ? 6 : -6)).join('')
+      return { glasses: '', over: stars(k.col(C.ink, 0), 11) + stars('#fff', 5) }
+    }
   }
   switch (who) {
     case 'nuri': return { glasses: '', over: k.cut('M-46 -24C-44 -62 -18 -80 12 -76C52 -72 76 -44 76 -4C58 -36 42 -44 32 -42C42 -36 46 -30 46 -24Q0 -42 -46 -24Z', '#3F7FC4', 0) +

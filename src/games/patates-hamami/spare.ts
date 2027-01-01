@@ -23,7 +23,7 @@ type Goal = { x: number; y: number; r: number; who: Potato | null }
 export class Spare {
   readonly sprite: Sprite
   readonly drag: DragControl
-  /** On its way to somebody or back: not to be had at the moment. */
+  /** On its way to somebody, or still growing back: not to be had at the moment. */
   flying = false
   hovering = false
   private near: Potato | null = null
@@ -63,7 +63,16 @@ export class Spare {
     this.near?.chosen(false); this.near = who
     if (who) { who.chosen(true); this.g.sfx('tap', { pitch: 1 + who.door * 0.08 }) }
   }
-  appear(delay = 0): void { void this.sprite.to({ scale: 1 }, { d: 0.45, ease: 'back', delay }) }
+  /** Grows in its niche; only a full-sized one can be picked up. */
+  async appear(delay = 0): Promise<void> {
+    const s = this.sprite
+    this.flying = true
+    s.at(this.home.x, this.home.y); s.scale = 0; s.rot = 0; s.visible = true; s.touchable = false
+    await s.to({ scale: 1 }, { d: 0.35, ease: 'back', delay })
+    s.touchable = true; this.flying = false
+    // The screen may have turned while it grew.
+    this.back()
+  }
   private back(): void {
     const h = this.home
     if (Math.hypot(h.x - this.sprite.x, h.y - this.sprite.y) > 30) this.g.sfx('swish', { vol: 0.5 })
@@ -94,10 +103,8 @@ export class Spare {
       g.sfx('snap'); this.hall.note(72 + who.door * 2, 0.35)
       g.burst(who.sprite.x + x, who.sprite.y + y + b.cy, { n: 8, shape: 'star', colors: ['#fff', '#ffe9a8', '#ffc93c'], power: 210, gravity: 120, size: 17, life: 0.6 })
       this.calls.given(who, wear, off)
-      s.at(this.home.x, this.home.y); s.scale = 0; s.rot = 0; s.visible = true
-      void s.to({ scale: 1 }, { d: 0.4, ease: 'back', delay: 0.15 })
-    } else { s.rot = 0; this.back() }
-    this.flying = false
+      void this.appear(0.12)
+    } else { this.flying = false; s.rot = 0; this.back() }
   }
   /** What he can no longer wear drops past him into the foam. */
   private knockOff(who: Potato, w: Wear, i: number): void {

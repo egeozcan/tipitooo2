@@ -246,9 +246,8 @@ export class Person {
     around.still = Math.abs(step) < 0.004 ? around.still + dt : 0
     if (d > 330 * this.scale || around.still > 0.5) { around.sum = 0; return }
     around.sum += step
-    if (Math.abs(around.sum) > Math.PI * 1.7) { around.sum -= Math.sign(around.sum) * Math.PI * 2; this.onCircle?.(); void this.pirouette() }
+    if (Math.abs(around.sum) > Math.PI * 1.7) { around.sum -= Math.sign(around.sum) * Math.PI * 2; void this.pirouette() }
   }
-  onCircle: (() => void) | null = null
 
   // ------------------------------------------------------------------ small reactions
 
@@ -439,6 +438,7 @@ export class Person {
 
   at(x: number, y: number, scale: number): void {
     if (this.walking && Math.abs(this.x - x) > 1) { this.y = y; this.scale = scale; return }
+    if (dist(this, { x, y }) > 40) for (const v of [...this.arms.flatMap(a => [a.x, a.y]), this.s.mx, this.s.my]) v.jump(0)
     this.x = x; this.y = y; this.scale = scale
     this.step(0)
   }
@@ -469,7 +469,6 @@ export class Person {
     this.begin({ right: () => ({ x: this.mouthAt.x + 62 * this.scale, y: this.mouthAt.y + 46 * this.scale }), grip: 1, turn: { x: 0.5, y: 0.2 }, look: () => this.handAt(1), slide: 0, lean: 0 })
     this.face.set({ eyes: 'happy', mouth: 'grin' })
   }
-  dropProp(): void { this.propOn = null; this.propG.replaceChildren() }
 
   /** Puts another hat on this head (and its veil behind it). */
   wear(look: Look): void {

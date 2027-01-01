@@ -12,7 +12,7 @@ export class Shelf {
   readonly lumps: Lump[]
   /** Shows its own shove, as a hint for a dream. */
   private acting = new Set<LumpId>()
-  constructor(private g: Game, private lay: () => Layout, private beat: Beat, private group: Sprite) {
+  constructor(private g: Game, private lay: () => Layout, private beat: Beat, group: Sprite) {
     this.lumps = LUMPS.map(id => {
       const sprite = g.add(lumpArt(id), { parent: group })
       sprite.visible = false

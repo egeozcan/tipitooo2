@@ -23,7 +23,7 @@ const stageOf = (p: Play) => p.g.pos(
 
 /** The mattress has gone. She falls (that is `onFloor`), wakes up, and needs somewhere to sit. */
 export async function finale(p: Play, dir: number, tune: readonly LumpId[], onFloor: () => void): Promise<void> {
-  const { g } = p, line = [...tune].reverse(), order = [...line, ...LUMPS.filter(x => !line.includes(x))]
+  const line = [...tune].reverse(), order = [...line, ...LUMPS.filter(x => !line.includes(x))]
   p.hint = () => null
   p.onHer = () => {}
   await crash(p, dir, onFloor)
@@ -55,6 +55,7 @@ async function crash(p: Play, dir: number, onFloor: () => void): Promise<void> {
   })
   tower.onLand = () => {}
   tower.her.hush()
+  p.storkLeaves()
   onFloor()
   g.tone({ from: 95, to: 30, dur: 0.7, vol: 0.35 })
   for (const s of [-1, 1]) g.burst(p.lay.cx + s * 160, p.lay.bed.top, { n: 14, colors: ['#FFF9EE', '#EBDDEC'], shape: 'dot', power: 420, angle: -90, spread: 150, size: 30, gravity: 60, life: 1.3 })
@@ -173,7 +174,7 @@ async function choose(p: Play, row: Row): Promise<Lump> {
   const trombone = row.lumps.find(l => l.id === 'trombone')!
   g.hintAfter = 4.5
   p.idle = 0
-  p.hint = (): Move => ({ tap: { x: trombone.sprite.x, y: trombone.sprite.y - 34 } })
+  p.hint = (): Move => ({ tap: { x: trombone.sprite.x, y: trombone.sprite.y - 56 } })
   const own = g.tick(() => { if (p.idle > PATIENCE) row.take(g.rnd.pick(row.lumps)) })
   const seat = await row.pickOne()
   own(); stay = true; sway()

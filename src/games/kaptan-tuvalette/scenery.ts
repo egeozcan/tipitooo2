@@ -1,7 +1,7 @@
 import { C, cloud, cut, darken, face, hills, lighten, mix, type Game, type Mood } from '../../kit'
 import { FLOOR, PIPE_W, type Lay } from './layout'
 import { at, bar, dot, fill, line, oval, P } from './palette'
-import { print, WALL, type Theme } from './prints'
+import { INK_OF, print, WALL, type Theme } from './prints'
 
 const f1 = (n: number) => +n.toFixed(1)
 const steps = (n: number) => Array.from({ length: n }, (_, i) => i)
@@ -100,7 +100,7 @@ export function wheelhouseArt(l: Lay): string {
   return cut.rect(x, y, w, h, 10, P.teak, { sh: 6 }) + steps(Math.round(w / 44)).map(i => line(`M${x + 22 + i * 44} ${y + 14}V${y + h - 4}`, darken(P.teak, 0.1), 3)).join('') +
     cut.path(`M${x - 12} ${y + 4}Q${x - 12} ${y - 14} ${x + 14} ${y - 14}H${x + w - 14}Q${x + w + 12} ${y - 14} ${x + w + 12} ${y + 4}Z`, '#fff', { sh: 4 }) + bar(x - 12, y - 1, w + 24, 6, 2, P.coat)
 }
-export const RINGS = 5
+const RINGS = 5
 /** The funnel with its rings of honour: after the fifth the red ones turn gold, from the bottom up. Bottom middle at 0,0. */
 export function funnelArt(w: number, h: number, rings: number): string {
   const top = w * 0.42, foot = w * 0.5, wide = (y: number) => foot + (top - foot) * (-y / h), slot = (h - 84) / RINGS
@@ -162,18 +162,12 @@ export const puff = (s: number): string => cloud(200 * s, '#F7FBFD', { sh: 0 })
 /** The quay, about 130 wide, top at y = 0, with a neighbour who has the rope ready. */
 /** A bit of harbour with a bollard; the harbour gull stands behind it. */
 export const quayArt = (): string =>
-  cut.path('M-62 4H230V190H-54Z', '#B9A58A', { sh: 6 }) + bar(-72, -8, 310, 20, 6, '#DCCBB0') + [[-44, 34, 40], [10, 34, 48], [-52, 66, 50], [14, 66, 44], [-46, 98, 60]].map(([x, y, w]) => bar(x, y, w, 24, 6, '#A79276')).join('') +
+  cut.path('M-62 4H900V600H-34Z', '#B9A58A', { sh: 6 }) + bar(-72, -8, 980, 20, 6, '#DCCBB0') + steps(4).flatMap(row => steps(row > 1 ? 5 : 9).map(i => bar(-46 + i * 62 + (row % 2) * 22, 30 + row * 34, 40 + ((i * 7 + row * 5) % 3) * 6, 24, 6, '#A79276'))).join('') +
   cut.path('M-58 -6V-26Q-62 -36 -50 -38H-40Q-28 -36 -32 -26V-6Z', '#3A3557', { sh: 3 }) + line('M-59 -18Q-45 -10 -31 -18M-59 -13Q-45 -5 -31 -13', '#E9D3A2', 6)
 /** She has seen many ships and wears a rope as a scarf. Feet on 0,0. */
 export const gullArt = (mood: Mood): string =>
   line('M-10 -4V-22M10 -4V-22', C.marigold, 6) + cut.path('M-38 -60Q-40 -128 0 -130Q40 -128 40 -62Q58 -44 64 -28Q36 -14 0 -14Q-36 -14 -38 -60Z', '#fff', { sh: 4 }) + fill('M22 -72Q46 -58 64 -28Q34 -26 20 -40Z', '#9FB2C6') +
   at(-4, -98, face(mood, 0.62, { gap: 15 })) + fill('M-16 -90Q-4 -98 10 -90L-3 -76Z', C.marigold) + line('M-37 -68Q0 -54 39 -68', '#E9D3A2', 11) + line('M-30 -65L-24 -59M-14 -61L-8 -55M4 -60L10 -55M22 -63L28 -58', '#C9AE76', 3)
 export const gullWing = (): string => fill('M0 -8Q-30 -30 -52 -62Q-20 -54 6 -26Q14 -6 0 -8Z', '#C9D6E2')
-/** Clouds of loo paper for a whole ship: the crown of an unbroken feast. `w` wide, standing on y = 0. */
-export function shipWig(w: number, h: number): string {
-  const balls: [number, number, number][] = []
-  for (const [row, n] of [[0, 9], [1, 8], [2, 6], [3, 4]] as const) for (const i of steps(n)) balls.push([((i + 0.5) / n - 0.5) * w * (1 - row * 0.13), -h * (0.1 + row * 0.25) - (row ? Math.sin(((i + 0.5) / n) * Math.PI) * h * 0.1 : 0), (w / n) * 0.62 * (1 - row * 0.08)])
-  const c = (x: number, y: number, r: number, i: number) => dot(f1(x), f1(y), f1(r), i % 3 === 1 ? '#F1F6FA' : P.paper) + line(`M${f1(x - r * 0.55)} ${f1(y + r * 0.3)}A${f1(r * 0.66)} ${f1(r * 0.66)} 0 1 1 ${f1(x + r * 0.44)} ${f1(y + r * 0.26)}A${f1(r * 0.36)} ${f1(r * 0.36)} 0 1 1 ${f1(x - r * 0.12)} ${f1(y - r * 0.1)}`, P.crease, f1(r * 0.11))
-  return `<g opacity=".16" transform="translate(4 9)">${balls.map(([x, y, r]) => dot(f1(x), f1(y), f1(r), C.ink)).join('')}</g>` + balls.map(([x, y, r], i) => c(x, y, r, i)).join('')
-}
-export const flag = (t: Theme): string => fill('M-17 0H17V30L0 40L-17 30Z', '#fff') + line('M-17 0H17', P.crease, 3) + at(0, 18, print(t, 24))
+const FLAG: Record<Theme, string> = { cay: '#FFE3DE', salon: '#FFF0CF', makine: '#E3E1F2', hamam: '#DDF0FF', depo: '#DDF5E4', koro: '#F0E2FF' }
+export const flag = (t: Theme): string => cut.path('M-22 0H22V38L0 52L-22 38Z', FLAG[t], { sh: 4 }) + bar(-23, -3, 46, 7, 3, INK_OF[t]) + at(0, 23, print(t, 32))

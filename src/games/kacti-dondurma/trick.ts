@@ -8,7 +8,7 @@ import { clamp, dist, resample, soften, Track } from './paths'
 export interface Trick { pts: Pt[]; turn: number }
 
 /** A plain drag is no trick; about three quarters of a circle is. */
-export const ENOUGH_TURN = 270
+const ENOUGH_TURN = 270
 const GRID = 15, SHORTEST = 500, LONGEST = 900
 /** Tightest bend in units: smaller curls are drawn larger, up to `GROW` times. */
 const TIGHTEST = 50, GROW = 1.4
@@ -22,7 +22,7 @@ function bends(pts: readonly Pt[]): number[] {
   return pts.map((_, i) => (i === 0 || i >= pts.length - 1 ? 0 : Math.abs(bend(heading(pts, i - 1), heading(pts, i))) * DEG))
 }
 /** Radius of the tightest bend, looked at over about 60 units. */
-export function tightest(pts: readonly Pt[], grid = GRID): number {
+function tightest(pts: readonly Pt[], grid = GRID): number {
   const b = bends(pts), w = Math.max(2, Math.round(60 / grid))
   let most = 0
   for (let i = 0; i + w <= b.length; i++) most = Math.max(most, b.slice(i, i + w).reduce((a, v) => a + v, 0))

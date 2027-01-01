@@ -102,7 +102,7 @@ export class Hall {
   pulse(): void { if (this.dark) { this.pools.alpha = 1; void this.pools.to({ alpha: 0.6 }, { d: 0.5 }) } }
   dress(s: Statue): void {
     const l = this.dark ? 'dark' : s.lit ? 'lit' : 'day'
-    s.fig.setLight(l); s.shine(); s.plinth.draw(plinthArt(l))
+    s.fig.setLight(l); s.shine(); s.plinth.draw(plinthArt(l)); s.hideMarks(this.dark)
   }
   setLit(on: boolean): void { for (const s of this.statues) { s.lit = on; this.dress(s) } }
   /** Pools of coloured light on the floor. */

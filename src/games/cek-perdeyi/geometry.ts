@@ -33,7 +33,7 @@ export const PROP_AT: Record<Half, { x: number; y: number }> = { up: { x: 148, y
 export interface Frame { x: number; y: number; s: number }
 /** Where the window sits on the stage. */
 export const windowFrame = (g: Game): Frame => g.pos({ x: 200, y: 100, s: 1 }, { x: 20, y: 180, s: 1.1 })
-export const platformY = (g: Game): number => g.pos(640, 815)
+export const platformY = (g: Game): number => g.pos(652, 815)
 
 /** Where the conductor and the luggage stand: x, y of the feet and size. A tall screen has more platform. */
 export const LADY = (g: Game): [number, number, number] => { const more = Math.max(0, g.view.y + g.view.h - 1000); return g.pos([908, 692, 0.88], [590, 988 + more * 0.42, 0.79 + more * 0.0009]) }

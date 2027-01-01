@@ -18,8 +18,8 @@ const tassel = (c: string) => cut.path('M-9 0H9L15 27Q0 34 -15 27Z', c, { sh: 3 
 export function medallion(k: RopeKind, gold = false): string {
   const colour = wearColour(k.a)
   const picture = k.kind === 'pair'
-    ? `<g transform="translate(-22 -11) rotate(-6)">${wearIcon(k.a, 56)}</g><g transform="translate(22 14) rotate(5)">${wearIcon(k.b, 56)}</g>`
-    : k.kind === 'not' ? `<g opacity=".45">${wearIcon(k.a, 82)}</g>${bar(37)}` : wearIcon(k.a, 86)
+    ? `<g transform="translate(-17 -17) rotate(-6)">${wearIcon(k.a, 62)}</g><g transform="translate(16 18) rotate(5)">${wearIcon(k.b, 62)}</g>`
+    : k.kind === 'not' ? `<g opacity=".5">${wearIcon(k.a, 82)}</g>${bar(37)}` : wearIcon(k.a, 86)
   return `<g transform="translate(0 66)">${tassel(k.kind === 'not' ? P.bar : colour)}</g>` +
     (gold ? eyelet(P.gold, P.brassDark) + disc(P.gold, '#fff', '#dd9a1f', '#fff3c4') : eyelet(P.brass, P.brassDark) + disc(P.brass, P.brassLight, P.brassDark, P.cream)) + picture
 }

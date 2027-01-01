@@ -18,7 +18,7 @@ export const MARCH: Song = { bpm: 116, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], 
 export interface Hands { down?: (p: Pt) => void; move?: (p: Pt) => void; up?: (p: Pt) => void }
 
 /** What is kept on the device. */
-export class Memory {
+class Memory {
   /** Sessions finished. */
   sessions: number
   /** Whole galleries of captains completed. */
@@ -64,6 +64,8 @@ export class World {
   ringDue = false
   /** Tipi has mentioned that there are four captains to be found. */
   toldFour = false
+  /** The lighthouse has said its line in this round. */
+  greeted = false
 
   constructor(readonly g: Game, readonly themes: Record<RoomId, Theme>) {
     this.mem = new Memory(g)
@@ -78,7 +80,7 @@ export class World {
     this.shown = [...this.mem.frames]
     this.ship.setFrames(this.shown); this.ship.setRings(this.mem.rings)
     this.ship.onPlace.add(() => { this.trail.redraw(); this.captain.root.scale = this.ship.l.size; this.captain.place() })
-    this.ship.onLighthouse = () => this.say.aside(L.fener.again)
+    this.ship.onLighthouse = () => { if (this.greeted || g.isTalking || !this.ship.circling) return; this.greeted = true; this.say.aside(L.fener.again) }
     g.hintAfter = Infinity
     g.nextMove(() => this.move())
     g.onHelp(() => { this.help(); return true })

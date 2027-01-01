@@ -82,11 +82,11 @@ export const coneStand = (): string => cut.path('M-66 34L-54 -8H54L66 34Q66 42 5
 // ------------------------------------------------------------------ Ponçik Bebek
 
 export const BABY_SKIN = '#FBD0AE'
-const wheel = (x: number) => cut.circle(x, 74, 27, P.navy, { sh: 4 }) + `<g data-wheel="" transform="translate(${x} 74)"><circle r="18" fill="${P.vanilla}"/><path d="M-17 0H17M0 -17V17" stroke="${P.navy}" stroke-width="5"/><circle r="6" fill="${P.cherry}"/></g>`
+const wheel = (x: number) => cut.circle(x, 74, 27, P.navy, { sh: 4 }) + `<g transform="translate(${x} 74)"><circle r="18" fill="${P.vanilla}"/><path data-spokes="" d="M-17 0H17M0 -17V17" stroke="${P.navy}" stroke-width="5"/><circle r="6" fill="${P.cherry}"/></g>`
 /** Behind the baby: the hood. */
 export const pramBack = (): string => cut.path('M-86 18C-96 -56 -52 -98 6 -98C60 -98 92 -62 90 -10L84 18Z', darken(P.lemon, 0.16)) + `<path d="M-60 14C-68 -42 -34 -78 6 -78C48 -78 72 -48 70 -8" stroke="${darken(P.lemon, 0.3)}" stroke-width="6" fill="none"/>`
 /** In front of the baby: the basket, wheels and handle. */
-export const pramFront = (): string => cut.path('M88 6L118 -36', 'none', { sh: 0 }) + `<path d="M84 18L116 -34Q120 -42 108 -44" stroke="${P.navy}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + wheel(-48) + wheel(50) +
+export const pramFront = (): string => `<path d="M84 18L116 -34Q120 -42 108 -44" stroke="${P.navy}" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` + wheel(-48) + wheel(50) +
   cut.path('M-94 8H96C96 46 66 66 40 66H-40C-68 66 -94 46 -94 8Z', P.lemon) + `<path d="M-94 8H96L94 24Q0 36 -92 24Z" fill="${C.snow}"/>` + smile
 const smile = [-58, -20, 20, 58].map(x => `<circle cx="${x}" cy="44" r="6" fill="${darken(P.lemon, 0.16)}"/>`).join('')
 /** Ponçik's head (radius 66, like everybody's): one curl, and a dummy that is a separate piece. */

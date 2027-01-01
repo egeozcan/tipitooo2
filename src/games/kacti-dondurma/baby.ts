@@ -12,12 +12,15 @@ export class Baby {
   /** The dummy: where it is relative to the mouth, and how far it has fallen. */
   private plug = { x: 0, y: 0, r: 0, a: 1 }
   private bob = { y: 0, tilt: 0 }
-  private look: (() => Pt) | null = null
   private sucking = true
+  private readonly spokes: Element[]
+  private wasAt: number | null = null
+  private rolled = 0
 
   constructor(private readonly g: Game, parent: Sprite, private readonly scoop: () => Pt) {
     this.sprite = g.add(`${pramBack()}<g data-baby="">${babyHead()}</g><g data-dummy="">${dummy()}</g>${pramFront()}`, { parent, inert: true })
     this.head = this.sprite.$('[data-baby]')!; this.dummyG = this.sprite.$<SVGGElement>('[data-dummy]')!
+    this.spokes = [...this.sprite.art.querySelectorAll('[data-spokes]')]
     this.face = new Face(this.head, BABY_SKIN, g.rnd)
     this.face.set({ mouth: 'none' })
     g.tick(dt => this.step(dt))
@@ -29,7 +32,10 @@ export class Baby {
 
   private step(dt: number): void {
     this.t += dt
-    const { bob, plug, face } = this, h = this.headAt, k = this.k * 0.9, s = (this.look ?? this.scoop)(), dx = s.x - h.x, dy = s.y - h.y, l = Math.hypot(dx, dy) || 1
+    const { x } = this.sprite
+    if (this.wasAt != null && x !== this.wasAt) { this.rolled += ((x - this.wasAt) / (27 * this.k)) * 57; for (const w of this.spokes) w.setAttribute('transform', `rotate(${this.rolled.toFixed(0)})`) }
+    this.wasAt = x
+    const { bob, plug, face } = this, h = this.headAt, k = this.k * 0.9, s = this.scoop(), dx = s.x - h.x, dy = s.y - h.y, l = Math.hypot(dx, dy) || 1
     face.turn.x += (dx / l - face.turn.x) * Math.min(1, dt * 9); face.turn.y += ((dy / l) * 0.8 - face.turn.y) * Math.min(1, dt * 9)
     const y = -34 + bob.y + Math.sin(this.t * 2.2) * 1.5, tilt = face.turn.x * 7 + bob.tilt
     this.head.setAttribute('transform', `translate(0 ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(.9)`)
@@ -69,6 +75,4 @@ export class Baby {
     this.face.set({ mouth: 'lick', eyes: 'happy' })
     void this.g.tween(t, { t: 1 }, { d: 0.6, ease: 'inOut', onUpdate: () => this.face.lick(t.t < 1 ? t.t : null) })
   }
-  /** Look somewhere else than at the cone; null: back to it. */
-  watch(at: (() => Pt) | null): void { this.look = at }
 }

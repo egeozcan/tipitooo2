@@ -46,7 +46,7 @@ export function wayTo(d: Deal, from: RoomId, goal: (r: RoomId) => boolean): { st
   return null
 }
 /** Links of the direct way: the shortest one without the pipe. */
-export const direct = (d: Deal): number => wayTo(d, d.start, r => r === 'A1')?.links ?? Infinity
+const direct = (d: Deal): number => wayTo(d, d.start, r => r === 'A1')?.links ?? Infinity
 
 const FAR = 7
 /** Every captain that can be made with at most seven links. A step straight back winds the paper up, so it is never part of a way. */
@@ -69,7 +69,7 @@ const FIRST: readonly Deal[] = [
   { size: 8, start: 'B3', shut: [], occupied: null, pipe: true, feast: true },
 ]
 
-export interface Past {
+interface Past {
   /** Sessions finished before this one. */
   sessions: number
   /** Captains whose photo already hangs in the wheelhouse. */
@@ -131,6 +131,8 @@ function makeFeast(sessions: number, rnd: Rnd): Deal {
   const keys = LINKS.map(l => linkKey(...l)), two = sessions >= 4
   const shuts = two ? keys.flatMap((a, i) => keys.slice(i + 1).map(b => [a, b])) : keys.map(k => [k])
   const deals = (['A2', 'A3', 'B1', 'B2', 'B3'] as const).flatMap(start => shuts.map((shut): Deal => ({ size: 8, start, shut, occupied: null, pipe: true, feast: true })))
-  // With two links shut there is only one try and no way to wind back, so a single solution would be too stern.
-  return rnd.pick(deals.filter(d => unbroken(d) >= (two ? 2 : 1)))
+  // Everybody must stay within reach without the pipe, which shuts after use. And with two links shut there is
+  // only one try and no way to wind back, so a single unbroken way would be too stern.
+  const whole = (d: Deal) => ROOMS.every(r => r === 'A1' || wayTo(d, r, to => to === 'A1'))
+  return rnd.pick(deals.filter(d => whole(d) && unbroken(d) >= (two ? 2 : 1)))
 }

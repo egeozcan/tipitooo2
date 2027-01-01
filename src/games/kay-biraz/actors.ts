@@ -1,6 +1,6 @@
 import { cut, mix, type Game, type Sprite } from '../../kit'
 import { drape } from './art'
-import { dedeArt, faceOf, LACE, lookOf, pointingArm, seatsOf, teaGlass, type DedePose, type Expression, type Kind } from './people'
+import { dedeArt, dedeHeadAt, faceOf, LACE, lookOf, pointingArm, seatsOf, teaGlass, type DedePose, type Expression, type Kind } from './people'
 
 export interface Pose { x: number; y: number; rot?: number; sx?: number; sy?: number }
 
@@ -160,6 +160,11 @@ export class Dede extends Actor {
     this.current = [pose, w]
   }
   private current: [DedePose, number] = ['sit', 90]
+  /** Middle of his head on the stage, and how big it is. */
+  get head(): { x: number; y: number; k: number } {
+    const h = dedeHeadAt(...this.current), s = this.sp.sx
+    return { x: this.sp.x + h.x * s, y: this.sp.y + h.y * s, k: h.k * s }
+  }
   /** One eye opens, or closes again. */
   peek(on: boolean): void { if (this.awake !== on) { this.awake = on; this.lie(...this.current) } }
 }

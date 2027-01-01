@@ -100,6 +100,8 @@ export class Wall {
     const a = this.at(col, 0), b = this.at(col, 1)
     return !!a && !!b && (a.part === 'whole' || (a.who === b.who && a.part === 'body' && b.part === 'legs'))
   }
+  /** Middle of the set in the child's hand, on the stage. */
+  get inHand(): Pt | null { const p = this.pieces.find(q => q.held); return p ? this.toStage(p.s.sprite) : null }
   get calm(): boolean { return this.pieces.every(p => !p.busy && !p.held) }
 
   // ------------------------------------------------------------------ pieces
@@ -179,7 +181,7 @@ export class Wall {
   private drop(p: Piece, q: Piece | null): boolean {
     // Turning the tablet lets go of everything: the set goes home instead of landing on what was below it.
     const turned = Math.abs(this.g.root.clientWidth / this.g.view.w - this.g.root.clientHeight / this.g.view.h) > 0.01
-    if (!q || q.busy || turned) { this.release(p); return false }
+    if (!q || q.busy || turned || this.locked) { this.release(p); return false }
     if (!this.free && p.part !== 'whole' && q.part === 'whole') {
       q.cross = 1.1
       void q.s.sprite.shake(20)
@@ -188,7 +190,7 @@ export class Wall {
       this.hooks.dropped?.('refuse', p)
       return false
     }
-    this.swap(p, q)
+    this.hooks.dropped?.(this.swap(p, q) ? 'join' : 'swap', p)
     return true
   }
   /** Set down where it was: home, pat!, and both halves of the person hop on the same note. */
@@ -220,8 +222,8 @@ export class Wall {
     void this.g.tween(p, { trick: 1 }, { d: 0.95, ease: 'inOut' })
   }
 
-  /** Swap two sets, or two columns. A half that finds its other half always joins there. */
-  swap(p: Piece, q: Piece): void {
+  /** Swap two sets, or two columns. A half that finds its other half always joins there. True if anybody becomes whole. */
+  swap(p: Piece, q: Piece): boolean {
     const from = { col: p.col, row: p.row }, moved: Piece[] = [p]
     if (p.part === 'whole') {
       const to = q.col
@@ -240,7 +242,7 @@ export class Wall {
       moved.push(q)
     }
     for (const r of moved) void this.fly(r, r === p)
-    this.after(p, moved)
+    return this.after(p, moved)
   }
 
   /** To its place: the set from the hand lands at once, the others hop over. */
@@ -256,7 +258,7 @@ export class Wall {
     p.busy = false; this.arm(p)
   }
   /** What a drop leads to: halves that lock together, or a new muddle that performs at once. */
-  private after(p: Piece, moved: Piece[]): void {
+  private after(p: Piece, moved: Piece[]): boolean {
     const { g } = this, whole = p.part === 'whole'
     const joins = this.free ? [] : [...new Set(moved.map(r => r.col))].filter(c => this.matches(c) && this.at(c, 0)!.part !== 'whole')
     if (p.part !== 'whole') joins.sort(a => (a === p.col ? -1 : 1))
@@ -265,11 +267,8 @@ export class Wall {
       for (const r of pair) { r.busy = true; this.arm(r) }
       g.after(wait + i * 0.5, () => this.join(pair, col, i === joins.length - 1))
     })
-    if (joins.length) this.hooks.dropped?.('join', p)
-    else {
-      if (!whole) { this.wrongAt = g.clock.now; g.after(0.46, () => this.perform(p.col)) }
-      this.hooks.dropped?.('swap', p)
-    }
+    if (!joins.length && !whole) { this.wrongAt = g.clock.now; g.after(0.46, () => this.perform(p.col)) }
+    return joins.length > 0
   }
   /** Çat! The bar between the halves melts, and in black and white the colour comes. */
   private join(pair: Piece[], col: number, last: boolean): void {

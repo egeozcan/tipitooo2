@@ -27,7 +27,8 @@ export const dressed = (who: Who, p: Pose): Snapshot => ({ who, pose: p, item: C
 export class Planner {
   /** How hard today's next round is, 0…4. Falls again after a round that was not remembered. */
   step: number
-  remembered = 0
+  private remembered = 0
+  private helped = false
   private order: Who[]
   private pair: [Who, Who]
   private first: boolean
@@ -112,10 +113,11 @@ export class Planner {
     return pose(l, r, rnd.pick([0, 1, 1, 2] as const), rnd.pick([0, 1, 1, 2] as const))
   }
 
-  /** After each round. Two remembered rounds among the last three lift the step for the next session. */
-  judge(round: number, remembered: boolean): void {
+  /** After each round. Two remembered rounds among the last three lift the step for the next session, unless one needed the dusty outlines: luck is no memory. */
+  judge(round: number, remembered: boolean, helped: boolean): void {
+    this.helped ||= helped
     if (!remembered) this.step = Math.max(0, this.step - 1)
     else if (round > 0) this.remembered++
   }
-  get nextStep(): number { return Math.min(4, this.saved.step + (this.remembered >= 2 ? 1 : 0)) }
+  get nextStep(): number { return Math.min(4, this.saved.step + (this.remembered >= 2 && !this.helped ? 1 : 0)) }
 }

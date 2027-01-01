@@ -20,6 +20,8 @@ export interface ArmHost {
   /** Let go or held still at a new length. */
   rested(): void
 }
+/** The arm jumps when the finger has gone this far towards the next click. */
+const EDGE = 0.65
 interface Pull { x: number; anchor: number; startX: number; moved: number; still: number; tap: boolean; dead: boolean }
 
 /** The accordion sofa with its arm, and the pouf and the lamp that the arm shoves along. */
@@ -37,6 +39,8 @@ export class Sofa {
   private x = 0; private v = 0
   private shown = 1
   private pull: Pull | null = null
+  /** Clicks, out or in, that a quick finger had earned when it let go. */
+  private owed = 0
   private lastClick = -1
   private announced = 1
   private jogging = 0; private jogDir = 1
@@ -84,6 +88,8 @@ export class Sofa {
   /** Middle of the arm at its present number of cushions, without the wobble. */
   get armX(): number { return this.lay.left + this.n * this.lay.P + this.lay.arm.w / 2 }
   get armTop(): Pt { return { x: this.arm.x + this.lay.arm.w / 2, y: this.lay.feet - this.lay.arm.h + 6 } }
+  /** How far the arm is being tugged away from where it stands. */
+  get strain(): number { return this.x - (this.lay.left + this.n * this.lay.P) }
   cushionAt(x: number): number { return Math.max(0, Math.min(this.n - 1, Math.floor((x - this.lay.left) / this.lay.P))) }
   unit(i: number): Sprite { return this.units[i] }
 
@@ -91,10 +97,11 @@ export class Sofa {
 
   get held(): boolean { return !!this.pull && !this.pull.dead }
   /** Nobody is moving the arm. */
-  get rest(): boolean { return !this.pull || this.pull.dead || this.pull.still > 0.5 }
+  get rest(): boolean { return !this.owed && (!this.pull || this.pull.dead || this.pull.still > 0.5) }
   /** `tap`: a touch that hardly moves counts as one click. */
   grab(p: Pt, tap: boolean): void {
     this.pull = { x: p.x, anchor: p.x, startX: p.x, moved: 0, still: 0, tap, dead: false }
+    this.owed = 0
     this.host.touched()
   }
   drag(p: Pt): void {
@@ -103,18 +110,28 @@ export class Sofa {
     if (Math.abs(p.x - h.x) > 1.5) h.still = 0
     h.x = p.x; h.moved = Math.max(h.moved, Math.abs(p.x - h.startX))
   }
-  /** The finger is gone. */
+  /** The finger is gone. A brisk yank ends before the ratchet has caught up, so the rest of it is still to come. */
   drop(): void {
     const h = this.pull
     this.pull = null
     if (!h || h.dead) return
     if (h.tap && h.moved < 20) this.tapped()
-    this.settle()
+    else if (this.lean === null) {
+      const d = h.x - h.anchor, over = Math.abs(d) - EDGE * this.lay.S
+      if (over >= 0) this.owed = Math.sign(d) * (1 + Math.floor(over / this.lay.S))
+    }
+    if (!this.owed) this.settle()
+  }
+  private payOut(): void {
+    if (!this.owed || this.g.clock.now - this.lastClick < 0.06) return
+    const dir = this.owed > 0 ? 1 : -1
+    this.owed = this.step(dir, false) && this.owed ? this.owed - dir : 0
+    if (!this.owed) this.settle()
   }
   /** The arm gives way under a push without clicking, by this much finger travel. */
   lean: number | null = null
   /** The rest of this touch does nothing any more, and this length needs no announcing. */
-  letGo(): void { if (this.pull) this.pull.dead = true; this.announced = this.n }
+  letGo(): void { if (this.pull) this.pull.dead = true; this.owed = 0; this.announced = this.n }
   private tapped(): void {
     if (this.host.tapped() || this.g.clock.now - this.lastClick < 0.15) return
     this.step(this.host.tapStep(), true)
@@ -152,12 +169,14 @@ export class Sofa {
   private frame(dt: number): void {
     const l = this.lay, h = this.pull, rest = l.left + this.n * l.P
     let tension = 0
+    this.payOut()
     if (h && !h.dead && this.lean !== null) {
       h.anchor = h.x
       tension = this.lean * 0.45
     } else if (h && !h.dead) {
-      const edge = 0.65 * l.S, d = h.x - h.anchor, dir = d > 0 ? 1 : -1
-      if (Math.abs(d) >= edge && this.g.clock.now - this.lastClick >= 0.09) {
+      const edge = EDGE * l.S, d = h.x - h.anchor, dir = d > 0 ? 1 : -1
+      // The ratchet runs faster while it is more than a click behind the finger.
+      if (Math.abs(d) >= edge && this.g.clock.now - this.lastClick >= (Math.abs(d) >= edge + l.S ? 0.05 : 0.09)) {
         const jammed = this.host.stuck()
         if (this.step(dir, false)) h.anchor += dir * l.S
         // At an end stop the anchor comes along, so that pulling back answers at once.

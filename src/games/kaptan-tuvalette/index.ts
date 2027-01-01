@@ -23,7 +23,7 @@ export default defineGame(async g => {
     g.after(round ? 0.5 : 0.6, () => w.say.round(L.tipi.round[round]))
     const paper = await arriving
     w.say.drop()
-    void w.ship.zoom(true)
+    void w.ship.zoom('deck')
     w.trail.whipAway({ x: w.ship.l.window.x, y: 0 })
     await strip(w, paper.prints, round ? 1 : 1.9)
     await flush(w, paper)

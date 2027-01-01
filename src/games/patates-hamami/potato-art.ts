@@ -62,7 +62,7 @@ export function potatoFace(look: Look, dir: [number, number] = [0, 0]): string {
 
 /** Sat in the mud up to the belly; one splat on the forehead runs down the side, a small one sits on the other. */
 const SPLAT = smooth([[-54, -103], [-44, -103], [-39, -113], [-29, -107], [-17, -116], [-12, -105], [2, -106], [0, -96], [-10, -95], [-13, -86], [-18, -86], [-20, -96], [-27, -94], [-32, -90], [-34, -72], [-39, -62], [-44, -72], [-43, -88], [-52, -91]])
-const mud = (i: number): string => `<g clip-path="url(#${id(i)})">
+const mud = (clip: string): string => `<g clip-path="url(#${clip})">
     <path d="M-64 -47Q-54 -56 -48 -44Q-44 -33 -33 -36Q-23 -42 -15 -33Q-9 -18 -2 -29Q6 -37 14 -31Q22 -25 27 -32Q33 -42 42 -36Q50 -36 64 -50V10H-64Z" fill="${P.mud}"/>
     <path d="${SPLAT}M60 -74Q50 -72 47 -78Q45 -84 38 -85Q31 -90 38 -95Q46 -94 48 -104H60Z" fill="${P.mud}"/>
     <path d="M-42 -102Q-34 -108 -26 -102Q-34 -98 -42 -97ZM-40 -86Q-37 -80 -38 -72Q-42 -78 -42 -86ZM-46 -32Q-38 -23 -26 -25Q-34 -14 -47 -17ZM8 -16Q24 -12 40 -24Q42 -10 24 -7Z" fill="${P.mud2}"/>
@@ -89,6 +89,9 @@ const arm = (side: 1 | -1) =>
 /** Most of the leg hides behind the body; it only shows when somebody stands on his head. */
 const leg = (side: 1 | -1) => line('M0 -9V-36', P.potato2, 14) + cut.path(`M${-9 * side} 1Q${-11 * side} -11 0 -12Q${7 * side} -12 ${11 * side} -8Q${19 * side} -7 ${18 * side} 1Z`, P.potato2, { sh: 3 })
 
+const skin = (kind: number, clip: string): string => cut.path(outline(kind), P.potato) +
+  `<g clip-path="url(#${clip})"><path d="M54 -110C50 -62 56 -20 -20 -4L60 10L70 -110Z" fill="${P.potato2}" opacity=".8"/><ellipse cx="-20" cy="-98" rx="19" ry="8" fill="${P.potatoLight}" transform="rotate(-24 -20 -98)"/></g>` +
+  dot(-37, -40, 3, P.potato2) + dot(12, -101, 3, P.potato2)
 const part = (name: string, art = '', more = '') => `<g data-p="${name}" ${more}>${art}</g>`
 
 /** Where each accessory sits, before anything moves. */
@@ -101,16 +104,23 @@ export const potatoArt = (kind: number): string =>
   part('spin', part('body',
     part('chosen') +
     part('legL', leg(-1)) + part('legR', leg(1)) +
-    cut.path(outline(kind), P.potato) +
-    `<g clip-path="url(#${id(kind)})"><path d="M54 -110C50 -62 56 -20 -20 -4L60 10L70 -110Z" fill="${P.potato2}" opacity=".8"/><ellipse cx="-20" cy="-98" rx="19" ry="8" fill="${P.potatoLight}" transform="rotate(-24 -20 -98)"/></g>` +
-    dot(-37, -40, 3, P.potato2) + dot(12, -101, 3, P.potato2) +
-    part('mud', mud(kind)) +
+    skin(kind, id(kind)) +
+    part('mud', mud(id(kind))) +
     part('towel', towel()) +
     ODD[kind] +
     part('glow') + part('face') + part('shine', line('M-39 -74Q-38 -92 -25 -101', '#fff', 6) + dot(-40, -63, 3.4, '#fff')) +
-    part('beard', beard()) +
     part('wear') +
+    part('beard', beard()) +
     part('armL', arm(-1)) + part('armR', arm(1))) +
     part('over'))
+/** A picture of a potato that does not move, for the menu. `clip` is the id of a clip path that no other picture uses. */
+export function stillPotato(o: { clip: string; muddy?: boolean; bearded?: boolean; arms: number; legs?: number; face: string; worn: string }): string {
+  const { arms, legs = 0 } = o
+  return `<clipPath id="${o.clip}"><path d="${outline(0)}"/></clipPath>` +
+    `<g transform="translate(-19 -12) rotate(${legs}) translate(0 16)">${leg(-1)}</g><g transform="translate(19 -12) rotate(${-legs}) translate(0 16)">${leg(1)}</g>` +
+    skin(0, o.clip) + (o.muddy ? mud(o.clip) : towel()) + ODD[0] + `<g transform="translate(0 -70)">${o.face}</g>` +
+    (o.muddy ? '' : line('M-39 -74Q-38 -92 -25 -101', '#fff', 6)) + (o.bearded ? beard() : '') + o.worn +
+    `<g transform="translate(-45 -52) rotate(${arms}) scale(1 1.45)">${arm(-1)}</g><g transform="translate(45 -52) rotate(${-arms}) scale(1 1.45)">${arm(1)}</g>`
+}
 /** The four-pointed twinkle of something very clean. */
 export const twinkle = (r: number, c: string = '#fff'): string => `<path d="${star(r, 4, 0.34, r * 0.1)}" fill="${c}"/>`

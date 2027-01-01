@@ -34,7 +34,8 @@ export class Potato {
   private parts: Record<string, SVGElement> = {}
   private worn: { wear: Wear; el: SVGElement; halo: SVGElement; pop: { s: number } }[] = []
   private glowing: readonly Wear[] = []
-  private lacking = false
+  /** What the badge above his head says he does not wear. */
+  private lacking: Wear | undefined
   private turn = 0
   private look: Look = 'smile'; private dir: [number, number] = [0, 0]; private drawn = ''
   private t: number; private lastY = 0; private lag = 0; private lagV = 0
@@ -109,8 +110,8 @@ export class Potato {
   /** Light up what he wears (`wears`), or blink the picture of what he does not (`lacks`). */
   glow(what: { wears?: readonly Wear[]; lacks?: Wear } | null): void {
     this.glowing = what?.wears ?? []
-    this.lacking = !!what?.lacks
-    this.parts.over.innerHTML = what?.lacks ? `<g transform="translate(0 ${this.wears.includes('hat') ? -176 : -134}) scale(.82)">${missingArt(what.lacks)}</g>` : ''
+    if (what?.lacks !== this.lacking) this.parts.over.innerHTML = what?.lacks ? missingArt(what.lacks) : ''
+    this.lacking = what?.lacks
   }
 
   // ------------------------------------------------------------------ every frame
@@ -148,7 +149,7 @@ export class Potato {
       w.halo.setAttribute('opacity', on ? (0.55 + beat * 0.45).toFixed(2) : '0')
     }
     this.parts.shade.style.display = this.state === 'up' || this.state === 'gulp' ? '' : 'none'
-    if (this.lacking) this.parts.over.setAttribute('opacity', (0.35 + beat * 0.65).toFixed(2))
+    if (this.lacking) set('over', `translate(0 ${(this.wears.includes('hat') ? -206 : -158) - beat * 7}) scale(${(0.94 + beat * 0.1).toFixed(3)})`)
   }
 
   // ------------------------------------------------------------------ small reactions
@@ -263,23 +264,25 @@ export class Potato {
   async climb(): Promise<void> {
     const my = ++this.turn, { g, pose: m, sprite: s } = this, live = () => my === this.turn
     this.state = 'climb'
-    const { x, plank, pool } = this.at
-    const cord = g.add(`<path d="M0 0V${pool - plank - 40}" stroke="#c9a263" stroke-width="8" stroke-linecap="round"/><path d="M0 0V${pool - plank - 40}" stroke="#ead3a4" stroke-width="5" stroke-dasharray="7 3"/>` +
-      Array.from({ length: Math.floor((pool - plank - 60) / 62) }, (_, i) => `<circle cy="${50 + i * 62}" r="7.500" fill="#c9a263"/>`).join(''), { parent: this.scene.on.climb, inert: true, back: true, x, y: plank, sy: 0 })
+    const { x, plank, pool } = this.at, length = pool - plank
+    const cord = g.add(`<path d="M0 0V${length - 40}" stroke="#c9a263" stroke-width="8" stroke-linecap="round"/><path d="M0 0V${length - 40}" stroke="#ead3a4" stroke-width="5" stroke-dasharray="7 3"/>` +
+      Array.from({ length: Math.floor((length - 60) / 62) }, (_, i) => `<circle cy="${50 + i * 62}" r="7.500" fill="#c9a263"/>`).join(''), { parent: this.scene.on.climb, inert: true, back: true, x, y: plank, sy: 0 })
     void cord.to({ sy: 1 }, { d: 0.18, ease: 'back' })
     s.moveTo(this.scene.on.climb)
     if (Math.abs(s.x - x) > 2) await s.to({ x }, { d: 0.2 })
-    const top = plank + 150, steps = 5
+    const steps = 5
     for (let i = 1; i <= steps && live(); i++) {
-      const left = i % 2 === 0
+      // Read the layout at every step: the screen may turn meanwhile.
+      const left = i % 2 === 0, l = this.at, top = l.plank + 150
+      cord.at(l.x, l.plank)
       void g.tween(m, { armL: left ? 158 : 70, armR: left ? 70 : 158, spin: left ? 7 : -7, legL: left ? 24 : 0, legR: left ? 0 : 24 }, { d: 0.13 })
       g.sfx('squeak', { pitch: 0.7 + i * 0.07, vol: 0.4 })
-      await s.to({ x: this.at.x, y: pool + (top - pool) * (i / steps) }, { d: 0.17, ease: 'inOut' })
+      await s.to({ x: l.x, y: l.pool + (top - l.pool) * (i / steps) }, { d: 0.17, ease: 'inOut' })
     }
     if (live()) {
       this.machine.open(this.door, true)
       void g.tween(m, { spin: 0, armL: 120, armR: 120, legL: 0, legR: 0, sy: 1.1, sx: 0.93 }, { d: 0.15 })
-      await s.to({ y: this.at.plank - 46 }, { d: 0.2, ease: 'out' })
+      await s.to({ x: this.at.x, y: this.at.plank - 46 }, { d: 0.2, ease: 'out' })
     }
     void cord.to({ sy: 0 }, { d: 0.12 }).then(() => cord.remove())
     if (!live()) { this.machine.close(this.door); return }

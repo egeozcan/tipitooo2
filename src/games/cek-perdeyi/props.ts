@@ -73,13 +73,13 @@ function honey(h: number, t: number): string {
   return `<g transform="translate(${lerp(18, 0, h).toFixed(1)} ${(-up - lerp(8, 0, h)).toFixed(1)}) rotate(${tip.toFixed(1)} 0 -34)">` + edged(p(jar) + p(lid), path(jar, '#FFF3CF') + path(`M-37 ${full.toFixed(1)}Q0 ${(full - 8).toFixed(1)} 37 ${full.toFixed(1)}V-10Q37 -3 30 -3H-30Q-37 -3 -37 -10Z`, C.marigold) +
     path(lid, C.tomato) + path('M-36 -72H36V-64H-36Z', darken(C.tomato, 0.18)) + path('M-30 -34H30V-8H-30Z', CREAM) + at(0, -21, face(moodOf(h), 0.56))) + '</g>'
 }
-/** Somebody whose light nobody knows yet: a grey paper shape that slumps, and jumps when it is found. */
+/** Somebody whose light nobody knows yet: a grey paper shape that slumps. When the light is found it jumps, in colour. */
 function secret(m: Mask, h: number, t: number): string {
-  const g = guest(m, SHADE, null), up = h > 0.8 ? Math.abs(Math.sin(t * 8)) * 22 : 0, sy = h > 0.8 ? 1 : lerp(0.84, 0.96, h) + Math.sin(t * 2.4) * 0.012
-  const lean = h > 0.8 ? Math.sin(t * 8) * 7 : lerp(-5, 0, h)
-  const [x, y, s] = GUEST[m].face
+  const found = h > 0.8, up = found ? Math.abs(Math.sin(t * 8)) * 22 : 0, sy = found ? 1 : lerp(0.84, 0.96, h) + Math.sin(t * 2.4) * 0.012
+  const lean = found ? Math.sin(t * 8) * 7 : lerp(-5, 0, h), [x, y, s] = GUEST[m].face
   const edge = guest(m, new Ink({ light: CREAM, decor: CREAM, fig: CREAM, soft: CREAM, pale: CREAM, hi: CREAM }, 9), null).replace(/fill="#fff"/g, `fill="${CREAM}"`)
-  return `<g transform="translate(0 ${(-up).toFixed(1)}) rotate(${lean.toFixed(1)}) scale(${(0.7 * (2 - sy)).toFixed(3)} ${(0.7 * sy).toFixed(3)})">${edge}${g}${at(x, y, `<g class="eyes blink"><circle cx="-20" cy="-6" r="7" fill="${C.ink}"/><circle cx="20" cy="-6" r="7" fill="${C.ink}"/></g>${line(h > 0.8 ? 'M-9 8Q0 18 9 8' : 'M-7 12Q0 8 7 12', C.ink, 5)}`, { s })}</g>`
+  const grey = () => guest(m, SHADE, null) + at(x, y, `<g class="eyes blink"><circle cx="-20" cy="-6" r="7" fill="${C.ink}"/><circle cx="20" cy="-6" r="7" fill="${C.ink}"/></g>${line('M-7 12Q0 8 7 12', C.ink, 5)}`, { s })
+  return `<g transform="translate(0 ${(-up).toFixed(1)}) rotate(${lean.toFixed(1)}) scale(${(0.7 * (2 - sy)).toFixed(3)} ${(0.7 * sy).toFixed(3)})">${edge}${found ? guest(m, new Ink(null), 'joy') : grey()}</g>`
 }
 
 const WISH: Record<Mask, (h: number, t: number) => string> = {

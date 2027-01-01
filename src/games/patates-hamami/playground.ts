@@ -68,6 +68,8 @@ export async function playground(bath: Bath, hints: Hints, pics: Wear[], stars: 
     // A picture nobody wears: its spare leaps onto the nearest potato, and he drops alone.
     nobody: async r => {
       const s = bath.spares.find(x => r.rule !== 'everybody' && x.wear === r.rule.a), p = s && nearest(bath.standing, r.x)
+      const swimming = bath.crew.filter(x => s && x.wears.includes(s.wear))
+      if (swimming.length) return bath.machine.clap(swimming.map(x => x.door))
       if (!s || !p || s.flying) return bath.machine.clap([0, 1, 2, 3, 4, 5].filter(d => !bath.standing.some(x => x.door === d)))
       bath.standing.forEach(x => x.glance(s.sprite))
       await s.give(p)
@@ -104,20 +106,23 @@ export async function playground(bath: Bath, hints: Hints, pics: Wear[], stars: 
     // From here on the bath has been had: leaving by the home button counts as well.
     g.earn()
     void g.instruct(L.tipi.play, { silent: true })
-    g.after(2.6, () => { if (!doorOpen) bath.remark(L.tipi.door, 60) })
+    // Say once how to leave, in the first quiet moment.
+    const stop = g.every(0.5, () => { if (doorOpen || bath.running) return; if (bath.remark(L.tipi.door, 60)) stop() })
   }
   const door = () => {
     if (!finales) return bath.knock()
     const now = g.clock.now
-    if (!doorOpen) {
-      doorOpen = true; tappedAt = now
+    if (doorOpen && now - tappedAt >= SURE) { if (!busy) { busy = true; leave() } return }
+    tappedAt = now
+    if (doorOpen) g.sfx('knock', { pitch: 0.7, vol: 0.5 })
+    else {
+      doorOpen = true
       bath.setDoor(1); g.sfx('creak', { pitch: 0.9 })
       for (const p of bath.standing) wave(p, 1.6)
-      const mine = now
-      // Show the second touch to a child who waits; close the door again if nothing comes.
-      g.after(2.5, () => { if (doorOpen && tappedAt === mine) void g.showHint() })
-      g.after(6, () => { if (doorOpen && tappedAt === mine) shut() })
-    } else if (now - tappedAt >= SURE) { if (!busy) { busy = true; leave() } } else { tappedAt = now; g.sfx('knock', { pitch: 0.7, vol: 0.5 }); g.after(6, () => { if (doorOpen && tappedAt === now) shut() }) }
+    }
+    // Show the second touch to a child who waits; close the door again if nothing comes.
+    g.after(2.5, () => { if (doorOpen && tappedAt === now) void g.showHint() })
+    g.after(6, () => { if (doorOpen && tappedAt === now) shut() })
   }
   /** Both arms up and swaying. */
   const wave = (p: Potato, sec: number) => {

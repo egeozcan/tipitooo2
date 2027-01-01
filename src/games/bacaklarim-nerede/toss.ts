@@ -20,7 +20,7 @@ class Wide {
   /** Naciye's throwing arm. */
   readonly arm = { rx: 27, ry: -99, prop: 0, r: -2 }
   private stop: () => void
-  constructor(private g: Game, wall: Wall, cells: Cell[], private y: number, private thrower: number) {
+  constructor(private g: Game, wall: Wall, cells: Cell[], y: number, private thrower: number) {
     this.s = new Screen(g, wall.root, cells)
     this.at = this.s.sprite
     this.at.at(0, y)
@@ -43,7 +43,6 @@ class Wide {
     this.s.frame(dt)
   }
   remove(): void { this.stop(); this.s.remove() }
-  get top(): number { return this.y }
 }
 
 export interface TossOpts {

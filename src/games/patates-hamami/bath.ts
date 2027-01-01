@@ -182,7 +182,10 @@ export class Bath {
       for (const p of list) { p.glow(null); p.sigh() }
       if (list.length) this.remark(L.patates.phew, 2)
     },
-    release: (r: Rope) => { if (!this.running && this.queue !== r) for (const p of this.standing) p.glow(null) },
+    release: (r: Rope) => {
+      if (!this.running && this.queue !== r) for (const p of this.standing) p.glow(null)
+      this.g.after(0.9, () => { if (!this.ropes.some(x => x.pressed)) for (const p of this.standing) p.glance(null) })
+    },
     fire: (r: Rope) => this.pull(r),
   }
   /** Sparks run to everybody who belongs to the rope; what they wear lights up. */
@@ -290,7 +293,7 @@ export class Bath {
       }, this.cancelled)
       this.spares.push(s)
       this.curtains[niche].open()
-      s.appear(0.2 + niche * 0.12)
+      void s.appear(0.2 + niche * 0.12)
     })
   }
   /** Only one spare hovers at a time, and none while a rope is pulled. */

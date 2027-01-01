@@ -20,6 +20,8 @@ export interface Lay {
   pivot: Pt
   /** Camera for the close-up: ship point (x, y) appears at (x·s + dx, y·s + dy). */
   close: { s: number; dx: number; dy: number }
+  /** The same for the step back when the whole ship wears a wig. */
+  far: { s: number; dx: number; dy: number }
   /** Where the captain stands for his show, and how big he is then in ship units (1 = 250 high). */
   stand: Pt; size: number
 }
@@ -35,7 +37,7 @@ const LANDSCAPE: Lay = {
   wheelhouse: { x: 396, y: 25, w: 260, h: 172 }, frame: { x: 403, y: 34, w: 58, h: 116, step: 63 }, funnel: { x: 690, y: 35, w: 116, h: 162 },
   pipe: [{ x: 919, y: 545 }, { x: 955, y: 545 }, { x: 955, y: 176 }, { x: 378, y: 176 }],
   hull: { x: 36, y: 196, w: 896, h: 436 }, sea: 632, pivot: { x: 484, y: 600 },
-  close: { s: 2, dx: -312, dy: 195 }, stand: { x: 330, y: 199 }, size: 0.5,
+  close: { s: 2, dx: -312, dy: 195 }, far: { s: 0.78, dx: 110, dy: 139 }, stand: { x: 330, y: 199 }, size: 0.5,
 }
 const PORTRAIT: Lay = {
   portrait: true,
@@ -46,7 +48,7 @@ const PORTRAIT: Lay = {
   wheelhouse: { x: 350, y: 75, w: 180, h: 178 }, frame: { x: 354, y: 84, w: 41, h: 120, step: 43.4 }, funnel: { x: 535, y: 130, w: 110, h: 124 },
   pipe: [{ x: 632, y: 850 }, { x: 662, y: 850 }, { x: 662, y: 232 }, { x: 342, y: 232 }],
   hull: { x: 14, y: 253, w: 630, h: 682 }, sea: 934, pivot: { x: 329, y: 900 },
-  close: { s: 1.7, dx: -221, dy: 416 }, stand: { x: 288, y: 256 }, size: 0.588,
+  close: { s: 1.7, dx: -221, dy: 416 }, far: { s: 0.84, dx: 58, dy: 149 }, stand: { x: 288, y: 256 }, size: 0.588,
 }
 export const layout = (portrait: boolean): Lay => (portrait ? PORTRAIT : LANDSCAPE)
 

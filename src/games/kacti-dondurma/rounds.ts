@@ -43,7 +43,7 @@ export function ahead(w: World, limit = Infinity): Move | null {
 }
 
 /** Customers come from the right. */
-export function bring(w: World, a: Act, walk: boolean): void {
+function bring(w: World, a: Act, walk: boolean): void {
   const { s, g } = w, pair = a.cast.length === 2, off = g.view.x + g.view.w + 130
   const people = a.cast.map((who, i) => {
     const at = pair ? s.couple[i] : s.single, p = w.add(who, walk ? { x: off + i * 230, y: at.y } : at, pair ? SCALE.couple : SCALE.single, 0)
@@ -67,7 +67,7 @@ function sendOff(w: World): void {
 }
 
 /** The customers' misses: a couple gets each other's nose. */
-export function everybodyMisses(w: World, people: readonly Person[]): void {
+function everybodyMisses(w: World, people: readonly Person[]): void {
   people.forEach((p, i) => w.g.after(i * 0.07, () => void p.miss({
     grab: () => w.noises.aaa(p.look.pitch), honk: () => w.noises.honk(p.look.pitch), other: p.partner ?? undefined,
   })))
@@ -76,6 +76,8 @@ export function everybodyMisses(w: World, people: readonly Person[]): void {
 export interface ActOptions {
   /** The very first ribbon: everybody is already there. */
   opening?: boolean
+  /** Nobody knows the game yet: the ghost hand comes at once. */
+  first?: boolean
   /** Same customers again in the next act. */
   stay?: boolean
   /** Last ribbon of a round. */
@@ -105,7 +107,7 @@ export async function playAct(w: World, a: Act, o: ActOptions): Promise<void> {
       done: () => { if (!finished) { finished = true; resolve() } },
       layout: () => {
         place()
-        if (finished) { ribbon.remove(); return }
+        if (finished) { ribbon.remove(); if (cone.visible) cone.jump(parked(w)); return }
         const { flipped, length } = ribbon.track
         lay(steer.progress / length, flipped); void steer.open(0.01)
         cone.jump(start())
@@ -134,6 +136,7 @@ export async function playAct(w: World, a: Act, o: ActOptions): Promise<void> {
       await showTrick(w, ribbon.track)
     } else await g.wait(o.opening ? 0.2 : 0.35)
     steer.live = true
+    if (o.first) g.after(0.9, () => { if (!steer.touches) void g.showHint() })
     if (!own) { await g.wait(o.opening ? 0.5 : 0); void w.talk.task(a.task, () => !finished && steer.progress < ribbon.track.length * 0.35) }
   }
 
@@ -141,7 +144,7 @@ export async function playAct(w: World, a: Act, o: ActOptions): Promise<void> {
   steer.live = false; steer.release()
   w.strikeBell()
   cone.lean = 0
-  void g.tween(cone.pos, { x: w.s.area.x1 - 64, y: w.s.area.bottom - 34 }, { d: 0.3, ease: 'back' })
+  void g.tween(cone.pos, parked(w), { d: 0.3, ease: 'back' })
   ribbon.remove()
   w.lay(null)
   everybodyMisses(w, w.people)
@@ -153,6 +156,8 @@ export async function playAct(w: World, a: Act, o: ActOptions): Promise<void> {
   if (o.stay) { w.people.forEach(p => { p.face.set({ nose: 'pale' }); p.chase() }); cone.hide() } else sendOff(w)
   await g.wait(0.2)
 }
+/** Where the cone waits beside the bell while somebody pinches a nose. */
+export const parked = (w: World): Pt => ({ x: w.s.area.x1 - 64, y: w.s.area.bottom - 34 })
 const nearestTo = (people: readonly Person[], at: Pt): Person => [...people].sort((a, b) => dist({ x: a.x, y: a.y }, at) - dist({ x: b.x, y: b.y }, at))[0]
 
 /** The cone flies the child's trick once, slowly enough to follow, and hops back to the start. */

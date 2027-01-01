@@ -1,5 +1,5 @@
 import type { Game } from '../../kit'
-import { H, W } from './palette'
+import { W } from './palette'
 import type { Spot } from './wall'
 
 /*
@@ -19,17 +19,16 @@ export const BENCH_FRONT = 982
 export interface UstaSpot { x: number; y: number; s: number }
 /** Nuri Usta, by the middle of his head. He is as big as the wall allows. */
 export const ustaAt = (g: Game, n: number): UstaSpot =>
-  g.portrait ? { x: 580, y: 884, s: 1.16 } : n <= 2 ? { x: 882, y: 420, s: 1.2 } : n === 3 ? { x: 903, y: 432, s: 1.05 } : { x: 919, y: 440, s: 0.9 }
-export const ustaInWindow = (g: Game): UstaSpot => { const [x, y, s] = g.pos([888, 408, 0.98], [588, 240, 0.98]); return { x, y, s } }
+  g.portrait ? { x: 580, y: 892, s: 0.92 } : n <= 2 ? { x: 882, y: 420, s: 1.2 } : n === 3 ? { x: 903, y: 432, s: 1.05 } : { x: 919, y: 440, s: 0.9 }
+export const ustaInWindow = (g: Game): UstaSpot => { const [x, y, s] = g.pos([888, 408, 0.98], [588, 262, 0.9]); return { x, y, s } }
 export const drawingAt = (g: Game, n: number): UstaSpot => {
   const [x, y, s] = g.pos(n <= 3 ? [903, 236, 1.05] : [919, 246, 1], [376, 884, 1.12])
   return { x, y, s }
 }
-export const drawingInWindow = (g: Game): UstaSpot => { const [x, y, s] = g.pos([888, 222, 0.96], [408, 240, 1.04]); return { x, y, s } }
+export const drawingInWindow = (g: Game): UstaSpot => { const [x, y, s] = g.pos([888, 222, 0.96], [408, 236, 1]); return { x, y, s } }
 export const choiceAt = (g: Game, i: number): { x: number; y: number } => { const [x, y] = g.pos([[330, 572], [690, 572]], [[190, 640], [510, 640]])[i]; return { x, y } }
 
 /** The strap of the shutter: from here to the foot of the sets. */
 export const strapAt = (g: Game): { x: number; from: number; to: number } => g.pos({ x: 110, from: 215, to: 525 }, { x: 110, from: 235, to: 820 })
-export const windowRect = (g: Game): { x: number; y: number; w: number; h: number } => g.pos({ x: 200, y: 84, w: 790, h: 452 }, { x: 14, y: 150, w: 672, h: 682 })
+export const windowRect = (g: Game): { x: number; y: number; w: number; h: number } => g.pos({ x: 200, y: 84, w: 790, h: 452 }, { x: 14, y: 116, w: 672, h: 716 })
 export const passerAt = (g: Game, col: number): { x: number; y: number } => { const [x0, w, y] = g.pos([500, 186, 622], [350, 208, 920]); return { x: x0 + (col - 1) * w, y } }
-export const setHeight = (g: Game, n: number): number => wallFor(g, n).s * H

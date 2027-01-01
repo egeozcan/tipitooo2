@@ -1,4 +1,4 @@
-import { C, darken, lighten } from '../../kit'
+import { darken, lighten } from '../../kit'
 import { ALL, BLUE, LAMP, RED, TINT, YELLOW, at, type Mask } from './light'
 
 /*

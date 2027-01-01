@@ -282,30 +282,50 @@ const dedeHead = (awake = false): string => {
   <ellipse cx="0" cy="17" rx="5" ry="4" fill="#8c2f45"/>${dot(0, 5, 6, darken(DEDE.skin, 0.09))}${moustache(WHITE, 13, 1.05)}
   ${cut.path('M-32 -10C-34 -34 -8 -40 8 -38C28 -36 36 -22 33 -10C20 -16 -10 -18 -32 -10Z', DEDE.cap, { sh: 0 })}${cut.path('M-33 -9C-26 -18 14 -20 30 -12C18 -8 -14 -6 -33 -9Z', darken(DEDE.cap, 0.25), { sh: 2 })}${line('M-10 -30L14 -31M-18 -23L24 -24', lighten(DEDE.cap, 0.18), 2.5)}`
 }
-export type DedePose = 'sit' | 'curl' | 'flat' | 'drape'
+export type DedePose = 'sit' | 'curl' | 'flat' | 'drape' | 'lounge'
+/** Where his head lies in each pose: x, y, tilt and size. Whatever lands on his cap asks here, too. */
+export function dedeHeadAt(pose: DedePose, w: number): { x: number; y: number; rot: number; k: number } {
+  switch (pose) {
+    case 'sit': return { x: 5, y: -76, rot: 13, k: 1 }
+    case 'curl': return { x: -14, y: -44, rot: -16, k: 0.94 }
+    case 'flat': return { x: 28 - Math.max(120, w) / 2, y: -30, rot: -74, k: 0.92 }
+    case 'drape': return { x: -46, y: 26, rot: -24, k: 0.9 }
+    case 'lounge': return { x: -w, y: -101, rot: -13, k: 1 }
+  }
+}
 /**
  * Asleep in every pose. `sit`: on the pouf, sitting on y 0. `curl`: a bundle for one cushion, `flat`:
  * stretched out over `w` units, both lying on y 0. `drape`: hung over the arm of the sofa like a coat.
+ * `lounge`: king of a sofa that is too small for him, his seat on y 0, his head `w` units to the left on
+ * one arm and his legs dangling over the other.
  */
 export function dedeArt(pose: DedePose, w = 90, awake = false): string {
-  const { skin, knit, trousers } = DEDE, head = (x: number, y: number, r: number, s = 1) => `<g class="head" transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${dedeHead(awake)}</g>`
+  const { skin, knit, trousers } = DEDE, at = dedeHeadAt(pose, w), head = `<g class="head" transform="translate(${at.x} ${at.y}) rotate(${at.rot}) scale(${at.k})">${dedeHead(awake)}</g>`
   const sock = (x: number, y: number, r: number) => `<g transform="translate(${x} ${y}) rotate(${r})">${cut.path('M-7 -9H7V2Q16 3 16 9Q16 13 10 13H-7Z', '#D9614C', { sh: 2 })}${line('M-6 -5H6', WHITE, 3)}</g>`
   switch (pose) {
     case 'sit':
       return cut.stroke('M-16 -8L-26 22M16 -8L26 22', trousers, 19, { sh: 3 }) + sock(-28, 34, 0) + sock(28, 34, 0) +
         cut.path('M-20 -56Q0 -64 20 -56Q34 -34 33 -4Q33 8 18 8H-18Q-33 8 -33 -4Q-34 -34 -20 -56Z', knit, { sh: 5 }) + line('M0 -56V2', darken(knit, 0.2), 3) + [-40, -24, -8].map(y => dot(-6, y, 2.6, WHITE)).join('') +
-        cut.stroke('M-26 -44Q-42 -16 -8 -12M26 -44Q42 -16 8 -12', lighten(knit, 0.08), 13, { sh: 2 }) + dot(-6, -12, 7, skin) + dot(6, -12, 7, skin) + head(5, -76, 13)
+        cut.stroke('M-26 -44Q-42 -16 -8 -12M26 -44Q42 -16 8 -12', lighten(knit, 0.08), 13, { sh: 2 }) + dot(-6, -12, 7, skin) + dot(6, -12, 7, skin) + head
     case 'curl':
       return cut.path('M-42 -4C-46 -40 -20 -58 6 -56C34 -54 46 -30 42 -4Q40 2 30 2H-32Q-40 2 -42 -4Z', knit, { sh: 5 }) +
         cut.path('M42 -6C44 -34 24 -40 10 -30C-2 -22 0 -6 10 0H34Q41 0 42 -6Z', trousers, { sh: 3 }) + sock(10, -10, 0) +
-        cut.stroke('M-24 -26Q-6 -8 12 -18', lighten(knit, 0.1), 13, { sh: 2 }) + dot(13, -18, 7, skin) + head(-14, -44, -16, 0.94)
+        cut.stroke('M-24 -26Q-6 -8 12 -18', lighten(knit, 0.1), 13, { sh: 2 }) + dot(13, -18, 7, skin) + head
     case 'flat': {
       const r = Math.max(120, w) / 2
       return cut.rect(-r + 30, -40, r * 1.1, 42, 20, knit, { sh: 5 }) + cut.stroke(`M${r * 0.1} -18H${r - 26}`, trousers, 32, { sh: 4 }) + line(`M${r * 0.1} -17H${r - 30}`, darken(trousers, 0.2), 3) +
-        sock(r - 14, -26, -90) + sock(r - 14, -8, -90) + cut.stroke(`M${-r + 50} -32Q${-r + 78} -14 ${-r + 100} -30`, lighten(knit, 0.1), 13, { sh: 2 }) + dot(-r + 101, -30, 7, skin) + head(-r + 28, -30, -74, 0.92)
+        sock(r - 14, -26, -90) + sock(r - 14, -8, -90) + cut.stroke(`M${-r + 50} -32Q${-r + 78} -14 ${-r + 100} -30`, lighten(knit, 0.1), 13, { sh: 2 }) + dot(-r + 101, -30, 7, skin) + head
+    }
+    case 'lounge': {
+      // The farther his head is away, the farther his knees reach on the other side.
+      const knee = 50 + w * 0.42, top = w * 0.28 - 113, leg = (x: number, y: number) => cut.stroke(`M6 -20L${knee + x - 14} ${y}Q${knee + x} ${y - 10} ${knee + x + 8} ${y + 6}L${knee + x + 15} ${y + 40}`, trousers, 25, { sh: 4 }) + sock(knee + x + 17, y + 53, 14)
+      return leg(24, top + 7) + leg(0, top) +
+        cut.path(`M${-w + 1} -88C${-w + 20} -100 ${-w + 44} -92 4 -70C30 -56 42 -34 34 -14C28 4 6 10 -12 4C${-w + 20} -8 ${-w - 6} -52 ${-w + 1} -88Z`, knit, { sh: 5 }) +
+        cut.stroke(`M${-w + 16} -66Q${-w + 10} -20 ${-w + 22} 16`, lighten(knit, 0.08), 14, { sh: 3 }) + dot(-w + 23, 20, 8, skin) +
+        cut.stroke(`M${-w + 34} -78Q${-w * 0.4 + 26} -76 10 -44`, lighten(knit, 0.08), 13, { sh: 2 }) + dot(11, -40, 7.5, skin) + head
     }
     case 'drape':
       return cut.path('M-52 6C-58 -26 -28 -40 0 -40C32 -40 60 -24 54 14C50 22 38 20 36 8C10 -4 -14 -4 -34 10C-40 18 -50 16 -52 6Z', knit, { sh: 5 }) +
-        cut.stroke('M44 2C54 22 52 44 50 62', trousers, 22, { sh: 3 }) + sock(50, 76, 6) + head(-46, 26, -24, 0.9)
+        cut.stroke('M44 2C54 22 52 44 50 62', trousers, 22, { sh: 3 }) + sock(50, 76, 6) + head
   }
 }

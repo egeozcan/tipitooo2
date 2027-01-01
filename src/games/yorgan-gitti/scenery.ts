@@ -8,7 +8,7 @@ const spool = (c: string, h = 34) => cut.rect(-15, -h, 30, 8, 3, '#A9764F', { sh
 const M = { rose: mix(P.fuchsia, P.plum, 0.55), sun: mix(P.saffron, P.plum, 0.5), leaf: mix(P.emerald, P.plum, 0.45), bone: mix(P.cotton, P.plum, 0.4), wood: mix(P.wood, P.plum, 0.35) }
 
 /** A glass bowl full of buttons, standing on (0, 0). */
-export const buttonBowl = (): string => {
+const buttonBowl = (): string => {
   const cs = [M.rose, M.sun, M.leaf, M.bone]
   return cut.path('M-48 -46H48C46 -14 30 0 0 0C-30 0 -46 -14 -48 -46Z', mix(C.sky, P.plum, 0.62), { sh: 4 }) +
     [[-30, -40], [-12, -46], [8, -44], [28, -41], [-22, -26], [-2, -29], [18, -27], [-10, -13], [10, -13]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="11" fill="${cs[i % 4]}"/><path d="M${x - 3} ${y}h.1M${x + 3} ${y}h.1" stroke="${P.plum}" stroke-width="4" stroke-linecap="round"/>`).join('') +
@@ -21,7 +21,7 @@ const lostThings = (): string => {
   return thread + put(592, 1132, spool(M.rose, 46), 1.9) + put(112, 1064, button(M.sun, 24), 1, 14) + put(456, 1054, button(M.leaf, 19), 1, 50) + put(236, 1148, button(M.bone, 21), 1, -20)
 }
 /** A sack that overflows with cotton. */
-export const cottonSack = (): string => put(-26, -92, cottonArt(30, 3)) + put(22, -96, cottonArt(34, 5)) + put(0, -112, cottonArt(30, 7)) +
+const cottonSack = (): string => put(-26, -92, cottonArt(30, 3)) + put(22, -96, cottonArt(34, 5)) + put(0, -112, cottonArt(30, 7)) +
   cut.path('M-58 -86Q0 -72 58 -86C70 -50 70 -14 56 0H-56C-70 -14 -70 -50 -58 -86Z', mix('#D9B98A', P.plum, 0.35), { sh: 5 }) + `<path d="M-58 -84Q0 -70 58 -84" stroke="${mix('#D9B98A', P.plum, 0.15)}" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M-12 -44q12 -14 24 0q-12 18 -24 0Z" fill="${M.rose}"/>`
 
 /** Wall, floor and everything that never moves. */

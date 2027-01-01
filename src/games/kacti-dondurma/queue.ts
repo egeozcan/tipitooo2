@@ -19,7 +19,7 @@ const STAND_R = 100
 /** Round 5: tease the whole queue for as long as you like. Resolves when a cone is let go over the stand. */
 export async function teaseTheQueue(w: World): Promise<Trick | null> {
   const { g, steer, cone, kamil, noises, talk, baby } = w, off = g.view.x + g.view.w + 120
-  let best: Trick | null = null, shown: Ribbon | null = null, trail: Pt[] = [], tune = 0, busyUntil = 0, over = false, sinceStand = 0, playing = 0
+  let best: Trick | null = null, shown: Ribbon | null = null, trail: Pt[] = [], tune = 0, busyUntil = 0, over = false, touchesBefore = 0, playing = 0
   const crew: Person[] = []
 
   // The pram rolls to the front, the others line up behind it.
@@ -96,7 +96,7 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
   const setStand = () => {
     if (w.standOut) return
     w.standOut = true
-    g.earn()
+    g.earn(); touchesBefore = steer.touches
     const { stand } = w, y = w.s.stand.y
     stand.y = y - 70; void stand.to({ alpha: 1 }, { d: 0.12 }); void stand.to({ y }, { d: 0.35, ease: 'bounce' })
     g.after(0.14, () => noises.knock(1))
@@ -105,7 +105,7 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
     g.after(1.8, () => { if (!over) kamil.chase() })
   }
   const nearStand = () => w.standOut && cone.pos.y > w.s.counter.top - 26 && dist(cone.pos, { x: w.s.stand.x, y: w.s.stand.y - 20 }) < STAND_R
-  let atBell = false, atBaby = false, lonely = 0
+  let atBell = false, atBaby = false
   const stopTick = g.tick(dt => {
     if (over) return
     playing += dt
@@ -119,13 +119,6 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
     const b = dist(s, baby.headAt)
     if (b < 110 && steer.held && !atBaby) { atBaby = true; baby.bump(); g.after(0.25, () => { g.sfx('ooo'); gasp() }) } else if (b > 165) atBaby = false
     if (steer.held && cone.still > 0.35 && cone.still - dt <= 0.35) judge()
-    // A cone that hangs about is too much for the nearest one.
-    lonely = steer.held || cone.still < 0.1 ? 0 : lonely + dt
-    if (lonely > 2) {
-      lonely = -5
-      const p = crew.filter(p => !p.busy).sort((a, b) => dist(a.headAt, s) - dist(b.headAt, s))[0]
-      if (p) void p.creep(s, () => { g.sfx('hap', { pitch: p.look.pitch }); if (!steer.held) cone.hop(54) })
-    }
   })
 
   /** Past a pale nose and once round in the open air above the queue. */
@@ -136,18 +129,18 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
   }
   await new Promise<void>(resolve => {
     w.round = {
-      hungry: () => (g.clock.now < busyUntil ? [] : crew),
+      // Necks are long, but not so long that there is no way round the queue.
+      hungry: () => (g.clock.now < busyUntil ? [] : crew.filter(p => dist(cone.scoop, p) < 108)),
       hap: p => void fullMiss(p),
-      eaten: async () => { trail = []; await g.wait(0.6); if (!over) await w.freshCone(w.s.start5) },
+      eaten: async () => { judge(); trail = []; await g.wait(0.6); if (!over) await w.freshCone(w.s.start5) },
       grabbed: () => { trail = [{ ...steer.at }]; heading = lastPoint = null; turned = 0 },
       drawn: q => { const last = trail.at(-1); if (!last || dist(last, q) > 8) trail.push(q); if (trail.length > 320) trail.splice(0, 60); countCircles(q) },
       dropped: () => {
         judge(); trail = []
-        if (w.standOut) sinceStand++
         if (nearStand() && !over) { over = true; resolve() }
       },
       // Free play comes first; every second hint leads to the stand once it is there.
-      move: () => (over ? null : w.standOut && (sinceStand + Math.floor(steer.idle / 10)) % 2 ? { path: [{ ...cone.pos }, { x: w.s.stand.x + 60, y: w.s.stand.y - 160 }, { x: w.s.stand.x, y: w.s.stand.y - 12 }] } : swirl()),
+      move: () => (over ? null : w.standOut && (steer.touches - touchesBefore + Math.floor(steer.idle / 10)) % 2 ? { path: [{ ...cone.pos }, ...w.s.sneak, { x: w.s.stand.x, y: w.s.stand.y - 12 }] } : swirl()),
       layout: () => {
         crew.forEach((p, i) => p.at(w.s.queue[i].x, w.s.queue[i].y, SCALE.queue))
         if (shown && best) { best = { ...best, pts: into(w, best.pts) }; shown.remove(); lay(best) }
@@ -159,7 +152,6 @@ export async function teaseTheQueue(w: World): Promise<Trick | null> {
   })
   stopTick()
   steer.live = false
-  w.ownRibbon = shown
   return best
 }
 /** After the screen has turned: the same trick, moved (never squeezed) into the new path area. */

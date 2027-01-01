@@ -26,7 +26,7 @@ export async function rounds(p: Play, total: number): Promise<void> {
   const second = g.rnd.shuffle<LumpId>(['trombone', ...first, 'couple'])
   p.giveJelly()
   await refill(p, second)
-  g.after(0.3, () => p.speech.quarrel(L.nimet.mine, L.hikmet.mine))
+  g.after(0.3, () => { p.speech.quarrel(L.nimet.mine, L.hikmet.mine); tugOfWar(p) })
   await emptied(p)
   await Promise.all([freed(p), slurp(p), p.speech.cheer()])
 
@@ -52,6 +52,16 @@ export async function remembered(p: Play, tower: readonly LumpId[], total: numbe
   await Promise.all([freed(p), p.speech.cheer()])
 }
 
+/** Hers. His. Hers. His. */
+function tugOfWar(p: Play): void {
+  const { g, tower } = p, f = tower.floors.find(x => x.lump === 'couple')
+  for (let i = 0; i < 6; i++) g.after(i * 0.48, () => {
+    if (!f || !tower.floors.includes(f) || tower.held || tower.flying) return
+    f.body.vx += (i % 2 ? 1 : -1) * 420
+    g.sfx('rustle', { vol: 0.45, pitch: i % 2 ? 0.8 : 1.2 })
+  })
+}
+
 /** The joke has to land: she really has slept through it. */
 function watchFirstWhip(p: Play): void {
   const { g } = p, n = p.tower.floors.length, stop = g.tick(() => {
@@ -62,7 +72,7 @@ function watchFirstWhip(p: Play): void {
   })
 }
 /** Whipping goes on until she lies on the bare mattress. */
-export async function emptied(p: Play): Promise<void> {
+async function emptied(p: Play): Promise<void> {
   p.hint = () => {
     const { floors } = p.tower
     return floors.length ? p.showWhip(floors.find(f => f.lump === 'trombone' && floors.length === 3) ?? floors[0]) : null
@@ -101,7 +111,7 @@ async function slurp(p: Play): Promise<void> {
 }
 
 /** Pamuk ploughs into the shelf, and everything shoots back under her: lumps bottom first. */
-export async function refill(p: Play, list: readonly LumpId[]): Promise<void> {
+async function refill(p: Play, list: readonly LumpId[]): Promise<void> {
   const { g, pamuk, shelf, tower } = p, s = p.lay.shelf
   const to = g.pos({ x: s.x + s.cols * s.cw + 62, y: pamuk.body.y + 4 }, { x: 470, y: pamuk.body.y + 10 })
   await pamuk.stumble(to, 0.75)
@@ -117,7 +127,8 @@ export async function refill(p: Play, list: readonly LumpId[]): Promise<void> {
     void parcel.sprite.leap(under().x, under().y, { d: 0.3, height: 120 }).then(() => parcel.sprite.remove())
     if (known.has(id)) await shelf.dive(lump, under, 0.3)
     else await g.wait(0.3)
-    p.tuck(parcel.pattern, id, known.has(id), 10, i)
+    // Those two are far too busy quarrelling to hide.
+    p.tuck(parcel.pattern, id, known.has(id) || id === 'couple', 10, i)
     g.sfx('pop', { pitch: 0.6 + i * 0.1 }); g.noise({ type: 'lowpass', from: 700, to: 260, dur: 0.16, vol: 0.2 })
     g.burst(under().x + (i % 2 ? 210 : -210), under().y, { n: 5, colors: ['#FFF9EE'], shape: 'dot', power: 220, size: 18, life: 0.6 })
     if (tower.floors.length === 6) throughTheCeiling(p)

@@ -9,7 +9,7 @@ export const PATTERNS: readonly Pattern[] = [
 ]
 
 /** One embroidered motif, about 50 × 50. */
-export function motifArt(m: Motif, ground: string): string {
+function motifArt(m: Motif, ground: string): string {
   const light = ground === P.saffron ? P.cotton : P.gold, deep = darken(ground, 0.26)
   switch (m) {
     case 'sun': return sun(15, light, false).replace(/#[0-9a-f]{6}/gi, light) + `<circle r="16" fill="none" stroke="${deep}" stroke-width="3"/><circle r="6" fill="${deep}"/>`

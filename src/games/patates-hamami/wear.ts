@@ -62,10 +62,6 @@ export function wearArt(w: Wear, o: { foam?: boolean; shadow?: boolean } = {}): 
 }
 /** A warm rim behind an accessory that matters right now. */
 export const wearGlow = (w: Wear): string => { const cuts = SHAPES[w].cuts(P.goldLight); return cuts.map(c => stroke(c, P.gold, 24)).join('') + cuts.map(c => stroke(c, P.goldLight, 17)).join('') }
-/** The dashed outline of something that is missing: used for crossed-out ropes. */
-export function missingArt(w: Wear): string {
-  return SHAPES[w].cuts(P.cream).map(c => `<path d="${c.d}" fill="${c.w ? 'none' : P.cream}" fill-opacity=".55" stroke="${wearColour(w)}" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round"/>`).join('') + bar(38)
-}
 /** The fat red bar that means "not". */
 export const bar = (r: number): string =>
   `<path d="M${-r} ${r * 0.62}L${r} ${-r * 0.62}" stroke="${P.cream}" stroke-width="${r * 0.42}" stroke-linecap="round"/><path d="M${-r} ${r * 0.62}L${r} ${-r * 0.62}" stroke="${P.bar}" stroke-width="${r * 0.27}" stroke-linecap="round"/>`
@@ -80,3 +76,6 @@ export function wearIcon(w: Wear, size: number): string {
   const b = WEAR_BOX[w], k = Math.min(size / (2 * b.rx), size / (2.05 * b.ry), size / 58)
   return `<g transform="scale(${k.toFixed(3)}) translate(0 ${-b.cy})">${wearArt(w)}</g>`
 }
+/** A small copy of a crossed-out rope's disc: "this is what he does not have". Its tip points down to his head. */
+export const missingArt = (w: Wear): string =>
+  `<path d="M-13 24L0 43L13 24Z" fill="${P.brassDark}"/><circle cy="2" r="35" fill="${P.brassDark}"/><circle r="34" fill="${P.brass}"/><circle r="28.500" fill="${P.cream}"/><g opacity=".6">${wearIcon(w, 48)}</g>${bar(21)}`

@@ -147,7 +147,9 @@ export async function playTurn(h: House, t: Turn): Promise<Outcome> {
         })
       },
     }
-    const stop = g.tick(() => {
+    const stop = g.tick(dt => {
+      // While the child looks at the album, the time to think stands still.
+      if (h.reading) { lastDing += dt; litUntil += dt; beckoned += dt; return }
       const now = g.clock.now, quiet = now - lastDing
       if (t.lace && !replaying && now > litUntil) room.lightsOut()
       if (t.bell && !handover) {

@@ -1,4 +1,5 @@
 import { ALL, BLUE, RED, YELLOW, type Mask } from './light'
+import { HIP_X, HIP_Y, SHOULDER_Y } from './passengers'
 
 /** How a doll stands. Angles in degrees; for every limb positive means outwards. */
 export interface Pose { y: number; rot: number; sx: number; sy: number; head: number; nod: number; armL: number; armR: number; legL: number; legR: number }
@@ -58,7 +59,7 @@ export class Poser {
 const f1 = (v: number) => v.toFixed(1)
 /** The transforms of a doll's parts for a pose. */
 export const partsOf = (p: Pose, shoulder: number) => ({
-  legL: `rotate(${f1(p.legL)} -22 -98)`, legR: `rotate(${f1(-p.legR)} 22 -98)`,
-  armL: `rotate(${f1(p.armL)} ${-shoulder} -180)`, armR: `rotate(${f1(-p.armR)} ${shoulder} -180)`,
-  head: `translate(0 ${f1(p.nod)}) rotate(${f1(p.head)} 0 -196)`,
+  legL: `rotate(${f1(p.legL)} ${-HIP_X} ${HIP_Y})`, legR: `rotate(${f1(-p.legR)} ${HIP_X} ${HIP_Y})`,
+  armL: `rotate(${f1(p.armL)} ${-shoulder} ${SHOULDER_Y + 6})`, armR: `rotate(${f1(-p.armR)} ${shoulder} ${SHOULDER_Y + 6})`,
+  head: `translate(0 ${f1(p.nod)}) rotate(${f1(p.head)} 0 ${SHOULDER_Y - 10})`,
 })

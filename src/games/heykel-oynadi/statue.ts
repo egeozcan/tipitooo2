@@ -78,6 +78,8 @@ export class Statue {
     return this.stage({ x: h.x - Math.sin(a) * ITEM_MIDDLE, y: h.y + Math.cos(a) * ITEM_MIDDLE })
   }
   get middle(): Pt { return this.stage({ x: 0, y: -240 }) }
+  /** A place beside it, now left, now right: where a dancer can be lured to. */
+  beside(beat: number): Pt { return this.stage({ x: Math.floor(beat / 2) % 2 ? 200 : -200, y: -60 }) }
   isOver(p: Pt): boolean { const q = this.local(p); return Math.abs(q.x) < 115 && q.y > -500 && q.y < 84 }
 
   holds(part: Part): boolean { return this.lit || this.fixed.has(part) }
@@ -93,6 +95,8 @@ export class Statue {
     return (n + this.steps[part]) as Notch
   }
 
+  /** Nobody sees dust in the dark. */
+  hideMarks(on: boolean): void { this.marks.visible = !on }
   /** Dusty outlines where limbs used to be. */
   drawMarks(parts: Part[]): void {
     const line = `fill="#FFFDF7" fill-opacity=".34" stroke="#FFFDF7" stroke-width="6" stroke-dasharray="3 13" stroke-linecap="round" stroke-linejoin="round"`
