@@ -13,6 +13,8 @@ npm run dev
 
 `npm run build` writes the finished app to `dist/`. It is a folder of static files that runs from any web server, also from a sub-folder.
 
+Everything that is merged into `main` is built and published at <https://egeozcan.github.io/tipitooo2/> by `.github/workflows/pages.yml`.
+
 ## The games
 
 | Game | What it practises |
