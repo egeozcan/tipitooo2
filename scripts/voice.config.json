@@ -1,0 +1,93 @@
+{
+  "roles": {
+    "tipi": {
+      "model": "google/gemini-3.8-flash-tts",
+      "params": {
+        "voice": "Leda",
+        "style_instructions": "Native Istanbul Turkish speaker, no foreign accent. Character: a young woman playing Tipi the toucan, warm, playful, slightly cheeky cartoon host talking to a 4-year-old. Acting: {style}. Keep the grammatical person of every verb exactly as it is written, whether it is I, you or he. Read the line exactly as written, keeping every word and every verb ending unchanged: no added words, no laughter, sighs, gasps or other extra sounds. Crisp, fully pronounced word endings."
+      },
+      "defaultStyle": "smiling, lively, clear",
+      "textField": "prompt",
+      "audioPath": "audio.url",
+      "pitch": 1
+    },
+    "child": {
+      "model": "google/gemini-3.8-flash-tts",
+      "params": {
+        "voice": "Puck",
+        "style_instructions": "Native Istanbul Turkish speaker, no foreign accent. Character: a real 6-year-old Turkish child, small high voice. Acting: {style}. Keep the grammatical person of every verb exactly as it is written, whether it is I, you or he. Read the line exactly as written, keeping every word and every verb ending unchanged: no added words, no laughter, sighs, gasps or other extra sounds. Crisp, fully pronounced word endings."
+      },
+      "defaultStyle": "curious, cheerful, natural",
+      "textField": "prompt",
+      "audioPath": "audio.url",
+      "pitch": 1
+    },
+    "woman": {
+      "model": "google/gemini-3.8-flash-tts",
+      "params": {
+        "voice": "Autonoe",
+        "style_instructions": "Native Istanbul Turkish speaker, no foreign accent. Character: a friendly neighbour aunt in her thirties. Acting: {style}. Keep the grammatical person of every verb exactly as it is written, whether it is I, you or he. Read the line exactly as written, keeping every word and every verb ending unchanged: no added words, no laughter, sighs, gasps or other extra sounds. Crisp, fully pronounced word endings."
+      },
+      "defaultStyle": "warm, everyday, natural",
+      "textField": "prompt",
+      "audioPath": "audio.url",
+      "pitch": 1
+    },
+    "man": {
+      "model": "google/gemini-3.8-flash-tts",
+      "params": {
+        "voice": "Achird",
+        "style_instructions": "Native Istanbul Turkish speaker, no foreign accent. Character: a friendly father and shopkeeper in his forties. Acting: {style}. Keep the grammatical person of every verb exactly as it is written, whether it is I, you or he. Read the line exactly as written, keeping every word and every verb ending unchanged: no added words, no laughter, sighs, gasps or other extra sounds. Crisp, fully pronounced word endings."
+      },
+      "defaultStyle": "relaxed, good-humoured, natural",
+      "textField": "prompt",
+      "audioPath": "audio.url",
+      "pitch": 1
+    },
+    "granny": {
+      "model": "google/gemini-3.8-flash-tts",
+      "params": {
+        "voice": "Gacrux",
+        "style_instructions": "Native Istanbul Turkish speaker, no foreign accent. Character: a sweet 75-year-old grandmother, slightly shaky old voice. Acting: {style}. Keep the grammatical person of every verb exactly as it is written, whether it is I, you or he. Read the line exactly as written, keeping every word and every verb ending unchanged: no added words, no laughter, sighs, gasps or other extra sounds. Crisp, fully pronounced word endings."
+      },
+      "defaultStyle": "tender, unhurried, smiling",
+      "textField": "prompt",
+      "audioPath": "audio.url",
+      "pitch": 1
+    },
+    "grandpa": {
+      "model": "google/gemini-3.8-flash-tts",
+      "params": {
+        "voice": "Rasalgethi",
+        "style_instructions": "Native Istanbul Turkish speaker, no foreign accent. Character: a kind 78-year-old grandfather, slightly raspy old voice. Acting: {style}. Keep the grammatical person of every verb exactly as it is written, whether it is I, you or he. Read the line exactly as written, keeping every word and every verb ending unchanged: no added words, no laughter, sighs, gasps or other extra sounds. Crisp, fully pronounced word endings."
+      },
+      "defaultStyle": "gentle, unhurried, amused",
+      "textField": "prompt",
+      "audioPath": "audio.url",
+      "pitch": 1
+    },
+    "tiny": {
+      "model": "google/gemini-3.8-flash-tts",
+      "params": {
+        "voice": "Zephyr",
+        "style_instructions": "Native Istanbul Turkish speaker, no foreign accent. Character: a tiny squeaky cartoon mouse with a very high small voice. Acting: {style}. Keep the grammatical person of every verb exactly as it is written, whether it is I, you or he. Read the line exactly as written, keeping every word and every verb ending unchanged: no added words, no laughter, sighs, gasps or other extra sounds. Crisp, fully pronounced word endings."
+      },
+      "defaultStyle": "excited, cute, clear",
+      "textField": "prompt",
+      "audioPath": "audio.url",
+      "pitch": 1.18
+    },
+    "giant": {
+      "model": "google/gemini-3.8-flash-tts",
+      "params": {
+        "voice": "Charon",
+        "style_instructions": "Native Istanbul Turkish speaker, no foreign accent. Character: a huge friendly cartoon giant with a very deep, slow, rumbling voice. Acting: {style}. Keep the grammatical person of every verb exactly as it is written, whether it is I, you or he. Read the line exactly as written, keeping every word and every verb ending unchanged: no added words, no laughter, sighs, gasps or other extra sounds. Crisp, fully pronounced word endings."
+      },
+      "defaultStyle": "slow, deep, gentle",
+      "textField": "prompt",
+      "audioPath": "audio.url",
+      "pitch": 0.86
+    }
+  },
+  "notes": "Chosen 2026-12-31 by blind line-ups (Gemini 3.1 Pro as judge, foreign-accent voices hidden among the candidates), formant measurements and transcripts. All roles are Gemini 3.8 Flash TTS with a different base voice each. '{style}' takes the acting note (short English phrase); defaultStyle is used when there is none. child is the adult voice Puck acting a six-year-old, not a real child's voice. tiny and giant are also shifted with ffmpeg (pitch). Without the sentences about verbs in style_instructions, tiny and giant said 'ıslandım' for 'ıslandı', so keep them; build-audio.mjs also transcribes every take and records mismatches again. Notes such as 'trembling' or 'scared' can add a stutter to the first word. Written laughter and 'Aaa' may come out as a short laugh or 'A-a'. The model takes no seed or temperature: every call is a new take of the same voice, so regenerate a clip that sounds off. Second choice for tipi: fal-ai/elevenlabs/tts/eleven-v3 with textField 'text', audioPath 'audio.url' and params {voice: 'FfbOUcE3Zu2P8ZZFLaiW' (İrem), language_code: 'tr', stability: 0.5}. Do not use the ElevenLabs preset voices such as Laura or Jessica: they have an English accent in Turkish."
+}

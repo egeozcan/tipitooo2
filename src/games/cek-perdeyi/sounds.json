@@ -1,0 +1,12 @@
+{
+  "tuba": { "prompt": "one huge funny tuba blast, pööm, very low and round, cartoon", "sec": 0.9, "like": "toot" },
+  "deve": { "prompt": "single grumbling camel groan, comic, friendly, close up", "sec": 1.1, "like": "creak" },
+  "maymun": { "prompt": "small cheeky monkey chattering ooh-ooh-aah-aah, short, cartoon", "sec": 1.0, "like": "giggle" },
+  "ari": { "prompt": "one fat cartoon bee buzzing in and landing, short vızzz", "sec": 0.9, "like": "zip" },
+  "lav": { "prompt": "thick lava bubbles popping, two or three deep blubs, cartoon", "sec": 0.9, "like": "bubble" },
+  "horlama": { "prompt": "one gentle snore followed by a tiny whistle, cartoon, funny, single", "sec": 1.6, "like": "slideDown" },
+  "miyav": { "prompt": "one short sleepy questioning cat meow, soft", "sec": 0.6, "like": "squeak" },
+  "utu": { "prompt": "steam iron pressing down with one long hiss, fısss", "sec": 0.9, "like": "swish" },
+  "duduk": { "prompt": "railway conductor's pea whistle, one short bright trill", "sec": 0.7, "like": "chirp" },
+  "lokomotif": { "prompt": "small steam locomotive whistle, two friendly toots, düt düüüt", "sec": 1.4, "like": "toot" }
+}

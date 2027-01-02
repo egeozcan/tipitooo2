@@ -1,0 +1,14 @@
+# tik-tik-kim-o: to settle on the running game
+
+- Pulsing gold bumps say 'touch me', yet the gold row (landscape y125, portrait y185) lies just outside the party door's touch zone (which starts at about y130 and y190), so a tap there is only a wall 'tık'. Count taps on both bump rows as knocks and pop one gold bump per knock, as on the copy doors.
+- After a 'cık', a careful child knocking bump by bump with gaps over 1.0 s is read as one lone 'yes' and lets the muddler in. Test a window of about 1.8-2 s while the gold bumps pulse, and keep 1.0 s elsewhere.
+- From step 3 the fist hint (one knock after 4 s) and the room's verdict (after 4 quiet seconds) fall together. The fist must never show 'one knock' for a muddled guest: let it wait for the verdict, then show one knock after a nod or the gold pattern after a 'cık'.
+- In the first session the first copy round falls on Orhan's tiny door, with the smallest target, the quietest 'tik' and bumps on the wall instead of the door. Try Hacer's big metal door in round 2 and Orhan in round 3.
+- The ball hint needs 5 s of idleness, so a child who loops happily on door 1 never learns there is an upstairs and may leave before the party. Try showing the paper hand once after the third or fourth free dance, without interrupting. On later landings try the hint after about 3 s.
+- Nobody shows that taps during a dance play and change poses. If the first bar of the first dance passes without a tap, let the fist tap once in rhythm. Do the same in the final groove.
+- Final groove: four bars plus 8 s without a tap could mean 15 s or more of watching for a passive child. Count the 8 s from the last tap, the four bars included, and check that the tilt arrives before attention goes.
+- While inventing, a single stray tap fixes the secret for the session. Test letting two or more knocks reopen it until the pair has started knocking, and check how often children lock it by accident.
+- Free-knock reading: a longest/shortest ratio of 1.6 will turn a young child's uneven 'tok tok tok' into waits they did not mean, and the gold row, the near misses and next session's gold frame all depend on it. Test 1.8-2.0 with real, jittery tapping.
+- Steps 7-8: a 2.2 s gag plus a 1.4x slower demo of up to about 4.3 s is roughly 6.5 s of watching. Cap the slow demo near 3.5 s or shorten the gag at these steps.
+- Judging on late visits: one guest is always gross and the other is right half the time, so a near miss appears only in every second party. From step 5 try about 70:30 for the near miss, and turn the gross muddle into a near miss in some parties.
+- Two small truths to check: the egg in the dropped basket must bounce with a muffled 'cik' and never look broken, since a chick lives in it. And 'E, ben de öyle çaldım ya!' is untrue when the child answered a right guest with some other rhythm, so let the guest point at the gold row then.

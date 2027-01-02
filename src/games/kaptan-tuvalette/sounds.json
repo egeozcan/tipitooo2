@@ -1,0 +1,12 @@
+{
+  "fos": { "prompt": "old toilet chain pulled, big comic whooshing flush, cartoon, single, clean", "sec": 2.2, "like": "splash" },
+  "vapur": { "prompt": "friendly ferry boat horn, two toots, one short one long", "sec": 1.8, "like": "toot" },
+  "kikir": { "prompt": "tiny squeaky toy character giggling, very short, cute cartoon", "sec": 0.8, "like": "giggle" },
+  "firr": { "prompt": "paper fluttering fast, flapping flutter", "sec": 0.9, "like": "zip" },
+  "luk": { "prompt": "cartoon man drinking, one single loud comic gulp", "sec": 0.5, "like": "bubble" },
+  "horul": { "prompt": "several men snoring together softly, cartoon", "sec": 1.2, "like": "slideDown" },
+  "miyav": { "prompt": "fat lazy cat, one short surprised meow", "sec": 0.8, "like": "squeak" },
+  "oh": { "prompt": "small crowd sighing with huge relief, aaah, comic, happy", "sec": 1.6, "like": "slideDown" },
+  "bosduduk": { "prompt": "weak broken ship horn, tiny pathetic squeak, cartoon", "sec": 0.7, "like": "squeak" },
+  "tup": { "prompt": "tooting through a cardboard tube like a toy trumpet, one short funny note", "sec": 0.8, "like": "toot" }
+}

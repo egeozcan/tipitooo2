@@ -1,0 +1,12 @@
+{
+  "aaa": { "prompt": "cartoon grown-up reaches for something and just misses it, short surprised falling 'aaah', single voice", "sec": 0.7, "like": "slideDown" },
+  "hap": { "prompt": "cartoon mouth snaps shut on nothing, one hollow comic clop, dry", "sec": 0.4, "like": "snap" },
+  "lop": { "prompt": "huge cartoon gulp, a whole scoop of ice cream swallowed in one soft wet bite", "sec": 0.6, "like": "munch" },
+  "yalama": { "prompt": "one long happy slurpy cartoon lick of ice cream", "sec": 0.8, "like": "squish" },
+  "dut": { "prompt": "small rubber clown nose honk, one short squeaky toot", "sec": 0.4, "like": "squeak" },
+  "ciyk": { "prompt": "baby dummy squeaks like a tiny rubber toy, once, very cute", "sec": 0.4, "like": "squeak" },
+  "kikirti": { "prompt": "baby giggles happily, short and bubbly, no words", "sec": 1.3, "like": "giggle" },
+  "horlama": { "prompt": "funny gentle old man snore with a whistle at the end, cartoon, single", "sec": 1.6, "like": "creak" },
+  "kahkaha": { "prompt": "warm belly laugh of a jolly old man, ho ho ho, short, no words", "sec": 1.6, "like": "giggle" },
+  "ooo": { "prompt": "small group of six adults gasps in amazement together, short 'ooh'", "sec": 0.9, "like": "whoosh" }
+}

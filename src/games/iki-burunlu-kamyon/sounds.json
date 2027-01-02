@@ -1,0 +1,11 @@
+{
+  "can": { "prompt": "big brass workshop bell struck once, loud bright clang, short ring", "sec": 1.2, "like": "bell" },
+  "miyav": { "prompt": "small cat, one short pleading meow, cartoon", "sec": 0.7, "like": "squeak" },
+  "ulu": { "prompt": "cat yowling, one long drawn-out comic meow", "sec": 1.6, "like": "slideDown" },
+  "horlama": { "prompt": "gentle man snoring once and whistling out, happy, cartoon", "sec": 1.8, "like": "slideDown" },
+  "esneme": { "prompt": "man yawning widely, short, comic", "sec": 1.2, "like": "slideDown" },
+  "kepenk": { "prompt": "metal roller shutter rattling quickly, short", "sec": 0.9, "like": "rustle" },
+  "motor": { "prompt": "old lorry engine puttering and coughing, cheerful, short", "sec": 1.5, "like": "toot" },
+  "alarm": { "prompt": "two small car alarms whooping out of step, comic, short", "sec": 1.6, "like": "giggle" },
+  "fren": { "prompt": "small tyre screech, short, cartoon", "sec": 0.5, "like": "squeak" }
+}

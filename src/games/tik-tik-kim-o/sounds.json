@@ -1,0 +1,12 @@
+{
+  "kapi": { "prompt": "old wooden apartment door swings open quickly with a short funny creak, cartoon", "sec": 0.9, "like": "creak" },
+  "carpma": { "prompt": "wooden door falls shut with a soft friendly thump, cartoon", "sec": 0.5, "like": "thud" },
+  "cizirt": { "prompt": "weak old door buzzer dying, soft sputtering bzz bzz bz, comical, quiet", "sec": 1.1, "like": "slideDown" },
+  "civciv": { "prompt": "one tiny baby chick, two cute happy peeps", "sec": 0.7, "like": "chirp" },
+  "catlak": { "prompt": "egg shell cracking open, small crisp crunch, close up", "sec": 0.6, "like": "crunch" },
+  "tut": { "prompt": "one single tongue click, disapproving tut, dry, close up", "sec": 0.3, "like": "click" },
+  "gicirti": { "prompt": "old wooden ship creaking and groaning as it leans, slow long creak", "sec": 1.8, "like": "creak" },
+  "nefes": { "prompt": "small crowd of cartoon people gasps and holds its breath", "sec": 0.8, "like": "whoosh" },
+  "kahkaha": { "prompt": "small group of cartoon neighbours laughing and whooping together, warm and happy", "sec": 2.2, "like": "giggle" },
+  "havlu": { "prompt": "wet cloth slaps onto a wall, splat", "sec": 0.5, "like": "splash" }
+}

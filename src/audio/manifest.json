@@ -1,0 +1,3960 @@
+{
+ "shared": {
+  "file": "shared.mp3?7db1788b",
+  "lines": {
+   "Başardın!": [
+    0.28,
+    0.84
+   ],
+   "Yaşasın!": [
+    1.4,
+    0.6
+   ],
+   "Oldu işte!": [
+    2.28,
+    0.86
+   ],
+   "Süper oldu!": [
+    3.42,
+    1.09
+   ],
+   "Harika!": [
+    4.79,
+    0.76
+   ],
+   "İşte bu!": [
+    5.83,
+    0.81
+   ],
+   "Bravo!": [
+    6.92,
+    0.78
+   ],
+   "Tipi-tuuu! Bu çıkartma senin!": [
+    7.98,
+    2.21
+   ],
+   "Tipi-tuuu! Yeni bir çıkartma!": [
+    10.47,
+    2.33
+   ],
+   "Tipi-tuuu! Çok güzel oynadın!": [
+    13.08,
+    2.35
+   ],
+   "Tipi-tuuu! Yine başardın!": [
+    15.71,
+    2.3
+   ],
+   "Tipi-tuuu! Bir oyun seç, oynayalım!": [
+    18.29,
+    2.31
+   ],
+   "Çıkartmalarını istediğin yere yapıştır!": [
+    20.88,
+    2.49
+   ],
+   "Oyna, çıkartmaları topla!": [
+    23.65,
+    1.95
+   ],
+   "Bacaklarım Nerede?": [
+    25.88,
+    1.12
+   ],
+   "Çek Perdeyi!": [
+    27.28,
+    0.95
+   ],
+   "Cumburlop!": [
+    28.51,
+    1.05
+   ],
+   "Fokur Fokur": [
+    29.84,
+    1.28
+   ],
+   "Gülmekten Çatladık": [
+    31.4,
+    1.83
+   ],
+   "Heykel Oynadı!": [
+    33.51,
+    1.13
+   ],
+   "Hohla Çiz": [
+    34.92,
+    1.42
+   ],
+   "Hoppala Kral!": [
+    36.62,
+    1.48
+   ],
+   "İki Burunlu Kamyon": [
+    38.38,
+    1.58
+   ],
+   "Kaçtı Dondurma!": [
+    40.24,
+    1
+   ],
+   "Kaptan Tuvalette!": [
+    41.52,
+    1.19
+   ],
+   "Kay Biraz!": [
+    42.99,
+    0.74
+   ],
+   "Muz Buz Tuz": [
+    44.01,
+    1.94
+   ],
+   "Patates Hamamı": [
+    46.23,
+    1.44
+   ],
+   "Sakalda Ne Var?": [
+    47.95,
+    1.08
+   ],
+   "Terlik Terlik Simit": [
+    49.31,
+    1.12
+   ],
+   "Tık Tık, Kim O?": [
+    50.71,
+    1.49
+   ],
+   "Yorgan Gitti!": [
+    52.48,
+    1.19
+   ],
+   "Yuvarlan Lokma": [
+    53.95,
+    1.75
+   ],
+   "Zıpla Pehlivan": [
+    55.98,
+    1.1
+   ]
+  },
+  "sounds": {}
+ },
+ "kay-biraz": {
+  "file": "kay-biraz.mp3?c75d713f",
+  "lines": {
+   "Sıkış tıkış oldular! Çek koltuğun kolunu!": [
+    0.28,
+    3.05
+   ],
+   "Zile sen bas! Kaç misafir gelsin?": [
+    3.61,
+    2.56
+   ],
+   "Herkese birer minder lazım, hadi bakalım!": [
+    6.45,
+    2.67
+   ],
+   "Hazır mısın? Aç bakalım kapıyı!": [
+    9.4,
+    1.99
+   ],
+   "Dur dur, gelen var!": [
+    11.67,
+    1.07
+   ],
+   "Büyük Yenge geldi! Şu eteğe bak!": [
+    13.02,
+    2.63
+   ],
+   "Dantele dokun, zil bir daha çalsın!": [
+    15.93,
+    2.23
+   ],
+   "Kol sıkıştı! Bas zile, boş minder kalmasın!": [
+    18.44,
+    3.27
+   ],
+   "O eteğe bir minder yetmez ki!": [
+    21.99,
+    2
+   ],
+   "İkizlere tek minder yeter de artar!": [
+    24.27,
+    2.43
+   ],
+   "Aaa, Dede oracıkta uyuyakalmış! Kolu geri it!": [
+    26.98,
+    4.17
+   ],
+   "Cuk oturdu!": [
+    31.43,
+    0.75
+   ],
+   "Oh be, herkes sığdı!": [
+    32.46,
+    1.86
+   ],
+   "Minderlere dokun, hep beraber sayalım!": [
+    34.6,
+    2.8
+   ],
+   "Koltuğu çektin, şimdi de fotoğraf çek!": [
+    37.68,
+    2.76
+   ],
+   "Dokun da komik komik baksınlar!": [
+    40.72,
+    1.85
+   ],
+   "Hadi, kolu içeri it!": [
+    42.85,
+    1.6
+   ],
+   "Bir damla çay bile dökülmedi!": [
+    44.73,
+    2.01
+   ],
+   "Aaa, yine gelmişler! Aç kapıyı!": [
+    47.02,
+    2.5
+   ],
+   "Her şeyin danteli var, bir Dede'nin yok!": [
+    49.8,
+    2.42
+   ],
+   "Börekler hazır, koşun mutfağa!": [
+    52.5,
+    2.21
+   ],
+   "Cama dantel astım! Zili dinle!": [
+    54.99,
+    2.54
+   ],
+   "Eee, peki ben nereye oturayım?": [
+    57.81,
+    1.97
+   ],
+   "Ayaklar havaya! Kaç minder olmuş bakalım?": [
+    60.06,
+    3.14
+   ],
+   "Oh, koltuk bana kaldı.": [
+    63.48,
+    2.98
+   ],
+   "Kay biraz! Kay biraz!": [
+    66.74,
+    2.28
+   ],
+   "Şşş, Dede uyuyor.": [
+    69.3,
+    1.6
+   ],
+   "Ben bir mutfağa bakayım.": [
+    71.18,
+    1.29
+   ],
+   "Aman aman, hiç kalkmayın!": [
+    72.75,
+    1.67
+   ],
+   "Ben komşuyum, azıcık şeker isteyecektim.": [
+    74.7,
+    2.86
+   ],
+   "Bir!": [
+    77.84,
+    0.38
+   ],
+   "İki!": [
+    78.5,
+    0.77
+   ],
+   "Üç!": [
+    79.55,
+    0.48
+   ],
+   "Dört!": [
+    80.31,
+    0.47
+   ],
+   "Beş!": [
+    81.06,
+    0.58
+   ],
+   "Altı!": [
+    81.92,
+    0.52
+   ],
+   "Yedi!": [
+    82.72,
+    0.99
+   ],
+   "Sekiz!": [
+    83.99,
+    0.78
+   ],
+   "Dokuz!": [
+    85.05,
+    0.71
+   ],
+   "On!": [
+    86.04,
+    0.47
+   ]
+  },
+  "sounds": {
+   "horlama": [
+    86.79,
+    1.49
+   ],
+   "kikir": [
+    88.56,
+    1.1
+   ],
+   "hup": [
+    89.94,
+    0.48
+   ],
+   "cay": [
+    90.7,
+    0.98
+   ],
+   "koruk": [
+    91.96,
+    0.47
+   ],
+   "firla": [
+    92.71,
+    1.66
+   ],
+   "deklansor": [
+    94.65,
+    0.44
+   ],
+   "hart": [
+    95.37,
+    0.54
+   ],
+   "tuba": [
+    96.19,
+    0.42
+   ],
+   "makara": [
+    96.89,
+    0.67
+   ]
+  }
+ },
+ "cek-perdeyi": {
+  "file": "cek-perdeyi.mp3?43f26062",
+  "lines": {
+   "Tut perdeyi, çek aşağı!": [
+    0.28,
+    1.95
+   ],
+   "Püsküle bir dokun, perde fırlasın!": [
+    2.51,
+    2.21
+   ],
+   "Yarıya kadar çek, bırak bakalım!": [
+    5,
+    1.73
+   ],
+   "Bazısı yarıya, bazısı ta aşağıya!": [
+    7.01,
+    3.7
+   ],
+   "Bu pencere senin, canın nasıl isterse!": [
+    10.99,
+    2.94
+   ],
+   "Treni it bakalım, öbür pencere gelsin!": [
+    14.21,
+    2.33
+   ],
+   "Çiçeğin boynu bükülmüş, yeşil ışık istiyor!": [
+    16.82,
+    2.98
+   ],
+   "Pabuçlar kıpır kıpır, mor ışık istiyor!": [
+    20.08,
+    2.63
+   ],
+   "Devecik üşümüş, turuncu ışık istiyor!": [
+    22.99,
+    2.7
+   ],
+   "Gemi susuz kalmış, mavi ışık istiyor!": [
+    25.97,
+    2.95
+   ],
+   "Çay soğumuş, kırmızı ışık istiyor!": [
+    29.2,
+    2.95
+   ],
+   "Bal kavanozu boşalmış, sarı ışık istiyor!": [
+    32.43,
+    3.13
+   ],
+   "Lale başka ışık istiyor, Jale başka!": [
+    35.84,
+    2.61
+   ],
+   "Misafir gelmiş! Hangi ışığı sever acaba?": [
+    38.73,
+    3.65
+   ],
+   "Bu da kim? Hangi ışıkta oturur acaba?": [
+    42.66,
+    2.76
+   ],
+   "Gölgesinden tanıdın mı? Işığını yak, gelsin!": [
+    45.7,
+    3.08
+   ],
+   "İki misafir birden! Hangi perde nereye?": [
+    49.06,
+    3.06
+   ],
+   "Biri yukarıya, biri aşağıya! Hadi bakalım!": [
+    52.4,
+    2.84
+   ],
+   "İkisi de kendi ışığını bekliyor, haydi perdelere!": [
+    55.52,
+    3.11
+   ],
+   "Sarıyla mavi karıştı, yeşil oldu!": [
+    58.91,
+    3.02
+   ],
+   "Kırmızıyla sarı karıştı, turuncu oldu!": [
+    62.21,
+    2.75
+   ],
+   "Kırmızıyla mavi karıştı, mor oldu!": [
+    65.24,
+    2.82
+   ],
+   "Üç perde birden indi, kapkaranlık oldu!": [
+    68.34,
+    3.03
+   ],
+   "İşte bu! Tam istediği ışık!": [
+    71.65,
+    2.24
+   ],
+   "Yukarısı başka, aşağısı başka!": [
+    74.17,
+    2.82
+   ],
+   "Eyvah, yerler lav oldu!": [
+    77.27,
+    1.97
+   ],
+   "Vızır vızır, her yer arı!": [
+    79.52,
+    2.28
+   ],
+   "Aaa, vagona deniz dolmuş!": [
+    82.08,
+    2.5
+   ],
+   "Koridorda deve var, deve!": [
+    84.86,
+    2.03
+   ],
+   "Orman olmuş burası, maymuna bak!": [
+    87.17,
+    2.44
+   ],
+   "Işıklar mosmor, hadi dansa!": [
+    89.89,
+    2.2
+   ],
+   "Şşt, karanlıkta kim göz kırptı?": [
+    92.37,
+    2.35
+   ],
+   "Ne oldu şimdi, rüya mıydı?": [
+    95,
+    2.4
+   ],
+   "Bak, bütün ışıkları sen yaktın!": [
+    97.68,
+    2.23
+   ],
+   "Treni kaydır, misafirler komşuya kaysın!": [
+    100.19,
+    3.16
+   ],
+   "Pencereye bir dokun, bak ne olacak!": [
+    103.63,
+    2.21
+   ],
+   "Amanın, koskocaman oldu! Tren sallanıyor!": [
+    106.12,
+    3.81
+   ],
+   "Terliksiz yola çıkmam ben!": [
+    110.21,
+    1.72
+   ],
+   "Tubam nereye, ben oraya!": [
+    112.21,
+    2.07
+   ],
+   "Kırışık mırışık sevmem ben!": [
+    114.56,
+    2.26
+   ],
+   "Ben alta, sen üste, hop!": [
+    117.1,
+    1.77
+   ],
+   "Son vagonu it bakalım, yola çıkalım!": [
+    119.15,
+    2.17
+   ],
+   "İyi yolculuklar!": [
+    121.6,
+    1.02
+   ]
+  },
+  "sounds": {
+   "tuba": [
+    122.9,
+    0.5
+   ],
+   "deve": [
+    123.68,
+    1.03
+   ],
+   "maymun": [
+    124.99,
+    0.98
+   ],
+   "ari": [
+    126.25,
+    0.78
+   ],
+   "lav": [
+    127.31,
+    0.46
+   ],
+   "horlama": [
+    128.05,
+    1.38
+   ],
+   "miyav": [
+    129.71,
+    0.6
+   ],
+   "utu": [
+    130.59,
+    0.79
+   ],
+   "duduk": [
+    131.66,
+    0.49
+   ],
+   "lokomotif": [
+    132.43,
+    0.83
+   ]
+  }
+ },
+ "gulmekten-catladik": {
+  "file": "gulmekten-catladik.mp3?a22d0dc9",
+  "lines": {
+   "Leblebi'yi fıstığın yanına koy bakalım!": [
+    0.28,
+    2.46
+   ],
+   "Gülmekten çatladı!": [
+    3.02,
+    1.84
+   ],
+   "Onu da yanlarına getir, beraber gülsünler!": [
+    5.14,
+    2.43
+   ],
+   "Aaa, yeni bir fıstık gelmiş! Güldürsene!": [
+    7.85,
+    3.2
+   ],
+   "Ceviz inatçı! Yanında iki kişi gülsün!": [
+    11.33,
+    3.1
+   ],
+   "Badem herkesi uyuttu! Leblebi'yi yanlarına koysana!": [
+    14.71,
+    3.91
+   ],
+   "Uykucu Badem'i şöyle bir kenara alalım.": [
+    18.9,
+    2.25
+   ],
+   "Kestane üzülmüş. Fındık gelsin, atkısına sarsın!": [
+    21.43,
+    3.44
+   ],
+   "Biraz rahatladı. Hadi, şimdi güldürelim onu!": [
+    25.15,
+    3.36
+   ],
+   "Bu tepsiyi nasıl güldürsek acaba?": [
+    28.79,
+    2.42
+   ],
+   "Gece oldu. Bu sefer herkes uyusun!": [
+    31.49,
+    2.49
+   ],
+   "Leblebi'nin yanına iki uykucu lazım!": [
+    34.26,
+    2.85
+   ],
+   "Herkesi oturt, en son Leblebi gelsin!": [
+    37.39,
+    3.09
+   ],
+   "Bu tepsi senin! Kimi istersen oturt.": [
+    40.76,
+    2.54
+   ],
+   "Birini ötekinin üstüne bırak, yer değiştirsinler!": [
+    43.58,
+    3.12
+   ],
+   "Oyuna doyunca zinciri aşağı çekiver.": [
+    46.98,
+    2.94
+   ],
+   "Kavanozlara dokun, kahkahalar fırlasın!": [
+    50.2,
+    2.76
+   ],
+   "Ceviz Dede'yi de güldürelim! İki kişi lazım!": [
+    53.24,
+    2.65
+   ],
+   "Neye güldüğümü ben de bilmiyorum!": [
+    56.17,
+    2.72
+   ],
+   "Ay, ağlıyor mu o?": [
+    59.17,
+    1.581
+   ],
+   "Uykum yok ki! Hiç yok ki…": [
+    61.031,
+    2.038
+   ],
+   "Siz geçin, oturun! Ben en son!": [
+    63.35,
+    2.751
+   ],
+   "Kapalıyız! Yarın gel!": [
+    66.38,
+    1.54
+   ],
+   "Neye gülüyorsunuz? Ben duymadım ki!": [
+    68.2,
+    2.3
+   ],
+   "Beş dakika daha…": [
+    70.78,
+    1.41
+   ],
+   "Gülmüyorum, kaşım kaşındı!": [
+    72.47,
+    1.65
+   ],
+   "Önce sen gül!": [
+    74.4,
+    0.94
+   ],
+   "Hayır, önce sen!": [
+    75.62,
+    1.38
+   ],
+   "Asıl sen asma suratını!": [
+    77.28,
+    1.57
+   ],
+   "Tamam, azıcık gülmüş olabilirim.": [
+    79.13,
+    1.99
+   ],
+   "Uyumuyorum, gözlerimi dinlendiriyorum.": [
+    81.4,
+    3.96
+   ],
+   "Kapıyı kim çarptı?": [
+    85.64,
+    2.15
+   ],
+   "Oh… Burası sıcacıkmış.": [
+    88.07,
+    2.98
+   ],
+   "Bunda gülecek ne var?": [
+    91.33,
+    1.45
+   ],
+   "Geçen seferki sayılmaz!": [
+    93.06,
+    2.39
+   ],
+   "Dudağım titremiyor, rüzgâr esti!": [
+    95.73,
+    3.31
+   ],
+   "Horlayan ben değildim!": [
+    99.32,
+    1.99
+   ],
+   "Dişim ağrıyor, ondan sırıtıyorum!": [
+    101.59,
+    2.66
+   ],
+   "Gülmem… Gülmem de gülmem… Gülme…": [
+    104.53,
+    4.19
+   ],
+   "Oh be! Yüz yıldır kendimi tutuyordum!": [
+    109,
+    3.27
+   ]
+  },
+  "sounds": {
+   "kikir": [
+    112.55,
+    1.06
+   ],
+   "hickirik": [
+    113.89,
+    1.27
+   ],
+   "hirilti": [
+    115.44,
+    1.29
+   ],
+   "nefes": [
+    117.01,
+    1.28
+   ],
+   "keci": [
+    118.57,
+    1.11
+   ],
+   "ceviz": [
+    119.96,
+    1.16
+   ],
+   "dev": [
+    121.4,
+    3.12
+   ],
+   "kavanoz": [
+    124.8,
+    1.39
+   ],
+   "esne": [
+    126.47,
+    1.22
+   ],
+   "horla": [
+    127.97,
+    1.33
+   ]
+  }
+ },
+ "kacti-dondurma": {
+  "file": "kacti-dondurma.mp3?42b6bd16",
+  "lines": {
+   "Hadi, kaçır dondurmayı, doğru çana!": [
+    0.28,
+    2.24
+   ],
+   "Bak, bunu sen uydurmuştun!": [
+    2.8,
+    1.42
+   ],
+   "Burnunun dibine uzat… Hop, kaçır!": [
+    4.5,
+    2.84
+   ],
+   "Hop! Kafalarının üstünden uçur!": [
+    7.62,
+    2.49
+   ],
+   "Bir onun üstünden, bir bunun üstünden!": [
+    10.39,
+    2.27
+   ],
+   "İki kişiye iki ayrı numara!": [
+    12.94,
+    2.31
+   ],
+   "Bir yukarı, bir aşağı, zikzak!": [
+    15.53,
+    2.42
+   ],
+   "Çevir çevir, başı dönsün!": [
+    18.23,
+    1.83
+   ],
+   "Şşş, kıpırdama… Uyusun da büyüsün!": [
+    20.34,
+    3.5
+   ],
+   "Şimdi istediğin gibi kaçır!": [
+    24.12,
+    1.94
+   ],
+   "Herkese dondurma! Hadi, dağıt!": [
+    26.34,
+    2.49
+   ],
+   "Vay, ikisini de kandırdın!": [
+    29.11,
+    2.34
+   ],
+   "Sağ el boş, sol el bomboş!": [
+    31.73,
+    3.94
+   ],
+   "Hadi, ustanı da kandır bakalım!": [
+    35.95,
+    2.44
+   ],
+   "Yakaladım! Aman, kendi bıyığımmış!": [
+    38.67,
+    2.58
+   ],
+   "Tüh, kaptırdık! Afiyet olsun!": [
+    41.53,
+    2.78
+   ],
+   "Ooo, bu senin numaran!": [
+    44.59,
+    3.11
+   ],
+   "Bitsin istersen külahı buraya koy.": [
+    47.98,
+    2.47
+   ],
+   "Eyvah, külahlar karıştı!": [
+    50.73,
+    1.99
+   ],
+   "Aaa, senin numaranı yapıyor!": [
+    53,
+    2.42
+   ],
+   "Dondurma piş, ağzıma düş!": [
+    55.7,
+    2.57
+   ],
+   "Tuttum, tuttum… Tutamadım!": [
+    58.55,
+    2.79
+   ],
+   "Öhöm! Ben zaten istemiyordum ki!": [
+    61.62,
+    3.99
+   ],
+   "Aaa, kendime sarılmışım!": [
+    65.89,
+    2.641
+   ],
+   "Hımm! Dondurma karpuzluymuş!": [
+    68.811,
+    3.4
+   ],
+   "Canım, o benim burnum!": [
+    72.491,
+    1.62
+   ],
+   "Dünya mı dönüyor, biz mi?": [
+    74.391,
+    2.13
+   ],
+   "Ama Ponçik hiç uzanmadı ki!": [
+    76.801,
+    2.07
+   ]
+  },
+  "sounds": {
+   "aaa": [
+    79.151,
+    0.68
+   ],
+   "hap": [
+    80.111,
+    0.15
+   ],
+   "lop": [
+    80.541,
+    0.34
+   ],
+   "yalama": [
+    81.161,
+    0.8
+   ],
+   "dut": [
+    82.241,
+    0.41
+   ],
+   "ciyk": [
+    82.931,
+    0.37
+   ],
+   "kikirti": [
+    83.581,
+    0.79
+   ],
+   "horlama": [
+    84.651,
+    1.36
+   ],
+   "kahkaha": [
+    86.291,
+    1.29
+   ],
+   "ooo": [
+    87.861,
+    0.88
+   ]
+  }
+ },
+ "kaptan-tuvalette": {
+  "file": "kaptan-tuvalette.mp3?05b56141",
+  "lines": {
+   "Kaptana kâğıt lazım! İt ruloyu, gitsin!": [
+    0.28,
+    2.88
+   ],
+   "Bu sefer yolu sen seç!": [
+    3.44,
+    1.66
+   ],
+   "Bakalım hangi oda boşmuş?": [
+    5.38,
+    2.35
+   ],
+   "Bu boru nereye çıkıyor acaba?": [
+    8.01,
+    1.78
+   ],
+   "Herkes sıkıştı! Hadi, hepsine kâğıt yetiştir!": [
+    10.07,
+    3.28
+   ],
+   "Kâğıt azaldı, kaptanın saçı kısaldı!": [
+    13.63,
+    3.22
+   ],
+   "Dört kaptanı da bulalım mı?": [
+    17.13,
+    1.7
+   ],
+   "Geri it de kâğıt sarılsın!": [
+    19.11,
+    1.83
+   ],
+   "Bacaya dokun da düdük ötsün!": [
+    21.22,
+    1.62
+   ],
+   "Kâğıt yok mu, kâğıt?": [
+    23.12,
+    1.59
+   ],
+   "Saçım bulutlara değiyor!": [
+    24.99,
+    2.25
+   ],
+   "Bu saç bana pek yakıştı!": [
+    27.52,
+    2.03
+   ],
+   "Bir yaprak bana yeter de artar!": [
+    29.83,
+    2.77
+   ],
+   "Kara göründü!": [
+    32.88,
+    1.23
+   ],
+   "Eyvah, yine tuvaletim geldi!": [
+    34.39,
+    3.25
+   ],
+   "Yok yok, bu sefer içmem!": [
+    37.92,
+    1.75
+   ],
+   "Tutuyorum, tutuyorum… Ay, tutamıyorum!": [
+    39.95,
+    4.57
+   ],
+   "Tam yol ileri, dosdoğru!": [
+    44.8,
+    2.18
+   ],
+   "Herkese benden çay!": [
+    47.26,
+    1.72
+   ],
+   "Kâğıt bitti efendim, haberiniz olsun.": [
+    49.26,
+    2.36
+   ],
+   "Buyurun, bu taraftan.": [
+    51.9,
+    1.59
+   ],
+   "Burası dolu!": [
+    53.77,
+    1.19
+   ],
+   "Aaa, yine mi siz?": [
+    55.24,
+    2.78
+   ],
+   "Oh, dünya varmış!": [
+    58.3,
+    1.97
+   ]
+  },
+  "sounds": {
+   "fos": [
+    60.55,
+    1.6
+   ],
+   "vapur": [
+    62.43,
+    1.76
+   ],
+   "kikir": [
+    64.47,
+    0.71
+   ],
+   "firr": [
+    65.46,
+    0.58
+   ],
+   "luk": [
+    66.32,
+    0.43
+   ],
+   "horul": [
+    67.03,
+    1.18
+   ],
+   "miyav": [
+    68.49,
+    0.78
+   ],
+   "oh": [
+    69.55,
+    1.41
+   ],
+   "bosduduk": [
+    71.24,
+    0.68
+   ],
+   "tup": [
+    72.2,
+    0.77
+   ]
+  }
+ },
+ "patates-hamami": {
+  "file": "patates-hamami.mp3?6e48c8b3",
+  "lines": {
+   "Şu çamurluları bir güzel yıkayalım!": [
+    0.28,
+    2.15
+   ],
+   "Eski hamam, yeni patates!": [
+    2.71,
+    2.19
+   ],
+   "Hadi, çek ipi!": [
+    5.18,
+    1.02
+   ],
+   "Bak bakalım, çamurluların hepsi ne takmış?": [
+    6.48,
+    2.69
+   ],
+   "Bul bakalım, kimler ikisini de takmış?": [
+    9.45,
+    2.64
+   ],
+   "Aaa, üstünü çizmişler! Takmayanlar insin!": [
+    12.37,
+    3.06
+   ],
+   "Gel, ona da bir şey takalım!": [
+    15.71,
+    1.45
+   ],
+   "Tek ip yeter mi acaba?": [
+    17.44,
+    1.5
+   ],
+   "Temizler yukarıda kalsın, olur mu?": [
+    19.22,
+    1.94
+   ],
+   "Tek ip yetti, hepsi indi!": [
+    21.44,
+    1.91
+   ],
+   "Üçü de tertemiz!": [
+    23.63,
+    1.37
+   ],
+   "Dördü de tertemiz!": [
+    25.28,
+    1.5
+   ],
+   "Hadi, istediğini istediğine tak!": [
+    27.06,
+    2.31
+   ],
+   "Peki, kim çamurlu kaldı?": [
+    29.65,
+    1.86
+   ],
+   "Köpükleri sil bakalım, kimler çıkacak?": [
+    31.79,
+    2.71
+   ],
+   "Oynamaya doyunca kapıya dokun!": [
+    34.78,
+    1.9
+   ],
+   "Şapkalılar, hop!": [
+    36.96,
+    2.74
+   ],
+   "Gözlüklüler, hop!": [
+    39.98,
+    1.58
+   ],
+   "Bıyıklılar, hop!": [
+    41.84,
+    1.47
+   ],
+   "Papyonlular, hop!": [
+    43.59,
+    2.32
+   ],
+   "Çiçekliler, hop!": [
+    46.19,
+    1.48
+   ],
+   "Şapkasızlar, hop!": [
+    47.95,
+    1.53
+   ],
+   "Gözlüksüzler, hop!": [
+    49.76,
+    2.08
+   ],
+   "Bıyıksızlar, hop!": [
+    52.12,
+    1.88
+   ],
+   "Papyonsuzlar, hop!": [
+    54.28,
+    1.49
+   ],
+   "Çiçeksizler, hop!": [
+    56.05,
+    1.76
+   ],
+   "İkisini de takanlar, hop!": [
+    58.09,
+    2.3
+   ],
+   "Herkes, hop!": [
+    60.67,
+    1.54
+   ],
+   "Sıhhatler olsun!": [
+    62.49,
+    1.25
+   ],
+   "Bana da sıhhatler olsun!": [
+    64.02,
+    1.63
+   ],
+   "Güle güle, yine bekleriz!": [
+    65.93,
+    2.81
+   ],
+   "Bir daha!": [
+    69.02,
+    0.477
+   ],
+   "Biz de isteriz!": [
+    69.777,
+    0.99
+   ],
+   "Oh be!": [
+    71.047,
+    0.64
+   ],
+   "Hart hart, çok kaşınıyorum!": [
+    71.967,
+    2.083
+   ],
+   "Ben zaten temizim ki!": [
+    74.33,
+    1.531
+   ],
+   "Beni değil, ipi çek!": [
+    76.141,
+    1.7
+   ],
+   "Ya ben? Bende hiçbir şey yok!": [
+    78.121,
+    2.312
+   ],
+   "Ya ben? Beni unuttunuz!": [
+    80.713,
+    2.05
+   ],
+   "Artık sen de bizdensin!": [
+    83.043,
+    1.372
+   ],
+   "Hepimiz aynı takımdayız!": [
+    84.694,
+    1.66
+   ],
+   "Oh, mis gibi olduk!": [
+    86.634,
+    1.741
+   ]
+  },
+  "sounds": {
+   "gicirt": [
+    88.655,
+    0.49
+   ],
+   "gluk": [
+    89.425,
+    0.34
+   ],
+   "cat": [
+    90.045,
+    0.32
+   ],
+   "lop": [
+    90.645,
+    0.22
+   ],
+   "koca-lop": [
+    91.145,
+    0.88
+   ],
+   "fis": [
+    92.305,
+    0.4
+   ],
+   "sap": [
+    92.985,
+    0.18
+   ],
+   "slap": [
+    93.445,
+    0.19
+   ],
+   "kikir": [
+    93.915,
+    0.73
+   ],
+   "yasasin": [
+    94.925,
+    1.37
+   ]
+  }
+ },
+ "terlik-terlik-simit": {
+  "file": "terlik-terlik-simit.mp3?97e6d756",
+  "lines": {
+   "Silindiri it bakalım!": [
+    0.28,
+    1.56
+   ],
+   "Seç birini, tak silindire!": [
+    2.12,
+    1.78
+   ],
+   "Yol böyle gelmiş, böyle gitsin!": [
+    4.18,
+    2.3
+   ],
+   "Yollar birleşti, boya geliyor!": [
+    6.76,
+    2.29
+   ],
+   "Ay, bu ne komik yol böyle!": [
+    9.33,
+    2.25
+   ],
+   "Bu yolun kafası karışmış!": [
+    11.86,
+    1.64
+   ],
+   "Şu boş deliğe ne taksak?": [
+    13.78,
+    1.63
+   ],
+   "Burası hop, boş kalsın!": [
+    15.69,
+    2.36
+   ],
+   "Hem sür hem değiştir bakalım!": [
+    18.33,
+    1.73
+   ],
+   "Oh, kaymak gibi oldu!": [
+    20.34,
+    2.14
+   ],
+   "Canın ne isterse onu tak!": [
+    22.76,
+    1.72
+   ],
+   "İpi çek, Başkan gelsin!": [
+    24.76,
+    2.08
+   ],
+   "Eyvah, Başkan yapıştı!": [
+    27.12,
+    1.77
+   ],
+   "Ne bulursan at silindire!": [
+    29.17,
+    1.62
+   ],
+   "Yüzlere dokun bakalım!": [
+    31.07,
+    1.34
+   ],
+   "Kedi Hanım da imzasını attı!": [
+    32.69,
+    2.04
+   ],
+   "Bak, senin yolun yerinde duruyor!": [
+    35.01,
+    2.15
+   ],
+   "Terlik, terlik, terlik!": [
+    37.44,
+    2.45
+   ],
+   "Terlik, simit, terlik, simit!": [
+    40.17,
+    4.33
+   ],
+   "Balık, el, balık, el!": [
+    44.78,
+    2.07
+   ],
+   "Terlik, terlik, simit!": [
+    47.13,
+    3
+   ],
+   "Simit, simit, balık!": [
+    50.41,
+    3.69
+   ],
+   "Balık, el, el!": [
+    54.38,
+    1.88
+   ],
+   "Terlik, simit, balık!": [
+    56.54,
+    3.21
+   ],
+   "El, balık, terlik!": [
+    60.03,
+    2.15
+   ],
+   "Terlik, hop, terlik!": [
+    62.46,
+    2.4
+   ],
+   "Simit, hop, balık!": [
+    65.14,
+    2.33
+   ],
+   "Terlik, terlik, Başkan!": [
+    67.75,
+    3.12
+   ],
+   "Müsaadenizle, Kedi Hanım!": [
+    71.15,
+    1.73
+   ],
+   "Silindir küçük geldi, idare edeceğiz artık.": [
+    73.16,
+    3.31
+   ],
+   "Ben şaka yapmam, yol yaparım.": [
+    76.75,
+    2.41
+   ],
+   "Ömrümde böyle yol görmedim.": [
+    79.44,
+    2.2
+   ],
+   "Frenler tutmuyor, Başkanım!": [
+    81.92,
+    2.53
+   ],
+   "Vay, ne şahane silindir! Bir yakından bakayım.": [
+    84.73,
+    3.91
+   ],
+   "Bu sefer yaklaşmam, uzaktan bakarım!": [
+    88.92,
+    2.65
+   ],
+   "Yapıştım kaldım ben buraya!": [
+    91.85,
+    2.18
+   ],
+   "Aaa! Bu… ben miyim?": [
+    94.31,
+    2.89
+   ],
+   "Ne yakışıklı yol olmuş bu!": [
+    97.48,
+    1.71
+   ],
+   "Buyur, kurdeleyi sen kes!": [
+    99.47,
+    2.36
+   ],
+   "Yolumuz açıldı, güle güle kullanın!": [
+    102.11,
+    2.67
+   ]
+  },
+  "sounds": {
+   "tuf": [
+    105.06,
+    0.38
+   ],
+   "horlama": [
+    105.72,
+    0.64
+   ],
+   "kikir": [
+    106.64,
+    1.51
+   ],
+   "mmf": [
+    108.43,
+    0.55
+   ],
+   "oksuruk": [
+    109.26,
+    0.91
+   ],
+   "korna": [
+    110.45,
+    1.14
+   ],
+   "fren": [
+    111.87,
+    1.2
+   ],
+   "makas": [
+    113.35,
+    0.4
+   ],
+   "alkis": [
+    114.03,
+    2.48
+   ],
+   "yaylar": [
+    116.79,
+    0.84
+   ]
+  }
+ },
+ "tik-tik-kim-o": {
+  "file": "tik-tik-kim-o.mp3?ea79cb4d",
+  "lines": {
+   "Kapıyı çal bakalım!": [
+    0.28,
+    1.17
+   ],
+   "Topu yukarı it, çıkalım üst kata!": [
+    1.73,
+    2.09
+   ],
+   "Önce bir dinle, sonra aynısını çal!": [
+    4.1,
+    2.35
+   ],
+   "Acele yok, arada azıcık bekle!": [
+    6.73,
+    2.28
+   ],
+   "Bize gizli bir tık tık uydur!": [
+    9.29,
+    1.92
+   ],
+   "Beğendin mi? Bir kere çal, kalsın!": [
+    11.49,
+    2.38
+   ],
+   "Geldiler! Bir kere çal, açılsın!": [
+    14.15,
+    2.39
+   ],
+   "Bir kere çal, açılsın!": [
+    16.82,
+    1.34
+   ],
+   "Dinle bakalım, bu bizim tık tık mı?": [
+    18.44,
+    2.62
+   ],
+   "Hadi, sen çal da öğrensin!": [
+    21.34,
+    1.7
+   ],
+   "Kimse yok! E, kim çaldı kapıyı?": [
+    23.32,
+    2.34
+   ],
+   "Aaa, civciv çıktı! Kime benziyor bu?": [
+    25.94,
+    2.82
+   ],
+   "Aaa, iki civciv çıktı! Kime benziyor bunlar?": [
+    29.04,
+    4.4
+   ],
+   "Tık tık çaldın, bütün apartmanı hoplattın!": [
+    33.72,
+    2.78
+   ],
+   "Kim o?": [
+    36.78,
+    0.57
+   ],
+   "Dur dur, geldim geldim!": [
+    37.63,
+    2.06
+   ],
+   "Hadi, bir de başka türlü çal!": [
+    39.97,
+    1.49
+   ],
+   "Tıpkısının aynısını çaldın!": [
+    41.74,
+    2.17
+   ],
+   "Bir tane fazla kaçtı, olsun!": [
+    44.19,
+    2.12
+   ],
+   "Parti mi var? Ben de geliyorum!": [
+    46.59,
+    2.18
+   ],
+   "Zil bozuk, sen kapıyı çal!": [
+    49.05,
+    1.56
+   ],
+   "Terlik vereyim mi?": [
+    50.89,
+    1.2
+   ],
+   "Aaa, bizim gizli tık tık!": [
+    52.37,
+    1.93
+   ],
+   "E, ben de öyle çaldım ya!": [
+    54.58,
+    1.7
+   ],
+   "Haa, demek böyleymiş!": [
+    56.56,
+    3.11
+   ],
+   "Duştaydım, kusura bakma!": [
+    59.95,
+    2.26
+   ],
+   "Buyurun?": [
+    62.49,
+    0.46
+   ],
+   "Elim dolu, ayağımla açtım!": [
+    63.23,
+    2.62
+   ],
+   "Biz çok ciddiyiz, hiç gülmeyiz.": [
+    66.13,
+    3.03
+   ],
+   "Ne tavası? Şapkam o benim!": [
+    69.44,
+    1.83
+   ],
+   "Kapıyı boyuyordum, kendimi boyamışım!": [
+    71.55,
+    3.87
+   ],
+   "Dur, daha bitmedim!": [
+    75.7,
+    1.96
+   ]
+  },
+  "sounds": {
+   "kapi": [
+    77.94,
+    0.69
+   ],
+   "carpma": [
+    78.91,
+    0.48
+   ],
+   "cizirt": [
+    79.67,
+    0.94
+   ],
+   "civciv": [
+    80.89,
+    0.51
+   ],
+   "catlak": [
+    81.68,
+    0.37
+   ],
+   "tut": [
+    82.33,
+    0.19
+   ],
+   "gicirti": [
+    82.8,
+    1.38
+   ],
+   "nefes": [
+    84.46,
+    0.77
+   ],
+   "kahkaha": [
+    85.51,
+    1.89
+   ],
+   "havlu": [
+    87.68,
+    0.17
+   ]
+  }
+ },
+ "yorgan-gitti": {
+  "file": "yorgan-gitti.mp3?19ffe46b",
+  "lines": {
+   "Yorganı tut, hop diye çekiver!": [
+    0.28,
+    2.27
+   ],
+   "Uyanmadı bile!": [
+    2.83,
+    1.25
+   ],
+   "Korkma, uyanmaz! Hızlı çek, hop!": [
+    4.36,
+    3.01
+   ],
+   "Yorgan gitti, kavga bitti!": [
+    7.65,
+    2.6
+   ],
+   "Havada kaldı!": [
+    10.53,
+    1.01
+   ],
+   "Aaa, kule tavanı delmiş!": [
+    11.82,
+    2.59
+   ],
+   "Altına kimi koyalım?": [
+    14.69,
+    1.45
+   ],
+   "Tanıdın mı? Bu senin kulen!": [
+    16.42,
+    2.15
+   ],
+   "Rüyasına kim girmiş? Bul bakalım!": [
+    18.85,
+    2.36
+   ],
+   "Bunlar sırayı karıştırmış, düzeltiver!": [
+    21.49,
+    2.31
+   ],
+   "Yatak da gitsin mi? Çengelli iğneyi aç!": [
+    24.08,
+    2.98
+   ],
+   "Hadi, yatağı da çek gitsin!": [
+    27.34,
+    1.68
+   ],
+   "Kimin üstüne otursun?": [
+    29.3,
+    1.44
+   ],
+   "Aaa, yine uyuyakaldı!": [
+    31.02,
+    2.16
+   ],
+   "Durakta inecek var…": [
+    33.46,
+    1.89
+   ],
+   "Aman şoför bey, yavaş…": [
+    35.63,
+    3.51
+   ],
+   "Ne o, geldik mi?": [
+    39.42,
+    2.54
+   ],
+   "Oh, ne güzel uyumuşum!": [
+    42.24,
+    2.54
+   ],
+   "Bende, bende!": [
+    45.06,
+    1.29
+   ],
+   "Oh, dünya varmış!": [
+    46.63,
+    1.88
+   ],
+   "Pide gibi olmuşum!": [
+    48.79,
+    1.29
+   ],
+   "Dayanamadık, girdik!": [
+    50.36,
+    1.382
+   ],
+   "Bu yorgan benim!": [
+    52.022,
+    1.76
+   ],
+   "Hayır efendim, benim!": [
+    54.062,
+    1.68
+   ]
+  },
+  "sounds": {
+   "hor": [
+    56.022,
+    1.34
+   ],
+   "pis": [
+    57.642,
+    1.17
+   ],
+   "voop": [
+    59.092,
+    0.8
+   ],
+   "fiit": [
+    60.172,
+    0.78
+   ],
+   "takir": [
+    61.232,
+    0.75
+   ],
+   "viyk": [
+    62.262,
+    0.47
+   ],
+   "huup": [
+    63.012,
+    1.12
+   ],
+   "laklak": [
+    64.412,
+    0.85
+   ],
+   "vooort": [
+    65.542,
+    1.11
+   ],
+   "datdat": [
+    66.932,
+    0.67
+   ]
+  }
+ },
+ "zipla-pehlivan": {
+  "file": "zipla-pehlivan.mp3?b7525c2a",
+  "lines": {
+   "Hamuru çek çek… hop, bırak!": [
+    0.28,
+    3.57
+   ],
+   "Hamuru bastır, Dursun saklansın!": [
+    4.13,
+    2.49
+   ],
+   "Azıcık çek, şeker cup diye atlasın!": [
+    6.9,
+    3.24
+   ],
+   "Çan taa tepede! Çek çekebildiğin kadar!": [
+    10.42,
+    3.52
+   ],
+   "Bak bakalım, kim ne istiyor?": [
+    14.22,
+    1.53
+   ],
+   "Çan çaldı mı, hop, bastır hamuru!": [
+    16.03,
+    2.49
+   ],
+   "Aaa, teker bu sefer ters dönüyor!": [
+    18.8,
+    2.72
+   ],
+   "Bu teker senin! Nasıl istersen öyle!": [
+    21.8,
+    2.85
+   ],
+   "Geliyor… geliyor… geliyooor!": [
+    24.93,
+    3.57
+   ],
+   "Pat pat! Oldu sana tepecik!": [
+    28.78,
+    2.35
+   ],
+   "Ben hiç gülmem, boşuna bekleme!": [
+    31.41,
+    2.55
+   ],
+   "Nar gibi pişirip asalım mı?": [
+    34.24,
+    2.28
+   ],
+   "Öhöm! Pehlivan dediğin ciddi olur!": [
+    36.8,
+    4.77
+   ],
+   "Pehlivan çekilmez, hamur çekilir!": [
+    41.85,
+    4.12
+   ],
+   "Ce-eee! Ben buradayım!": [
+    46.25,
+    4.387
+   ],
+   "Ah! Neredeyse değiyordum! Azıcık daha!": [
+    50.917,
+    4.66
+   ],
+   "Hoppala! Çan kafamda kalmış!": [
+    55.857,
+    4.36
+   ],
+   "Hoppaaa! Daha yükseğe!": [
+    60.497,
+    3.081
+   ],
+   "Bir daha! Bir daha!": [
+    63.858,
+    1.271
+   ],
+   "Martı dondurmamı kapacak, sakla beni!": [
+    65.409,
+    2.67
+   ],
+   "Dur, yalama! O benim dondurmam!": [
+    68.359,
+    2.92
+   ],
+   "Tüh! Bir parmak kaldı!": [
+    71.559,
+    2.17
+   ],
+   "Ay! Çanı da götürmüşüm!": [
+    74.009,
+    1.79
+   ],
+   "Ce-eee! Gördün mü beni?": [
+    76.079,
+    2.36
+   ],
+   "Öhöm! Ben hiç bağırmadım ki!": [
+    78.719,
+    2.58
+   ],
+   "Beni değil, hamuru çek!": [
+    81.579,
+    1.82
+   ],
+   "Ce-eee! Ben hep buradaydım ki!": [
+    83.679,
+    3.57
+   ],
+   "Ce-eee!": [
+    87.529,
+    1.42
+   ],
+   "Sıkı tutunun, şemsiye bende!": [
+    89.229,
+    2.89
+   ],
+   "Hay aksi! Az daha tutuyordum!": [
+    92.399,
+    2.66
+   ],
+   "Aaa! Çan da benimle mi gelmiş?": [
+    95.339,
+    2.73
+   ],
+   "Öhöm! Kim bağırdı öyle?": [
+    98.349,
+    2.43
+   ],
+   "Dur dur! Beni değil, hamuru!": [
+    101.059,
+    2.69
+   ]
+  },
+  "sounds": {
+   "ciyak": [
+    104.029,
+    1.08
+   ],
+   "hooo": [
+    105.389,
+    0.95
+   ],
+   "gluk": [
+    106.619,
+    0.32
+   ],
+   "gicir": [
+    107.219,
+    0.42
+   ],
+   "horlama": [
+    107.919,
+    1.22
+   ],
+   "marti": [
+    109.419,
+    0.63
+   ],
+   "kahkaha": [
+    110.329,
+    1.56
+   ],
+   "pufkur": [
+    112.169,
+    0.6
+   ],
+   "kikir": [
+    113.049,
+    0.83
+   ],
+   "hup": [
+    114.159,
+    0.81
+   ]
+  }
+ },
+ "yuvarlan-lokma": {
+  "file": "yuvarlan-lokma.mp3?59b0a134",
+  "lines": {
+   "Lokma düğüne gidiyor! Hadi, yuvarla bakalım!": [
+    0.28,
+    3.04
+   ],
+   "Üstünden yuvarla, şap diye yapışsın!": [
+    3.6,
+    2.45
+   ],
+   "Raftan bir şey kap, önüne koy!": [
+    6.33,
+    2
+   ],
+   "Çek çıkar, başka yerine yapışsın!": [
+    8.61,
+    2.18
+   ],
+   "Aaa, iz yok! Önce neresi değecek?": [
+    11.07,
+    3.32
+   ],
+   "Tek turda giydir, altın şeker yağsın!": [
+    14.67,
+    2.69
+   ],
+   "Hazırsa kaldır, hop, tabağa koy!": [
+    17.64,
+    2.87
+   ],
+   "Düğün başladı! Çevir tabağı, fır fır dönsünler!": [
+    20.79,
+    3.93
+   ],
+   "Ayol, düğüne böyle gidilir mi?": [
+    25,
+    2.47
+   ],
+   "Süslenmeden şuradan şuraya gitmem!": [
+    27.75,
+    2.68
+   ],
+   "Burası da pek şık oldu, ayol!": [
+    30.71,
+    2.53
+   ],
+   "Şunu başıma oturtuver, yavrum!": [
+    33.52,
+    2.35
+   ],
+   "Ayol, burnum boş kalmış! Şunu tak!": [
+    36.15,
+    3.18
+   ],
+   "Şunu popoma tak, o da süslensin!": [
+    39.61,
+    2.98
+   ],
+   "Şunu ayağıma giydiriver, dans edeceğim ayol!": [
+    42.87,
+    3.54
+   ],
+   "Popom size selam söylüyor, efendim!": [
+    46.69,
+    2.95
+   ],
+   "Ayol, bana motor takmışlar! Tutun beni!": [
+    49.92,
+    3.78
+   ],
+   "Aaa! Koskoca hanıma tekme atılır mı?": [
+    53.98,
+    3.94
+   ],
+   "Kuyruklu hanımefendi oldum, bakın hele!": [
+    58.2,
+    2.95
+   ],
+   "Popom yolu benden iyi görüyor, ayol!": [
+    61.43,
+    2.52
+   ],
+   "Şey… ben de gelsem olur mu?": [
+    64.23,
+    2.88
+   ],
+   "Merhabalar, merhabalar! Ben Kurabiye Bey!": [
+    67.39,
+    3.86
+   ],
+   "Dur dur! Beyefendiler süssüz gitmez!": [
+    71.53,
+    2.86
+   ],
+   "Buraya da yakıştı, pek havalı oldum!": [
+    74.67,
+    3.03
+   ],
+   "Şunu başıma tak, tam beyefendi olayım!": [
+    77.98,
+    3.18
+   ],
+   "Şunu burnuma tak! Yakışıklı mıyım?": [
+    81.44,
+    2.34
+   ],
+   "Şunu popoma tak! Gülmek yok ama!": [
+    84.06,
+    3.07
+   ],
+   "Şunu ayağıma tak, tıkır tıkır yürüyeyim!": [
+    87.41,
+    2.82
+   ],
+   "Ben popomla bile kibar selam veririm!": [
+    90.51,
+    2.61
+   ],
+   "Düt düt! Motorlu kurabiye geliyor!": [
+    93.4,
+    3.08
+   ],
+   "Kim tekmeledi beni? Ha, benmişim!": [
+    96.76,
+    2.76
+   ],
+   "Bıyığım arkama kaçmış, yakalayın şunu!": [
+    99.8,
+    2.6
+   ],
+   "Popom gözlük taktı, gazete okuyacak!": [
+    102.68,
+    3.05
+   ],
+   "Moda bu, moda!": [
+    106.01,
+    1.46
+   ],
+   "Dur, daha giyinmedim ki!": [
+    107.75,
+    2.5
+   ],
+   "Aaa, burama da yakıştı! Kalsın mı?": [
+    110.53,
+    2.63
+   ],
+   "Şunu başıma konduruver, hadi!": [
+    113.44,
+    1.77
+   ],
+   "Şunu burnuma tak, çok yakışır!": [
+    115.49,
+    1.93
+   ],
+   "Şunu popoma yapıştır! Evet evet, popoma!": [
+    117.7,
+    3.11
+   ],
+   "Şunu ayağıma geçir, ayaklarım buz gibi!": [
+    121.09,
+    2.74
+   ],
+   "İyi akşamlar efendim!": [
+    124.11,
+    1.63
+   ],
+   "Pat pat pat! Motorum çalıştı, kaçılın!": [
+    126.02,
+    2.41
+   ],
+   "Ay! Popoma kim tekme attı?": [
+    128.71,
+    2.41
+   ],
+   "Kuyruğum çıktı, kuyruğum!": [
+    131.4,
+    1.92
+   ],
+   "Arkama baktım, kimsecikler yok!": [
+    133.6,
+    2.47
+   ],
+   "Ayakkabılarım nerede? Yoksa kafamda mı?": [
+    136.35,
+    2.82
+   ]
+  },
+  "sounds": {
+   "sap": [
+    139.45,
+    0.24
+   ],
+   "lap": [
+    139.97,
+    0.1
+   ],
+   "gum": [
+    140.35,
+    0.28
+   ],
+   "tinn": [
+    140.91,
+    0.33
+   ],
+   "firt": [
+    141.52,
+    0.35
+   ],
+   "kikir": [
+    142.15,
+    0.77
+   ],
+   "motor": [
+    143.2,
+    1.93
+   ],
+   "kanat": [
+    145.41,
+    1.05
+   ],
+   "alkis": [
+    146.74,
+    1.15
+   ],
+   "altin": [
+    148.17,
+    1.05
+   ]
+  }
+ },
+ "muz-buz-tuz": {
+  "file": "muz-buz-tuz.mp3?33920e3c",
+  "lines": {
+   "Muz!": [
+    0.28,
+    0.77
+   ],
+   "Buz!": [
+    1.33,
+    0.38
+   ],
+   "Tuz!": [
+    1.99,
+    0.32
+   ],
+   "Fil!": [
+    2.59,
+    0.51
+   ],
+   "Zil!": [
+    3.38,
+    0.5
+   ],
+   "Pil!": [
+    4.16,
+    0.42
+   ],
+   "Bal!": [
+    4.86,
+    0.55
+   ],
+   "Sal!": [
+    5.69,
+    0.47
+   ],
+   "Şal!": [
+    6.44,
+    0.5
+   ],
+   "Ay!": [
+    7.22,
+    0.93
+   ],
+   "Çay!": [
+    8.43,
+    0.8
+   ],
+   "Yay!": [
+    9.51,
+    0.88
+   ],
+   "Tay!": [
+    10.67,
+    0.51
+   ],
+   "Taş!": [
+    11.46,
+    0.45
+   ],
+   "Kaş!": [
+    12.19,
+    0.56
+   ],
+   "Fuz? Fuz da ne?": [
+    13.03,
+    1.64
+   ],
+   "Vil? Vil de ne?": [
+    14.95,
+    1.65
+   ],
+   "Zal? Zal da ne?": [
+    16.88,
+    1.94
+   ],
+   "Day? Day da ne?": [
+    19.1,
+    1.75
+   ],
+   "Muza bastı, fırıl fırıl dönüyor!": [
+    21.13,
+    2.47
+   ],
+   "Buza bastı, kayıyor da kayıyor!": [
+    23.88,
+    2.41
+   ],
+   "Tepeden tırnağa tuz oldu!": [
+    26.57,
+    1.95
+   ],
+   "File bindi, düt düt gidiyor!": [
+    28.8,
+    2
+   ],
+   "Zil taktı, şıkır şıkır oynuyor!": [
+    31.08,
+    2.2
+   ],
+   "Pili taktı, yerinde duramıyor!": [
+    33.56,
+    2.1
+   ],
+   "Ay çıktı, horul horul uyuyor!": [
+    35.94,
+    2.21
+   ],
+   "Taya bindi, dıgıdık dıgıdık!": [
+    38.43,
+    1.81
+   ],
+   "Höpür höpür çay içiyor!": [
+    40.52,
+    2.01
+   ],
+   "Altında yay var, zıp zıp!": [
+    42.81,
+    1.86
+   ],
+   "Bala battı, yapış yapış!": [
+    44.95,
+    2.49
+   ],
+   "Sala bindi, sallanıyor!": [
+    47.72,
+    1.92
+   ],
+   "Şala sarındı, sıcacık oldu!": [
+    49.92,
+    2.17
+   ],
+   "Taşın tepesine çıktı!": [
+    52.37,
+    1.94
+   ],
+   "Tuzla buz oldu!": [
+    54.59,
+    1.21
+   ],
+   "Fil zil takmış, oynuyor!": [
+    56.08,
+    2.07
+   ],
+   "Şal yelken oldu, sal gidiyor!": [
+    58.43,
+    2.35
+   ],
+   "Maymun acıkmış. Muz lazım!": [
+    61.06,
+    2.74
+   ],
+   "Kardan adam eriyor! Buz lazım!": [
+    64.08,
+    2.15
+   ],
+   "Çorbanın hiç tadı yok! Tuz lazım!": [
+    66.51,
+    2.85
+   ],
+   "Farenin boyu yetmiyor. Fil lazım!": [
+    69.64,
+    3.18
+   ],
+   "Kaplumbağaya yol açın! Zil lazım!": [
+    73.1,
+    2.38
+   ],
+   "Aaa, robot durdu! Pil lazım!": [
+    75.76,
+    2.89
+   ],
+   "Simit var, çay yok! Çay lazım!": [
+    78.93,
+    3.03
+   ],
+   "Kurbağa zıplayamıyor. Yay lazım!": [
+    82.24,
+    2.75
+   ],
+   "Farenin uykusu geldi. Ay lazım!": [
+    85.27,
+    3.68
+   ],
+   "Kurbağanın sesi kısılmış. Bal lazım!": [
+    89.23,
+    2.67
+   ],
+   "Ördek yüzmeyi unutmuş. Sal lazım!": [
+    92.18,
+    2.67
+   ],
+   "Kardan adam üşümüş! Şal lazım!": [
+    95.13,
+    2.49
+   ],
+   "Sihirbazın harfi düşmüş! Tak bakalım!": [
+    97.9,
+    2.82
+   ],
+   "Bir de öbürünü dene bakalım!": [
+    101,
+    1.4
+   ],
+   "Aaa, kelimenin sonu değişti!": [
+    102.68,
+    2.5
+   ],
+   "Harfe dokun, düşüversin!": [
+    105.46,
+    1.84
+   ],
+   "İkisini birden istiyor!": [
+    107.58,
+    2.28
+   ],
+   "Buna ne olmuş böyle?": [
+    110.14,
+    1.45
+   ],
+   "Tut kaşı, kaldır yukarı!": [
+    111.87,
+    1.56
+   ],
+   "Kelimenin sonuna dokun, değişsin!": [
+    113.71,
+    2.31
+   ],
+   "Gösteri bitsin dersen ipi aşağı çek!": [
+    116.3,
+    2.52
+   ],
+   "Bak, gösterinin afişi çıktı!": [
+    119.1,
+    1.86
+   ],
+   "Koca kaş artık senin!": [
+    121.24,
+    1.66
+   ],
+   "Oh be! Tam da bu lazımdı!": [
+    123.18,
+    2.15
+   ],
+   "Tam da bunu istemiştim!": [
+    125.61,
+    1.95
+   ],
+   "Şey… bu da yeni numaram!": [
+    127.84,
+    3.14
+   ],
+   "Abra… kadabra… neydi yahu?": [
+    131.26,
+    4.01
+   ],
+   "Sahne senin! Artık hepsi burada kalıyor!": [
+    135.55,
+    3.76
+   ],
+   "İşte bunu hiç istememiştim!": [
+    139.59,
+    2.28
+   ]
+  },
+  "sounds": {
+   "vahvah": [
+    142.15,
+    1.54
+   ],
+   "horlama": [
+    143.97,
+    1.84
+   ],
+   "fil": [
+    146.09,
+    0.5
+   ],
+   "hopur": [
+    146.87,
+    0.9
+   ],
+   "cizz": [
+    148.05,
+    0.48
+   ],
+   "ooo": [
+    148.81,
+    1.41
+   ],
+   "alkis": [
+    150.5,
+    2.4
+   ],
+   "islik": [
+    153.18,
+    1.39
+   ],
+   "sangir": [
+    154.85,
+    0.49
+   ],
+   "kisneme": [
+    155.62,
+    1.16
+   ]
+  }
+ },
+ "heykel-oynadi": {
+  "file": "heykel-oynadi.mp3?d0ab6778",
+  "lines": {
+   "Şu heykele iyice bak! Sonra çek ipi!": [
+    0.28,
+    3.2
+   ],
+   "Heykelin kolunu bacağını sen oynat!": [
+    3.76,
+    2.18
+   ],
+   "Bak bakalım, heykelin elinde ne var?": [
+    6.22,
+    2.08
+   ],
+   "Ooo, iki heykel! İkisine de iyice bak!": [
+    8.58,
+    3.61
+   ],
+   "Ne poz ama! İyice bak, çek ipi!": [
+    12.47,
+    2.74
+   ],
+   "Aaa, heykel oynamış! Eskisi gibi yap bakalım!": [
+    15.49,
+    3.6
+   ],
+   "Bu sefer iki yeri birden oynamış!": [
+    19.37,
+    2.59
+   ],
+   "Bu sefer üç yeri birden oynamış!": [
+    22.24,
+    2.27
+   ],
+   "Aaa! Pırasa mı o?": [
+    24.79,
+    1.47
+   ],
+   "Aaa! Elindeki bu değildi ki!": [
+    26.54,
+    2.06
+   ],
+   "Aaa! Bebeğin bıyığı çıkmış!": [
+    28.88,
+    2.46
+   ],
+   "Aaa! Bunlar değiş tokuş yapmış!": [
+    31.62,
+    2.31
+   ],
+   "Bak, şurası tir tir titriyor!": [
+    34.21,
+    2.22
+   ],
+   "Aaa, senin pozunu müzeye asmışlar!": [
+    36.71,
+    2.7
+   ],
+   "Oh, tam yerine oturttun!": [
+    39.69,
+    2.03
+   ],
+   "Pırasa gitti, kılıç geldi!": [
+    42,
+    2.18
+   ],
+   "Vay, ikisini de hatırladın!": [
+    44.46,
+    2.25
+   ],
+   "Vay, üçünü de hatırladın!": [
+    46.99,
+    2.3
+   ],
+   "Oh, ikisi de kendine geldi!": [
+    49.57,
+    2.13
+   ],
+   "Bekçi uyudu. Çek ipi, oynasınlar!": [
+    51.98,
+    2.71
+   ],
+   "Bir resme bas, hepsi öyle dursun!": [
+    54.97,
+    2.54
+   ],
+   "Bu dansı baştan sona sen uydurdun!": [
+    57.79,
+    2.46
+   ],
+   "Birini oynat, hepsi aynısını yapsın!": [
+    60.53,
+    2.5
+   ],
+   "Sabah olsun dersen, aç pencereyi!": [
+    63.31,
+    2.56
+   ],
+   "Aaa, bekçi de oynamış!": [
+    66.15,
+    1.82
+   ],
+   "Bıyıklı Bebek artık senin!": [
+    68.25,
+    1.72
+   ],
+   "Çek şu ipi, bak neler oluyor!": [
+    70.25,
+    1.7
+   ],
+   "Tut şuradan, oynat bakalım!": [
+    72.23,
+    1.59
+   ],
+   "Heykelin elinde ne vardı? Onu geri ver!": [
+    74.1,
+    2.58
+   ],
+   "Bu bıyık kimindi? Hadi, geri ver!": [
+    76.96,
+    2.98
+   ],
+   "Bunlar kimindi? Hadi, geri ver!": [
+    80.22,
+    2.66
+   ],
+   "Karta bak, işte böyle duruyordu!": [
+    83.16,
+    2.47
+   ],
+   "Flamingo!": [
+    85.91,
+    0.77
+   ],
+   "Vazo!": [
+    86.96,
+    0.85
+   ],
+   "Futbolcu!": [
+    88.09,
+    0.8
+   ],
+   "Zeybek!": [
+    89.17,
+    0.68
+   ],
+   "Korkuluk!": [
+    90.13,
+    0.6
+   ],
+   "Uçak!": [
+    91.01,
+    0.6
+   ],
+   "Balerin!": [
+    91.89,
+    0.64
+   ],
+   "Göbek havası!": [
+    92.81,
+    1.64
+   ],
+   "Kaleci!": [
+    94.73,
+    0.77
+   ],
+   "E, hani bunun pozu?": [
+    95.78,
+    2.61
+   ],
+   "Ay, popom!": [
+    98.67,
+    1.76
+   ],
+   "Oy oy oy, belim!": [
+    100.71,
+    2.08
+   ],
+   "Heykel mi oynadı? Yok canım…": [
+    103.07,
+    3.03
+   ]
+  },
+  "sounds": {
+   "horlama": [
+    106.38,
+    1.34
+   ],
+   "esneme": [
+    108,
+    1.06
+   ],
+   "kut": [
+    109.34,
+    0.51
+   ],
+   "tok": [
+    110.13,
+    0.37
+   ],
+   "gicir": [
+    110.78,
+    0.47
+   ],
+   "cit": [
+    111.53,
+    0.42
+   ],
+   "terlik": [
+    112.23,
+    0.43
+   ],
+   "zil": [
+    112.94,
+    0.63
+   ],
+   "guvercin": [
+    113.85,
+    0.78
+   ],
+   "kepenk": [
+    114.91,
+    0.94
+   ]
+  }
+ },
+ "iki-burunlu-kamyon": {
+  "file": "iki-burunlu-kamyon.mp3?a345fad5",
+  "lines": {
+   "Aynayı it, bak neler oluyor!": [
+    0.28,
+    1.91
+   ],
+   "Zile bas, gerçek olsun!": [
+    2.47,
+    1.75
+   ],
+   "Bak, seni beklemiş!": [
+    4.5,
+    1.67
+   ],
+   "Mavi kolu çevir, öbür yarısı gelsin!": [
+    6.45,
+    2.36
+   ],
+   "Lastiklere dokun, başka araba gelsin!": [
+    9.09,
+    2.37
+   ],
+   "Müşteri uyuyakalmış, dokun da gelsin!": [
+    11.74,
+    2.46
+   ],
+   "Uyandı! Bir daha dokun!": [
+    14.48,
+    1.63
+   ],
+   "İki burnu var, göbeği yok!": [
+    16.39,
+    2.23
+   ],
+   "Önü de popo, arkası da popo!": [
+    18.9,
+    2.08
+   ],
+   "Kapı sıkıştı, merdivensiz geçelim!": [
+    21.26,
+    2.37
+   ],
+   "İki kediye iki merdiven lazım!": [
+    23.91,
+    2.62
+   ],
+   "Tek kediye tek merdiven yeter!": [
+    26.81,
+    2.03
+   ],
+   "Rüstem'in uykusu gelmiş, insin de uyusun!": [
+    29.12,
+    2.98
+   ],
+   "Şu araya tam sığdır bakalım!": [
+    32.38,
+    1.76
+   ],
+   "Bunun derdi çok, bak bakalım!": [
+    34.42,
+    1.77
+   ],
+   "Örtünün altında ne var, bil bakalım!": [
+    36.47,
+    2.37
+   ],
+   "Davula vur, şenlik başlasın!": [
+    39.12,
+    2.2
+   ],
+   "Hepsini sen yaptın! Hangisi bizde kalsın?": [
+    41.6,
+    3.07
+   ],
+   "Dükkânı kapatalım mı? İndir kepengi!": [
+    44.95,
+    2.17
+   ],
+   "Olur, gider.": [
+    47.4,
+    0.96
+   ],
+   "Olur.": [
+    48.64,
+    0.5
+   ],
+   "Gider.": [
+    49.42,
+    0.55
+   ],
+   "Gel gel gel! Topla, topla!": [
+    50.25,
+    2.28
+   ],
+   "Milimi milimine sığdı!": [
+    52.81,
+    1.53
+   ],
+   "Ses etmeyin, şoför uyuyor!": [
+    54.62,
+    1.77
+   ],
+   "Şoför yok! Hadi, hep beraber itelim!": [
+    56.67,
+    2.8
+   ],
+   "Kaç tane Rüstem oldu böyle?": [
+    59.75,
+    1.69
+   ],
+   "Aaa! İkizim varmış!": [
+    61.72,
+    1.81
+   ],
+   "Bu yana!": [
+    63.81,
+    0.69
+   ],
+   "O yana!": [
+    64.78,
+    0.77
+   ],
+   "Yan yan!": [
+    65.83,
+    0.66
+   ],
+   "Uyumuyorum, uyumuyorum!": [
+    66.77,
+    1.51
+   ]
+  },
+  "sounds": {
+   "can": [
+    68.56,
+    0.9
+   ],
+   "miyav": [
+    69.74,
+    0.65
+   ],
+   "ulu": [
+    70.67,
+    1.49
+   ],
+   "horlama": [
+    72.44,
+    1.67
+   ],
+   "esneme": [
+    74.39,
+    0.94
+   ],
+   "kepenk": [
+    75.61,
+    0.68
+   ],
+   "motor": [
+    76.57,
+    1.38
+   ],
+   "alarm": [
+    78.23,
+    1.32
+   ],
+   "fren": [
+    79.83,
+    0.48
+   ]
+  }
+ },
+ "fokur-fokur": {
+  "file": "fokur-fokur.mp3?eab7d3d9",
+  "lines": {
+   "Hadi, çorbayı geri geri karıştır!": [
+    0.28,
+    2.13
+   ],
+   "Yaramazı sepete at, koyun götürsün!": [
+    2.69,
+    2.64
+   ],
+   "Şimdi de öbür tarafa karıştır!": [
+    5.61,
+    1.7
+   ],
+   "Bu sefer iki yaramaz saklanmış!": [
+    7.59,
+    2.23
+   ],
+   "Hadi, herkes kendi resminin altına!": [
+    10.1,
+    2.15
+   ],
+   "Bak yavru ne yapıyor, aynısını pişir!": [
+    12.53,
+    2.79
+   ],
+   "Bir çorba da sen uydur bakalım!": [
+    15.6,
+    1.6
+   ],
+   "Canın ne isterse at kazana, karıştır!": [
+    17.48,
+    2.94
+   ],
+   "Çorban hazır mı? Kapat kapağını!": [
+    20.7,
+    2.33
+   ],
+   "Geri geri karıştır, resimler mendillere çıksın!": [
+    23.31,
+    3.21
+   ],
+   "Kapağa bir dokun bakalım, kim varmış?": [
+    26.8,
+    2.62
+   ],
+   "Dokun tencereye, bak neler yapıyor!": [
+    29.7,
+    2.47
+   ],
+   "Dokun tencerelere, bak neler yapıyorlar!": [
+    32.45,
+    2.74
+   ],
+   "Hadi, kazanın kapağını kapat da uyusunlar!": [
+    35.47,
+    2.59
+   ],
+   "Ayol, bu kazan niye ötüyor?": [
+    38.34,
+    1.89
+   ],
+   "Dur kazanım, dönme, başım döndü!": [
+    40.51,
+    3.32
+   ],
+   "Altında ateş yanıyor, bu hâlâ titriyor!": [
+    44.11,
+    2.88
+   ],
+   "Tut, tut! Kazan uçup gidiyor!": [
+    47.27,
+    2.74
+   ],
+   "Kim gıdıklıyor benim kazanımı?": [
+    50.29,
+    2.17
+   ],
+   "Çorbada trompet ne arıyor?": [
+    52.74,
+    2.06
+   ],
+   "Haa, meğer bu yaramazın işiymiş!": [
+    55.08,
+    3.3
+   ],
+   "Eyvah, taştı! Hepsi dışarı fırladı!": [
+    58.66,
+    2.74
+   ],
+   "Oh be, uslu uslu kaynıyor artık!": [
+    61.68,
+    2.92
+   ],
+   "Yaramazlar gidince çorbanın tadı kaçtı!": [
+    64.88,
+    2.8
+   ],
+   "Karıştıra karıştıra sırayı da karıştırmışım!": [
+    67.96,
+    2.91
+   ],
+   "İşte bu! Tıpkı tarifteki gibi!": [
+    71.15,
+    3.22
+   ],
+   "Aaa, bu bambaşka bir çorba oldu!": [
+    74.65,
+    3.55
+   ],
+   "Bu kazanın göbeği mi büyüdü ne?": [
+    78.48,
+    1.74
+   ],
+   "Ben ömrümde böyle çorba görmedim!": [
+    80.5,
+    2.34
+   ],
+   "Kazan da döndü, Döndü de döndü!": [
+    83.12,
+    2.23
+   ],
+   "Eyvah, tarifi unuttum! Mendiller bomboş!": [
+    85.63,
+    3.82
+   ],
+   "Bak, kazan da bomboş! Bir damlacık kalmış.": [
+    89.73,
+    3.28
+   ],
+   "Eee, kim tıkırdıyor o zaman?": [
+    93.29,
+    1.8
+   ],
+   "Kazan doğurdu! Kazan doğurdu!": [
+    95.37,
+    3.83
+   ],
+   "Huyu suyu aynı annesi!": [
+    99.48,
+    2.2
+   ],
+   "Üstünü de örttük, iyi uykular!": [
+    101.96,
+    2.17
+   ]
+  },
+  "sounds": {
+   "koyun": [
+    104.41,
+    0.92
+   ],
+   "kikir": [
+    105.61,
+    1.25
+   ],
+   "minik-kikir": [
+    107.14,
+    0.95
+   ],
+   "kopuk": [
+    108.37,
+    1.16
+   ],
+   "hup": [
+    109.81,
+    1.2
+   ],
+   "gegir": [
+    111.29,
+    0.28
+   ],
+   "tikir": [
+    111.85,
+    1.05
+   ],
+   "esne": [
+    113.18,
+    1.51
+   ],
+   "melodi-duut": [
+    114.97,
+    0.6
+   ]
+  }
+ },
+ "hoppala-kral": {
+  "file": "hoppala-kral.mp3?82255e04",
+  "lines": {
+   "Tut halının ucunu, kaldır, bırak!": [
+    0.28,
+    2.89
+   ],
+   "Azıcık kaldır, yeter!": [
+    3.45,
+    1.37
+   ],
+   "Ne az ne çok, tam ortası!": [
+    5.1,
+    2.55
+   ],
+   "Kaldır kaldır, kocaman olsun!": [
+    7.93,
+    1.91
+   ],
+   "Bir tane yolla, hemen bir daha!": [
+    10.12,
+    1.62
+   ],
+   "Kralı tam tacın üstüne kondur!": [
+    12.02,
+    1.95
+   ],
+   "Her hoppalaya bir şeker! Yetecek mi?": [
+    14.25,
+    2.64
+   ],
+   "Tut uçanı, koy istediğin yere!": [
+    17.17,
+    2.52
+   ],
+   "Doyduysan kapıyı kapatıver!": [
+    19.97,
+    1.95
+   ],
+   "Yürümeye üşendim!": [
+    22.2,
+    2.19
+   ],
+   "Yine acıktım!": [
+    24.67,
+    1.83
+   ],
+   "Hoppalaaa!": [
+    26.78,
+    1.53
+   ],
+   "Bir daha, bir daha!": [
+    28.59,
+    1.83
+   ],
+   "Gıdıklandım! Biraz daha!": [
+    30.7,
+    2.83
+   ],
+   "Beni değil, halıyı kaldır!": [
+    33.81,
+    1.86
+   ],
+   "Avize de pek rahatmış!": [
+    35.95,
+    2.63
+   ],
+   "Resimde ne güzel çıkmışım!": [
+    38.86,
+    1.87
+   ],
+   "Popom basamağa tosladı!": [
+    41.01,
+    2.44
+   ],
+   "Taçsız kahvaltı mı olur?": [
+    43.73,
+    1.8
+   ],
+   "Oh, hiç yorulmadım!": [
+    45.81,
+    2.21
+   ],
+   "Uzanamıyorum ki!": [
+    48.3,
+    1.8
+   ],
+   "İndir beni, çayım soğuyor!": [
+    50.38,
+    2.23
+   ],
+   "Çaydanlık başımın tacı oldu!": [
+    52.89,
+    2.87
+   ],
+   "Kafama yumurta kondu!": [
+    56.04,
+    3.26
+   ],
+   "Taktım simidimi, hadi denize!": [
+    59.58,
+    1.96
+   ],
+   "Dürüm oldum!": [
+    61.82,
+    1.02
+   ],
+   "Her sabah böyle kahvaltı isterim!": [
+    63.12,
+    2.35
+   ],
+   "Hoppala.": [
+    65.75,
+    1.31
+   ],
+   "Hani yürümeye üşeniyordunuz, kralım?": [
+    67.34,
+    3.1
+   ],
+   "Soğumasın diye ben içiyorum, kralım.": [
+    70.72,
+    3.59
+   ],
+   "Buyurun efendim, bu çay da size.": [
+    74.59,
+    3.27
+   ]
+  },
+  "sounds": {
+   "gicirt": [
+    78.14,
+    0.34
+   ],
+   "firt": [
+    78.76,
+    0.37
+   ],
+   "gurul": [
+    79.41,
+    1.24
+   ],
+   "dan": [
+    80.93,
+    0.27
+   ],
+   "kikir": [
+    81.48,
+    0.93
+   ],
+   "hup": [
+    82.69,
+    1.52
+   ],
+   "sangir": [
+    84.49,
+    0.88
+   ],
+   "tangir": [
+    85.65,
+    0.96
+   ],
+   "pat": [
+    86.89,
+    0.26
+   ],
+   "vin": [
+    87.43,
+    1.41
+   ]
+  }
+ },
+ "cumburlop": {
+  "file": "cumburlop.mp3?b194e6e2",
+  "lines": {
+   "Resmi as, sonra dürt Nine'yi!": [
+    0.28,
+    2.6
+   ],
+   "Her deliğe bir resim, hadi bakalım!": [
+    3.16,
+    1.95
+   ],
+   "Bu delik tepetaklak! As bakalım bir takla!": [
+    5.39,
+    2.81
+   ],
+   "Takladan sonra hep tepetaklak kalır!": [
+    8.48,
+    2.68
+   ],
+   "Resim az, delik çok! Ne yapsak?": [
+    11.44,
+    3.18
+   ],
+   "Bak, resim yoksa öylece kalıyor!": [
+    14.9,
+    2.49
+   ],
+   "Bir kanca boş kalacak ama hangisi?": [
+    17.67,
+    2.56
+   ],
+   "Bunları Halit asmış, azıcık karıştırmış!": [
+    20.51,
+    3
+   ],
+   "Bu kâğıt bomboş! Ne işe yarar acaba?": [
+    23.79,
+    3.07
+   ],
+   "Bu delikleri sen açmıştın, hatırladın mı?": [
+    27.14,
+    2.69
+   ],
+   "Aaa, sığmadı! Değiştir resmi, bir daha dürt!": [
+    30.11,
+    3.7
+   ],
+   "Aaa, sığmadı! Boş kancaya bir resim as!": [
+    34.09,
+    3.47
+   ],
+   "Koca damla havada kaldı! Dürt de düşsün!": [
+    37.84,
+    3.24
+   ],
+   "Kâğıtlar bomboş! Canın ne isterse onu as!": [
+    41.36,
+    3.45
+   ],
+   "Kim koydu bu dondurmayı kafama?": [
+    45.09,
+    2.26
+   ],
+   "Nasıl, bale eteğim yakışmış mı?": [
+    47.63,
+    2.57
+   ],
+   "Ayaklarım geldi, ben hâlâ yoldayım!": [
+    50.48,
+    4.31
+   ],
+   "Ben dönmüyorum ki, siz dönüyorsunuz!": [
+    55.07,
+    3.15
+   ],
+   "Gazetem çorbaya döndü yahu!": [
+    58.5,
+    1.8
+   ],
+   "Yağmur mağmur yok, kapatın şunları!": [
+    60.58,
+    1.76
+   ],
+   "Zaten sırılsıklam olduk, biz de atlayalım bari!": [
+    62.62,
+    2.77
+   ],
+   "Şemsiyeyi kapatırsan havuz da kapanır!": [
+    65.67,
+    2.37
+   ],
+   "Havuz çay olmuş! Hani bunun şekeri?": [
+    68.32,
+    2.37
+   ],
+   "Şey… o dondurma benimdi.": [
+    70.97,
+    3.38
+   ]
+  },
+  "sounds": {
+   "nineAaa": [
+    74.63,
+    1.91
+   ],
+   "halitOoo": [
+    76.82,
+    1.91
+   ],
+   "topacHuuu": [
+    79.01,
+    1.92
+   ],
+   "kagitYirt": [
+    81.21,
+    0.43
+   ],
+   "koca": [
+    81.92,
+    2.1
+   ],
+   "fos": [
+    84.3,
+    0.72
+   ],
+   "gulus": [
+    85.3,
+    2
+   ],
+   "ayy": [
+    87.58,
+    0.8
+   ],
+   "sapka": [
+    88.66,
+    0.27
+   ]
+  }
+ },
+ "bacaklarim-nerede": {
+  "file": "bacaklarim-nerede.mp3?67aad464",
+  "lines": {
+   "Tut şu televizyonu, öbürünün yerine koy!": [
+    0.28,
+    2.56
+   ],
+   "Kimin bacağı kimde acaba?": [
+    3.12,
+    1.85
+   ],
+   "Bak, ikisi birden zıpladı! Aynı kişi bunlar!": [
+    5.25,
+    3.27
+   ],
+   "Hadi, bunu şuraya koyalım!": [
+    8.8,
+    1.44
+   ],
+   "Naciye'ye dokun, gözleme uçsun!": [
+    10.52,
+    2.18
+   ],
+   "Gözlemeye en son kim dokunacak?": [
+    12.98,
+    1.91
+   ],
+   "Karıştır da herkes şaşırsın!": [
+    15.17,
+    1.56
+   ],
+   "Bacaklarım nerede?": [
+    17.01,
+    1.39
+   ],
+   "İşte bacaklarım!": [
+    18.68,
+    1.24
+   ],
+   "Olmaz, bunlar benim bacaklarım!": [
+    20.2,
+    2
+   ],
+   "Tekerleklerim nerede?": [
+    22.48,
+    2.35
+   ],
+   "İşte tekerleklerim!": [
+    25.11,
+    1.36
+   ],
+   "Olmaz, tekerlek bana lazım!": [
+    26.75,
+    2.26
+   ],
+   "Oh, geldi benim bacaklar!": [
+    29.29,
+    2.02
+   ],
+   "Vermem, bunlar benim!": [
+    31.59,
+    1.68
+   ],
+   "Ben bisiklete binmeyi bilmem ki!": [
+    33.55,
+    2.56
+   ],
+   "Ay, kayıyorum! Tutun beni!": [
+    36.39,
+    2.08
+   ],
+   "Hop hop, kafama basma!": [
+    38.75,
+    1.47
+   ],
+   "Şşt! Gözlemeyi ustaya böyle konduralım mı?": [
+    40.5,
+    2.88
+   ],
+   "Buldum, bacaklarım burada!": [
+    43.66,
+    1.7
+   ],
+   "Hop, onlar benim!": [
+    45.64,
+    1.09
+   ],
+   "Heh, şimdi oldu!": [
+    47.01,
+    1.44
+   ],
+   "Benimkiler bana yeter!": [
+    48.73,
+    1.6
+   ],
+   "Tren mi oldum ben?": [
+    50.61,
+    1.74
+   ],
+   "Komşu komşu, hu hu!": [
+    52.63,
+    2.46
+   ],
+   "İşi ustasına bırak, bir pat yeter!": [
+    55.37,
+    3.04
+   ],
+   "Ben gözleme söylemedim ki!": [
+    58.69,
+    1.99
+   ],
+   "İki televizyon daha mı, vitrin mi?": [
+    60.96,
+    2.67
+   ],
+   "Hmm… Peynirliymiş.": [
+    63.91,
+    2.78
+   ],
+   "Dükkânı kapatalım mı?": [
+    66.97,
+    1.55
+   ],
+   "Eee? Her şey yerli yerinde.": [
+    68.8,
+    2.7
+   ],
+   "Oh, benimkiler yerinde!": [
+    71.78,
+    2.13
+   ],
+   "Aaa, bu ne böyle?": [
+    74.19,
+    1.68
+   ]
+  },
+  "sounds": {
+   "cizirt": [
+    76.15,
+    0.41
+   ],
+   "gum": [
+    76.84,
+    0.2
+   ],
+   "cuf": [
+    77.32,
+    0.32
+   ],
+   "zil": [
+    77.92,
+    0.9
+   ],
+   "tava": [
+    79.1,
+    1.15
+   ],
+   "lop": [
+    80.53,
+    0.16
+   ],
+   "cam": [
+    80.97,
+    1.16
+   ],
+   "isirik": [
+    82.41,
+    1.6
+   ],
+   "esneme": [
+    84.29,
+    1.5
+   ],
+   "kepenk": [
+    86.07,
+    1.35
+   ]
+  }
+ },
+ "hohla-ciz": {
+  "file": "hohla-ciz.mp3?ed52b950",
+  "lines": {
+   "Parmağınla cama çiz bakalım!": [
+    0.28,
+    1.87
+   ],
+   "Taksi geçti, çizgin sapsarı oldu!": [
+    2.43,
+    2.98
+   ],
+   "Bas zile, bakalım kim gelecek!": [
+    5.69,
+    2.24
+   ],
+   "Bitince zile bas, e mi?": [
+    8.21,
+    1.19
+   ],
+   "Şıp! Damla da çiziyor!": [
+    9.68,
+    1.68
+   ],
+   "Atkılı kıza dokun, cama hohlasın!": [
+    11.64,
+    2.71
+   ],
+   "Bir daha dokun, çizgilerin geri gelsin!": [
+    14.63,
+    2.45
+   ],
+   "Şapka mı, gözlük mü, bıyık mı?": [
+    17.36,
+    3.66
+   ],
+   "Gölgeye bak, kim geliyor acaba?": [
+    21.3,
+    2.31
+   ],
+   "Bir şey çiz, dördüne de yakışsın!": [
+    23.89,
+    2.4
+   ],
+   "Bak sen! Karpuza bile yakıştı!": [
+    26.57,
+    2.99
+   ],
+   "Bunun yüzü yok ki! Sen çizsene!": [
+    29.84,
+    2.75
+   ],
+   "Son durak! Herkes cama baksın!": [
+    32.87,
+    2.15
+   ],
+   "Cama dokun, havai fişek patlasın!": [
+    35.3,
+    2.13
+   ],
+   "Ben hohladım, hadi sen çiz!": [
+    37.71,
+    1.83
+   ],
+   "İnecek var!": [
+    39.82,
+    1.13
+   ],
+   "Al kuzum, eldivenimle kocaman kocaman çiz!": [
+    41.23,
+    3.85
+   ],
+   "Eline sağlık, pek güzel olmuş!": [
+    45.36,
+    2.61
+   ],
+   "Geldik mi? Yok, gelmemişiz…": [
+    48.25,
+    3.39
+   ],
+   "Yeni saçım nasıl, yakışmış mı?": [
+    51.92,
+    2.149
+   ],
+   "Aaa, sakalım çıkmış benim!": [
+    54.349,
+    2.199
+   ],
+   "Oh, şimdi gördüm seni!": [
+    56.828,
+    2.233
+   ],
+   "Ooo, rengârenk olmuşum!": [
+    59.342,
+    2.131
+   ],
+   "Aaa, bu ben miyim?": [
+    61.753,
+    1.754
+   ],
+   "Vay vay, resim gibi oldum!": [
+    63.787,
+    2.35
+   ],
+   "Hani benimki? Bir şey çizsene!": [
+    66.417,
+    2.038
+   ],
+   "Burnum cama yapıştı!": [
+    68.735,
+    1.463
+   ],
+   "Hepimize yakıştı!": [
+    70.477,
+    1.249
+   ],
+   "Ben mi ters duruyorum, sen mi?": [
+    72.006,
+    2.11
+   ],
+   "Boyum yetmiyor! Hop! Bir daha, hop!": [
+    74.396,
+    4.16
+   ],
+   "Hani bana, hani bana?": [
+    78.836,
+    2.83
+   ],
+   "Hangimize daha çok yakıştı?": [
+    81.946,
+    1.65
+   ],
+   "Sığamadım! Dur, azıcık eğileyim!": [
+    83.876,
+    4.74
+   ],
+   "Bana minnacık bir şey yeter!": [
+    88.896,
+    1.844
+   ]
+  },
+  "sounds": {
+   "hoh": [
+    91.021,
+    1.4
+   ],
+   "hohcuk": [
+    92.701,
+    0.37
+   ],
+   "horlama": [
+    93.351,
+    1.54
+   ],
+   "vinn": [
+    95.171,
+    1.19
+   ],
+   "fren": [
+    96.641,
+    1.6
+   ],
+   "motor": [
+    98.521,
+    2.76
+   ],
+   "viyk": [
+    101.561,
+    0.47
+   ],
+   "deklansor": [
+    102.311,
+    0.29
+   ],
+   "fisek": [
+    102.881,
+    1.5
+   ],
+   "oooo": [
+    104.661,
+    1.6
+   ]
+  }
+ },
+ "sakalda-ne-var": {
+  "file": "sakalda-ne-var.mp3?55dba6cc",
+  "lines": {
+   "Şükrü Dede kırk yıldır tarak görmemiş!": [
+    0.28,
+    2.79
+   ],
+   "Tara bakalım sakalı, içinden ne çıkacak?": [
+    3.35,
+    2.51
+   ],
+   "Bak, ucu göründü! Tut, çek!": [
+    6.14,
+    2.37
+   ],
+   "Resme bak! Ara, tara, bul!": [
+    8.79,
+    3.13
+   ],
+   "Bunu sen saklamıştın! Neredeydi bakalım?": [
+    12.2,
+    3.01
+   ],
+   "Resmi fareler kemirmiş! Bil bakalım, neymiş?": [
+    15.49,
+    3.38
+   ],
+   "Onu çoktan buldun! Bak, orada bekliyor!": [
+    19.15,
+    2.61
+   ],
+   "Aaa, sakal çalıyor! Titreyen yeri tara!": [
+    22.04,
+    3.33
+   ],
+   "Işık kaçıyor! Tarakla yakala!": [
+    25.65,
+    2.22
+   ],
+   "Kaçıyor! Önünü tara!": [
+    28.15,
+    1.78
+   ],
+   "Ooo, bu kocamanmış! Çek, çek, çek!": [
+    30.21,
+    3.05
+   ],
+   "Al, sakal senin! Tara, şekil ver, sakla!": [
+    33.54,
+    3.45
+   ],
+   "İşin bitince altın çerçeveye dokun.": [
+    37.27,
+    2.35
+   ],
+   "Kirpiye dönmüşüm!": [
+    39.9,
+    2.9
+   ],
+   "Vay, kimmiş bu yakışıklı?": [
+    43.08,
+    2.2
+   ],
+   "Eve bununla gidecektim, sakal yuttu!": [
+    45.56,
+    2.5
+   ],
+   "Güzelmiş ama benimki bu değil!": [
+    48.34,
+    1.82
+   ],
+   "Oh be, yürümekten kurtuldum!": [
+    50.44,
+    2.45
+   ],
+   "Bununla hamur açacaktım, sakala kaçmış!": [
+    53.17,
+    2.62
+   ],
+   "Hamur bunu pek sevmedi galiba.": [
+    56.07,
+    1.74
+   ],
+   "Ellerine sağlık, hamur hazır!": [
+    58.09,
+    2
+   ],
+   "Bunu düşürmüşüm evladım, ufacık bir şey.": [
+    60.37,
+    3.21
+   ],
+   "Aman evladım, bu tüy gibiymiş!": [
+    63.86,
+    3.1
+   ],
+   "Hah, tam bana göre!": [
+    67.24,
+    1.64
+   ],
+   "Akşama konserde bunu çalacağım! Nereye girdi?": [
+    69.16,
+    3.18
+   ],
+   "Ay, sesi bir tuhaf çıktı!": [
+    72.62,
+    1.74
+   ],
+   "Kırk yıldır ıslıkla idare ediyordum!": [
+    74.64,
+    2.87
+   ],
+   "Alo? Git git bitmiyor bu sakal!": [
+    77.79,
+    2.9
+   ],
+   "Müsait bir yerde inecek var!": [
+    80.97,
+    2.1
+   ],
+   "Kapat şurayı, cereyan yapıyor!": [
+    83.35,
+    1.82
+   ]
+  },
+  "sounds": {
+   "keh": [
+    85.45,
+    1.02
+   ],
+   "zir": [
+    86.75,
+    1
+   ],
+   "dat": [
+    88.03,
+    0.7
+   ],
+   "boyoyoyng": [
+    89.01,
+    1.16
+   ],
+   "pof": [
+    90.45,
+    0.51
+   ],
+   "fis": [
+    91.24,
+    0.61
+   ],
+   "vin": [
+    92.13,
+    0.95
+   ],
+   "motor": [
+    93.36,
+    2.35
+   ],
+   "fren": [
+    95.99,
+    0.8
+   ],
+   "kitir": [
+    97.07,
+    0.39
+   ]
+  }
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "keh": { "prompt": "deep friendly old grandpa chuckling 'heh heh heh' into his beard, warm, short, cartoon", "sec": 1.3, "like": "giggle" },
+  "zir": { "prompt": "old rotary telephone ringing once, bright mechanical double bell, slightly muffled, cartoon", "sec": 1, "like": "bell" },
+  "dat": { "prompt": "cheerful little minibus horn playing two notes, short then long, 'dat daaat', funny cartoon", "sec": 0.9, "like": "toot" },
+  "boyoyoyng": { "prompt": "wooden ruler flicked on a table edge, cartoon twang, wobbling and slowing down", "sec": 1.5, "like": "boing" },
+  "pof": { "prompt": "soft fluffy poof, a huge ball of hair puffing up, airy cartoon", "sec": 0.6, "like": "whoosh" },
+  "fis": { "prompt": "perfume atomizer with rubber bulb, two quick spritz sounds", "sec": 0.7, "like": "swish" },
+  "vin": { "prompt": "bicycle freewheel whirring fast and zooming away, light and funny", "sec": 1.1, "like": "zip" },
+  "motor": { "prompt": "small old minibus engine puttering happily, then pulling away, cartoon", "sec": 2.4, "like": "creak" },
+  "fren": { "prompt": "small cartoon car braking with a short rubber squeal and a bump", "sec": 0.8, "like": "squeak" },
+  "kitir": { "prompt": "tiny mouse nibbling paper quickly, crisp little bites and a small squeak", "sec": 0.5, "like": "crunch" }
+}

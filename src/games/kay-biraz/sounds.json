@@ -1,0 +1,12 @@
+{
+  "horlama": { "prompt": "gentle funny old man snore, single soft kazoo-like breath, cartoon, close up", "sec": 1.6, "like": "creak" },
+  "kikir": { "prompt": "two small children giggling together, short, warm, cartoon", "sec": 1.2, "like": "giggle" },
+  "hup": { "prompt": "single short slurp of hot tea from a glass, funny, close up", "sec": 0.5, "like": "drip" },
+  "cay": { "prompt": "pouring tea into a small glass, liquid trickling", "sec": 1.2, "like": "bubble" },
+  "koruk": { "prompt": "old accordion bellows squeezed shut quickly, reedy wheeze falling in pitch, comic", "sec": 0.9, "like": "slideDown" },
+  "firla": { "prompt": "big family whooping and tumbling through the air, happy wooaah, cartoon, no words", "sec": 1.8, "like": "whoosh" },
+  "deklansor": { "prompt": "old film camera shutter click", "sec": 0.8, "like": "click" },
+  "hart": { "prompt": "one big crunchy bite into crispy pastry, cartoon", "sec": 0.6, "like": "crunch" },
+  "tuba": { "prompt": "single short funny low tuba note, bom", "sec": 0.6, "like": "toot" },
+  "makara": { "prompt": "fishing reel whirring quickly, short, cartoon", "sec": 0.7, "like": "zip" }
+}

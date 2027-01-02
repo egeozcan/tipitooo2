@@ -1,0 +1,12 @@
+{
+  "kikir": { "prompt": "small cartoon creature giggling helplessly, hee hee hee, high, cute, single short burst, no music", "sec": 1.3, "like": "giggle" },
+  "hickirik": { "prompt": "cartoon hiccup in the middle of a giggle, hee hee HIC hee, cute", "sec": 1.4, "like": "chirp" },
+  "hirilti": { "prompt": "cartoon child laughing with a big snort in between, ha ha snork ha, funny, short", "sec": 1.4, "like": "creak" },
+  "nefes": { "prompt": "one huge squeaky cartoon gasp for air, high pitched, funny", "sec": 1.6, "like": "slideUp" },
+  "keci": { "prompt": "cartoon person laughing like a bleating goat, meh-eh-eh-eh, funny, short", "sec": 1.3, "like": "squeak" },
+  "ceviz": { "prompt": "grumpy gruff man bursting into short deep laughter against his will, hoh hoh hoh, cartoon", "sec": 1.5, "like": "boing" },
+  "dev": { "prompt": "enormous thunderous jolly grandpa belly laugh, HO HO HO HAAA, cartoon, echoing in a small shop", "sec": 3.5, "like": "drumroll" },
+  "kavanoz": { "prompt": "crowd of tiny chipmunk voices giggling all at once, happy, cartoon", "sec": 1.6, "like": "giggle" },
+  "esne": { "prompt": "long cute sleepy yawn of a small cartoon creature, aaah-mmm", "sec": 1.3, "like": "slideDown" },
+  "horla": { "prompt": "small cozy cartoon snore, one inhale hoorr and a whistling exhale, gentle, funny", "sec": 1.4, "like": "creak" }
+}

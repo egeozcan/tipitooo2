@@ -1,0 +1,12 @@
+{
+  "tuf": { "prompt": "one soft chuff of a small toy steam engine, short, cartoon", "sec": 0.5, "like": "thud" },
+  "horlama": { "prompt": "tiny cat snoring softly and sweetly, one breath in and out", "sec": 1.6, "like": "hmm" },
+  "kikir": { "prompt": "three neighbours giggling together at windows, an old man, a woman and a boy, warm, short", "sec": 1.6, "like": "giggle" },
+  "mmf": { "prompt": "man's voice muffled as his face is pressed into wet clay, comical short 'mmf!', cartoon", "sec": 0.7, "like": "squish" },
+  "oksuruk": { "prompt": "pompous man clearing his throat importantly, 'ahem', cartoon", "sec": 1.0, "like": "toot" },
+  "korna": { "prompt": "old steam horn of a little road roller, one long funny toot, slightly out of tune", "sec": 1.5, "like": "toot" },
+  "fren": { "prompt": "squeaky brakes of an old slow bus, cartoon", "sec": 1.3, "like": "creak" },
+  "makas": { "prompt": "one single big scissors snip", "sec": 0.6, "like": "snap" },
+  "alkis": { "prompt": "small cheerful street crowd clapping and cheering without words", "sec": 2.5, "like": "yay" },
+  "yaylar": { "prompt": "huge cartoon springs shooting something off, BOINGG, with a wobbling tail", "sec": 1.3, "like": "boing" }
+}
